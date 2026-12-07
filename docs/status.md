@@ -12,7 +12,7 @@ Draw time with `--test-workers 50`, headless, seed 42, after 4,000 sim s at `--b
 
 ## Next block
 
-Phase 3 block 2 (open the nest and roles): plan next, `/plan-next` for phase 3. Later blocks: 3 death and midden, 4 new chambers, 5 stability run.
+Phase 3 block 2 (the nest opens, workers take roles) is planned: `docs/plans/phase-3-block-2.md`, build next. Nanitics open the plug; roles through `decide()` (nurse, dig, forage, idle); nurses feed from colony food; foragers find food by chance on the surface (stopgap until phase 4), 1 in 4 with a rust prey bit (owner, from `.screenshots/phase-3-block-2/prey-bit.png`). Later blocks: 3 death and midden, 4 new chambers, 5 stability run. Surface ideas the owner wants later (aphids, small creatures, moving plants) are parked on the roadmap.
 
 ## Saved-data changes on dev, not on main
 
@@ -26,7 +26,6 @@ A phase 2 save loads and the queen starts her routine from colony day 0.
 - `FEED_COST_D = 0.005` instead of the planned 0.02 (0.02 starved the first brood). Provisional, see decisions.md.
 - Phase 2 block 3, provisional (overnight): save every 5 sim minutes and on clean exit; new world only with `--new-world`; headless and screenshot runs leave the save alone unless `--persist`, and a save wins over `--seed`. See `docs/owner-review.md`.
 - Majors: species switch or larger worker class (phase 7).
-- Phase 3 block 2: a food stopgap until foraging (phase 4).
 
 ## Not yet run (long checks, screens)
 

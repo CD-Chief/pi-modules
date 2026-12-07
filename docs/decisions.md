@@ -66,3 +66,9 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-07 | Brood positions mirror for a nest built to the left, the sprites do not (the cocoon's dark end then faces the shaft) | Build of phase 3 block 1 |
 | 2026-12-07 | The renderer caches the pile layout on `colony.brood_rev` (not saved) and rebuilds the blits when the light level changes | Build of phase 3 block 1 |
 | 2026-12-07 | Test workers keep `age = 0`; only nanitics age | Build of phase 3 block 1 |
+| 2026-12-07 | Food stopgap until phase 4: foragers wander the surface near the entrance and find food by chance (capped daily supply), then carry it home to a colony food number | Owner, phase 3 block 2 planning |
+| 2026-12-07 | Most foragers come home with a full crop (nothing drawn); about 1 in 4 carries a 3x3 prey bit in rust `#8a3b22`, placed like the spoil pellet | Owner, from `.screenshots/phase-3-block-2/prey-bit.png` |
+| 2026-12-07 | Nanitics start opening the plug when the first one is 1 colony day old; the soil is pushed out beside the entrance | Owner, phase 3 block 2 planning |
+| 2026-12-07 | Busier surface ideas parked on the roadmap: aphids and honeydew, other small creatures, moving plants and debris | Owner, phase 3 block 2 planning |
+| 2026-12-07 | Roles by the response-threshold rule (research item 1) with age bands; `decide()` returns the colony's stimuli; test workers keep their phase 2 walk | Planner, phase 3 block 2 |
+| 2026-12-07 | Brood laid while the nest is sealed becomes nanitics; brood laid after opening becomes full-size workers | Planner, phase 3 block 2 |
