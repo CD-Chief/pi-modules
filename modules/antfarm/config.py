@@ -3,6 +3,7 @@
 GRID_W = 400
 GRID_H = 240
 SCALE = 2
+COLORKEY = (255, 0, 255)   # transparent colour of sprites and the base surface
 
 # Terrain, as fractions of the grid height unless noted.
 SURFACE_MIN = 0.18

@@ -4,8 +4,7 @@ import pygame
 
 from . import config as C
 from . import world as W
-
-COLORKEY = (255, 0, 255)
+from .config import COLORKEY  # noqa: F401
 
 
 def build_lut(palette, light=1.0):

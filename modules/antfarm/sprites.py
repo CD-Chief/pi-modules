@@ -1,0 +1,179 @@
+"""Ant sprites: text grids, mirrors and quarter turns, baked once into surfaces."""
+import pygame
+
+from . import palette
+from .config import COLORKEY
+
+WORKER_E_TEXT = (
+    """
+. . . . L . .
+T s T . . . B
+B B B L B B B
+. . . L . L .
+""",
+    """
+. . . L . L .
+T s T . . . B
+B B B L B B B
+. . . . L . .
+""",
+)
+
+WORKER_NE_TEXT = (
+    """
+. . . . . B
+. . L . B B
+. . . B . L
+. . L . . .
+T s B L . .
+B B . . . .
+""",
+    """
+. . . L . B
+. . . . B B
+. L . B . .
+. . L . L .
+T s B . . .
+B B . . . .
+""",
+)
+
+QUEEN_E_TEXT = (
+    """
+. . . . . . L . L . .
+. Q S S . . D D . D .
+Q Q Q Q Q L D D L D D
+. Q Q Q . . D D . D .
+. . . . . . . L . . .
+""",
+    """
+. . . . . . . L . . .
+. Q S S . . D D . D .
+Q Q Q Q Q L D D L D D
+. Q Q Q . . D D . D .
+. . . . . . L . L . .
+""",
+)
+
+QUEEN_NE_TEXT = (
+    """
+. . . . . . D D
+. . . . L . L D
+. . . . D D . L
+. . . . D D . .
+. . S L . L . .
+. S Q Q . . . .
+Q Q Q . . . . .
+Q Q . . . . . .
+""",
+    """
+. . . . . L D D
+. . . . . . L D
+. . . L D D . .
+. . . . D D L .
+. . S L . . . .
+. S Q Q . . . .
+Q Q Q . . . . .
+Q Q . . . . . .
+""",
+)
+
+WINGS_ITEM_TEXT = """
+W W W W . .
+. . W W W W
+"""
+
+
+def parse(text):
+    return [line.split() for line in text.strip().splitlines()]
+
+
+def flip_x(g):
+    return [row[::-1] for row in g]
+
+
+def flip_y(g):
+    return g[::-1]
+
+
+def rot_cw(g):
+    """Quarter turn clockwise: east becomes south."""
+    return [list(row) for row in zip(*g[::-1])]
+
+
+def rot_ccw(g):
+    return [list(row) for row in zip(*g)][::-1]
+
+
+def eight(e, ne):
+    """Grids for directions E, SE, S, SW, W, NW, N, NE."""
+    return [e, flip_y(ne), rot_cw(e), flip_x(flip_y(ne)),
+            flip_x(e), flip_x(ne), rot_ccw(e), ne]
+
+
+def winged(frame):
+    g = parse(QUEEN_E_TEXT[0])
+    w = len(g[0])
+    g = [["."] * w] + [row[:] for row in g] + [["."] * w]
+    if frame == 0:
+        spans = {1: range(0, 6), 5: range(0, 6)}
+    else:
+        spans = {1: range(3, 7), 5: range(3, 7), 0: range(4, 9), 6: range(4, 9)}
+    for y, xs in spans.items():
+        for x in xs:
+            g[y][x] = "W"
+    return g
+
+
+def to_surface(grid, colours):
+    h, w = len(grid), len(grid[0])
+    s = pygame.Surface((w, h))
+    s.fill(COLORKEY)
+    s.set_colorkey(COLORKEY)
+    for y, row in enumerate(grid):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                s.set_at((x, y), colours[ch])
+    return s
+
+
+def place(w, h, x, y, normal):
+    """Top left of a sprite box that touches the anchor cell on the side facing the solid."""
+    if normal == (0, -1):
+        return x - w // 2, y - h + 1
+    if normal == (1, 0):
+        return x, y - h // 2
+    if normal == (-1, 0):
+        return x - w + 1, y - h // 2
+    return x - w // 2, y - h // 2
+
+
+class SpriteBank:
+    def __init__(self, species=None):
+        sp = palette.SPECIES[species or palette.ACTIVE_SPECIES]
+        wk, qn = sp["worker"], sp["queen"]
+        wc = {"B": wk["body"], "T": wk["thorax"], "s": wk["sheen"], "L": wk["leg"]}
+        qc = {"Q": qn["body"], "D": qn["dark"], "S": qn["sheen"], "L": wk["leg"],
+              "W": sp["wing"]}
+        self.worker = []
+        self.queen = []
+        for f in (0, 1):
+            self.worker.append([to_surface(g, wc) for g in
+                                eight(parse(WORKER_E_TEXT[f]), parse(WORKER_NE_TEXT[f]))])
+            self.queen.append([to_surface(g, qc) for g in
+                               eight(parse(QUEEN_E_TEXT[f]), parse(QUEEN_NE_TEXT[f]))])
+        self.winged = []
+        for side in (0, 1):
+            row = []
+            for f in (0, 1):
+                g = winged(f)
+                row.append(to_surface(g if side == 0 else flip_x(g), qc))
+            self.winged.append(row)
+        self.wings_item = to_surface(parse(WINGS_ITEM_TEXT), qc)
+
+    def sprite_for(self, ant):
+        if ant.kind == "queen":
+            if ant.winged:
+                return self.winged[0 if ant.side > 0 else 1][ant.wing_frame]
+            return self.queen[ant.frame][ant.dir]
+        return self.worker[ant.frame][ant.dir]
