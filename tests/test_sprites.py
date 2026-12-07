@@ -280,3 +280,24 @@ def test_refuse_sprite_dries(pg):
     it["t"] = C.DRY_D * C.LIFE_DAY_S
     assert b.refuse_sprite(it, 0.5) is b.refuse[4][("dry", True, 4)]
     assert b.refuse_sprite({"kind": "case"}) is b.refuse[C.LIGHT_LEVELS]["case"]
+
+
+def test_queen_body_sprite(pg):
+    b = S.SpriteBank()
+    sp = palette.SPECIES[palette.ACTIVE_SPECIES]
+    qn, dead = sp["queen"], sp["dead"]
+    side = S.parse(S.QUEEN_SIDE_FINE_TEXT[0])
+    assert S.parse(S.QUEEN_BODY_FINE_TEXT) == S.flip_y(side)[:-1]
+    it = {"kind": "body", "x": 0, "y": 0, "t": 0.0, "dumped": False, "dir": 0, "queen": True}
+    fresh = b.refuse_sprite(it)
+    assert fresh is b.queen_body_fresh[0]
+    w, h = fresh.get_size()
+    cols = {tuple(fresh.get_at((x, y)))[:3] for x in range(w) for y in range(h)} - {COLORKEY}
+    assert {qn["body"], qn["dark"], qn["sheen"]} <= cols
+    it["dir"] = 4
+    assert b.refuse_sprite(it) is b.queen_body_fresh[4]
+    it["t"] = C.DRY_D * C.LIFE_DAY_S
+    dry = b.refuse_sprite(it, 1.0)
+    assert dry is b.refuse[C.LIGHT_LEVELS][("dry_queen", 4)]
+    dc = {tuple(dry.get_at((x, y)))[:3] for x in range(w) for y in range(h)} - {COLORKEY}
+    assert dc == {dead["body"], dead["thorax"], dead["sheen"], dead["leg"]}

@@ -370,3 +370,23 @@ def test_carried_pupa_ahead_of_head(screen):
             assert bp[0] > pos[0] + s.get_width() // 2
         else:
             assert bp[0] + b.get_width() < pos[0] + s.get_width() // 2
+
+
+def test_queen_body_draws(screen):
+    import random
+    from modules.antfarm.colony import Colony
+    w = W.World(1)
+    col = Colony(w, random.Random(1))
+    x = 200
+    col.queen.x, col.queen.y = x, w.surface[x] - 1
+    col.kill_queen("age")
+    r = make(w, colony=col)
+    r.draw(screen)
+    it = [i for i in col.items if i.get("queen")][0]
+    assert any(s is r.bank.queen_body_fresh[it["dir"]] for s, _ in r.blit_list)
+    assert len(r.blit_list) == len(col.items)       # the dead queen is not drawn as an ant
+    col.refuse_step(C.DRY_D * C.LIFE_DAY_S)
+    col.version += 1
+    r.draw(screen)
+    dry = r.bank.refuse[round(r.light * C.LIGHT_LEVELS)][("dry_queen", it["dir"])]
+    assert any(s is dry for s, _ in r.blit_list)

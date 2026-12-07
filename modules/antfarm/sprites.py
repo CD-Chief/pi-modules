@@ -392,6 +392,18 @@ B s B . T T . B B .
 . s s . . . . . L .
 """
 
+# The queen's body (phase 3 block 5): her side frame 0 flipped the same way, antenna-tip
+# row dropped. Fresh in the queen colours, dried in the dead colours.
+QUEEN_BODY_FINE_TEXT = """
+. . . . . . . . . L . . L . . . L . . . . .
+. . Q Q Q Q . . . L . . L . . L . . . . . .
+. Q Q Q Q Q Q Q . . L . L . L . . . . . . .
+Q Q Q Q Q Q Q Q Q . D D D D D . D D . . . .
+Q Q Q Q Q Q Q Q Q L D D D D D D D D D D D L
+. Q S S Q Q Q Q . . . D D D D . D D D . . .
+. . S S S S . . . . . . . . . . D D . L . .
+"""
+
 CASE_FINE_TEXT = """
 . C C C C C . . .
 C c . . . c C . .
@@ -617,13 +629,19 @@ class SpriteBank:
         self.body_grids = body
         self.body_fresh = {(sm, d): to_surface(g if d == 0 else flip_x(g), wc)
                            for sm, g in body.items() for d in (0, 4)}
+        qb = parse(QUEEN_BODY_FINE_TEXT)
+        self.queen_body_fresh = {d: to_surface(qb if d == 0 else flip_x(qb), qc) for d in (0, 4)}
+        qdc = {"Q": dead["body"], "D": dead["thorax"], "S": dead["sheen"], "L": dead["leg"]}
         self.refuse = []
         for lv in range(C.LIGHT_LEVELS + 1):
             k = lv / C.LIGHT_LEVELS
             ldc = {c: dim(v, k) for c, v in dc.items()}
+            lqc = {c: dim(v, k) for c, v in qdc.items()}
             lrc = {c: dim(v, k) for c, v in rc.items()}
             level = {("dry", sm, d): to_surface(g if d == 0 else flip_x(g), ldc)
                      for sm, g in body.items() for d in (0, 4)}
+            for d in (0, 4):
+                level[("dry_queen", d)] = to_surface(qb if d == 0 else flip_x(qb), lqc)
             level["case"] = to_surface(parse(CASE_FINE_TEXT), lrc)
             level["husk"] = to_surface(parse(HUSK_FINE_TEXT), lrc)
             self.refuse.append(level)
@@ -631,6 +649,11 @@ class SpriteBank:
     def refuse_sprite(self, item, light=1.0):
         lv = max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))
         k = item["kind"]
+        if k == "body" and item.get("queen", False):
+            d = 4 if item.get("dir", 0) == 4 else 0
+            if item.get("t", 0.0) < C.DRY_D * C.LIFE_DAY_S:
+                return self.queen_body_fresh[d]
+            return self.refuse[lv][("dry_queen", d)]
         if k == "body":
             key = (bool(item.get("small", False)), 4 if item.get("dir", 0) == 4 else 0)
             if item.get("t", 0.0) < C.DRY_D * C.LIFE_DAY_S:
