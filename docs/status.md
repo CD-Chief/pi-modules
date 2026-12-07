@@ -6,11 +6,11 @@ Updated 2026-12-07.
 
 ## Where we are
 
-Repo and block workflow set up on `dev`. Roadmap revised with the owner's additions (founding queen, fresh terrain per world, real day cycle and weather, pheromone foraging, alarm and attackers, tuning data). Grid and look approved in `docs/design/phase-1-block-1.html`. Nothing built yet.
+Repo and block workflow set up on `dev`. Roadmap revised with the owner's additions (founding queen, fresh terrain per world, real day cycle and weather, pheromone foraging, alarm and attackers, tuning data). Grid and look approved in `docs/design/phase-1-block-1.html`. Phase 1 block 1 built (runner, CLI, settings, palette, terrain, renderer, ant farm module, tuning data, README), not yet reviewed.
 
 ## Next block
 
-Phase 1 block 1: runner, terrain and tuning data. Planned in `docs/plans/phase-1-block-1.md`, not built. Then block 2: sky, day cycle, clouds, dimming.
+Phase 1 block 1 review: `/review-block docs/plans/phase-1-block-1.md` (no review file yet). Then plan block 2: sky, day cycle, clouds, dimming.
 
 ## Saved-data changes on dev, not on main
 
@@ -23,6 +23,6 @@ None.
 
 ## Not yet run (long checks, screens)
 
-Nothing built, nothing to run.
+Full test suite and on-device run of block 1 not yet run by the test-runner.
 
 The owner's local `settings.local.json` (location) exists on the Pi and is git-ignored.
