@@ -97,3 +97,23 @@ Logs: `.run-block/logs/overnight-20261207-0231` (git-ignored). Not run: the full
 - Spoil coloured by layer, founding about 50 minutes: confirmed.
 - One-sided mound and plug at the top of the shaft: kept for now; ceiling walking parked.
 - Phase 2 block 3 choices (save every 5 minutes, `--new-world` only, test runs leave the save alone): not yet asked.
+
+## Overnight run summary, 2026-12-07 16:23 to 17:05 (42 min)
+
+Stopped after 1 blocks (the -MaxBlocks limit). Blocks: docs/plans/phase-3-block-3.md (review round 2 clean).
+
+Commits:
+
+- 1c77e27 Review phase 3 block 3, round 2: no blocking findings
+- 761aa1b Phase 3 block 3 fixes: review file, status, next steps
+- 253d9b0 Cleaners leave fetch once no refuse is left inside
+- ef872ca Review phase 3 block 3, round 1: one blocking finding
+- 52cbc2e Phase 3 block 3: decisions, status, README, owner to-do
+- 6fc974a Draw bodies fresh and dried, cases, husks and a carried body
+- 250e60e Save hunger, lifespans and deaths; refuse and death stats
+- 6cc02c9 Cleaners carry refuse out and drop it where they choose, so a midden forms
+- 14b191e Cocoon cases and prey husks are refuse; dropped refuse decays and is capped
+- 8d3969c Workers get hungry and eat from the food store or the queen's reserve
+- 4666672 Workers have a lifespan and die, leaving a body that falls to the floor
+
+Logs: `.run-block/logs/overnight-20261207-1623` (git-ignored). Not run: the full test suite and soak runs. Nothing pushed, nothing merged into main.
