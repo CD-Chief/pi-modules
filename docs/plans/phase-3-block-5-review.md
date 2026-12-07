@@ -5,3 +5,7 @@
 2. [minor] modules/antfarm/render.py:47, the cause line reads "after X colony years (Y days on screen)", but Y is `screen_days`, the colony's whole run (`t / 86400`, including the decline after her death), not the queen's life. It matches the plan's summary definition and the demo text, so it can wait; reword or compute the queen's own screen days when the card is next touched.
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed, 1a1776f: alone days count without the reserve condition; `ended()` counts only pupae (and carried pupae) once no born worker is left. Test `test_workers_all_die_colony_ends` (reserve 0.9, all workers dead, ends within `QUEEN_ALONE_D` plus the stage times); `test_ended` updated; `test_alone_resets_with_reserve` removed (its rule is gone).
+2. Skipped: the wording matches the plan's summary definition and the approved demo; reword when the card is next touched.

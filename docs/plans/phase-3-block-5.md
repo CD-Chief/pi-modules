@@ -97,12 +97,14 @@ Additive, save `FORMAT` stays 1.
 
 ## Next steps
 
+Review round 2:
+
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/fix docs/plans/phase-3-block-5-review.md
+/review-block docs/plans/phase-3-block-5.md
 ```

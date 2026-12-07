@@ -6,10 +6,10 @@ Updated 2026-12-07.
 
 ## Where we are
 
-Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 4 are on `dev`, reviewed with no blocking findings. Phase 3 block 5 (queen death, colony end card, a new world, the history file, founding pile packing) is built on `dev` (`docs/plans/phase-3-block-5.md`); review round 1: fix the findings (1 blocking: a colony whose workers all die while the queen lives never ends, unfed larvae block `ended()` and the alone rule cannot fire; 1 minor), `docs/plans/phase-3-block-5-review.md`.
+Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 4 are on `dev`, reviewed with no blocking findings. Phase 3 block 5 (queen death, colony end card, a new world, the history file, founding pile packing) is built on `dev` (`docs/plans/phase-3-block-5.md`); review round 1 fixed (1a1776f: the alone rule counts any days alone; `ended()` ignores eggs and larvae nobody can raise; the minor card wording skipped), `docs/plans/phase-3-block-5-review.md`. Next: review round 2.
 
-- Queen: `life_d` from `QUEEN_LIFE_D` (365 to 730 days) at landing, `age` counted after the flight, `alone_t`, `cause`. `Colony.queen_check` kills her at her life or after `QUEEN_ALONE_D` (30) days alone with reserve at or below `FEED_MIN_RESERVE`; `kill_queen` sets phase `dead` and leaves a body item with `queen: True` that `refuse_inside` skips. No laying after; nurses still feed; workers live out their lives.
-- `Colony.ended()`, `summary()`; counters `number`, `peak`, `start_t`, `t`.
+- Queen: `life_d` from `QUEEN_LIFE_D` (365 to 730 days) at landing, `age` counted after the flight, `alone_t`, `cause`. `Colony.queen_check` kills her at her life or after `QUEEN_ALONE_D` (30) days with no born worker left; `kill_queen` sets phase `dead` and leaves a body item with `queen: True` that `refuse_inside` skips. No laying after; nurses still feed; workers live out their lives.
+- `Colony.ended()` (eggs and larvae ignored, pupae waited for), `summary()`; counters `number`, `peak`, `start_t`, `t`.
 - Module: once ended, the summary goes to `colonies.jsonl` beside the save (last `HISTORY_MAX` 100), the simulation stops, the card (layout A, `render.build_card`) shows for `END_S` (3,600 sim s), then `new_world(seed from colony rng, number + 1)` and an immediate save. Card text rebuilt only when the minutes shown change.
 - `brood._fit`: a pile and its egg clump widen in 4 px steps until below the chamber's top row plus 1, at most the floor's width.
 - Queen body sprite `QUEEN_BODY_FINE_TEXT`, fresh then dried.
@@ -23,7 +23,7 @@ Draw time per frame (tick plus forced rebuild and draw, `--test-workers 50`, hea
 
 ## Next block
 
-Fix phase 3 block 5 round 1 (`/fix docs/plans/phase-3-block-5-review.md`), then review round 2. Then block 6 (levelling off without hard caps, lifecycle check, phase 3 done).
+Review round 2 of phase 3 block 5 (`/review-block docs/plans/phase-3-block-5.md`). Then block 6 (levelling off without hard caps, lifecycle check, phase 3 done).
 
 ## Saved-data changes on dev, not on main
 
