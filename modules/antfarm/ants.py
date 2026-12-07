@@ -71,7 +71,8 @@ def quantise(dx, dy):
 class Ant:
     __slots__ = ("kind", "x", "y", "heading", "dir", "frame", "normal", "speed",
                  "acc", "pause", "bout", "hist", "hface", "vface", "age", "small",
-                 "task", "timer", "target", "carrying", "role", "role_t")
+                 "task", "timer", "target", "carrying", "role", "role_t",
+                 "hunger", "life_d")
 
     def __init__(self, kind, x, y, heading, base_speed, rng, world=None):
         self.kind = kind
@@ -93,9 +94,11 @@ class Ant:
         self.task = ""
         self.timer = 0.0
         self.target = None
-        self.carrying = None    # None, an int spoil shade, "prey" or "crop"
-        self.role = "test"      # test, idle, nurse, dig, forage
+        self.carrying = None    # None, an int spoil shade, "prey", "crop" or refuse
+        self.role = "test"      # test, idle, nurse, dig, forage, clean
         self.role_t = 0.0       # sim s until the next re-pick
+        self.hunger = 0.0       # 0 fed to 1 starved (born workers)
+        self.life_d = 0.0       # lifespan in colony days (0 for test workers)
 
     @property
     def walking(self):

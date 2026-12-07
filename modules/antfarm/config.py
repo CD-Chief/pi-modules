@@ -64,7 +64,7 @@ MAX_TEST_WORKERS = 200
 # Navigation
 NAV_MAX_DIST = 96
 NAV_REBUILD_S = 0.25
-NAV_CACHE = 10
+NAV_CACHE = 12
 
 
 # Nest founding
@@ -141,3 +141,18 @@ FORAGE_RANGE = 40
 PREY_P = 0.25
 IDLE_S = (10.0, 40.0)
 MAX_WORKERS = 80
+
+# Hunger, death and the midden (phase 3 block 3). Days are colony days.
+WORKER_LIFE_D = (90.0, 150.0)   # nanitics half
+STARVE_D = 8.0              # days from full to starved
+EAT_AT = 0.3                # hunger at which a worker goes to eat
+MEAL_FOOD = 0.01            # food (or reserve) per full meal
+CLEAN_N = 4                 # refuse items inside that make the clean stimulus 1
+DUMP_P = 0.03               # drop chance per sim s outside, alone
+DUMP_NEAR_P = 0.5           # drop chance per sim s near dropped refuse
+MIDDEN_NEAR = 3             # cells
+DUMP_MAX_S = 120.0          # sim s outside before dropping anyway
+DRY_D = 3.0                 # a body draws dried after this
+DECAY_D = {"body": 30.0, "case": 10.0, "husk": 10.0}
+REFUSE_MAX = 60             # dropped refuse items at most
+REFUSE = ("body", "case", "husk")

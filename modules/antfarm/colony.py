@@ -22,6 +22,13 @@ def good_site(world, x, y):
     return all(abs(world.surface[c] - s) <= 1 for c in range(x - 3, x + 4))
 
 
+def fall(world, x, y):
+    """The cell an item comes to rest in: down while the cell below is open."""
+    while y + 1 < C.GRID_H and world.is_open(x, y + 1):
+        y += 1
+    return x, y
+
+
 class Queen(Ant):
     __slots__ = ("phase", "fx", "fy", "sx", "sy", "lx", "ly", "side", "winged",
                  "wing_frame", "extra", "delay", "t", "site", "shed_at",
@@ -333,6 +340,9 @@ class Colony:
         self.food = 0.0
         self.supply = 0.0
         self.finds = 0
+        self.deaths_age = 0
+        self.deaths_hunger = 0
+        self.refuse_rev = 0       # bumped on every refuse change (not saved)
 
     def decide(self):
         return R.decide(self)
@@ -370,10 +380,57 @@ class Colony:
             a = Ant("worker", x, y, away, C.WORKER_SPEED, self.rng, self.world)
             a.small = b.get("small", True)
             a.age = 0.0
+            a.life_d = self.rng.uniform(*C.WORKER_LIFE_D) * (0.5 if a.small else 1.0)
+            a.hunger = 0.0
             a.role = "idle"
             a.role_t = 0.0
             self.workers.append(a)
             self.born += 1
+
+    # Death and refuse
+
+    def add_refuse(self, kind, x, y, dumped, **extra):
+        it = {"kind": kind, "x": x, "y": y, "t": 0.0, "dumped": dumped}
+        it.update(extra)
+        self.items.append(it)
+        self.refuse_rev += 1
+        return it
+
+    def kill(self, a, cause):
+        """A worker dies: it leaves a body below it and drops what it carried."""
+        w = self.world
+        self.workers.remove(a)
+        if cause == "age":
+            self.deaths_age += 1
+        else:
+            self.deaths_hunger += 1
+        x, y = fall(w, a.x, a.y)
+        outside = y < w.surface[x]
+        c = a.carrying
+        a.carrying = None
+        if isinstance(c, int) and not isinstance(c, bool):
+            if self.nest is not None:
+                self.spawn_grain(a.x, a.y, c)
+        elif c in ("body", "body_s", "case", "husk"):
+            kind = "body" if c.startswith("body") else c
+            extra = {"dir": 0 if a.hface > 0 else 4, "small": c == "body_s"} \
+                if kind == "body" else {}
+            self.add_refuse(kind, x, y, outside, **extra)
+        self.add_refuse("body", x, y, outside, dir=0 if a.hface > 0 else 4, small=a.small)
+
+    def deaths(self):
+        """Born workers past their life or starved die. True when any died."""
+        dead = []
+        for a in self.workers:
+            if a.role == "test":
+                continue
+            if a.age / C.LIFE_DAY_S >= a.life_d:
+                dead.append((a, "age"))
+            elif a.hunger >= 1.0:
+                dead.append((a, "hunger"))
+        for a, cause in dead:
+            self.kill(a, cause)
+        return bool(dead)
 
     def opened_check(self):
         n = self.nest
@@ -496,6 +553,11 @@ class Colony:
             a.age += dt
             if a.small and B.callow_level(a.age) != lv:
                 changed = True
+        if self.deaths():
+            changed = True
+        for it in self.items:
+            if it["kind"] != "wings":
+                it["t"] = it.get("t", 0.0) + dt
         if self.nest is not None and self.nest.opened:
             self.supply = min(float(C.FINDS_PER_DAY),
                               self.supply + C.FINDS_PER_DAY * dt / C.LIFE_DAY_S)
