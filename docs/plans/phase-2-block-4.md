@@ -67,12 +67,14 @@ Owner answers, 2026-12-07, after viewing the demos on the Pi screen:
 
 ## Next steps
 
+Review round 1: no blocking findings. Next, build phase 2 block 5:
+
 ```
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
-/review-block docs/plans/phase-2-block-4.md
+/build docs/plans/phase-2-block-5.md
 ```

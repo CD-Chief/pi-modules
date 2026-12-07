@@ -12,7 +12,7 @@ Phase 2 block 3 (saves) built and reviewed (round 2, no blocking findings).
 
 ## Next block
 
-Review phase 2 block 4 (`/review-block docs/plans/phase-2-block-4.md`). Then phase 2 block 5, planned, not built: `docs/plans/phase-2-block-5.md` (ants at real screen pixels, views by surface, back-wall walking). Then merge `dev` into `main`, the 1,000,000 tick soak (test-runner) and the device checks.
+Phase 2 block 4 review round 1: no blocking findings (one minor: the night shot had no tunnels to compare ants against; retake with a dug nest when convenient). Next: build phase 2 block 5, planned, not built: `docs/plans/phase-2-block-5.md` (ants at real screen pixels, views by surface, back-wall walking). Then merge `dev` into `main`, the 1,000,000 tick soak (test-runner) and the device checks.
 
 ## Saved-data changes on dev, not on main
 
