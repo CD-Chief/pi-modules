@@ -18,7 +18,7 @@ None.
 
 ## Open owner decisions
 
-- Ant sprite design: chosen from an on-screen sprite demo before phase 2.
+- Ant sprite: size settled (slim, 6x2 cells, 4-cell tunnels; see decisions.md). The exact hand-drawn shape comes from the phase 2 sprite demo; an overnight run may pick it provisionally, logged in docs/owner-review.md.
 - Majors: species switch or larger worker class (phase 7).
 
 ## Not yet run (long checks, screens)

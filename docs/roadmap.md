@@ -8,7 +8,9 @@ Ground rules for every phase:
 - Pi 4 (2 GB), 800x480 DSI touchscreen, Bookworm, Python 3.11, system pygame 2.1.2 and numpy 1.24. Always on: low CPU, no growth in memory over days.
 - The world is a 400x240 cell grid rendered to a 400x240 surface and scaled 2x (nearest neighbour) to the screen. Only changed cells are redrawn.
 - Species: Lasius niger for now. All species colours and sizes live in one palette/species table so a species switch can come later.
-- Ants are small directional sprites, dark on pale tunnels. Recognisable shape (head, thorax and gaster with thin waists), legs only if they visibly move, and stop-start motion. The exact sprite is chosen from an on-screen sprite demo before phase 2.
+- Ants are small directional sprites, dark on pale tunnels. Recognisable shape (head, thorax and gaster with thin waists), legs only if they visibly move, and stop-start motion. Size settled by the owner: slim, 6 cells long and 2 wide, in 4-cell tunnels (`docs/design/ant-sizes.html`); the exact hand-drawn shape is chosen from a sprite demo in phase 2.
+- Colony time runs about 50x real time (first workers about a day after the queen lands); the day cycle follows the real sun.
+- Touch does nothing in the farm for now, apart from waking a dimmed screen.
 - Simulation runs on fixed ticks, separate from drawing. A speed multiplier runs more ticks per frame for fast-forward testing.
 - Navigation inside the nest uses BFS distance fields per target, rebuilt only when tunnels change. No per-ant A*. Outside the nest, foragers explore and follow pheromones; they do not know where food is.
 - Ants are realistic: they sense only what is next to them, and every ant makes its own choice (follow a trail or not, keep working or rest), weighted by its state.

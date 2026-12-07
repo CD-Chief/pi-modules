@@ -18,3 +18,7 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-07 | Weather follows real local weather loosely (Open-Meteo, no key, rounded coordinates), simulated fallback offline | Owner choice, phase 6 |
 | 2026-12-07 | Pathfinding (BFS) on flat Python lists, not per-element numpy | Measured on the Pi: 17 ms versus 187 ms for the same field |
 | 2026-12-07 | Lasius niger has no true majors; majors decided in phase 7 (species switch or larger worker class) | Realism; owner to choose at phase 7 planning |
+| 2026-12-07 | Worker ant slim, 6 cells long and 2 wide (12x4 screen px); tunnels 4 cells wide; queen and larger workers scale from it | Owner picked from `docs/design/ant-sizes.html` (round 1: 5, 7, 9 cells looked too blobby when small; round 2: slim 6, 7, 8). Exact hand-drawn shape still from the phase 2 sprite demo |
+| 2026-12-07 | Colony time runs about 50x real time: founding queen to first workers in about a day of real time | Owner choice; real Lasius niger takes 6 to 8 weeks, too slow for a display. The day cycle still follows the real sun |
+| 2026-12-07 | Touch does nothing in the farm for now; only waking the screen when it is dimmed | Owner choice; the display is for watching |
+| 2026-12-07 | First overnight run goes through phase 2 only, then the owner checks the look before brood and foraging build on it | Owner choice; limits rework if a provisional overnight choice is wrong |

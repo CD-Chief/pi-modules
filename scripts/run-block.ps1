@@ -16,7 +16,7 @@
 # Claude takes its recommended option and writes every such choice, with the demos to look at, into
 # docs/owner-review.md. A failed step (for example a usage limit) is retried every -RetryMinutes, at most
 # -MaxRetries times. Nothing is pushed or merged into main. Run it detached so closing the terminal does not stop it:
-#   setsid nohup pwsh scripts/run-block.ps1 -Autonomous > .run-block/overnight.log 2>&1 &
+#   setsid nohup pwsh scripts/run-block.ps1 -Autonomous -EndPhase 2 > .run-block/overnight.log 2>&1 &
 #   tail -f .run-block/overnight.log        (watch it; Ctrl+C stops only the watching)
 param(
     [Parameter(Position = 0)][string]$Plan,
@@ -24,6 +24,7 @@ param(
     [int]$MaxBlocks = 5,
     [switch]$Autonomous,
     [int]$StartPhase = 0,               # overnight: the phase to start at; 0 = the phase of the newest plan
+    [int]$EndPhase = 0,                 # overnight: stop after this phase is done; 0 = run to the end of the roadmap
     [int]$RetryMinutes = 20,            # overnight: wait between retries of a failed step
     [int]$MaxRetries = 12,              # overnight: retries per step before the run stops
     [string]$OwnerReviewFile = 'docs/owner-review.md',
@@ -505,7 +506,7 @@ if ($Autonomous) {
         $last = Get-PlanFiles | Select-Object -Last 1
         if ($last) { [int]($last.Name -replace '^phase-(\d+)-.*', '$1') } else { 1 }
     }
-    foreach ($ph in $phases | Where-Object { $_ -ge $first }) {
+    foreach ($ph in $phases | Where-Object { $_ -ge $first -and (-not $EndPhase -or $_ -le $EndPhase) }) {
         while ($true) {
             if ($blocks -ge $MaxBlocks) { Show-Summary "Stopped after $blocks blocks (the -MaxBlocks limit). Blocks: $($done -join '; ')."; exit 0 }
             $p = Invoke-Step "/plan-next phase $ph" 'opus' $OpusEffort @('PLANNED', 'PHASE_DONE')
@@ -521,7 +522,8 @@ if ($Autonomous) {
             $blocks++
         }
     }
-    Show-Summary "Roadmap done: every phase reports no open block. This run: $($done -join '; ')."
+    $end = if ($EndPhase) { "Phases up to $EndPhase done (the -EndPhase limit); later phases not started." } else { 'Roadmap done: every phase reports no open block.' }
+    Show-Summary "$end This run: $($done -join '; ')."
     exit 0
 }
 
