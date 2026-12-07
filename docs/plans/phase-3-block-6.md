@@ -104,3 +104,15 @@ Additive, save `FORMAT` stays 1.
 ```
 /build docs/plans/phase-3-block-6.md
 ```
+
+Or run the whole block unattended (build, review, fix), in the terminal:
+
+```
+pwsh scripts/run-block.ps1 docs/plans/phase-3-block-6.md
+```
+
+Or detached, stopping instead of asking:
+
+```
+setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-3-block-6.md -NoQuestions > .run-block/phase-3-block-6.log 2>&1 &
+```
