@@ -7,12 +7,27 @@
 #   .\scripts\run-block.ps1 docs/plans/phase-2-block-1.md                (one block that is already planned)
 #   .\scripts\run-block.ps1 docs/plans/phase-2-block-1.md -From review   (or -From fix: pick up mid-block)
 #   .\scripts\run-block.ps1 -Phase "phase 2" -MaxBlocks 1                (plan the next block, build, review, fix)
+#   .\scripts\run-block.ps1 -Autonomous                                  (overnight: every phase, no questions)
 # Options: -Rounds 1, -SonnetEffort medium, -OpusEffort xhigh, -NoQuestions (stop instead of asking),
 #          -MaxBudgetUsd 5 (per step, API-key billing only)
+#
+# Overnight (-Autonomous): finishes any open block, then plans, builds, reviews and fixes block after block,
+# phase after phase, until the roadmap is done or -MaxBlocks (default 30) is reached. Nobody is asked anything:
+# Claude takes its recommended option and writes every such choice, with the demos to look at, into
+# docs/owner-review.md. A failed step (for example a usage limit) is retried every -RetryMinutes, at most
+# -MaxRetries times. Nothing is pushed or merged into main. Run it detached so closing the terminal does not stop it:
+#   setsid nohup pwsh scripts/run-block.ps1 -Autonomous > .run-block/overnight.log 2>&1 &
+#   tail -f .run-block/overnight.log        (watch it; Ctrl+C stops only the watching)
 param(
     [Parameter(Position = 0)][string]$Plan,
     [string]$Phase,
     [int]$MaxBlocks = 5,
+    [switch]$Autonomous,
+    [int]$StartPhase = 0,               # overnight: the phase to start at; 0 = the phase of the newest plan
+    [int]$RetryMinutes = 20,            # overnight: wait between retries of a failed step
+    [int]$MaxRetries = 12,              # overnight: retries per step before the run stops
+    [string]$OwnerReviewFile = 'docs/owner-review.md',
+    [string]$RoadmapFile = 'docs/roadmap.md',
     [ValidateSet(1, 2)][int]$Rounds = 2,
     [ValidateSet('low', 'medium', 'high', 'xhigh', 'max')][string]$SonnetEffort = 'low',
     [ValidateSet('low', 'medium', 'high', 'xhigh', 'max')][string]$OpusEffort = 'high',
@@ -27,6 +42,7 @@ param(
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new()
 
 if ($Plan -and $Phase) { throw "Give a plan file or -Phase, not both." }
+if ($Autonomous -and ($Plan -or $Phase)) { throw "-Autonomous runs everything; give no plan file or -Phase with it." }
 if ($Plan -and -not (Test-Path $Plan)) { throw "Plan file not found: $Plan" }
 
 # claude on PATH, else the newest binary inside the VS Code (or Cursor) extension.
@@ -47,6 +63,11 @@ if (git status --porcelain --untracked-files=no) { throw "Commit or stash your c
 
 function Invoke-Beep([int[]]$Tones) {
     try { foreach ($t in $Tones) { [Console]::Beep($t, 220) } } catch { Write-Host "`a" -NoNewline }
+}
+
+# Window title; ignored when there is no terminal (a detached overnight run).
+function Set-Title([string]$Text) {
+    try { $Host.UI.RawUI.WindowTitle = $Text } catch { }
 }
 
 # ---------- Menu (only when no plan or phase was given) ----------
@@ -114,7 +135,7 @@ function Read-WithDefault([string]$Prompt, [string]$Default) {
     if ($a.Trim()) { return $a.Trim() } else { return $Default }
 }
 
-if (-not $Plan -and -not $Phase) {
+if (-not $Plan -and -not $Phase -and -not $Autonomous) {
     # Last choices become the defaults next time.
     $LastFile = '.run-block/last-choices.json'
     $last = $null
@@ -125,7 +146,8 @@ if (-not $Plan -and -not $Phase) {
     $modes = @(
         'Next block of a phase    (plan it, build, review, fix, then stop)',
         'Whole phase              (repeat block after block until the phase is done)',
-        'A block already planned  (pick the plan file, then build, review, fix)'
+        'A block already planned  (pick the plan file, then build, review, fix)',
+        'Overnight                (every phase until done, no questions; choices noted in docs/owner-review.md)'
     )
     $mode = Select-Option 'What do you want to run?' $modes ([int]$(if ($last) { $last.mode } else { 0 }))
 
@@ -169,6 +191,10 @@ if (-not $Plan -and -not $Phase) {
         $stepLabels[$suggest] += '   (suggested)'
         $From = $steps[(Select-Option "Start at which step? ($($st.Label))" $stepLabels $suggest)]
     }
+    elseif ($mode -eq 3) {
+        $Autonomous = $true
+        $MaxBlocks = 30
+    }
     else {
         $guess = if ($last -and $last.phase) { $last.phase } else {
             $m = [regex]::Match((Get-Content $StatusFile -Raw -ErrorAction SilentlyContinue), '(?i)phase\s+\d+')
@@ -194,11 +220,13 @@ if (-not $Plan -and -not $Phase) {
     $SonnetEffort = $levels[(Select-Option 'Sonnet effort (build and fix)' $levels ([array]::IndexOf($levels, $(if ($last) { $last.sonnet } else { 'low' }))))]
     $OpusEffort = $levels[(Select-Option 'Opus effort (plan and review)' $levels ([array]::IndexOf($levels, $(if ($last) { $last.opus } else { 'high' }))))]
 
-    $askOpts = @('Ask me here and wait for my answer', 'Stop the run at the first question')
-    $NoQuestions = [bool](Select-Option 'When Claude has a question' $askOpts $(if ($last -and $last.noQuestions) { 1 } else { 0 }))
+    if (-not $Autonomous) {
+        $askOpts = @('Ask me here and wait for my answer', 'Stop the run at the first question')
+        $NoQuestions = [bool](Select-Option 'When Claude has a question' $askOpts $(if ($last -and $last.noQuestions) { 1 } else { 0 }))
+    }
 
-    $what = if ($Plan) { "$Plan from $From" } elseif ($MaxBlocks -eq 1) { "next block of $Phase" } else { "all of $Phase (at most $MaxBlocks blocks)" }
-    $summary = "Run $what | $Rounds round(s) | Sonnet $SonnetEffort | Opus $OpusEffort | " + $(if ($NoQuestions) { 'stop at questions' } else { 'ask me' })
+    $what = if ($Autonomous) { "overnight: every open block and phase, no questions" } elseif ($Plan) { "$Plan from $From" } elseif ($MaxBlocks -eq 1) { "next block of $Phase" } else { "all of $Phase (at most $MaxBlocks blocks)" }
+    $summary = "Run $what | $Rounds round(s) | Sonnet $SonnetEffort | Opus $OpusEffort | " + $(if ($Autonomous) { 'Claude decides, notes it' } elseif ($NoQuestions) { 'stop at questions' } else { 'ask me' })
     if ((Select-Option $summary @('Start', 'Cancel') 0) -ne 0) { Write-Host 'Cancelled.' -ForegroundColor Yellow; exit 0 }
 
     try {
@@ -209,7 +237,9 @@ if (-not $Plan -and -not $Phase) {
     catch { }
 }
 
-$RunName = if ($Plan) { [IO.Path]::GetFileNameWithoutExtension($Plan) } else { ($Phase -replace '\W+', '-') }
+if ($Autonomous -and -not $PSBoundParameters.ContainsKey('MaxBlocks')) { $MaxBlocks = 30 }
+
+$RunName = if ($Autonomous) { 'overnight' } elseif ($Plan) { [IO.Path]::GetFileNameWithoutExtension($Plan) } else { ($Phase -replace '\W+', '-') }
 # Not under test-results/: Playwright empties that folder whenever a step runs it.
 $LogDir = Join-Path '.run-block/logs' ("{0}-{1}" -f $RunName, (Get-Date -Format 'yyyyMMdd-HHmm'))
 New-Item -ItemType Directory -Force $LogDir | Out-Null
@@ -219,10 +249,24 @@ $RunStarted = Get-Date
 # An API key in the environment would be billed instead of the subscription.
 Remove-Item Env:ANTHROPIC_API_KEY -ErrorAction SilentlyContinue
 
-$Rules = @'
+$AskRules = @'
 You are running from a script. AskUserQuestion is not available. When a step tells you to ask the owner (a decision, a missing fact, approval of a design demo), do not guess: write your questions as a short numbered list, each with the options you see and your recommendation, then end with VERDICT: BLOCKED. The owner's answer arrives as the next message in this same session; then continue the step.
 Do not enter plan mode. Where a step needs the owner's approval (a design demo, a plan before it is final), open the file in the owner's browser (Windows: start "" FILE, macOS: open FILE, Linux: xdg-open FILE), then ask for approval the same way, with VERDICT: BLOCKED.
-Otherwise the last line of your reply must be exactly one of:
+'@
+
+$AwayRules = @'
+You are running from a script in an overnight run. The owner is asleep and nobody can answer. AskUserQuestion is not available. Do not enter plan mode. Never end with VERDICT: BLOCKED.
+Where a step tells you to ask the owner (a decision, a missing fact, approval of a plan or a design demo):
+- Take the option you would recommend, preferring the one that is safest and easiest to change later, and carry on with the step.
+- Record each such choice in docs/owner-review.md (create it with the title "# Owner review" if it is missing; append, never rewrite earlier entries). One entry per choice, under a heading "## <step and plan file>, <date>": the question, the options you saw, what you chose and why, the files that depend on it, how much work it is to change later, and the demo to look at, if any. Mark the choice "provisional (overnight)" in the plan's Decisions section and add it to "Open owner decisions" in docs/status.md.
+- Design demos: write them in docs/design/ as the step says, but do not open a browser. Where the owner has to choose (a look, a sprite, colours, a layout), show every option side by side in the demo, labelled, and say which one you built. Name the demo path in the docs/owner-review.md entry.
+- Do not run sudo, change system settings, install packages, enable or start services, reboot, push, or touch main. Do not add paid services, accounts or new dependencies. If a step needs one of these, build what you can without it, and write the exact command or action for the owner in docs/owner-todo.md and in docs/owner-review.md.
+- Do not run long checks (the full suite, soak runs); note them as not run.
+- Commit docs/owner-review.md together with the step's other files.
+'@
+
+$Rules = ($(if ($Autonomous) { $AwayRules } else { $AskRules })) + @'
+Unless a step stops for a question, the last line of your reply must be exactly one of:
 VERDICT: PLANNED PLANFILE (plan-next wrote and committed a plan; PLANFILE is its path, for example docs/plans/phase-2-block-1.md)
 VERDICT: PHASE_DONE (plan-next found no open block left in this phase; plan nothing)
 VERDICT: DONE (build or fix finished and committed)
@@ -254,6 +298,7 @@ function Format-Tool($c) {
 # Runs claude once with stream-json output and prints what it does as it happens.
 function Invoke-Claude([string[]]$ClaudeArgs, [string]$Log) {
     $script:LastResult = $null
+    $script:LastSessionId = $null
     $null = & $ClaudeExe @ClaudeArgs | ForEach-Object {
         $line = "$_"
         try { Add-Content -Path $Log -Value $line -Encoding UTF8 -ErrorAction Stop }
@@ -275,18 +320,19 @@ function Invoke-Claude([string[]]$ClaudeArgs, [string]$Log) {
                     }
                 }
             }
-            'result' { $script:LastResult = $ev }
+            'system' { if ($ev.session_id) { $script:LastSessionId = $ev.session_id } }
+            'result' { $script:LastResult = $ev; if ($ev.session_id) { $script:LastSessionId = $ev.session_id } }
         }
     }
-    return [pscustomobject]@{ Code = $LASTEXITCODE; Result = $script:LastResult }
+    return [pscustomobject]@{ Code = $LASTEXITCODE; Result = $script:LastResult; SessionId = $script:LastSessionId }
 }
 
 function Wait-ForOwner {
-    $Host.UI.RawUI.WindowTitle = 'run-block: waiting for your answer'
+    Set-Title 'run-block: waiting for your answer'
     Invoke-Beep 880, 660
     Write-Host "`nClaude is waiting for you. Type your answer on one line (empty line = stop the run)." -ForegroundColor Magenta
     $answer = Read-Host 'Answer'
-    $Host.UI.RawUI.WindowTitle = 'run-block: running'
+    Set-Title 'run-block: running'
     return ($answer -replace '"', "'")
 }
 
@@ -302,19 +348,47 @@ function Invoke-Step([string]$Prompt, [string]$Model, [string]$Effort, [string[]
         '--append-system-prompt', $Rules)
     if ($MaxBudgetUsd -gt 0) { $common += @('--max-budget-usd', "$MaxBudgetUsd") }
     Write-Host "`n=== [$($started.ToString('HH:mm'))] $Prompt ($Model, effort $Effort) ===" -ForegroundColor Cyan
-    $Host.UI.RawUI.WindowTitle = "run-block: $Prompt"
+    Set-Title "run-block: $Prompt"
 
     $claudeArgs = @('-p', $Prompt, '-n', $sessionName) + $common
+    $retries = 0
+    $nudges = 0
+    $sid = $null
     while ($true) {
         $run = Invoke-Claude $claudeArgs $log
+        if ($run.SessionId) { $sid = $run.SessionId }
         if ($run.Code -ne 0 -or -not $run.Result -or $run.Result.is_error) {
-            Write-Host "Stopped: claude failed (exit code $($run.Code)). Log: $log" -ForegroundColor Red; exit 1
+            $why = if ($run.Result -and $run.Result.result) { Format-Short ([string]$run.Result.result) 200 } else { "exit code $($run.Code)" }
+            if (-not $Autonomous) { Stop-Run "claude failed on $Prompt ($why). Log: $log" }
+            if ($retries -ge $MaxRetries) { Stop-Run "claude failed on $Prompt $($retries + 1) times; last error: $why. Log: $log. Resume by hand: claude --resume $sid" }
+            if (-not $sid -and (git status --porcelain --untracked-files=no)) { Stop-Run "claude failed on $Prompt ($why) and left uncommitted changes with no session to resume. Log: $log" }
+            $retries++
+            Write-Host "claude failed ($why). Retry $retries of $MaxRetries in $RetryMinutes min (a usage limit usually clears by then)." -ForegroundColor Yellow
+            Set-Title "run-block: waiting to retry $Prompt"
+            Start-Sleep -Seconds ($RetryMinutes * 60)
+            $claudeArgs = if ($sid) {
+                @('-p', 'The step stopped before it finished (an error or a usage limit). Check git status and the files, then continue the same step from where it stopped.', '--resume', $sid) + $common
+            } else { @('-p', $Prompt, '-n', $sessionName) + $common }
+            continue
         }
         $found = [regex]::Matches([string]$run.Result.result, 'VERDICT: (PLANNED|PHASE_DONE|DONE|CLEAN|FINDINGS|BLOCKED)(?:[ \t]+(\S+))?')
         $last = if ($found.Count) { $found[$found.Count - 1] } else { $null }
         $verdict = if ($last) { $last.Groups[1].Value } else { 'MISSING' }
 
-        if ($verdict -eq 'BLOCKED' -and -not $NoQuestions) {
+        # Overnight: nobody answers. Send Claude back to decide for itself, or to give its verdict line.
+        if ($Autonomous -and $verdict -in 'BLOCKED', 'MISSING' -and $nudges -lt 3) {
+            $nudges++
+            $nudge = if ($verdict -eq 'BLOCKED') {
+                'The owner is asleep and cannot answer tonight. Do not wait: for each question take the option you recommended, record it in docs/owner-review.md as the rules say (question, options, your choice and why, the demo to look at), mark it provisional, finish the step, and end with the right VERDICT line.'
+            } else {
+                'Your reply had no VERDICT line. If the step is not finished, finish it first (the owner is asleep: decide as the rules say). Then end with exactly one VERDICT line from the rules.'
+            }
+            Write-Host "    (overnight: $verdict, sending Claude back to finish the step on its own)" -ForegroundColor DarkGray
+            $claudeArgs = @('-p', $nudge, '--resume', $sid) + $common
+            continue
+        }
+
+        if ($verdict -eq 'BLOCKED' -and -not $NoQuestions -and -not $Autonomous) {
             $answer = Wait-ForOwner
             if (-not $answer) { Write-Host "Stopped by you. Resume by hand: claude --resume $($run.Result.session_id)" -ForegroundColor Yellow; exit 1 }
             $claudeArgs = @('-p', $answer, '--resume', $run.Result.session_id) + $common
@@ -326,22 +400,45 @@ function Invoke-Step([string]$Prompt, [string]$Model, [string]$Effort, [string[]
     $mins = [math]::Round(((Get-Date) - $started).TotalMinutes, 1)
     Write-Host ("    {0}: {1} min, {2} turns, about `${3:N2} at API prices" -f $verdict, $mins, $run.Result.num_turns, $run.Result.total_cost_usd) -ForegroundColor DarkGray
 
-    if ($Expected -notcontains $verdict) {
-        Write-Host "Stopped: verdict was $verdict. Resume by hand: claude --resume $($run.Result.session_id)" -ForegroundColor Yellow; exit 1
-    }
-    if (git status --porcelain --untracked-files=no) { Write-Host "Stopped: the step left uncommitted changes." -ForegroundColor Yellow; exit 1 }
-    if ((git branch --show-current).Trim() -ne $WorkBranch) { Write-Host "Stopped: the step left the $WorkBranch branch." -ForegroundColor Yellow; exit 1 }
+    if ($Expected -notcontains $verdict) { Stop-Run "verdict was $verdict on $Prompt. Resume by hand: claude --resume $sid" }
+    if (git status --porcelain --untracked-files=no) { Stop-Run "$Prompt left uncommitted changes. Resume by hand: claude --resume $sid" }
+    if ((git branch --show-current).Trim() -ne $WorkBranch) { Stop-Run "$Prompt left the $WorkBranch branch." }
     return [pscustomobject]@{ Verdict = $verdict; Arg = $last.Groups[2].Value }
 }
 
-function Show-Summary([string]$Message) {
-    $Host.UI.RawUI.WindowTitle = 'run-block: finished'
+function Show-Summary([string]$Message, [string]$Color = 'Green') {
+    Set-Title 'run-block: finished'
     Invoke-Beep 660, 880
     $mins = [math]::Round(((Get-Date) - $RunStarted).TotalMinutes)
-    Write-Host "`n$Message ($mins min in total)" -ForegroundColor Green
+    $commits = @(git log --oneline "$StartHead..HEAD")
+    Write-Host "`n$Message ($mins min in total)" -ForegroundColor $Color
     Write-Host "Commits made by this run (nothing pushed, long tests not run):" -ForegroundColor DarkGray
-    git log --oneline "$StartHead..HEAD"
+    $commits | ForEach-Object { Write-Host $_ }
     Write-Host "Logs: $LogDir" -ForegroundColor DarkGray
+    if ($Autonomous) { Write-RunSummary $Message $mins $commits }
+}
+
+# Overnight: the run's outcome goes at the end of the owner review file, committed on its own.
+function Write-RunSummary([string]$Message, [int]$Mins, [string[]]$Commits) {
+    try {
+        if (-not (Test-Path $OwnerReviewFile)) {
+            Set-Content $OwnerReviewFile "# Owner review`n`nChoices Claude made on its own during overnight runs, and the demos to look at. Change any of them by telling Claude in a normal session.`n" -Encoding UTF8
+        }
+        $lines = @('', "## Overnight run summary, $($RunStarted.ToString('yyyy-MM-dd HH:mm')) to $((Get-Date).ToString('HH:mm')) ($Mins min)", '',
+            $Message, '', 'Commits:', '') + @($Commits | ForEach-Object { "- $_" }) + @('',
+            "Logs: ``$LogDir`` (git-ignored). Not run: the full test suite and soak runs. Nothing pushed, nothing merged into main.")
+        Add-Content $OwnerReviewFile ($lines -join "`n") -Encoding UTF8
+        if ((git branch --show-current).Trim() -eq $WorkBranch) {
+            git add -- $OwnerReviewFile
+            git commit -q -m 'Add overnight run summary' -- $OwnerReviewFile
+        }
+    }
+    catch { Write-Host "Could not write the run summary to ${OwnerReviewFile}: $_" -ForegroundColor Yellow }
+}
+
+function Stop-Run([string]$Why) {
+    Show-Summary "Stopped: $Why" 'Yellow'
+    exit 1
 }
 
 function Invoke-Block([string]$BlockPlan, [string]$From = 'build') {
@@ -368,6 +465,66 @@ if ($Plan) {
     exit 0
 }
 
+# Plan files in block order: phase, then block number.
+function Get-PlanFiles {
+    @(Get-ChildItem "$PlansDir/phase-*-block-*.md" -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match '^phase-(\d+)-block-(\d+)\.md$' } |
+        Sort-Object { [int]($_.Name -replace '^phase-(\d+)-.*', '$1') }, { [int]($_.Name -replace '^phase-\d+-block-(\d+)\.md$', '$1') })
+}
+
+# A plan with no review file counts as built when Python files changed after the plan was first committed.
+function Test-Built([string]$PlanPath) {
+    $added = git log --diff-filter=A --format=%H -1 -- $PlanPath
+    if (-not $added) { return $false }
+    return [bool](git log --format= --name-only "$added..HEAD" | Where-Object { $_ -like '*.py' })
+}
+
+if ($Autonomous) {
+    $done = @()
+    $seen = @{}
+    $blocks = 0
+
+    # 1. Finish blocks already planned but not finished (built and unreviewed, findings left, and so on).
+    foreach ($f in Get-PlanFiles) {
+        $rel = "$PlansDir/$($f.Name)"
+        $st = Get-ReviewState $rel
+        $seen[$rel] = $true
+        if ($st.Next -eq 'done') { continue }
+        if ($st.Next -eq 'review' -and $st.Rounds -ge $Rounds) { continue }
+        $from = if ($st.Rounds -eq 0) { if (Test-Built $rel) { 'review' } else { 'build' } } else { $st.Next }
+        Write-Host "`nOpen block: $rel ($($st.Label)), starting at $from." -ForegroundColor Cyan
+        $how = Invoke-Block $rel $from
+        $done += "$rel ($how)"
+        $blocks++
+    }
+
+    # 2. Plan and run new blocks, phase after phase, until the roadmap is done.
+    $phases = @([regex]::Matches((Get-Content $RoadmapFile -Raw), '(?m)^## Phase (\d+)') | ForEach-Object { [int]$_.Groups[1].Value })
+    if (-not $phases.Count) { Stop-Run "no '## Phase N' headings found in $RoadmapFile." }
+    $first = if ($StartPhase) { $StartPhase } else {
+        $last = Get-PlanFiles | Select-Object -Last 1
+        if ($last) { [int]($last.Name -replace '^phase-(\d+)-.*', '$1') } else { 1 }
+    }
+    foreach ($ph in $phases | Where-Object { $_ -ge $first }) {
+        while ($true) {
+            if ($blocks -ge $MaxBlocks) { Show-Summary "Stopped after $blocks blocks (the -MaxBlocks limit). Blocks: $($done -join '; ')."; exit 0 }
+            $p = Invoke-Step "/plan-next phase $ph" 'opus' $OpusEffort @('PLANNED', 'PHASE_DONE')
+            if ($p.Verdict -eq 'PHASE_DONE') {
+                $done += "phase $ph done (run the long tests, then merge $WorkBranch into main)"
+                break
+            }
+            if (-not $p.Arg -or -not (Test-Path $p.Arg)) { Stop-Run "plan-next did not name an existing plan file ('$($p.Arg)')." }
+            if ($seen[$p.Arg]) { Stop-Run "plan-next named $($p.Arg) again, which this run already handled." }
+            $seen[$p.Arg] = $true
+            $how = Invoke-Block $p.Arg
+            $done += "$($p.Arg) ($how)"
+            $blocks++
+        }
+    }
+    Show-Summary "Roadmap done: every phase reports no open block. This run: $($done -join '; ')."
+    exit 0
+}
+
 $done = @()
 for ($i = 1; $i -le $MaxBlocks; $i++) {
     $p = Invoke-Step "/plan-next $Phase" 'opus' $OpusEffort @('PLANNED', 'PHASE_DONE')
@@ -375,7 +532,7 @@ for ($i = 1; $i -le $MaxBlocks; $i++) {
         Show-Summary "Phase done. Blocks this run: $($done -join '; '). Run the long tests, then merge $WorkBranch into main."
         exit 0
     }
-    if (-not $p.Arg -or -not (Test-Path $p.Arg)) { Write-Host "Stopped: plan-next did not name an existing plan file ('$($p.Arg)')." -ForegroundColor Yellow; exit 1 }
+    if (-not $p.Arg -or -not (Test-Path $p.Arg)) { Stop-Run "plan-next did not name an existing plan file ('$($p.Arg)')." }
     $how = Invoke-Block $p.Arg
     $done += "$($p.Arg) ($how)"
 }
