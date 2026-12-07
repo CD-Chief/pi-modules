@@ -55,3 +55,5 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-07 | Fine queen top view NE drafted by turning the E grid 45 degrees, then kept as text to refine by hand | Build of phase 2 block 5 |
 | 2026-12-07 | A winged queen is always placed with the floor rule (feet on the row below her cell) | Build of phase 2 block 5 |
 | 2026-12-07 | Fine sprite placement assumes the 2x screen (800x480); other window sizes scale the scene but not the ants | Build of phase 2 block 5 |
+| 2026-12-07 | Lifecycle pace: real stage lengths halved on top of the 50x clock, `LIFE_DAY_S = 864` sim s per colony day; first nanitics about 13 h after landing | Owner, phase 3 block 1 planning; replaces "first workers in about a day" |
+| 2026-12-07 | Founding brood in one pile at the far end of the chamber; nanitics get their own smaller sprite, pale at first | Owner, from `docs/design/phase-3-block-1.html` screenshots |
