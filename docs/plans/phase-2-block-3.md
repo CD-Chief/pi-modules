@@ -159,12 +159,14 @@ Save file `data/antfarm/save.json` (git-ignored folder), previous one `save.prev
 
 ## Next steps
 
+Review round 1: fix the findings in `docs/plans/phase-2-block-3-review.md`.
+
 ```
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
-/review-block docs/plans/phase-2-block-3.md
+/fix docs/plans/phase-2-block-3-review.md
 ```
