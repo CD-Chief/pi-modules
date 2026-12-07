@@ -12,6 +12,8 @@ Restart check (seed 42, 20000 ticks, then `--ticks 0`): ground rows y >= 144 ide
 
 ## Next block
 
+Phase 2 block 4 planned, not built: `docs/plans/phase-2-block-4.md` (owner changes after viewing the overnight demos: cloud style B, ground 45 percent darker at night, slanting shaft; docs; ceiling walking parked). Build it before the merge into `main` and the long soak.
+
 Phase 2 block 3 review round 2: no blocking findings (both round 1 findings fixed). Phase 2 is done: merge `dev` into `main`, then plan phase 3 (`/plan-next phase 3`). Still open: the 1,000,000 tick soak (test-runner) and the device checks.
 
 ## Saved-data changes on dev, not on main
