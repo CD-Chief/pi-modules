@@ -46,6 +46,12 @@ def want_lay(queen, brood):
     return d >= C.SECOND_BATCH_D and queen.laid < C.FIRST_CLUTCH + C.SECOND_BATCH
 
 
+def want_lay_open(queen, brood):
+    """After opening: lay while the reserve allows, on schedule, under the brood cap."""
+    return (queen.reserve > C.LAY_MIN_RESERVE and day(queen) >= queen.next_lay
+            and len(brood) < C.BROOD_MAX)
+
+
 def want_eat(queen, brood):
     d = day(queen)
     if not (C.EAT_DAYS[0] <= d < C.EAT_DAYS[1]) or queen.eaten >= C.EAT_EGGS:
@@ -88,14 +94,41 @@ def _sub(brood, queen, dt, feeding):
     return out, changed
 
 
+def feed_open(colony, dt, nurses):
+    """Open nest: nurses feed larvae (oldest first, NURSE_LARVAE each) and refill the
+    queen's reserve, all from colony.food, which stays within 0 to FOOD_MAX."""
+    days = dt / C.LIFE_DAY_S
+    q = colony.queen
+    food = min(C.FOOD_MAX, max(0.0, colony.food))
+    if nurses > 0:
+        hungry = sorted((b for b in colony.brood if b["stage"] == "larva" and b["fed"] < 1.0),
+                        key=lambda b: -b["age"])
+        for b in hungry[:C.NURSE_LARVAE * nurses]:
+            if food <= 0:
+                break
+            b["fed"] = min(1.0, b["fed"] + days / C.LARVA_FEED_D)
+            food = max(0.0, food - C.FEED_COST_D * days)
+        if food > 0 and q.reserve < 1.0:
+            g = min(C.QUEEN_FEED_D * days, food, 1.0 - q.reserve)
+            q.reserve += g
+            food -= g
+    colony.food = min(C.FOOD_MAX, max(0.0, food))
+
+
 def step(colony, dt):
-    """Advance the brood on BROOD_STEP_S steps. Returns (pupae that came out, changed)."""
+    """Advance the brood on BROOD_STEP_S steps. Returns (pupae that came out, changed).
+    Sealed: the queen feeds larvae from her reserve. Open: nurses feed from colony.food."""
     colony.brood_acc += dt
     q = colony.queen
     feeding = q.phase == "sealed"
+    is_open = q.phase == "colony"
+    nurses = sum(1 for a in getattr(colony, "workers", ()) if a.role == "nurse") \
+        if is_open else 0
     out, changed = [], False
     while colony.brood_acc >= C.BROOD_STEP_S:
         colony.brood_acc -= C.BROOD_STEP_S
+        if is_open:
+            feed_open(colony, C.BROOD_STEP_S, nurses)
         if not colony.brood:
             continue
         o, ch = _sub(colony.brood, q, C.BROOD_STEP_S, feeding)

@@ -114,9 +114,32 @@ def _run_dig(a, dt, col):
     done(a, col)
 
 
-START = {"idle": _start_idle, "dig": _start_dig}
-RUN = {"idle": _run_idle, "dig": _run_dig}
+# Nurse: stand at the pile for TEND_S (feeding is counted in brood.step), then rest.
+
+def _start_nurse(a, col):
+    a.task = "pile"
+
+
+def _run_nurse(a, dt, col):
+    if a.task == "pile":
+        f = col.nav.field(("pile",), lambda: col.pile_stand())
+        if arrived(col.world, f.dist, a.x, a.y):
+            _face(a, col.pile_anchor()[0])
+            a.task = "tend"
+            a.timer = col.rng.uniform(*C.TEND_S)
+        else:
+            a.seek(dt, col.world, col.rng, f.dist, a.speed)
+    elif a.task == "tend":
+        a.timer -= dt
+        if a.timer <= 0:
+            a.task = "home"
+    elif _go_rest(a, dt, col):
+        done(a, col)
+
+
+START = {"idle": _start_idle, "dig": _start_dig, "nurse": _start_nurse}
+RUN = {"idle": _run_idle, "dig": _run_dig, "nurse": _run_nurse}
 # Filled in by later roles; until then they behave as idle.
-for _r in ("nurse", "forage"):
+for _r in ("forage",):
     START.setdefault(_r, _start_idle)
     RUN.setdefault(_r, _run_idle)

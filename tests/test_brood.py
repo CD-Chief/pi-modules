@@ -215,3 +215,85 @@ def test_pile_layout_mirrors():
         assert fa - (l1 + w - 1) == l2 - fb
         assert t1 - 2 * a.floor[0][1] == t2 - 2 * b.floor[0][1]
     assert B.pile_layout([], a) == []
+
+
+# Open nest (phase 3 block 2): nurses feed from colony food.
+
+def open_colony(items, nurses=1, food=0.5, **kw):
+    import types
+    col = colony(items, phase="colony", **kw)
+    col.food = food
+    col.workers = [types.SimpleNamespace(role="nurse") for _ in range(nurses)] + \
+        [types.SimpleNamespace(role="forage")]
+    return col
+
+
+def larvae(n, fed=0.0):
+    return [{"stage": "larva", "age": float(i), "fed": fed, "pile": 0} for i in range(n)]
+
+
+def test_sealed_feeds_from_reserve_not_food():
+    col = colony(larvae(1))
+    col.food = 0.5
+    run(col, DAY)
+    assert col.brood[0]["fed"] > 0 and col.queen.reserve < 1.0 and col.food == 0.5
+
+
+def test_open_feeds_from_food_not_reserve():
+    col = open_colony(larvae(1), reserve=1.0)
+    run(col, DAY)
+    assert col.brood[0]["fed"] == pytest.approx(1 / C.LARVA_FEED_D, abs=0.01)
+    assert col.queen.reserve == 1.0
+    assert col.food == pytest.approx(0.5 - C.FEED_COST_D, abs=0.001)
+
+
+def test_nurse_cap_oldest_first():
+    col = open_colony(larvae(C.NURSE_LARVAE + 3), nurses=1)
+    run(col, DAY)
+    fed = sorted(col.brood, key=lambda b: -b["age"])
+    assert all(b["fed"] > 0 for b in fed[:C.NURSE_LARVAE])
+    assert all(b["fed"] == 0 for b in fed[C.NURSE_LARVAE:])
+    col = open_colony(larvae(C.NURSE_LARVAE + 3), nurses=2)
+    run(col, DAY)
+    assert all(b["fed"] > 0 for b in col.brood)
+
+
+def test_no_feeding_without_food_or_nurse():
+    col = open_colony(larvae(2), food=0.0, reserve=0.5)
+    run(col, DAY)
+    assert all(b["fed"] == 0 for b in col.brood) and col.food == 0 and col.queen.reserve == 0.5
+    col = open_colony(larvae(2), nurses=0, reserve=0.5)
+    run(col, DAY)
+    assert all(b["fed"] == 0 for b in col.brood) and col.food == 0.5
+    assert col.queen.reserve == 0.5
+
+
+def test_queen_refill_from_food():
+    col = open_colony([], reserve=0.5)
+    run(col, DAY)
+    assert col.queen.reserve == pytest.approx(0.5 + C.QUEEN_FEED_D, abs=0.002)
+    assert col.food == pytest.approx(0.5 - C.QUEEN_FEED_D, abs=0.002)
+    col = open_colony([], reserve=0.999)
+    run(col, DAY)
+    assert col.queen.reserve == pytest.approx(1.0)
+
+
+def test_food_bounds():
+    col = open_colony(larvae(8), nurses=2, food=0.001, reserve=0.2)
+    run(col, 5 * DAY)
+    assert col.food == 0
+    col = open_colony([], food=5.0)
+    run(col, 10)
+    assert col.food == C.FOOD_MAX
+
+
+def test_want_lay_open():
+    q = queen(phase="colony", sealed_t=50 * DAY, next_lay=49.0)
+    assert B.want_lay_open(q, [])
+    q.next_lay = 51.0
+    assert not B.want_lay_open(q, [])
+    q.next_lay = 0.0
+    assert not B.want_lay_open(q, [B.new_egg()] * C.BROOD_MAX)
+    assert B.want_lay_open(q, [B.new_egg()] * (C.BROOD_MAX - 1))
+    q.reserve = C.LAY_MIN_RESERVE
+    assert not B.want_lay_open(q, [])

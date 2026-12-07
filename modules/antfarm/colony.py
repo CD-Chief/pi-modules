@@ -250,7 +250,14 @@ class Queen(Ant):
             self.timer -= dt
             if self.timer > 0:
                 return
-            if B.want_lay(self, col.brood):
+            if self.phase == "colony":
+                if B.want_lay_open(self, col.brood):
+                    self._visit("lay")
+                else:
+                    self.dir = 4 if self.dir == 0 else 0
+                    self.heading = self.dir
+                    self.timer = rng.uniform(*C.SEALED_REST_S)
+            elif B.want_lay(self, col.brood):
                 self._visit("lay")
             elif B.want_eat(self, col.brood):
                 self._visit("eat")
@@ -278,7 +285,8 @@ class Queen(Ant):
                 col.brood.append(B.new_egg(self.phase == "sealed"))
                 self.reserve = max(0.0, self.reserve - C.EGG_COST)
                 self.laid += 1
-                self.next_lay = B.day(self) + rng.uniform(*C.LAY_EVERY_D)
+                self.next_lay = B.day(self) + rng.uniform(
+                    *(C.LAY_OPEN_D if self.phase == "colony" else C.LAY_EVERY_D))
             elif task == "eat":
                 for i in range(len(col.brood) - 1, -1, -1):
                     if col.brood[i]["stage"] == "egg":
