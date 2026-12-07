@@ -90,6 +90,7 @@ def test_workers_come_out_in_the_room(monkeypatch):
     w, col, (i,) = nursing(monkeypatch, 5)
     col.brood = [pupa(age=C.PUPA_D * C.LIFE_DAY_S - 0.1, pile=i)]
     born = len(col.workers)
+    col.brood_acc = C.BROOD_STEP_S
     col.update(0.5)
     assert len(col.workers) == born + 1
     a = col.workers[-1]
