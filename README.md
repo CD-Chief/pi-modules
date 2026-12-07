@@ -61,6 +61,17 @@ midden forms on its own. While the nest is sealed, refuse waits at the shaft end
 chamber floor. Refuse on the midden goes after 30 days (bodies) or 10 (cases, husks), 60
 items at most.
 
+The nest grows. Every 30 sim seconds the colony compares the room it needs (20 cells for
+the queen, 6 per born worker, 2 per brood item) with the room it has; past 0.8 of it, it
+picks a site for one new chamber at random from valid candidates: chained down from a
+chamber's far end, branched down from its near end, or beside it at about the same depth,
+with a random size and slant, so every nest takes its own shape (at most 8 new chambers,
+3 solid cells between chambers, clear of stone, the edges, the surface and the clay).
+Diggers dig the planned tunnel and chamber cell by cell and carry each pellet out to the
+mound. Brood is sorted by stage: nurses carry pupae (12 per chamber) to the nearest finished
+new chamber, where the workers come out; eggs and larvae stay with the queen. Resting and
+eating workers spread over all finished chambers; food is still brought to the first one.
+
 `--test-workers 20` puts 20 walking workers on the surface, for looking at the sprites and for
 CPU checks (capped at 200).
 
@@ -126,7 +137,9 @@ Every run appends one JSON line per stats interval to `<data_dir>/<module>/stats
 `m_reserve`, `m_laid`, `m_eaten`) and the open colony's `m_nurses`, `m_diggers`,
 `m_foragers`, `m_idle`, `m_food`, `m_finds` and `m_opened` (0 or 1), then `m_deaths_age`,
 `m_deaths_hunger`, `m_cleaners`, `m_refuse_in` (refuse waiting inside), `m_midden` (refuse
-dropped outside) and `m_hunger` (mean of born workers). `python3 tools/soak.py data/antfarm/stats.jsonl` judges a long run: rss and
+dropped outside) and `m_hunger` (mean of born workers), then `m_rooms` (finished new
+chambers), `m_room_cells` (open cells of all chambers), `m_room_need`, `m_room_work`
+(cells left to dig), `m_room_fails` (checks with no valid site) and `m_pupae_moved`. `python3 tools/soak.py data/antfarm/stats.jsonl` judges a long run: rss and
 object counts must stay flat (exit 0 pass, 1 fail, 2 too short).
 
 ## Checks

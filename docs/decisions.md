@@ -94,3 +94,13 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-07 | Brood sorted by stage: pupae carried to the nearest finished new chamber with room (12 per pile), eggs and larvae stay with the queen | Owner, phase 3 block 4 planning |
 | 2026-12-07 | Resting and eating workers spread over all finished chambers; food still delivered to the founding chamber | Owner, phase 3 block 4 planning |
 | 2026-12-07 | Room need 6 cells per worker, 2 per brood item, 20 for the queen; plan at 0.8 of the room; at most 8 new chambers; nav reach 160, 24 fields kept | Planner, phase 3 block 4 |
+| 2026-12-07 | A site's cells are its tunnel then its chamber; `room_cells` counts the open cells of the founding chamber plus all cells of finished rooms, tunnels included; a site also keeps `tunnel` (its tunnel cell count) so work and the gap check can tell them apart | Build, phase 3 block 4 |
+| 2026-12-07 | `beside` chambers sit 0 to 2 rows below the parent's floor (`ROOM_BESIDE_DROP`); the prototype's 0 to 4 could leave the level tunnel and the chamber touching only at a corner | Build, phase 3 block 4 |
+| 2026-12-07 | The gap check skips open cells within `ROOM_GAP + TUNNEL_W` of the tunnel's first row (first column for `beside`) | Build, phase 3 block 4 |
+| 2026-12-07 | A branch site's path is the parent's path minus its width plus tunnel rows plus the new width (it leaves from the near end) | Build, phase 3 block 4 |
+| 2026-12-07 | Diggers at a planned face use tasks `face`, `cut`, `carry`; a digger with nothing to dig goes home and rests, then `done` (re-pick only through `pick_role`) | Build, phase 3 block 4 |
+| 2026-12-07 | A room is marked done in `Colony.room_check` (every 30 s), so `room_work` can read 0 for up to 30 s before `rooms` counts it | Build, phase 3 block 4 |
+| 2026-12-07 | Pupae on the way to a room count toward that room's `PILE_CAP` | Build, phase 3 block 4 |
+| 2026-12-07 | Any task `home` (and `eat`) picks the resting room at random through `go_home` / `pick_room`; forage deliveries still go to the founding chamber first | Build, phase 3 block 4 |
+| 2026-12-07 | `tests/test_nursing.py` allows the `clean` role (added in block 3; the test's list was stale and failed once timings changed) | Build, phase 3 block 4 |
+| 2026-12-07 | Draw timing this block: one tick plus a forced rebuild and draw, 100 frames, quartiles; start and now measured twice each in one session because the Pi's noise is about 10 percent | Build, phase 3 block 4 |
