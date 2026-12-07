@@ -6,13 +6,13 @@ Updated 2026-12-07.
 
 ## Where we are
 
-Phases 1 and 2 are on `main` (7fa788c). Phase 3 block 1 is built on `dev` (`docs/plans/phase-3-block-1.md`), not yet reviewed: the sealed queen lays 8 eggs, eats 2, feeds the larvae from her reserve; cocoons; 6 small pale nanitics come out about 42,300 sim s after sealing and darken over 3 colony days; then a second batch of 4 eggs (from colony day 34). Brood is drawn as one pile at the far end of the chamber (new `modules/antfarm/brood.py`). `--brood-speed F` speeds the brood for checks. The carried pellet sits at the drawn head; the night look with a dug nest and brood is in `.screenshots/phase-3-block-1/build-night.png`.
+Phases 1 and 2 are on `main` (7fa788c). Phase 3 block 1 is built on `dev` (`docs/plans/phase-3-block-1.md`), review round 1 done with no blocking findings (two minor, in `docs/plans/phase-3-block-1-review.md`): the sealed queen lays 8 eggs, eats 2, feeds the larvae from her reserve; cocoons; 6 small pale nanitics come out about 42,300 sim s after sealing and darken over 3 colony days; then a second batch of 4 eggs (from colony day 34). Brood is drawn as one pile at the far end of the chamber (new `modules/antfarm/brood.py`). `--brood-speed F` speeds the brood for checks. The carried pellet sits at the drawn head; the night look with a dug nest and brood is in `.screenshots/phase-3-block-1/build-night.png`.
 
 Draw time with `--test-workers 50`, headless, seed 42, after 4,000 sim s at `--brood-speed 50` (4 pupae, 7 nanitics): 1.30 to 1.39 ms per frame, against 1.29 to 1.30 ms at the block start (6116ba1), at most 1.07 times.
 
 ## Next block
 
-Phase 3 block 1: review next, `/review-block docs/plans/phase-3-block-1.md`. Later blocks: 2 open the nest and roles, 3 death and midden, 4 new chambers, 5 stability run.
+Phase 3 block 2 (open the nest and roles): plan next, `/plan-next` for phase 3. Later blocks, 3 death and midden, 4 new chambers, 5 stability run.
 
 ## Saved-data changes on dev, not on main
 

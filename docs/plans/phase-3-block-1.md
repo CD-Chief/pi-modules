@@ -110,6 +110,8 @@ Planner, from research (`docs/research.md` item 8) and the demo:
 
 ## Next steps
 
+Review round 1: no blocking findings. Next, plan phase 3 block 2.
+
 ```
 /clear
 ```
@@ -117,5 +119,5 @@ Planner, from research (`docs/research.md` item 8) and the demo:
 /model opus
 ```
 ```
-/review-block docs/plans/phase-3-block-1.md
+/plan-next phase 3
 ```
