@@ -1,0 +1,54 @@
+import random
+
+import pytest
+
+from modules.antfarm import config as C
+from modules.antfarm import world as W
+from modules.antfarm.ants import walkable
+from modules.antfarm.colony import Colony, good_site
+
+ORDER = ["flying", "landed", "shedding", "searching", "chosen"]
+
+
+@pytest.mark.parametrize("seed", range(1, 21))
+def test_queen_sequence(seed):
+    w = W.World(seed)
+    col = Colony(w, random.Random(seed))
+    q = col.queen
+    seen = [q.phase]
+    versions = []
+    for _ in range(4000):
+        col.update(0.1)
+        if q.phase != seen[-1]:
+            seen.append(q.phase)
+        if q.phase == "flying" and 0 <= q.x < C.GRID_W:
+            assert q.y < w.surface[q.x]
+        versions.append((q.phase, col.version))
+        if q.phase == "chosen":
+            break
+    assert seen == ORDER
+    assert len(col.items) == 1
+    assert col.items[0]["x"] == q.lx and col.items[0]["y"] == q.ly
+    assert good_site(w, *q.site) or q.extra <= 0
+    chosen_versions = [v for p, v in versions if p == "chosen"]
+    for _ in range(50):
+        col.update(0.1)
+    assert col.version == chosen_versions[-1]
+    flying = [v for p, v in versions if p == "flying"]
+    assert flying[-1] > flying[0]
+
+
+def test_workers():
+    w = W.World(3)
+    col = Colony(w, random.Random(3), test_workers=5)
+    assert len(col.workers) == 5
+    assert all(walkable(w, a.x, a.y) for a in col.workers)
+    assert len(Colony(w, random.Random(3), test_workers=999).workers) == 200
+
+
+def test_stats():
+    w = W.World(3)
+    col = Colony(w, random.Random(3), test_workers=2)
+    s = col.stats()
+    assert set(s) == {"ants", "walking", "queen", "items"}
+    assert s["ants"] == 3 and s["queen"] == "flying" and s["items"] == 0

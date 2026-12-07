@@ -42,3 +42,19 @@ WALK_BOUT_S = 4.0           # mean walking bout, exponential
 PAUSE_S = (0.3, 2.0)        # pause length, uniform
 DEAD_END_PAUSE_S = 0.5
 DIR_HISTORY = 3             # steps averaged for the drawn direction
+
+# Queen founding
+QUEEN_FLY_SPEED = 12.0      # cells per sim second
+QUEEN_FLY_Y = (8, 24)       # start row
+QUEEN_ENTER_DELAY_S = (1.0, 4.0)
+QUEEN_LAND_MARGIN = 60      # landing x at least this far from both edges
+QUEEN_CLEARANCE = 6         # rows kept above the nearby ground in flight
+QUEEN_FINAL_CELLS = 8       # last stretch where she drops to the ground
+QUEEN_BOB_PERIOD_S = 0.8
+WING_FLAP_S = 0.1
+QUEEN_LANDED_S = (2.0, 4.0)
+QUEEN_SHED_S = (6.0, 10.0)
+QUEEN_GROOM_TURN_S = (1.0, 2.5)
+QUEEN_SEARCH_S = (30.0, 90.0)
+QUEEN_SEARCH_EXTRA_S = 60.0
+MAX_TEST_WORKERS = 200
