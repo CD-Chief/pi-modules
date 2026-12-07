@@ -22,6 +22,17 @@ WORLD = {
     "food": _rgb("#5ecb4a"),
 }
 
+SKY = {
+    "night": _rgbs("#0b1030", "#1a2350"),
+    "twilight": _rgbs("#1a2350", "#3a3d6a"),
+    "sunrise": _rgbs("#e3906a", "#f2c48a"),
+    "sunset": _rgbs("#d9785a", "#f0b27a"),
+    "day": _rgbs("#6fa8dc", "#a9d0ef"),
+    "star": _rgb("#e8ecff"),
+    "cloud": _rgb("#ffffff"),
+    "gloom": _rgb("#7a8088"),
+}
+
 SPECIES = {
     "lasius_niger": {
         "worker": {

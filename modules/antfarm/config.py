@@ -17,3 +17,10 @@ STONE_COUNT = 70
 STONE_RADIUS = (1, 4)     # cells, inclusive range
 
 STATS_INTERVAL = 60.0     # sim seconds
+
+# Sky
+SKY_H = 72                # rows of gradient; rows below are always ground
+STAR_COUNT = 40
+NIGHT_GROUND_DIM = 0.2    # ground is this much darker at full night
+LIGHT_LEVELS = 8
+SKY_UPDATE_S = 1.0        # real seconds between sun recomputes

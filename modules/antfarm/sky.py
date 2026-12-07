@@ -1,0 +1,95 @@
+"""Sky: gradient from the sun's elevation, stars, clouds and a weather hook."""
+import random
+import time
+
+import pygame
+
+from runner import sun
+
+from . import config as C
+from .palette import SKY
+
+
+def mix(a, b, t):
+    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+
+
+def _clamp(v, lo, hi):
+    return max(lo, min(hi, v))
+
+
+def sky_colors(elev, morning):
+    """(top, low) colours for a sun elevation in degrees."""
+    keys = [(-18, SKY["night"]), (-6, SKY["twilight"]),
+            (0, SKY["sunrise"] if morning else SKY["sunset"]), (8, SKY["day"])]
+    if elev <= keys[0][0]:
+        return keys[0][1]
+    if elev >= keys[-1][0]:
+        return keys[-1][1]
+    for (e0, c0), (e1, c1) in zip(keys, keys[1:]):
+        if e0 <= elev <= e1:
+            t = (elev - e0) / (e1 - e0)
+            return mix(c0[0], c1[0], t), mix(c0[1], c1[1], t)
+
+
+def daylight(elev):
+    return _clamp((elev + 6) / 14, 0.0, 1.0)
+
+
+def star_amount(elev):
+    return _clamp((-4 - elev) / 8, 0.0, 1.0)
+
+
+def ground_light(elev):
+    light = 1 - C.NIGHT_GROUND_DIM * (1 - daylight(elev))
+    return round(light * C.LIGHT_LEVELS) / C.LIGHT_LEVELS
+
+
+class Sky:
+    def __init__(self, seed, location, clock, mono=time.monotonic):
+        self.lat, self.lon = location
+        self.clock = clock
+        self.mono = mono
+        rng = random.Random(seed)
+        self.stars = [(rng.randrange(C.GRID_W), rng.randrange(C.SKY_H - 6),
+                       1.0 if rng.random() < 0.3 else 0.6) for _ in range(C.STAR_COUNT)]
+        self.surface = pygame.Surface((C.GRID_W, C.SKY_H))
+        self.elev = 0.0
+        self.morning = True
+        self.light = 1.0
+        self.gloom = 0.0
+        self._key = None
+        self._next = None
+
+    def refresh(self, force=False):
+        now = self.mono()
+        if not force and self._next is not None and now < self._next:
+            return False
+        self._next = now + C.SKY_UPDATE_S
+        when = self.clock.now()
+        self.elev = sun.solar_elevation(when, self.lat, self.lon)
+        self.morning = sun.is_morning(when, self.lon)
+        self.light = ground_light(self.elev)
+        top, low = sky_colors(self.elev, self.morning)
+        stars = round(star_amount(self.elev), 3)
+        key = (top, low, stars, self.gloom)
+        if key == self._key:
+            return False
+        self._key = key
+        self._build(top, low, stars)
+        return True
+
+    def _build(self, top, low, stars):
+        if self.gloom:
+            g = 0.6 * self.gloom
+            top, low = mix(top, SKY["gloom"], g), mix(low, SKY["gloom"], g)
+        self.top, self.low = top, low
+        surf = self.surface
+        rows = []
+        for y in range(C.SKY_H):
+            col = mix(top, low, y / C.SKY_H)
+            rows.append(col)
+            surf.fill(col, (0, y, C.GRID_W, 1))
+        if stars > 0:
+            for x, y, b in self.stars:
+                surf.set_at((x, y), mix(rows[y], SKY["star"], stars * b))
