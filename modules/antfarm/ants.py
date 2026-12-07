@@ -70,7 +70,7 @@ def quantise(dx, dy):
 
 class Ant:
     __slots__ = ("kind", "x", "y", "heading", "dir", "frame", "normal", "speed",
-                 "acc", "pause", "bout", "hist", "hface", "vface")
+                 "acc", "pause", "bout", "hist", "hface", "vface", "age", "small")
 
     def __init__(self, kind, x, y, heading, base_speed, rng, world=None):
         self.kind = kind
@@ -87,6 +87,8 @@ class Ant:
         self.hface = 1 if DX[heading] >= 0 else -1   # last horizontal and vertical facing
         self.vface = -1                                # (drawing only, not saved)
         self.normal = surface_normal(world, x, y) if world is not None else (0, -1)
+        self.age = 0.0          # sim seconds since coming out (0 for test workers)
+        self.small = False      # a nanitic
 
     @property
     def walking(self):

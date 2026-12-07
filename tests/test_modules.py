@@ -18,3 +18,15 @@ def test_antfarm_colony_stats():
     assert s["ants"] == 4
     assert {"walking", "queen", "items", "dug", "spoil", "nav_builds", "nav_ms"} <= set(s)
     assert parse_args(["--test-workers", "7"]).test_workers == 7
+    assert {"eggs", "larvae", "pupae", "nanitics", "reserve", "laid", "eaten"} <= set(s)
+    assert parse_args([]).brood_speed == 1.0
+    assert parse_args(["--brood-speed", "50"]).brood_speed == 50.0
+
+
+def test_brood_speed_setting():
+    from modules.antfarm import config as C
+    try:
+        load_module("antfarm", {"seed": 4, "brood_speed": 50})
+        assert C.LIFE_DAY_S == C.LIFE_DAY_BASE / 50
+    finally:
+        C.LIFE_DAY_S = C.LIFE_DAY_BASE

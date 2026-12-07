@@ -94,7 +94,8 @@ SAVE_INTERVAL = 300.0       # sim seconds between saves
 SURFACE_PREF = 1.0   # weight multiplier for moves onto cells touching solid; 1.0 = no preference
 
 # Brood and lifecycle (phase 3). Stage lengths in colony days.
-LIFE_DAY_S = 864.0          # sim seconds per colony day (50x clock, real timings halved)
+LIFE_DAY_BASE = 864.0       # sim seconds per colony day (50x clock, real timings halved)
+LIFE_DAY_S = LIFE_DAY_BASE  # divided by --brood-speed for checks
 BROOD_STEP_S = 1.0          # sim seconds between brood steps
 LAY_START_D = 2.0           # rest after sealing before the first egg
 FIRST_CLUTCH = 8

@@ -22,6 +22,12 @@ def larva_size(item):
     return 2
 
 
+def callow_level(age):
+    """Colour level of a new worker: 0 palest, CALLOW_LEVELS - 1 the normal colours."""
+    n = C.CALLOW_LEVELS
+    return min(n - 1, int(age / (C.CALLOW_D * C.LIFE_DAY_S) * n))
+
+
 def counts(brood):
     out = {"eggs": 0, "larvae": 0, "pupae": 0}
     for b in brood:

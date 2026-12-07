@@ -52,5 +52,6 @@ def test_stats():
     col = Colony(w, random.Random(3), test_workers=2)
     s = col.stats()
     assert set(s) == {"ants", "walking", "queen", "items", "dug", "spoil", "grains",
-                      "nav_builds", "nav_ms"}
+                      "nav_builds", "nav_ms", "eggs", "larvae", "pupae", "nanitics",
+                      "reserve", "laid", "eaten"}
     assert s["ants"] == 3 and s["queen"] == "flying" and s["items"] == 0

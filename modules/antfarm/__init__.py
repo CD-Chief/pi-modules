@@ -34,6 +34,8 @@ class AntFarm(Module):
         self.save_ms = 0.0
         self.save_kb = 0.0
         self.resumed = False
+        if "brood_speed" in settings:      # checks and screenshots only; not saved
+            C.LIFE_DAY_S = C.LIFE_DAY_BASE / float(settings["brood_speed"] or 1.0)
 
     def start(self):
         loc = self.settings.get("location")
@@ -104,6 +106,13 @@ class AntFarm(Module):
             "nav_ms": c.get("nav_ms", 0.0),
             "grains": c.get("grains", 0),
             "nav_cache": len(self.colony.nav.cache) if self.colony else 0,
+            "eggs": c.get("eggs", 0),
+            "larvae": c.get("larvae", 0),
+            "pupae": c.get("pupae", 0),
+            "nanitics": c.get("nanitics", 0),
+            "reserve": c.get("reserve", 0.0),
+            "laid": c.get("laid", 0),
+            "eaten": c.get("eaten", 0),
             "saves": self.saves,
             "save_ms": self.save_ms,
             "save_kb": self.save_kb,

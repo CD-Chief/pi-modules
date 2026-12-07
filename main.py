@@ -35,6 +35,8 @@ def parse_args(argv=None):
                    help="start a fresh world, replacing the saved one at the next save")
     p.add_argument("--persist", action="store_true",
                    help="headless --ticks or --screenshot runs load and write the save")
+    p.add_argument("--brood-speed", type=float, default=1.0,
+                   help="brood grows this many times faster, for checks and screenshots")
     args = p.parse_args(argv)
     if args.at is not None:
         try:
@@ -189,6 +191,7 @@ def main(argv=None):
     settings["sky_at"] = args.at
     settings["sky_speed"] = args.sky_speed
     settings["test_workers"] = args.test_workers
+    settings["brood_speed"] = args.brood_speed
     settings["seed"] = args.seed if args.seed is not None else random.randrange(2**31)
     settings["save_path"] = save_settings(args, settings["data_dir"], args.module)
     persist = settings["save_path"] is not None

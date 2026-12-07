@@ -1,6 +1,7 @@
 """The colony: the founding queen and, for checks, walking workers."""
 import math
 
+from . import brood as B
 from . import config as C
 from . import world as W
 from .ants import Ant, quantise, surface_normal
@@ -22,7 +23,8 @@ def good_site(world, x, y):
 class Queen(Ant):
     __slots__ = ("phase", "fx", "fy", "sx", "sy", "lx", "ly", "side", "winged",
                  "wing_frame", "timer", "extra", "delay", "t", "site", "shed_at",
-                 "task", "target", "dx", "carrying", "task_speed")
+                 "task", "target", "dx", "carrying", "task_speed",
+                 "reserve", "laid", "eaten", "next_lay", "sealed_t")
 
     @classmethod
     def arrive(cls, world, rng):
@@ -53,6 +55,11 @@ class Queen(Ant):
         q.task_speed = C.QUEEN_TASK_SPEED * q.speed / C.QUEEN_SPEED
         q.normal = (0, -1)
         q.pause = 0.0
+        q.reserve = 1.0
+        q.laid = 0
+        q.eaten = 0
+        q.next_lay = 0.0
+        q.sealed_t = 0.0
         return q
 
     def _snap(self):
@@ -224,23 +231,68 @@ class Queen(Ant):
                 self.task = "go"
 
     def _sealed(self, dt, world, rng, col):
-        if self.task == "home":
-            nest = col.nest
+        self.sealed_t += dt
+        nest = col.nest
+        task = self.task
+        if task == "home":
             f = col.nav.field(("chamber",), lambda: [
                 (x, y, 0) for x, y in nest.floor if world.walk[y * C.GRID_W + x]])
             if arrived(world, f.dist, self.x, self.y):
-                self.task = "rest"
-                self.pause = 0
-                self.frame = 0
+                self._rest(rng)
+            else:
+                self.seek(dt, world, rng, f.dist, self.task_speed)
+        elif task == "rest":
+            self.timer -= dt
+            if self.timer > 0:
+                return
+            if B.want_lay(self, col.brood):
+                self._visit("lay")
+            elif B.want_eat(self, col.brood):
+                self._visit("eat")
+            elif B.hungry(col.brood):
+                self._visit("tend")
+            else:
+                self.dir = 4 if self.dir == 0 else 0
+                self.heading = self.dir
                 self.timer = rng.uniform(*C.SEALED_REST_S)
+        elif self.timer < 0:
+            f = col.nav.field(("pile",), lambda: col.pile_stand())
+            if arrived(world, f.dist, self.x, self.y):
+                self.frame = 0
+                self.pause = 0
+                self.dir = 0 if col.pile_anchor()[0] >= self.x else 4
+                self.heading = self.dir
+                self.timer = rng.uniform(*(C.LAY_S if task == "lay" else C.TEND_S))
             else:
                 self.seek(dt, world, rng, f.dist, self.task_speed)
         else:
             self.timer -= dt
-            if self.timer <= 0:
-                self.dir = 4 if self.dir == 0 else 0
-                self.heading = self.dir
-                self.timer = rng.uniform(*C.SEALED_REST_S)
+            if self.timer > 0:
+                return
+            if task == "lay":
+                col.brood.append(B.new_egg())
+                self.reserve = max(0.0, self.reserve - C.EGG_COST)
+                self.laid += 1
+                self.next_lay = B.day(self) + rng.uniform(*C.LAY_EVERY_D)
+            elif task == "eat":
+                for i in range(len(col.brood) - 1, -1, -1):
+                    if col.brood[i]["stage"] == "egg":
+                        del col.brood[i]
+                        self.eaten += 1
+                        self.reserve = min(1.0, self.reserve + C.EGG_COST / 2)
+                        break
+            self._rest(rng)
+
+    def _rest(self, rng):
+        self.task = "rest"
+        self.pause = 0
+        self.frame = 0
+        self.timer = rng.uniform(*C.SEALED_REST_S)
+
+    def _visit(self, task):
+        """Walk to the pile (timer < 0 while walking), then stand there."""
+        self.task = task
+        self.timer = -1.0
 
 
 class Colony:
@@ -261,6 +313,36 @@ class Colony:
         self.spoil = 0            # grains come to rest
         self.lost = 0
         self.settle_acc = 0.0
+        self.brood = []
+        self.born = 0
+        self.brood_acc = 0.0
+
+    # Brood
+
+    def pile_anchor(self):
+        """The floor cell farthest from the shaft."""
+        n = self.nest
+        return max(n.floor, key=lambda c: c[0] * n.side)
+
+    def pile_stand(self):
+        """Floor cells PILE_STAND cells in from the anchor, as nav sources."""
+        ax = self.pile_anchor()[0]
+        lo, hi = C.PILE_STAND
+        w = self.world
+        return [(x, y, 0) for x, y in self.nest.floor
+                if lo <= abs(x - ax) <= hi and w.walk[y * C.GRID_W + x]]
+
+    def hatch(self, n):
+        """Turn n pupae that came out into small workers on the pile stand cells."""
+        cells = self.pile_stand() or [(self.queen.x, self.queen.y, 0)]
+        away = 4 if self.nest.side > 0 else 0
+        for _ in range(n):
+            x, y, _ = self.rng.choice(cells)
+            a = Ant("worker", x, y, away, C.WORKER_SPEED, self.rng, self.world)
+            a.small = True
+            a.age = 0.0
+            self.workers.append(a)
+            self.born += 1
 
     # Spoil
 
@@ -343,11 +425,24 @@ class Colony:
     def update(self, dt):
         w, rng = self.world, self.rng
         self.nav.tick(dt)
+        q = self.queen
+        before = (len(self.brood), q.laid, q.eaten)
         changed = self.queen.update(dt, w, rng, self)
+        if (len(self.brood), q.laid, q.eaten) != before:
+            changed = True
         for a in self.workers:
             if a.update(dt, w, rng):
                 changed = True
-        q = self.queen
+            if a.small:
+                lv = B.callow_level(a.age)
+                a.age += dt
+                if B.callow_level(a.age) != lv:
+                    changed = True
+        out, ch = B.step(self, dt)
+        if ch:
+            changed = True
+        if out:
+            self.hatch(len(out))
         if q.shed_at is not None:
             self.items.append({"kind": "wings", "x": q.shed_at[0], "y": q.shed_at[1]})
             q.shed_at = None
@@ -368,4 +463,7 @@ class Colony:
                 "queen": q.phase, "items": len(self.items),
                 "dug": self.nest.dug if self.nest else 0, "spoil": self.spoil,
                 "grains": len(self.grains), "nav_builds": self.nav.builds,
-                "nav_ms": round(self.nav.ms, 1)}
+                "nav_ms": round(self.nav.ms, 1),
+                **B.counts(self.brood),
+                "nanitics": sum(1 for a in self.workers if a.small),
+                "reserve": round(q.reserve, 2), "laid": q.laid, "eaten": q.eaten}
