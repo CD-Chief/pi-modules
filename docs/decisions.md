@@ -24,3 +24,6 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-07 | First overnight run goes through phase 2 only, then the owner checks the look before brood and foraging build on it | Owner choice; limits rework if a provisional overnight choice is wrong |
 | 2026-12-07 | Ground light is rounded to 1/8 steps, so full night is 0.75 (not 0.8) | Plan's own formula and `LIGHT_LEVELS = 8`; fewer LUT rebuilds. Tests pin 0.75 |
 | 2026-12-07 | Sun times scan steps in UTC, bisect to 5 s; `Dimmer` in main.py owns the runner's sky clock | Safe across DST; keeps module and runner independent |
+| 2026-12-07 | Queen drawn on the ground with the anchor on her landing cell; arrival uses the colony rng stream (`seed ^ 0x5A17`) | Plan step 3; terrain keeps its own rng |
+| 2026-12-07 | Scene (sky, clouds, base) cached in its own surface; ants only recompose the frame | Plan step 4; scene rebuilt only on sky or dirty changes |
+| 2026-12-07 | Headless 36000 ticks, 50 test workers: tick_ms_avg 0.7 to 0.8, rss flat at 102.9 MB | Under the 2 ms target, no profiling needed |

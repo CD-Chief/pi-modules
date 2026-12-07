@@ -25,6 +25,11 @@ Sky options: `--at 2026-12-07T16:00` fixes the sky's start time (naive times are
 `--sky-speed 720` runs the day at 720 times real speed (a full day in 2 minutes). Both are for
 checks and screenshots; without them the sky follows the real sun.
 
+A new world starts with a winged queen flying in. She lands, rests, grooms and sheds her wings
+(they stay on the ground), then walks about looking for a spot to dig. Digging comes next.
+`--test-workers 20` puts 20 walking workers on the surface, for looking at the sprites and for
+CPU checks (capped at 200).
+
 ## Settings
 
 Local settings live in `settings.local.json` (git-ignored). Copy `settings.example.json` and
@@ -48,7 +53,8 @@ the file is missing or not writable, one line goes to stderr and dimming stays o
 ## Tuning data
 
 Every run appends one JSON line per stats interval to `<data_dir>/<module>/stats.jsonl`
-(rotated at 5 MB, 3 old files kept). Module keys are prefixed `m_`.
+(rotated at 5 MB, 3 old files kept). Module keys are prefixed `m_`: `m_ants`, `m_walking`,
+`m_queen` (the queen's phase) and `m_items` come from the colony.
 
 ## Checks
 

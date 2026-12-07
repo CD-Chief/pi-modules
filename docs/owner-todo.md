@@ -11,3 +11,8 @@ Things the owner does by hand.
 - Close the browser (`pkill -x chromium`), run `WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 SDL_VIDEODRIVER=wayland python3 main.py` and watch `top` for 30 seconds (target under 10 percent CPU).
 - Dimming: run with `--at` set to 30 minutes after today's local sunset and `--sky-speed 60` for 2 minutes; `cat /sys/class/backlight/10-0045/brightness` should read 40, and the starting value after Escape. Tap while dimmed: full brightness for 60 s.
 - `--sky-speed 720`: watch a day pass in 2 minutes.
+
+## Phase 2 block 1: device checks (not run overnight)
+
+- Fullscreen with `--test-workers 20` (same command as above) and watch `top` for 30 s with the browser closed (target under 10 percent CPU); write the number here.
+- Look at the ants on the real screen at arm's length. Confirm shape A, or pick B or C from `docs/design/phase-2-block-1.html`.

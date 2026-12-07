@@ -181,8 +181,8 @@ Each step is one commit on `dev`. After each step run pyflakes and pytest for th
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-2-block-1.md
+/review-block docs/plans/phase-2-block-1.md
 ```
