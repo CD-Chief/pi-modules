@@ -54,9 +54,10 @@ class AntFarm(Module):
 
     def _build_world(self):
         if self.save_path and not self.settings.get("new_world"):
-            got, src = savefile.read(self.save_path, state.restore)
+            got, src = savefile.read(self.save_path,
+                                     lambda d: (state.restore(d), state.end_of(d)))
             if got is not None:
-                self.world, self.colony, self.sim_time = got
+                (self.world, self.colony, self.sim_time), (self.end_left, self.summary) = got
                 self.seed = self.world.seed
                 self.resumed = True
                 name = "save" if src == "save" else "save.prev"
@@ -114,7 +115,8 @@ class AntFarm(Module):
             return
         t0 = time.perf_counter()
         try:
-            n = savefile.write(self.save_path, state.snapshot(self.world, self.colony, self.sim_time))
+            n = savefile.write(self.save_path, state.snapshot(
+                self.world, self.colony, self.sim_time, self.end_left, self.summary))
         except OSError as e:
             print(f"save failed ({type(e).__name__})", file=sys.stderr)
             return
@@ -186,6 +188,12 @@ class AntFarm(Module):
             "room_work": c.get("room_work", 0),
             "room_fails": c.get("room_fails", 0),
             "pupae_moved": c.get("pupae_moved", 0),
+            "colony_n": c.get("colony_n", 0),
+            "queen_age_d": c.get("queen_age_d", 0.0),
+            "queen_life_d": c.get("queen_life_d", 0.0),
+            "peak": c.get("peak", 0),
+            "ended": 1 if self.summary is not None else 0,
+            "end_left": round(self.end_left, 1),
             "saves": self.saves,
             "save_ms": self.save_ms,
             "save_kb": self.save_kb,

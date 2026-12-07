@@ -316,3 +316,44 @@ def test_block3_save_loads(monkeypatch):
     assert c2.room_fails == 0 and c2.pupae_moved == 0
     for _ in range(200):
         c2.update(0.5)
+
+
+def test_roundtrip_queen_dead(monkeypatch):
+    w, col = _mid_brood(monkeypatch)
+    col.kill_queen("age")
+    for _ in range(200):
+        col.update(0.5)
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    w2, c2, _ = state.restore(snap)
+    assert state.snapshot(w2, c2, 1.0) == snap
+    q = c2.queen
+    assert q.phase == "dead" and q.cause == "age" and q.life_d == col.queen.life_d
+    assert (c2.number, c2.peak, c2.start_t, c2.t) == (col.number, col.peak, col.start_t, col.t)
+    for _ in range(400):
+        col.update(0.5)
+        c2.update(0.5)
+    a, b = col.stats(), c2.stats()
+    for k in ("nav_builds", "nav_ms"):
+        del a[k], b[k]
+    assert a == b and c2.ended() == col.ended()
+
+
+def test_block4_save_gives_queen_a_life(monkeypatch):
+    from modules.antfarm import config as C
+    w, col = _mid_brood(monkeypatch)
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    c = snap["colony"]
+    for k in ("number", "peak", "start_t", "t"):
+        del c[k]
+    c["queen"]["life_d"] = 0.0          # what an Ant was given before queen lifespans
+    c["queen"]["age"] = 0.0
+    for k in ("alone_t", "cause"):
+        del c["queen"][k]
+    del snap["end_left"], snap["summary"]
+    w2, c2, _ = state.restore(snap)
+    q = c2.queen
+    assert q.life_d == sum(C.QUEEN_LIFE_D) / 2 and q.age == q.sealed_t > 0
+    assert (q.alone_t, q.cause) == (0.0, "")
+    assert c2.number == 1 and c2.peak == len(c2.workers) and c2.t == 0.0
+    assert state.end_of(snap) == (0.0, None)
+    c2.update(0.5)

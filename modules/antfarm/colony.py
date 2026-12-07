@@ -765,7 +765,10 @@ class Colony:
                 **self.role_counts(),
                 "food": round(self.food, 2), "finds": self.finds,
                 "opened": 1 if self.nest is not None and self.nest.opened else 0,
-                **self.refuse_stats(), **self.room_stats()}
+                **self.refuse_stats(), **self.room_stats(),
+                "colony_n": self.number, "queen_age_d": round(q.age / C.LIFE_DAY_S, 1),
+                "queen_life_d": round(q.life_d, 1), "peak": self.peak,
+                "ended": 1 if self.ended() else 0}
 
     def room_stats(self):
         n = self.nest

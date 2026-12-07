@@ -15,7 +15,7 @@ ANT_DEFAULTS = {"age": 0.0, "small": False, "reserve": 1.0, "laid": 0, "eaten": 
                 "next_lay": 0.0, "sealed_t": 0.0,
                 "task": "", "timer": 0.0, "target": None, "carrying": None,
                 "role": None, "role_t": 0.0, "hunger": 0.0, "life_d": None,
-                "held": None, "room": 0}
+                "held": None, "room": 0, "alone_t": 0.0, "cause": ""}
 
 
 def _slots(cls):
@@ -56,6 +56,9 @@ def ant_from_dict(d):
     if cls is Ant and a.life_d is None:            # a save from before lifespans
         a.life_d = 0.0 if a.role == "test" else \
             sum(C.WORKER_LIFE_D) / 2 * (0.5 if a.small else 1.0)
+    if cls is Queen and not a.life_d:              # a save from before queen lifespans
+        a.life_d = sum(C.QUEEN_LIFE_D) / 2
+        a.age = a.sealed_t
     return a
 
 
@@ -120,6 +123,7 @@ def colony_to_dict(c):
             "deaths_age": c.deaths_age, "deaths_hunger": c.deaths_hunger,
             "refuse_acc": c.refuse_acc,
             "room_fails": c.room_fails, "pupae_moved": c.pupae_moved, "room_acc": c.room_acc,
+            "number": c.number, "peak": c.peak, "start_t": c.start_t, "t": c.t,
             "rng": [s[0], list(s[1]), s[2]]}
 
 
@@ -149,6 +153,10 @@ def colony_from_dict(d, world):
     c.room_fails = d.get("room_fails", 0)
     c.pupae_moved = d.get("pupae_moved", 0)
     c.room_acc = d.get("room_acc", 0.0)
+    c.number = d.get("number", 1)
+    c.peak = d.get("peak", sum(1 for a in c.workers if a.role != "test"))
+    c.start_t = d.get("start_t", 0.0)
+    c.t = d.get("t", 0.0)
     s = d["rng"]
     c.rng = random.Random()
     c.rng.setstate((s[0], tuple(s[1]), s[2]))
@@ -156,9 +164,16 @@ def colony_from_dict(d, world):
     return c
 
 
-def snapshot(world, colony, sim_time):
+def snapshot(world, colony, sim_time, end_left=0.0, summary=None):
     return {"format": FORMAT, "module": "antfarm", "sim_time": sim_time,
-            "world": world.to_state(), "colony": colony_to_dict(colony)}
+            "world": world.to_state(), "colony": colony_to_dict(colony),
+            "end_left": end_left, "summary": dict(summary) if summary else None}
+
+
+def end_of(d):
+    """(end_left, summary) of a save; (0.0, None) when it has none."""
+    s = d.get("summary")
+    return float(d.get("end_left", 0.0)), dict(s) if s else None
 
 
 def restore(d):
