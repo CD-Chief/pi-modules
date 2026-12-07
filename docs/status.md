@@ -10,7 +10,7 @@ Phase 1 block 1 built and reviewed (round 1, no blocking findings). Phase 1 bloc
 
 ## Next block
 
-Review phase 1 block 2: `/review-block docs/plans/phase-1-block-2.md`.
+Phase 1 block 2 reviewed, round 1: no blocking findings (3 minor: weather hook redraw signal for phase 6, night ground 0.75 matches the demo, device checks still by hand). Phase 1 is complete: do the block 2 device checks in docs/owner-todo.md, then merge `dev` into `main`.
 
 ## Saved-data changes on dev, not on main
 

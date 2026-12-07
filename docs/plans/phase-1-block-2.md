@@ -130,6 +130,17 @@ Each step is one commit on `dev`. After each step run pyflakes and pytest for th
 
 ## Next steps
 
+Review round 1: no blocking findings. Phase 1 is complete. Do the device checks in docs/owner-todo.md first, then merge:
+
+```
+git checkout main
+```
+```
+git merge --no-ff dev -m "Merge dev into main"
+```
+```
+git checkout dev
+```
 ```
 /clear
 ```
@@ -137,5 +148,5 @@ Each step is one commit on `dev`. After each step run pyflakes and pytest for th
 /model opus
 ```
 ```
-/review-block docs/plans/phase-1-block-2.md
+/plan-next
 ```
