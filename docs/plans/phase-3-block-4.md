@@ -113,8 +113,8 @@ Additive, save `FORMAT` stays 1.
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
-/review-block docs/plans/phase-3-block-4.md
+/fix docs/plans/phase-3-block-4-review.md
 ```

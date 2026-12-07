@@ -6,7 +6,7 @@ Updated 2026-12-07.
 
 ## Where we are
 
-Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 3 are on `dev`, reviewed with no blocking findings. Phase 3 block 4 (new chambers, brood sorted by stage, workers spread out) is built on `dev` (`docs/plans/phase-3-block-4.md`), not yet reviewed:
+Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 3 are on `dev`, reviewed with no blocking findings. Phase 3 block 4 (new chambers, brood sorted by stage, workers spread out) is built on `dev` (`docs/plans/phase-3-block-4.md`); review round 1 (`docs/plans/phase-3-block-4-review.md`): two blocking findings to fix (foragers with food walk to their rest room and often skip the delivery; `test_workers_come_out_in_the_room` fails at HEAD):
 
 - `modules/antfarm/rooms.py`: room need (20 + 6 per born worker + 2 per brood item), random valid sites (`chain`, `branch`, `beside`), work list. `Colony.room_check` every 30 s plans one chamber at a time once the nest is open and need passes 0.8 of the room; at most 8.
 - `dig` stimulus: plug share while it stands, 0.6 while a planned chamber has cells left, else 0. Diggers dig one of the first 3 open faces, carry each pellet to the mound. `_start_dig` no longer sets a role.
@@ -20,7 +20,7 @@ Draw time per frame (tick plus forced rebuild and draw, `--test-workers 50`, hea
 
 ## Next block
 
-Review phase 3 block 4: `docs/plans/phase-3-block-4.md`. Then block 5 (stability, tuning, queen death).
+Fix phase 3 block 4 review round 1: `docs/plans/phase-3-block-4-review.md`. Then block 5 (stability, tuning, queen death).
 
 ## Saved-data changes on dev, not on main
 
