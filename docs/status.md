@@ -6,7 +6,7 @@ Updated 2026-12-07.
 
 ## Where we are
 
-Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 5 are on `dev`, reviewed with no blocking findings. Phase 3 block 6 (deaths from each individual's state, with chances) is built on `dev` (`docs/plans/phase-3-block-6.md`), not yet reviewed. Next: `/review-block docs/plans/phase-3-block-6.md`.
+Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 5 are on `dev`, reviewed with no blocking findings. Phase 3 block 6 (deaths from each individual's state, with chances) is built on `dev` (`docs/plans/phase-3-block-6.md`), reviewed in round 1 with no blocking findings (`docs/plans/phase-3-block-6-review.md`; three minor ones for block 7: hungriest-first feeding shares nurses too thinly, the `test_nursing` pin, the lifecycle run still to come). Next: push `dev`, run the lifecycle job, then `/plan-next` for block 7.
 
 What it does is in the plan's Done when and README: larval hunger and starvation, care for eggs and pupae, the queen's upkeep and starvation (the alone rule is gone), workers starving by chance, `ended()` when nothing is alive, "Brood lost" on the card, five new stats, and a manual `lifecycle` job on CI (`workflow_dispatch` inputs `job`, `ticks`).
 
@@ -22,7 +22,7 @@ The 150-day real-pace run of seed 42 has not run (the builder does not push). Af
 
 ## Next block
 
-Review block 6, then block 7 (levelling off without hard caps, lifecycle judge on CI, phase 3 done). Later, parked by the owner: faster tests.
+Block 6 reviewed (round 1, no blocking findings). Block 7 (levelling off without hard caps, lifecycle judge on CI, phase 3 done). Later, parked by the owner: faster tests.
 
 ## Saved-data changes on dev, not on main
 

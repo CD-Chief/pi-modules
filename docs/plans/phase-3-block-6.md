@@ -95,7 +95,16 @@ Additive, save `FORMAT` stays 1.
 
 ## Next steps
 
-Built; review next.
+Reviewed, round 1: no blocking findings (`docs/plans/phase-3-block-6-review.md`); the three minor ones go to block 7. Push `dev` and run the 150-day lifecycle job first, so block 7 is planned with its stats:
+
+```
+git push origin dev
+```
+```
+gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle
+```
+
+Then plan block 7:
 
 ```
 /clear
@@ -104,17 +113,17 @@ Built; review next.
 /model opus
 ```
 ```
-/review-block docs/plans/phase-3-block-6.md
+/plan-next phase 3
 ```
 
-Or run the rest of the block unattended (review, fix), in the terminal:
+Or run block 7 unattended (plan, build, review, fix), in the terminal:
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-3-block-6.md
+pwsh scripts/run-block.ps1 -Phase "phase 3" -MaxBlocks 1
 ```
 
 Or detached, stopping instead of asking:
 
 ```
-setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-3-block-6.md -NoQuestions > .run-block/phase-3-block-6.log 2>&1 &
+setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 3" -MaxBlocks 1 -NoQuestions > .run-block/phase-3-block-7.log 2>&1 &
 ```
