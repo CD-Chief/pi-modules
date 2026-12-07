@@ -159,3 +159,10 @@ def plug_open_column(world, nest):
         if cells and not any(world.is_solid(*c) for c in cells):
             return True
     return False
+
+
+def fall(world, x, y):
+    """The cell an item comes to rest in: down while the cell below is open."""
+    while y + 1 < C.GRID_H and world.is_open(x, y + 1):
+        y += 1
+    return x, y

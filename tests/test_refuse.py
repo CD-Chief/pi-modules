@@ -1,7 +1,7 @@
 import pytest
 
 from modules.antfarm import config as C
-from modules.antfarm.colony import on_midden, refuse_inside
+from modules.antfarm.roles import on_midden, refuse_inside
 
 from test_opening import fast, opened_colony
 

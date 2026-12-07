@@ -8,7 +8,8 @@ from . import workers as WK
 from . import world as W
 from .ants import Ant, quantise, surface_normal
 from .nav import arrived, Nav
-from .nest import next_cell, plan_nest, plug_open_column, stand_cells
+from .roles import on_midden
+from .nest import fall, next_cell, plan_nest, plug_open_column, stand_cells
 
 
 def good_site(world, x, y):
@@ -20,29 +21,6 @@ def good_site(world, x, y):
         return False
     s = world.surface[x]
     return all(abs(world.surface[c] - s) <= 1 for c in range(x - 3, x + 4))
-
-
-def fall(world, x, y):
-    """The cell an item comes to rest in: down while the cell below is open."""
-    while y + 1 < C.GRID_H and world.is_open(x, y + 1):
-        y += 1
-    return x, y
-
-
-def on_midden(it, surface):
-    """Refuse dropped above ground (it decays there)."""
-    return (it["kind"] in C.REFUSE and it.get("dumped", False)
-            and it["y"] < surface[it["x"]])
-
-
-def refuse_inside(col):
-    """Refuse below the surface the cleaners should carry out: not yet dumped, or any
-    once the nest is open (refuse waiting at the corner while sealed)."""
-    w, n = col.world, col.nest
-    opened = n is not None and n.opened
-    return [it for it in col.items
-            if it["kind"] in C.REFUSE and it["y"] >= w.surface[it["x"]]
-            and (opened or not it.get("dumped", False))]
 
 
 class Queen(Ant):

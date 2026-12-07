@@ -15,7 +15,7 @@ def ant(days=0.0, role="idle"):
     return types.SimpleNamespace(age=days * DAY, role=role)
 
 
-def colony(phase="sealed", workers=(), brood=(), opened=False, food=0.0, solid=1.0):
+def colony(phase="sealed", workers=(), brood=(), opened=False, food=0.0, solid=1.0, items=()):
     w = W.World(1)
     n = Nest()
     n.plug = [(10, 100 + i) for i in range(4)]
@@ -23,7 +23,8 @@ def colony(phase="sealed", workers=(), brood=(), opened=False, food=0.0, solid=1
         w.set_cell(c[0], c[1], W.SPOIL if i < solid * 4 else W.TUNNEL)
     n.opened = opened
     return types.SimpleNamespace(world=w, nest=n, queen=types.SimpleNamespace(phase=phase),
-                                 workers=list(workers), brood=list(brood), food=food)
+                                 workers=list(workers), brood=list(brood), food=food,
+                                 items=list(items))
 
 
 def larva(fed=0.0):
@@ -97,3 +98,21 @@ def test_old_forage_most():
 def test_no_stimulus_is_idle():
     assert draws(1, {"nurse": 0, "dig": 0, "forage": 0}) == {"idle": 2000}
     assert draws(60, {"nurse": 0, "dig": 0, "forage": 0}) == {"idle": 2000}
+
+
+def test_clean_stimulus():
+    deep = 200
+    for n, want in ((0, 0.0), (2, 0.5), (4, 1.0), (6, 1.0)):
+        items = [{"kind": "body", "x": 50, "y": deep, "t": 0.0, "dumped": False}] * n
+        assert R.decide(colony(items=items))["clean"] == want
+
+
+def test_clean_goes_to_middle_aged():
+    stim = {"nurse": 0.0, "dig": 0.0, "forage": 0.0, "clean": 1.0}
+    rng = random.Random(4)
+    mid = ant(days=(C.NURSE_AGE_D + C.DIG_AGE_D) / 2)
+    young = ant(days=0.0)
+    m = sum(R.pick_role(mid, stim, rng) == "clean" for _ in range(2000))
+    y = sum(R.pick_role(young, stim, rng) == "clean" for _ in range(2000))
+    assert m > 1300 and m > y
+    assert R.prefs(C.NURSE_AGE_D)[1] == "clean"

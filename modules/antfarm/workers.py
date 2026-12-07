@@ -1,9 +1,10 @@
 """Born workers: tasks by role (no pygame). Test workers keep their random walk."""
 from . import config as C
 from . import world as W
-from .ants import DX, Ant, quantise
+from .ants import DX, Ant, quantise, walkable
 from .nav import arrived
-from .nest import next_plug, stand_cells
+from .nest import fall, next_plug, stand_cells
+from .roles import on_midden, refuse_inside
 
 
 def _snap(a):
@@ -248,6 +249,105 @@ def _run_forage(a, dt, col):
             done(a, col)
 
 
+# Clean: fetch refuse inside, carry it out and drop it where the ant chooses (more readily
+# near refuse already dropped); while sealed, to the chamber floor's shaft end.
+
+def _start_clean(a, col):
+    a.task = "fetch" if refuse_inside(col) else "home"
+
+
+def refuse_field(col):
+    world = col.world
+
+    def sources():
+        out = []
+        for it in refuse_inside(col):
+            x, y = it["x"], it["y"]
+            if walkable(world, x, y):
+                out.append((x, y, 0))
+            elif walkable(world, x, y - 1):
+                out.append((x, y - 1, 0))
+        return out
+    return col.nav.field(("refuse", col.refuse_rev), sources)
+
+
+def corner_field(col):
+    world, nest = col.world, col.nest
+    ax = col.pile_anchor()[0]
+
+    def sources():
+        cells = [c for c in nest.floor if world.walk[c[1] * C.GRID_W + c[0]]]
+        cells.sort(key=lambda c: -abs(c[0] - ax))
+        return [(x, y, 0) for x, y in cells[:4]]
+    return col.nav.field(("corner",), sources)
+
+
+def near_midden(col, x, y):
+    surf, r = col.world.surface, C.MIDDEN_NEAR
+    return any(on_midden(it, surf) and abs(it["x"] - x) <= r and abs(it["y"] - y) <= r
+               for it in col.items)
+
+
+def _drop_refuse(a, col):
+    x, y = fall(col.world, a.x, a.y)
+    c = a.carrying
+    if c in ("body", "body_s"):
+        col.add_refuse("body", x, y, True, dir=0 if a.hface > 0 else 4, small=c == "body_s")
+    else:
+        col.add_refuse(c, x, y, True)
+    a.carrying = None
+    a.task = "home"
+
+
+def _run_clean(a, dt, col):
+    world, rng, nest = col.world, col.rng, col.nest
+    if a.task == "fetch":
+        f = refuse_field(col)
+        if arrived(world, f.dist, a.x, a.y):
+            it = next((it for it in refuse_inside(col)
+                       if abs(it["x"] - a.x) <= 2 and abs(it["y"] - a.y) <= 2), None)
+            if it is None:
+                done(a, col)
+                return
+            col.items.remove(it)
+            col.refuse_rev += 1
+            k = it["kind"]
+            a.carrying = ("body_s" if it.get("small", False) else "body") if k == "body" else k
+            a.task = "out" if nest.opened else "corner"
+        else:
+            a.seek(dt, world, rng, f.dist, a.speed)
+    elif a.task == "out":
+        if above_ground(world, a) and not nest.keep[0] <= a.x <= nest.keep[1]:
+            a.task = "dump"
+            a.timer = 0.0
+            a.heading = 0 if a.x >= entrance_x(nest) else 4
+            return
+        a.seek(dt, world, rng, out_field(col).dist, a.speed)
+    elif a.task == "dump":
+        cx = entrance_x(nest)
+        if abs(a.x - cx) > C.FORAGE_RANGE:
+            if DX[a.heading] * (a.x - cx) > 0:
+                a.heading = (a.heading + 4) % 8
+            a.seek(dt, world, rng, out_field(col).dist, a.speed)
+        else:
+            Ant.update(a, dt, world, rng)
+        if (above_ground(world, a) and not nest.keep[0] <= a.x <= nest.keep[1]
+                and abs(a.x - cx) <= C.FORAGE_RANGE):
+            a.timer += dt
+            p = C.DUMP_NEAR_P if near_midden(col, a.x, a.y) else C.DUMP_P
+            if a.timer >= C.DUMP_MAX_S or rng.random() < p * dt:
+                _drop_refuse(a, col)
+    elif a.task == "corner":
+        f = corner_field(col)
+        if arrived(world, f.dist, a.x, a.y):
+            _drop_refuse(a, col)
+        else:
+            a.seek(dt, world, rng, f.dist, a.speed)
+    elif _go_rest(a, dt, col):
+        done(a, col)
+
+
 START = {"idle": _start_idle, "dig": _start_dig, "nurse": _start_nurse,
-         "forage": _start_forage}
-RUN = {"idle": _run_idle, "dig": _run_dig, "nurse": _run_nurse, "forage": _run_forage}
+         "forage": _start_forage, "clean": _start_clean}
+RUN = {"idle": _run_idle, "dig": _run_dig, "nurse": _run_nurse, "forage": _run_forage,
+       "clean": _run_clean}

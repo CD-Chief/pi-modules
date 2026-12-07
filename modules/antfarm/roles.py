@@ -1,7 +1,7 @@
 """Worker roles by a response-threshold rule (no pygame). decide() is the one colony hook."""
 from . import config as C
 
-TASKS = ("nurse", "dig", "forage")
+TASKS = ("nurse", "dig", "forage", "clean")
 
 
 def age_days(ant):
@@ -14,6 +14,22 @@ def plug_solid_share(colony):
         return 0.0
     w = colony.world
     return sum(1 for c in n.plug if w.is_solid(*c)) / len(n.plug)
+
+
+def on_midden(it, surface):
+    """Refuse dropped above ground (it decays there)."""
+    return (it["kind"] in C.REFUSE and it.get("dumped", False)
+            and it["y"] < surface[it["x"]])
+
+
+def refuse_inside(col):
+    """Refuse below the surface the cleaners should carry out: not yet dumped, or any
+    once the nest is open (refuse waiting at the corner while sealed)."""
+    w, n = col.world, col.nest
+    opened = n is not None and n.opened
+    return [it for it in col.items
+            if it["kind"] in C.REFUSE and it["y"] >= w.surface[it["x"]]
+            and (opened or not it.get("dumped", False))]
 
 
 def decide(colony):
@@ -30,15 +46,16 @@ def decide(colony):
     forage = 0.0
     if n is not None and getattr(n, "opened", False):
         forage = max(0.0, 1.0 - colony.food / C.FOOD_MAX)
-    return {"nurse": nurse, "dig": dig, "forage": forage}
+    clean = min(1.0, len(refuse_inside(colony)) / C.CLEAN_N) if n is not None else 0.0
+    return {"nurse": nurse, "dig": dig, "forage": forage, "clean": clean}
 
 
 def prefs(days):
     if days < C.NURSE_AGE_D:
-        return ("nurse", "dig", "forage")
+        return ("nurse", "dig", "clean", "forage")
     if days < C.DIG_AGE_D:
-        return ("dig", "nurse", "forage")
-    return ("forage", "dig", "nurse")
+        return ("dig", "clean", "nurse", "forage")     # middle-aged undertakers
+    return ("forage", "clean", "dig", "nurse")
 
 
 def engage(s, theta):
