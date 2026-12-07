@@ -121,7 +121,7 @@ def step(colony, dt):
     colony.brood_acc += dt
     q = colony.queen
     feeding = q.phase == "sealed"
-    is_open = getattr(colony.nest, "opened", False)
+    is_open = q.phase == "colony" or getattr(getattr(colony, "nest", None), "opened", False)
     nurses = sum(1 for a in getattr(colony, "workers", ()) if a.role == "nurse") \
         if is_open else 0
     out, changed = [], False
