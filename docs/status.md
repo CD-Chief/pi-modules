@@ -14,7 +14,7 @@ Screenshots in `.screenshots/phase-2-block-2/` (`digging` tick 3902, `chamber` 1
 
 ## Next block
 
-Phase 2 block 2 needs review: `/review-block docs/plans/phase-2-block-2.md`. Then phase 2 block 3 (save and resume, soak).
+Phase 2 block 2 review round 1 (2026-12-07): no blocking findings; two minor test notes in `docs/plans/phase-2-block-2-review.md` can wait. Next: plan phase 2 block 3 (save and resume, soak).
 
 ## Saved-data changes on dev, not on main
 
