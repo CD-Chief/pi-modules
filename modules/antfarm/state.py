@@ -122,6 +122,8 @@ def colony_to_dict(c):
             "food": c.food, "supply": c.supply, "finds": c.finds,
             "deaths_age": c.deaths_age, "deaths_hunger": c.deaths_hunger,
             "refuse_acc": c.refuse_acc,
+            "dead_eggs": c.dead_eggs, "dead_larvae": c.dead_larvae,
+            "dead_pupae": c.dead_pupae, "food_back": c.food_back,
             "room_fails": c.room_fails, "pupae_moved": c.pupae_moved, "room_acc": c.room_acc,
             "number": c.number, "peak": c.peak, "start_t": c.start_t, "t": c.t,
             "rng": [s[0], list(s[1]), s[2]]}
@@ -140,6 +142,9 @@ def colony_from_dict(d, world):
     c.settle_acc = d["settle_acc"]
     c.version = d["version"]
     c.brood = [dict(b) for b in d.get("brood", [])]
+    for b in c.brood:
+        b["hunger"] = b.get("hunger", 0.0)
+        b["neglect"] = b.get("neglect", 0.0)
     c.born = d.get("born", 0)
     c.brood_acc = d.get("brood_acc", 0.0)
     c.brood_rev = 0
@@ -149,6 +154,10 @@ def colony_from_dict(d, world):
     c.deaths_age = d.get("deaths_age", 0)
     c.deaths_hunger = d.get("deaths_hunger", 0)
     c.refuse_acc = d.get("refuse_acc", 0.0)
+    c.dead_eggs = d.get("dead_eggs", 0)
+    c.dead_larvae = d.get("dead_larvae", 0)
+    c.dead_pupae = d.get("dead_pupae", 0)
+    c.food_back = d.get("food_back", 0.0)
     c.refuse_rev = 0
     c.room_fails = d.get("room_fails", 0)
     c.pupae_moved = d.get("pupae_moved", 0)

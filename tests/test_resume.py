@@ -80,7 +80,8 @@ def test_stats_keys(tmp_path, screen):
               "foragers", "idle", "food", "finds", "opened", "deaths_age",
               "deaths_hunger", "cleaners", "refuse_in", "midden", "hunger", "rooms",
               "room_cells", "room_need", "room_work", "room_fails", "pupae_moved", "colony_n",
-              "queen_age_d", "queen_life_d", "peak", "ended", "end_left"):
+              "queen_age_d", "queen_life_d", "peak", "ended", "end_left", "dead_eggs",
+              "dead_larvae", "dead_pupae", "food_back", "larva_hunger"):
         assert k in st
     assert st["saves"] == 1 and st["save_kb"] > 0
 

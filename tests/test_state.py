@@ -81,8 +81,10 @@ def _mid_brood(monkeypatch, seed=2):
     monkeypatch.setattr(C, "SEALED_REST_S", (0.5, 2.0))
     monkeypatch.setattr(C, "LAY_S", (0.5, 1.0))
     monkeypatch.setattr(C, "TEND_S", (0.5, 1.5))
+    monkeypatch.setattr(C, "QUEEN_UPKEEP_D", C.QUEEN_UPKEEP_D * 20.0 / 864.0)  # as fast()
     w, col = sealed_colony(seed)
     while col.born < 3:
+        assert col.queen.phase != "dead"
         col.update(0.5)
     return w, col
 
@@ -265,8 +267,10 @@ def _mid_dig(monkeypatch):
     assert site is not None
     n.rooms.append(site)
     n.work = RM.work_cells(w, site)
-    p = {"stage": "pupa", "age": 1.0, "fed": 0.0, "pile": 0, "small": False}
-    col.brood += [p, {"stage": "pupa", "age": 2.0, "fed": 0.0, "pile": i, "small": False}]
+    p = {"stage": "pupa", "age": 1.0, "fed": 0.0, "pile": 0, "small": False,
+         "hunger": 0.0, "neglect": 0.0}
+    col.brood += [p, {"stage": "pupa", "age": 2.0, "fed": 0.0, "pile": i, "small": False,
+                      "hunger": 0.0, "neglect": 0.0}]
     a = col.workers[0]
     a.role = "nurse"
     assert WK._take_pupa(a, col)
@@ -357,3 +361,46 @@ def test_block4_save_gives_queen_a_life(monkeypatch):
     assert c2.number == 1 and c2.peak == len(c2.workers) and c2.t == 0.0
     assert state.end_of(snap) == (0.0, None)
     c2.update(0.5)
+
+
+# Phase 3 block 6: larval hunger, neglect, brood death counters.
+
+def test_roundtrip_hungry_and_neglected_brood(monkeypatch):
+    w, col = _mid_brood(monkeypatch)
+    col.brood = [dict(b) for b in col.brood] + [
+        {"stage": "larva", "age": 3.0, "fed": 0.2, "pile": 0, "small": True,
+         "hunger": 0.8, "neglect": 0.0},
+        {"stage": "pupa", "age": 5.0, "fed": 0.0, "pile": 0, "small": True,
+         "hunger": 0.0, "neglect": 0.6}]
+    col.dead_eggs, col.dead_larvae, col.dead_pupae, col.food_back = 2, 3, 1, 0.012
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    w2, c2, _ = state.restore(snap)
+    assert state.snapshot(w2, c2, 1.0) == snap
+    assert c2.brood[-2]["hunger"] == 0.8 and c2.brood[-1]["neglect"] == 0.6
+    assert (c2.dead_eggs, c2.dead_larvae, c2.dead_pupae, c2.food_back) == (2, 3, 1, 0.012)
+    for _ in range(400):
+        col.update(0.5)
+        c2.update(0.5)
+    a, b = col.stats(), c2.stats()
+    for k in ("nav_builds", "nav_ms"):
+        del a[k], b[k]
+    assert a == b
+
+
+def test_block5_save_loads(monkeypatch):
+    w, col = _mid_brood(monkeypatch)
+    col.queen.alone_t = 12.0
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    c = snap["colony"]
+    for k in ("dead_eggs", "dead_larvae", "dead_pupae", "food_back"):
+        del c[k]
+    for b in c["brood"]:
+        b.pop("hunger", None)
+        b.pop("neglect", None)
+    w2, c2, _ = state.restore(snap)
+    assert all(b["hunger"] == 0.0 and b["neglect"] == 0.0 for b in c2.brood)
+    assert (c2.dead_eggs, c2.dead_larvae, c2.dead_pupae, c2.food_back) == (0, 0, 0, 0.0)
+    assert c2.queen.alone_t == 12.0
+    for _ in range(200):
+        c2.update(0.5)
+    assert "larva_hunger" in c2.stats()

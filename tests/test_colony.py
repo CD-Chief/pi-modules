@@ -57,5 +57,6 @@ def test_stats():
                       "food", "finds", "opened", "deaths_age", "deaths_hunger", "cleaners",
                       "refuse_in", "midden", "hunger", "rooms", "room_cells", "room_need",
                       "room_work", "room_fails", "pupae_moved", "colony_n", "queen_age_d",
-                      "queen_life_d", "peak", "ended"}
+                      "queen_life_d", "peak", "ended", "dead_eggs", "dead_larvae",
+                      "dead_pupae", "food_back", "larva_hunger"}
     assert s["ants"] == 3 and s["queen"] == "flying" and s["items"] == 0
