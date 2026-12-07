@@ -10,6 +10,8 @@ As a picture that is rewritten on every save (open it in VS Code, it refreshes b
   python3 tools/sprite_preview.py --png .screenshots/sprites/preview.png --watch
 Add --compare to put the 2x worker next to the fine worker (real screen pixels), both zoomed to the
 same size and both walking at true size: 2x on the left, fine on the right.
+Add --views for the fine worker in a chamber: side profile on the floor, walls and ceiling, top view
+when it crosses the back wall.
 """
 import argparse
 import importlib
@@ -38,6 +40,15 @@ CLOSE_BOX = 60              # top right tap area that closes the window
 LOOP = [(30, 80), (30, 58), (52, 36), (300, 36), (300, 54), (326, 80)]
 HALF_LOOP = [(14, 80), (14, 58), (36, 36), (150, 36), (150, 54), (176, 80)]   # --compare, per half
 FINE_ZOOM = WORKER_ZOOM // 2       # fine pixels are half a cell, so this zoom matches the 2x row
+# --views: a chamber (cells, inclusive) and routes along it. Each point carries the contact for the
+# leg that starts there: the direction to the surface the ant stands on, or None on the back wall.
+ROOM = (30, 12, 370, 82)
+# Ant centres sit 2 cells from the surface, so the feet (4 screen px from the centre) touch it.
+ROUTES = [
+    [((40, 81), (0, 1)), ((369, 81), (1, 0)), ((369, 30), None)],
+    [((32, 76), (-1, 0)), ((32, 14), (0, -1)), ((200, 14), None)],
+    [((120, 81), (0, 1)), ((260, 81), None), ((190, 40), None)],
+]
 DIR_NAMES = ("E", "SE", "S", "SW", "W", "NW", "N", "NE")
 
 _text_cache = {}
@@ -218,6 +229,104 @@ def render_compare(screen, bank, t, error, font, scene, stamp=""):
     status_line(screen, font, error, stamp)
 
 
+def build_room():
+    """--views background: dirt with one big chamber, at cell scale."""
+    import pygame
+    from modules.antfarm import palette
+    g = pygame.Surface((SCREEN[0] // 2, SCENE_ROWS))
+    dirt = palette.WORLD["dirt"]
+    for y in range(SCENE_ROWS):
+        for x in range(SCREEN[0] // 2):
+            g.set_at((x, y), dirt[((x * 73856093) ^ (y * 19349663)) % len(dirt)])
+    x0, y0, x1, y1 = ROOM
+    g.fill(palette.WORLD["tunnel"], (x0, y0, x1 - x0 + 1, y1 - y0 + 1))
+    return g
+
+
+def route_at(route, dist):
+    """(x, y, dir, contact) at a distance along a closed route, coordinates in cells (fractions kept)."""
+    from modules.antfarm.ants import DX, DY
+    legs = []
+    for i, (a, contact) in enumerate(route):
+        b = route[(i + 1) % len(route)][0]
+        n = max(abs(b[0] - a[0]), abs(b[1] - a[1]))
+        legs.append((a, b, n, contact))
+    total = sum(leg[2] for leg in legs)
+    dist %= total
+    for a, b, n, contact in legs:
+        if dist <= n:
+            f = dist / n
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            sx, sy = (dx > 0) - (dx < 0), (dy > 0) - (dy < 0)
+            d = next(k for k in range(8) if (DX[k], DY[k]) == (sx, sy))
+            return a[0] + dx * f, a[1] + dy * f, d, contact
+        dist -= n
+    a, b, n, contact = legs[-1]
+    return b[0], b[1], 0, contact
+
+
+def view_sprite(bank, frame, d, contact):
+    """Side profile on a surface (by contact and travel), top view on the back wall."""
+    if contact is not None:
+        key = (contact, d)
+        if key not in bank.worker_side_fine[frame]:
+            # travel along the surface only: floors and ceilings E or W, walls N or S
+            if contact[1] != 0:
+                key = (contact, 0 if d in (0, 1, 7) else 4)
+            else:
+                key = (contact, 6 if d in (5, 6, 7) else 2)
+        return bank.worker_side_fine[frame][key]
+    return bank.worker_fine[frame][d]
+
+
+def place_fine(s, x, y, contact):
+    """Screen top left for a fine sprite whose ant centre is at cell (x, y); feet on the surface."""
+    w, h = s.get_width(), s.get_height()
+    px, py = round(x * 2) - w // 2, round(y * 2) - h // 2
+    if contact == (0, 1):
+        py = round(y * 2) + 4 - h          # feet on the floor below
+    elif contact == (0, -1):
+        py = round(y * 2) - 4
+    elif contact == (1, 0):
+        px = round(x * 2) + 4 - w
+    elif contact == (-1, 0):
+        px = round(x * 2) - 4
+    return px, py
+
+
+def render_views(screen, bank, t, error, font, scene, stamp=""):
+    """Fine worker in a chamber: side views on surfaces, top view on the back wall."""
+    import pygame
+    from modules.antfarm import palette
+    colours = {"tunnel": palette.WORLD["tunnel"], "grid": palette.WORLD["tunnel_edge"]}
+    screen.fill((24, 20, 18))
+    grey, white = (150, 150, 150), (235, 235, 235)
+    if bank is not None:
+        screen.blit(text(font, "Side views by surface (floor, wall, ceiling), zoomed 4x", grey), (6, 2))
+        y = 18
+        for f in (0, 1):
+            row = [bank.worker_side_fine[f][k] for k in sorted(bank.worker_side_fine[f])]
+            y += zoom_row(screen, row, 6, y, FINE_ZOOM, colours)
+        screen.blit(text(font, "Top view on the back wall, zoomed 4x", grey), (6, y))
+        y += 14
+        zoom_row(screen, bank.worker_fine[0], 6, y, FINE_ZOOM, colours)
+    screen.blit(pygame.transform.scale(scene, (scene.get_width() * 2, scene.get_height() * 2)), (0, SCENE_TOP))
+    if bank is not None:
+        for i, route in enumerate(ROUTES):
+            for j in range(2):
+                speed = WORKER_SPEED * (0.9 + 0.1 * j)
+                dist, moving = walked(t, speed, i * 1.3 + j * 2.1)
+                total = sum(max(abs(route[(k + 1) % len(route)][0][0] - p[0]), abs(route[(k + 1) % len(route)][0][1] - p[1]))
+                            for k, (p, _) in enumerate(route))
+                x, y, d, contact = route_at(route, dist + j * total / 2)
+                frame = int(dist / speed / LEG_S) % 2 if moving else 0
+                s = view_sprite(bank, frame, d, contact)
+                px, py = place_fine(s, x, y, contact)
+                screen.blit(s, (px, SCENE_TOP + py))
+        screen.blit(text(font, "chamber: floor, walls, ceiling and the back wall", white), (64, SCENE_TOP + 2))
+    status_line(screen, font, error, stamp)
+
+
 def render(screen, bank, t, error, font, scene, stamp=""):
     """Draw one frame for time t. Everything is a function of t, so a test can check a frame."""
     import pygame
@@ -267,8 +376,9 @@ def main(argv=None):
     ap.add_argument("--watch", action="store_true", help="with --png: rewrite the picture on every save")
     ap.add_argument("--fullscreen", action="store_true")
     ap.add_argument("--compare", action="store_true", help="2x worker next to the fine worker")
+    ap.add_argument("--views", action="store_true", help="fine worker: side views on surfaces, top view on the back wall")
     args = ap.parse_args(argv)
-    draw = render_compare if args.compare else render
+    draw = render_views if args.views else render_compare if args.compare else render
     loops = (HALF_LOOP, [(x + 200, y) for x, y in HALF_LOOP]) if args.compare else (LOOP,)
     if args.png:
         os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
@@ -283,7 +393,7 @@ def main(argv=None):
 
     if args.png:
         out = pygame.Surface(SCREEN)
-        scene = build_scene(loops)
+        scene = build_room() if args.views else build_scene(loops)
         os.makedirs(os.path.dirname(os.path.abspath(args.png)), exist_ok=True)
         while True:
             draw(out, bank or last_good, 1.0, error, font, scene, stamp)
@@ -303,7 +413,7 @@ def main(argv=None):
 
     screen = pygame.display.set_mode(SCREEN, pygame.FULLSCREEN if args.fullscreen else 0)
     pygame.display.set_caption("Ant sprite preview")
-    scene = build_scene(loops)
+    scene = build_room() if args.views else build_scene(loops)
     clock = pygame.time.Clock()
     start = time.monotonic()
     next_check = start + CHECK_S

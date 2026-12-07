@@ -117,3 +117,26 @@ def test_watch_mode_stops_on_kill(tmp_path):
     finally:
         if p.poll() is None:
             p.kill()
+
+
+def test_views_pick_side_profile_on_surfaces_and_top_view_on_the_back_wall():
+    bank, _ = sp.load_bank()
+    floor = sp.view_sprite(bank, 0, 0, (0, 1))
+    assert floor is bank.worker_side_fine[0][((0, 1), 0)]
+    assert sp.view_sprite(bank, 0, 1, (0, 1)) is floor          # a diagonal step on a floor stays side on
+    wall = sp.view_sprite(bank, 1, 6, (1, 0))
+    assert wall.get_height() > wall.get_width()                 # climbing: turned upright
+    assert sp.view_sprite(bank, 0, 3, None) is bank.worker_fine[0][3]
+
+
+def test_fine_sprite_feet_touch_the_floor():
+    bank, _ = sp.load_bank()
+    s = bank.worker_side_fine[0][((0, 1), 0)]
+    px, py = sp.place_fine(s, 100, 81, (0, 1))
+    assert py + s.get_height() == 2 * 81 + 4 == 2 * (sp.ROOM[3] + 1)
+
+
+def test_views_mode_writes_a_picture(tmp_path):
+    out = tmp_path / "v.png"
+    assert sp.main(["--views", "--png", str(out)]) == 0
+    assert out.stat().st_size > 1000

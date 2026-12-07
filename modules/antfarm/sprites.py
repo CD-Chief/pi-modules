@@ -134,6 +134,30 @@ B B B B B . . . . . . .
 """,
 )
 
+# Fine worker in side profile, legs down, facing east: for floors, walls and ceilings (turned to
+# put the legs on the surface). The top view above is for the back wall. Draft, shown by
+# tools/sprite_preview.py --views; the farm does not use it yet.
+WORKER_SIDE_FINE_TEXT = (
+    """
+. . . . . . . . . . . . L .
+. s s s . . . . . . . L . .
+B s s B B . T T T . B B . .
+B B B B B L T T T T B B B L
+. B B B . . L . L L . . . .
+. . . . . L . . L . L . . .
+. . . . . L . . L . . L . .
+""",
+    """
+. . . . . . . . . . . . L .
+. s s s . . . . . . . L . .
+B s s B B . T T T . B B . .
+B B B B B L T T T T B B B L
+. B B B . . L . L L . . . .
+. . . . . . L L . . L . . .
+. . . . . . . L . . L . . .
+""",
+)
+
 WINGS_ITEM_TEXT = """
 W W W W . .
 . . W W W W
@@ -165,6 +189,20 @@ def eight(e, ne):
     """Grids for directions E, SE, S, SW, W, NW, N, NE."""
     return [e, flip_y(ne), rot_cw(e), flip_x(flip_y(ne)),
             flip_x(e), flip_x(ne), rot_ccw(e), ne]
+
+
+def side_views(g):
+    """Side-profile grids by contact (direction to the surface) and direction of travel.
+
+    g faces east with the legs down. Floor: E, W. Walls: N, S with the legs on the wall side.
+    Ceiling: E, W upside down."""
+    up = rot_ccw(g)                      # head up, legs to the right
+    return {
+        ((0, 1), 0): g, ((0, 1), 4): flip_x(g),
+        ((1, 0), 6): up, ((1, 0), 2): flip_y(up),
+        ((-1, 0), 6): flip_x(up), ((-1, 0), 2): flip_x(flip_y(up)),
+        ((0, -1), 0): flip_y(g), ((0, -1), 4): flip_x(flip_y(g)),
+    }
 
 
 def winged(frame):
@@ -227,6 +265,9 @@ class SpriteBank:
         self.worker_fine = [[to_surface(g, wc) for g in
                              eight(parse(WORKER_E_FINE_TEXT[f]), parse(WORKER_NE_FINE_TEXT[f]))]
                             for f in (0, 1)]
+        self.worker_side_fine = [{k: to_surface(g, wc) for k, g in
+                                  side_views(parse(WORKER_SIDE_FINE_TEXT[f])).items()}
+                                 for f in (0, 1)]
         self.winged = []
         for side in (0, 1):
             row = []
