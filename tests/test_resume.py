@@ -76,7 +76,8 @@ def test_stats_keys(tmp_path, screen):
     m = make(str(tmp_path / "s.json"))
     m.save()
     st = m.stats()
-    for k in ("grains", "nav_cache", "saves", "save_ms", "save_kb"):
+    for k in ("grains", "nav_cache", "saves", "save_ms", "save_kb", "nurses", "diggers",
+              "foragers", "idle", "food", "finds", "opened"):
         assert k in st
     assert st["saves"] == 1 and st["save_kb"] > 0
 

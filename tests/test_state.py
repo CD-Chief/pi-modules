@@ -117,7 +117,7 @@ def test_phase2_save_loads(monkeypatch):
     for k in ("brood", "born", "brood_acc"):
         del c[k]
     for a in [c["queen"]] + c["workers"]:
-        for k in state.ANT_DEFAULTS:
+        for k in PHASE3_KEYS:
             a.pop(k, None)
     w2, c2, _ = state.restore(snap)
     assert c2.brood == [] and c2.born == 0 and c2.queen.reserve == 1.0
@@ -125,3 +125,60 @@ def test_phase2_save_loads(monkeypatch):
     while c2.queen.laid == 0:
         c2.update(0.5)
     assert len(c2.brood) == 1
+
+
+PHASE3_KEYS = ("age", "small", "reserve", "laid", "eaten", "next_lay", "sealed_t")
+BLOCK2_ANT_KEYS = ("role", "role_t")      # task, timer, target, carrying were queen-only
+
+
+def _opened(monkeypatch, seed=1):
+    from test_opening import fast, opened_colony
+    fast(monkeypatch)
+    w, col = opened_colony(seed)
+    while not any(a.carrying for a in col.workers):
+        col.update(0.5)
+    return w, col
+
+
+def test_roundtrip_after_opening(monkeypatch):
+    w, col = _opened(monkeypatch)
+    col.food = 0.37
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    w2, c2, _ = state.restore(snap)
+    assert state.snapshot(w2, c2, 1.0) == snap
+    assert c2.nest.opened and c2.queen.phase == "colony"
+    assert (c2.food, c2.supply, c2.finds) == (col.food, col.supply, col.finds)
+    key = [(a.role, a.role_t, a.task, a.timer, a.target, a.carrying) for a in col.workers]
+    assert [(a.role, a.role_t, a.task, a.timer, a.target, a.carrying)
+            for a in c2.workers] == key
+    for _ in range(600):
+        col.update(0.5)
+        c2.update(0.5)
+    a, b = col.stats(), c2.stats()
+    for k in ("nav_builds", "nav_ms"):
+        del a[k], b[k]
+    assert a == b
+    assert [(x.x, x.y, x.role) for x in col.workers] == [(x.x, x.y, x.role) for x in c2.workers]
+
+
+def test_block1_save_loads(monkeypatch):
+    w, col = _mid_brood(monkeypatch)
+    col.workers.append(col.workers[0].__class__("worker", 50, w.surface[50] - 1, 0,
+                                                6.0, col.rng, w))
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    c = snap["colony"]
+    for k in ("food", "supply", "finds"):
+        del c[k]
+    del c["nest"]["opened"]
+    for a in c["workers"]:
+        for k in ("task", "timer", "target", "carrying") + BLOCK2_ANT_KEYS:
+            del a[k]
+    for k in BLOCK2_ANT_KEYS:
+        del c["queen"][k]
+    for b in c["brood"]:
+        b.pop("small", None)
+    w2, c2, _ = state.restore(snap)
+    assert [a.role for a in c2.workers] == ["idle"] * col.born + ["test"]
+    assert c2.nest.opened is False and c2.food == 0 and c2.finds == 0
+    for _ in range(200):
+        c2.update(0.5)

@@ -528,4 +528,16 @@ class Colony:
                 "nav_ms": round(self.nav.ms, 1),
                 **B.counts(self.brood),
                 "nanitics": sum(1 for a in self.workers if a.small),
-                "reserve": round(q.reserve, 2), "laid": q.laid, "eaten": q.eaten}
+                "reserve": round(q.reserve, 2), "laid": q.laid, "eaten": q.eaten,
+                **self.role_counts(),
+                "food": round(self.food, 2), "finds": self.finds,
+                "opened": 1 if self.nest is not None and self.nest.opened else 0}
+
+    def role_counts(self):
+        out = {"nurses": 0, "diggers": 0, "foragers": 0, "idle": 0}
+        names = {"nurse": "nurses", "dig": "diggers", "forage": "foragers", "idle": "idle"}
+        for a in self.workers:
+            k = names.get(a.role)
+            if k:
+                out[k] += 1
+        return out

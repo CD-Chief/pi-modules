@@ -11,7 +11,9 @@ FORMAT = 1
 TUPLE_FIELDS = {"normal", "site", "shed_at", "target"}
 # New slots added by later blocks go here with a default, so old saves still load.
 ANT_DEFAULTS = {"age": 0.0, "small": False, "reserve": 1.0, "laid": 0, "eaten": 0,
-                "next_lay": 0.0, "sealed_t": 0.0}
+                "next_lay": 0.0, "sealed_t": 0.0,
+                "task": "", "timer": 0.0, "target": None, "carrying": None,
+                "role": None, "role_t": 0.0}
 
 
 def _slots(cls):
@@ -44,6 +46,8 @@ def ant_from_dict(d):
         elif name == "hist":
             v = list(v)
         setattr(a, name, v)
+    if cls is Ant and a.role is None:
+        a.role = "idle" if a.small else "test"     # a block 1 nanitic, or a test worker
     return a
 
 
@@ -61,7 +65,9 @@ def nest_to_dict(n):
 
 def nest_from_dict(d):
     n = Nest()
-    for k in vars(n):
+    for k in list(vars(n)):
+        if k not in d:
+            continue        # a field newer than the save keeps its default
         v = d[k]
         if k in _NEST_PAIRS:
             v = [tuple(c) for c in v]
@@ -82,6 +88,7 @@ def colony_to_dict(c):
             "grains": [list(g) for g in c.grains], "spoil": c.spoil, "lost": c.lost,
             "settle_acc": c.settle_acc, "version": c.version,
             "brood": [dict(b) for b in c.brood], "born": c.born, "brood_acc": c.brood_acc,
+            "food": c.food, "supply": c.supply, "finds": c.finds,
             "rng": [s[0], list(s[1]), s[2]]}
 
 
@@ -101,6 +108,9 @@ def colony_from_dict(d, world):
     c.born = d.get("born", 0)
     c.brood_acc = d.get("brood_acc", 0.0)
     c.brood_rev = 0
+    c.food = d.get("food", 0.0)
+    c.supply = d.get("supply", 0.0)
+    c.finds = d.get("finds", 0)
     s = d["rng"]
     c.rng = random.Random()
     c.rng.setstate((s[0], tuple(s[1]), s[2]))
