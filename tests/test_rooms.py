@@ -275,3 +275,25 @@ def test_loaded_forager_delivers_before_resting(monkeypatch, seed):
         t += 0.5
     assert a.task == "rest"
     assert col.food > 0.0 and a.carrying is None
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_full_nest_rooms_reachable(monkeypatch, seed):
+    from modules.antfarm import workers as WK
+    from modules.antfarm.nav import bfs
+    from tests.test_brood_rooms import add_room
+    from tests.test_opening import fast, opened_colony
+    fast(monkeypatch)
+    w, col = opened_colony(seed)
+    n = col.nest
+    while len(n.rooms) < C.ROOM_MAX:
+        add_room(w, col, seed * 100 + len(n.rooms))
+    ex = WK.entrance_x(n)
+    starts = {"entrance": [(ex, w.surface[ex], 0)],
+              "founding": [(x, y, 0) for x, y in n.floor if w.walk[y * C.GRID_W + x]]}
+    for name, src in starts.items():
+        dist = bfs(w, src)
+        for k, r in enumerate(n.rooms, 1):
+            cells = [(x, y) for x, y in r["floor"] if w.walk[y * C.GRID_W + x]]
+            assert cells, (name, k)
+            assert all(dist[y * C.GRID_W + x] >= 0 for x, y in cells), (name, k)
