@@ -4,6 +4,7 @@ import math
 from . import brood as B
 from . import config as C
 from . import roles as R
+from . import rooms as RM
 from . import workers as WK
 from . import world as W
 from .ants import Ant, quantise, surface_normal
@@ -338,6 +339,9 @@ class Colony:
         self.deaths_hunger = 0
         self.refuse_rev = 0       # bumped on every refuse change (not saved)
         self.refuse_acc = 0.0
+        self.room_fails = 0
+        self.pupae_moved = 0
+        self.room_acc = 0.0
 
     def decide(self):
         return R.decide(self)
@@ -469,6 +473,37 @@ class Colony:
             self.kill(a, cause)
         return bool(dead)
 
+    # New chambers
+
+    def room_check(self, dt):
+        """Every ROOM_CHECK_S: finish the room being dug once no cell is left, then plan a
+        new one when the nest is open, none is being dug and the need passes ROOM_FILL."""
+        self.room_acc += dt
+        if self.room_acc < C.ROOM_CHECK_S:
+            return False
+        self.room_acc = 0.0
+        n, w = self.nest, self.world
+        if n is None or not n.opened:
+            return False
+        changed = False
+        if n.work and not RM.has_work(w, n):
+            n.work = []
+        if not n.work and n.rooms and not n.rooms[-1]["done"]:
+            n.rooms[-1]["done"] = True
+            changed = True
+        if (n.work or len(n.rooms) >= C.ROOM_MAX
+                or RM.room_need(self) <= C.ROOM_FILL * RM.room_cells(n, w)):
+            return changed
+        site = RM.plan_room(w, n, self.rng)
+        if site is None:
+            self.room_fails += 1
+            return changed
+        n.rooms.append(site)
+        n.work = RM.work_cells(w, site)
+        if not n.work:
+            site["done"] = True
+        return True
+
     def opened_check(self):
         n = self.nest
         if n is not None and not n.opened and plug_open_column(self.world, n):
@@ -597,6 +632,8 @@ class Colony:
         if self.nest is not None and self.nest.opened:
             self.supply = min(float(C.FINDS_PER_DAY),
                               self.supply + C.FINDS_PER_DAY * dt / C.LIFE_DAY_S)
+        if self.room_check(dt):
+            changed = True
         out, ch = B.step(self, dt)
         if ch:
             changed = True

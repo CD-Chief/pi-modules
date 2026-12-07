@@ -62,9 +62,9 @@ QUEEN_SEARCH_EXTRA_S = 60.0
 MAX_TEST_WORKERS = 200
 
 # Navigation
-NAV_MAX_DIST = 96
+NAV_MAX_DIST = 160
 NAV_REBUILD_S = 0.25
-NAV_CACHE = 12
+NAV_CACHE = 24
 
 
 # Nest founding
@@ -156,3 +156,28 @@ DRY_D = 3.0                 # a body draws dried after this
 DECAY_D = {"body": 30.0, "case": 10.0, "husk": 10.0}
 REFUSE_MAX = 60             # dropped refuse items at most
 REFUSE = ("body", "case", "husk")
+
+# New chambers and brood by stage (phase 3 block 4). Cells unless noted.
+ROOM_ANT = 6                # room needed per born worker
+ROOM_BROOD = 2              # per brood item
+ROOM_QUEEN = 20
+ROOM_FILL = 0.8             # plan a chamber when need passes this share of the room
+ROOM_CHECK_S = 30.0         # sim s between checks
+ROOM_MAX = 8                # new chambers at most
+ROOM_W = (18, 28)
+ROOM_H = (4, 6)
+TUNNEL_W = 4
+ROOM_DROP = (9, 16)         # tunnel rows down
+ROOM_SLANT = (2, 4)         # tunnel rows per sideways step
+ROOM_BESIDE = (6, 12)       # sideways tunnel length
+ROOM_BESIDE_DROP = (0, 2)   # rows the beside chamber floor sits below its parent's
+ROOM_KINDS = {"chain": 1.0, "branch": 1.0, "beside": 1.0}
+ROOM_TRIES = 12
+ROOM_GAP = 3                # solid cells kept from other open cells
+ROOM_EDGE = 3               # columns kept from the screen edges
+ROOM_TOP = 12               # chamber top rows below the surface, at least
+ROOM_CLAY = 2               # rows kept above the clay start
+ROOM_PATH_MAX = 140         # estimated walk from the entrance to a far end
+DIG_ROOM_STIM = 0.6
+DIG_FACES = 3
+PILE_CAP = 12               # brood items per pile before nurses use the next chamber

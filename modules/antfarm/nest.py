@@ -22,6 +22,8 @@ class Nest:
         self.shift = 0
         self.dug = 0
         self.opened = False
+        self.rooms = []           # new chambers (rooms.py sites)
+        self.work = []            # cells left to dig for the room being dug
 
 
 def _cut(i, j):
