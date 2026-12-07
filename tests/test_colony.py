@@ -31,8 +31,9 @@ def test_queen_sequence(seed):
     assert col.items[0]["x"] == q.lx and col.items[0]["y"] == q.ly
     assert good_site(w, *q.site) or q.extra <= 0
     chosen_versions = [v for p, v in versions if p == "chosen"]
-    for _ in range(50):
+    for _ in range(15):          # the pause is CHOSEN_S = 2.0 s
         col.update(0.1)
+    assert q.phase == "chosen"
     assert col.version == chosen_versions[-1]
     flying = [v for p, v in versions if p == "flying"]
     assert flying[-1] > flying[0]
@@ -50,5 +51,6 @@ def test_stats():
     w = W.World(3)
     col = Colony(w, random.Random(3), test_workers=2)
     s = col.stats()
-    assert set(s) == {"ants", "walking", "queen", "items"}
+    assert set(s) == {"ants", "walking", "queen", "items", "dug", "spoil", "grains",
+                      "nav_builds", "nav_ms"}
     assert s["ants"] == 3 and s["queen"] == "flying" and s["items"] == 0

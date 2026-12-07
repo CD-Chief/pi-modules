@@ -3,7 +3,9 @@ import math
 
 from . import config as C
 from . import world as W
-from .ants import Ant, surface_normal
+from .ants import Ant, quantise, surface_normal
+from .nav import arrived, Nav
+from .nest import next_cell, plan_nest, stand_cells
 
 
 def good_site(world, x, y):
@@ -19,7 +21,8 @@ def good_site(world, x, y):
 
 class Queen(Ant):
     __slots__ = ("phase", "fx", "fy", "sx", "sy", "lx", "ly", "side", "winged",
-                 "wing_frame", "timer", "extra", "delay", "t", "site", "shed_at")
+                 "wing_frame", "timer", "extra", "delay", "t", "site", "shed_at",
+                 "task", "target", "dx", "carrying", "task_speed")
 
     @classmethod
     def arrive(cls, world, rng):
@@ -43,19 +46,25 @@ class Queen(Ant):
         q.t = 0.0
         q.site = None
         q.shed_at = None
+        q.task = ""
+        q.target = None
+        q.dx = 0
+        q.carrying = None
+        q.task_speed = C.QUEEN_TASK_SPEED * q.speed / C.QUEEN_SPEED
         q.normal = (0, -1)
         q.pause = 0.0
         return q
 
     def _snap(self):
-        return (self.x, self.y, self.dir, self.frame, self.wing_frame, self.winged)
+        return (self.x, self.y, self.dir, self.frame, self.wing_frame, self.winged,
+                self.carrying)
 
-    def update(self, dt, world, rng):
+    def update(self, dt, world, rng, col=None):
         before = self._snap()
-        getattr(self, "_" + self.phase)(dt, world, rng)
+        getattr(self, "_" + self.phase)(dt, world, rng, col)
         return self._snap() != before
 
-    def _flying(self, dt, world, rng):
+    def _flying(self, dt, world, rng, col):
         if self.delay > 0:
             self.delay -= dt
             return
@@ -83,14 +92,14 @@ class Queen(Ant):
             self.timer = rng.uniform(*C.QUEEN_LANDED_S)
             self.wing_frame = 0
 
-    def _landed(self, dt, world, rng):
+    def _landed(self, dt, world, rng, col):
         self.timer -= dt
         if self.timer <= 0:
             self.phase = "shedding"
             self.timer = rng.uniform(*C.QUEEN_SHED_S)
             self.t = 1.5
 
-    def _shedding(self, dt, world, rng):
+    def _shedding(self, dt, world, rng, col):
         self.t -= dt
         if self.t <= 0:
             self.side = -self.side
@@ -108,20 +117,130 @@ class Queen(Ant):
             self.frame = 0
             self.normal = surface_normal(world, self.x, self.y)
 
-    def _searching(self, dt, world, rng):
+    def _searching(self, dt, world, rng, col):
         Ant.update(self, dt, world, rng)
         self.timer -= dt
         if self.timer <= 0:
             if good_site(world, self.x, self.y) or self.extra <= 0:
                 self.phase = "chosen"
+                self.timer = C.CHOSEN_S
                 self.site = (self.x, self.y)
                 self.pause = 0
                 self.frame = 0
             else:
                 self.extra -= dt
 
-    def _chosen(self, dt, world, rng):
-        pass
+    def _chosen(self, dt, world, rng, col):
+        self.timer -= dt
+        if self.timer <= 0:
+            col.nest = plan_nest(world, self.site, rng)
+            self.phase = "digging"
+            self.task = "go"
+
+    def _digging(self, dt, world, rng, col):
+        self._work(dt, world, rng, col)
+
+    def _sealing(self, dt, world, rng, col):
+        self._work(dt, world, rng, col)
+
+    def _seal_done(self):
+        self.phase = "sealed"
+        self.task = "home"
+
+    def _work(self, dt, world, rng, col):
+        nest, nav = col.nest, col.nav
+        task = self.task
+        if task == "go":
+            if self.phase == "digging" and len(nest.todo) <= len(nest.plug):
+                self.phase = "sealing"
+            c = next_cell(world, nest)
+            if c is None:
+                self._seal_done()
+                return
+            f = nav.field(("face", c[0], c[1]), lambda: stand_cells(world, c[0], c[1]))
+            if arrived(world, f.dist, self.x, self.y):
+                self.task = "dig"
+                self.target = c
+                self.timer = rng.uniform(*C.DIG_CELL_S)
+                self.frame = 0
+                q = quantise(c[0] - self.x, c[1] - self.y)
+                if q is not None:
+                    self.dir = q
+            else:
+                self.seek(dt, world, rng, f.dist, self.task_speed)
+        elif task == "dig":
+            self.timer -= dt
+            if self.timer > 0:
+                return
+            c = self.target
+            old = world.dig(*c)
+            if c in nest.todo:
+                nest.todo.remove(c)
+            if old is None:
+                self.task = "go"
+                return
+            nest.dug += 1
+            self.carrying = W.spoil_shade(old)
+            if self.phase == "digging":
+                self.dx = col.drop_x(nest)
+            else:
+                self.target = next((p for p in nest.plug if world.is_open(*p)), None)
+                if self.target is None:
+                    self.carrying = None
+                    self._seal_done()
+                    return
+            self.task = "carry"
+        elif task == "carry":
+            if self.phase == "digging":
+                dx = self.dx
+                f = nav.field(("drop", dx), lambda: [
+                    (dx, y, 0) for y in range(world.surface[dx]) if world.walk[y * C.GRID_W + dx]])
+            else:
+                t = self.target
+                f = nav.field(("plug", t[0], t[1]),
+                              lambda: stand_cells(world, t[0], t[1], nest.plug_below))
+            if arrived(world, f.dist, self.x, self.y):
+                self.task = "drop"
+                self.timer = C.DROP_S
+                self.frame = 0
+            else:
+                self.seek(dt, world, rng, f.dist, self.task_speed)
+        elif task == "drop":
+            self.timer -= dt
+            if self.timer > 0:
+                return
+            if self.phase == "digging":
+                col.spawn_grain(self.x, self.y, self.carrying)
+            else:
+                t = self.target
+                if world.is_open(*t):
+                    world.set_cell(t[0], t[1], W.SPOIL, self.carrying)
+                    col.lift()
+            self.carrying = None
+            self.heading = (self.heading + 4) % 8
+            if self.phase == "sealing" and not any(world.is_open(*p) for p in nest.plug):
+                self._seal_done()
+            else:
+                self.task = "go"
+
+    def _sealed(self, dt, world, rng, col):
+        if self.task == "home":
+            nest = col.nest
+            f = col.nav.field(("chamber",), lambda: [
+                (x, y, 0) for x, y in nest.floor if world.walk[y * C.GRID_W + x]])
+            if arrived(world, f.dist, self.x, self.y):
+                self.task = "rest"
+                self.pause = 0
+                self.frame = 0
+                self.timer = rng.uniform(*C.SEALED_REST_S)
+            else:
+                self.seek(dt, world, rng, f.dist, self.task_speed)
+        else:
+            self.timer -= dt
+            if self.timer <= 0:
+                self.dir = 4 if self.dir == 0 else 0
+                self.heading = self.dir
+                self.timer = rng.uniform(*C.SEALED_REST_S)
 
 
 class Colony:
@@ -136,10 +255,95 @@ class Colony:
                                     C.WORKER_SPEED, rng, world))
         self.items = []
         self.version = 0
+        self.nest = None
+        self.nav = Nav(world)
+        self.grains = []          # [x, y, shade]
+        self.spoil = 0            # grains come to rest
+        self.lost = 0
+        self.settle_acc = 0.0
+
+    # Spoil
+
+    def drop_x(self, nest):
+        w = self.world
+        d = self.rng.randint(*C.MOUND_DIST)
+        s = -nest.side
+        x = nest.x0 - d if s < 0 else nest.x1 + d
+        while 1 < x < C.GRID_W - 2 and nest.ground[x] - w.surface[x] >= C.MOUND_MAX_H:
+            x += s
+        return max(1, min(C.GRID_W - 2, x))
+
+    def spawn_grain(self, x, y, shade):
+        nest, w = self.nest, self.world
+        s = 1 if x > (nest.x0 + nest.x1) / 2 else -1
+        for gx, gy in ((x + s, y), (x + s, y - 1), (x, y - 1)):
+            if w.in_bounds(gx, gy) and w.material(gx, gy) == W.AIR:
+                w.set_cell(gx, gy, W.SPOIL, shade)
+                self.grains.append([gx, gy, shade])
+                return True
+        self.lost += 1
+        return False
+
+    def settle(self, dt):
+        """Move grains down and sideways until they rest. True when anything changed."""
+        if not self.grains:
+            self.settle_acc = 0.0
+            return False
+        self.settle_acc += dt
+        w, rng = self.world, self.rng
+        keep = self.nest.keep if self.nest else (-1, -1)
+        changed = False
+        while self.settle_acc >= C.SETTLE_STEP_S and self.grains:
+            self.settle_acc -= C.SETTLE_STEP_S
+            rest = []
+            for g in self.grains:
+                x, y, shade = g
+                nx, ny = x, y
+                if y + 1 < C.GRID_H and w.material(x, y + 1) == W.AIR:
+                    ny = y + 1
+                else:
+                    sides = (-1, 1) if rng.random() < 0.5 else (1, -1)
+                    for sd in sides:
+                        cx = x + sd
+                        if (0 <= cx < C.GRID_W and not keep[0] <= cx <= keep[1]
+                                and y + 1 < C.GRID_H
+                                and w.material(cx, y + 1) == W.AIR
+                                and w.material(cx, y) == W.AIR):
+                            nx, ny = cx, y + 1
+                            break
+                if (nx, ny) == (x, y):
+                    w.surface[x] = min(w.surface[x], y)
+                    self.spoil += 1
+                    continue
+                w.set_cell(x, y, W.AIR)
+                w.set_cell(nx, ny, W.SPOIL, shade)
+                g[0], g[1] = nx, ny
+                rest.append(g)
+            self.grains = rest
+            changed = True
+        return changed
+
+    def lift(self):
+        """Move ants and items out of solid cells, one row up at a time."""
+        w = self.world
+        changed = False
+        for a in [self.queen] + self.workers:
+            if w.is_solid(a.x, a.y):
+                while a.y > 0 and w.is_solid(a.x, a.y):
+                    a.y -= 1
+                a.normal = surface_normal(w, a.x, a.y)
+                changed = True
+        for it in self.items:
+            if w.is_solid(it["x"], it["y"]):
+                while it["y"] > 0 and w.is_solid(it["x"], it["y"]):
+                    it["y"] -= 1
+                changed = True
+        return changed
 
     def update(self, dt):
         w, rng = self.world, self.rng
-        changed = self.queen.update(dt, w, rng)
+        self.nav.tick(dt)
+        changed = self.queen.update(dt, w, rng, self)
         for a in self.workers:
             if a.update(dt, w, rng):
                 changed = True
@@ -147,6 +351,10 @@ class Colony:
         if q.shed_at is not None:
             self.items.append({"kind": "wings", "x": q.shed_at[0], "y": q.shed_at[1]})
             q.shed_at = None
+            changed = True
+        if self.settle(dt):
+            changed = True
+        if self.lift():
             changed = True
         if changed:
             self.version += 1
@@ -157,4 +365,7 @@ class Colony:
         if (q.phase == "flying" and q.delay <= 0) or (q.phase == "searching" and q.walking):
             walking += 1
         return {"ants": 1 + len(self.workers), "walking": walking,
-                "queen": q.phase, "items": len(self.items)}
+                "queen": q.phase, "items": len(self.items),
+                "dug": self.nest.dug if self.nest else 0, "spoil": self.spoil,
+                "grains": len(self.grains), "nav_builds": self.nav.builds,
+                "nav_ms": round(self.nav.ms, 1)}
