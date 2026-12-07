@@ -107,3 +107,5 @@ Done when: in a long fast-forward run, raids are rare, alarm spreads and calms d
 - Species switch (for example a species with real majors, such as Camponotus or Pheidole).
 - Module switcher: more modules and a way to switch between them.
 - Queen brain: an optional smarter `decide()` behind the same hook.
+- Founding chamber variety: small random changes per world (chamber width and depth, shaft lean, a lumpy floor). Workers' digging in phase 3 brings the real variety: local digging rules, so each nest grows differently (owner, 2026-12-07).
+- Ideas from Terraria (owner, 2026-12-07): tunnel edge tiles chosen by their neighbours (auto-tiling) for rounded walls; a darker back wall in dug space; light fading with depth; water as cells that flow and settle (rain soaking in, flooded tunnels, fits phase 6); trees and plants on the surface with roots in the soil.
