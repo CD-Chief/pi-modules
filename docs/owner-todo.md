@@ -16,3 +16,8 @@ Things the owner does by hand.
 
 - Fullscreen with `--test-workers 20` (same command as above) and watch `top` for 30 s with the browser closed (target under 10 percent CPU); write the number here.
 - Look at the ants on the real screen at arm's length. Confirm shape A, or pick B or C from `docs/design/phase-2-block-1.html`.
+
+## Phase 2 block 2: device checks (not run overnight)
+
+- Watch the founding at `--speed 10` on the real screen for 5 minutes (about 50 sim minutes). Confirm shape A and the spoil colours, or pick another from `docs/design/phase-2-block-2.html`.
+- Watch `top` while she digs (target under 10 percent CPU).

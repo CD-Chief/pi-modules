@@ -27,3 +27,8 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-07 | Queen drawn on the ground with the anchor on her landing cell; arrival uses the colony rng stream (`seed ^ 0x5A17`) | Plan step 3; terrain keeps its own rng |
 | 2026-12-07 | Scene (sky, clouds, base) cached in its own surface; ants only recompose the frame | Plan step 4; scene rebuilt only on sky or dirty changes |
 | 2026-12-07 | Headless 36000 ticks, 50 test workers: tick_ms_avg 0.7 to 0.8, rss flat at 102.9 MB | Under the 2 ms target, no profiling needed |
+| 2026-12-07 | Spoil grain rule: a grain moves down, else diagonally down to a side column outside the keep-clear columns; a cell it rests in sets `surface`; the colony `lift()` moves ants and items out of cells that became solid | Plan step 4 |
+| 2026-12-07 | `Ant.seek` imports `nav.arrived` inside the method (nav imports ants) | Avoids a circular import; one dict lookup per call |
+| 2026-12-07 | The shaft's plug cells are dug first (top rows) and refilled from the last 12 chamber cells; `sealing` begins when `todo` is down to the plug size | Plan step 5 |
+| 2026-12-07 | Founding takes 2605 to 3652 sim seconds over seeds 1 to 20 at dt 0.1 (43 to 61 min), a little over the demo's 50 | Queen speed jitter and stop-start pauses; within the 4800 s limit, constants unchanged |
+| 2026-12-07 | Headless 48000 ticks, 50 workers, seed 42: tick_ms_avg 0.61, rss 103 to 104 MB, 481 field builds (611 ms in all), sealed | Under the 2 ms target, no profiling |

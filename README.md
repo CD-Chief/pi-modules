@@ -26,7 +26,11 @@ Sky options: `--at 2026-12-07T16:00` fixes the sky's start time (naive times are
 checks and screenshots; without them the sky follows the real sun.
 
 A new world starts with a winged queen flying in. She lands, rests, grooms and sheds her wings
-(they stay on the ground), then walks about looking for a spot to dig. Digging comes next.
+(they stay on the ground), then walks about looking for a spot to dig. She then digs a shaft and
+a founding chamber one cell at a time, carries every pellet of soil out and drops it beside the
+entrance where it settles into a mound, and finally packs the last cells into the top of the
+shaft to seal herself in. At normal speed that takes about 50 minutes (about 45 to 60 in the
+checks).
 `--test-workers 20` puts 20 walking workers on the surface, for looking at the sprites and for
 CPU checks (capped at 200).
 
@@ -54,7 +58,9 @@ the file is missing or not writable, one line goes to stderr and dimming stays o
 
 Every run appends one JSON line per stats interval to `<data_dir>/<module>/stats.jsonl`
 (rotated at 5 MB, 3 old files kept). Module keys are prefixed `m_`: `m_ants`, `m_walking`,
-`m_queen` (the queen's phase) and `m_items` come from the colony.
+`m_queen` (the queen's phase) and `m_items` come from the colony, and since phase 2 block 2
+`m_dug` (cells dug), `m_spoil` (pellets settled in the mound), `m_nav_builds` and `m_nav_ms`
+(distance fields built, and the total time spent building them).
 
 ## Checks
 
