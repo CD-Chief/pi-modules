@@ -1,6 +1,8 @@
 """World grid: terrain materials, shading and dig."""
+import base64
 import math
 import random
+import zlib
 
 import numpy as np
 
@@ -26,12 +28,51 @@ class World:
         self.cells = self._make_cells(rng)
         self._place_stones(rng)
         self.shade = self._make_shade(rng)
+        self.version = 0
+        self._derive()
+
+    def _derive(self):
+        """Build open and walk from cells."""
         self.open = bytearray(C.GRID_W * C.GRID_H)
         flat = ((self.cells == AIR) | (self.cells == TUNNEL)).astype(np.uint8).ravel()
         self.open[:] = flat.tobytes()
-        self.version = 0
         self.walk = bytearray(C.GRID_W * C.GRID_H)
         self._build_walk()
+        self.dirty = set()
+
+    def to_state(self):
+        def pack(a):
+            return base64.b64encode(zlib.compress(a.tobytes(), 6)).decode("ascii")
+        return {"w": C.GRID_W, "h": C.GRID_H, "seed": self.seed,
+                "surface": list(self.surface), "cells": pack(self.cells),
+                "shade": pack(self.shade), "version": self.version}
+
+    @classmethod
+    def from_state(cls, d):
+        if d["w"] != C.GRID_W or d["h"] != C.GRID_H:
+            raise ValueError("world size mismatch")
+        size = C.GRID_W * C.GRID_H
+
+        def unpack(s):
+            try:
+                raw = zlib.decompress(base64.b64decode(s))
+            except (zlib.error, ValueError) as e:
+                raise ValueError("bad world array") from e
+            if len(raw) != size:
+                raise ValueError("world array size")
+            return np.frombuffer(raw, dtype=np.uint8).reshape(C.GRID_H, C.GRID_W).copy()
+
+        surface = d["surface"]
+        if len(surface) != C.GRID_W or not all(isinstance(v, int) for v in surface):
+            raise ValueError("bad surface")
+        w = object.__new__(cls)
+        w.seed = d["seed"]
+        w.surface = list(surface)
+        w.cells = unpack(d["cells"])
+        w.shade = unpack(d["shade"])
+        w.version = d["version"]
+        w._derive()
+        return w
 
     def _build_walk(self):
         op = np.frombuffer(bytes(self.open), dtype=np.uint8).reshape(C.GRID_H, C.GRID_W) == 1

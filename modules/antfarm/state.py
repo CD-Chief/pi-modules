@@ -1,0 +1,115 @@
+"""Save state of the ant farm as plain data (no pygame)."""
+import random
+
+from .ants import Ant
+from .colony import Colony, Queen
+from .nav import Nav
+from .nest import Nest
+from .world import World
+
+FORMAT = 1
+TUPLE_FIELDS = {"normal", "site", "shed_at", "target"}
+# New slots added by later blocks go here with a default, so old saves still load.
+ANT_DEFAULTS = {}
+
+
+def _slots(cls):
+    names = []
+    for c in cls.__mro__:
+        names.extend(c.__dict__.get("__slots__", ()))
+    return names
+
+
+def ant_to_dict(a):
+    d = {"cls": "queen" if isinstance(a, Queen) else "ant"}
+    for name in _slots(type(a)):
+        v = getattr(a, name)
+        d[name] = list(v) if isinstance(v, (list, tuple)) else v
+    return d
+
+
+def ant_from_dict(d):
+    cls = Queen if d["cls"] == "queen" else Ant
+    a = object.__new__(cls)
+    for name in _slots(cls):
+        if name in d:
+            v = d[name]
+        elif name in ANT_DEFAULTS:
+            v = ANT_DEFAULTS[name]
+        else:
+            raise KeyError(name)
+        if name in TUPLE_FIELDS and v is not None:
+            v = tuple(v)
+        elif name == "hist":
+            v = list(v)
+        setattr(a, name, v)
+    return a
+
+
+_NEST_PAIRS = ("shaft", "chamber", "plug", "floor", "todo")
+
+
+def nest_to_dict(n):
+    d = dict(vars(n))
+    for k in _NEST_PAIRS:
+        d[k] = [list(c) for c in d[k]]
+    d["keep"] = list(d["keep"])
+    d["ground"] = list(d["ground"])
+    return d
+
+
+def nest_from_dict(d):
+    n = Nest()
+    for k in vars(n):
+        v = d[k]
+        if k in _NEST_PAIRS:
+            v = [tuple(c) for c in v]
+        elif k == "keep":
+            v = tuple(v)
+        elif k == "ground":
+            v = list(v)
+        setattr(n, k, v)
+    return n
+
+
+def colony_to_dict(c):
+    s = c.rng.getstate()
+    return {"queen": ant_to_dict(c.queen),
+            "workers": [ant_to_dict(a) for a in c.workers],
+            "items": [dict(i) for i in c.items],
+            "nest": nest_to_dict(c.nest) if c.nest else None,
+            "grains": [list(g) for g in c.grains], "spoil": c.spoil, "lost": c.lost,
+            "settle_acc": c.settle_acc, "version": c.version,
+            "rng": [s[0], list(s[1]), s[2]]}
+
+
+def colony_from_dict(d, world):
+    c = Colony.__new__(Colony)
+    c.world = world
+    c.queen = ant_from_dict(d["queen"])
+    c.workers = [ant_from_dict(a) for a in d["workers"]]
+    c.items = [dict(i) for i in d["items"]]
+    c.nest = nest_from_dict(d["nest"]) if d["nest"] else None
+    c.grains = [list(g) for g in d["grains"]]
+    c.spoil = d["spoil"]
+    c.lost = d["lost"]
+    c.settle_acc = d["settle_acc"]
+    c.version = d["version"]
+    s = d["rng"]
+    c.rng = random.Random()
+    c.rng.setstate((s[0], tuple(s[1]), s[2]))
+    c.nav = Nav(world)
+    return c
+
+
+def snapshot(world, colony, sim_time):
+    return {"format": FORMAT, "module": "antfarm", "sim_time": sim_time,
+            "world": world.to_state(), "colony": colony_to_dict(colony)}
+
+
+def restore(d):
+    if d.get("format") != FORMAT or d.get("module") != "antfarm":
+        raise ValueError("not an ant farm save of this format")
+    world = World.from_state(d["world"])
+    colony = colony_from_dict(d["colony"], world)
+    return world, colony, float(d["sim_time"])
