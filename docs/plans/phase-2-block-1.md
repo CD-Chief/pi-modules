@@ -177,6 +177,8 @@ Each step is one commit on `dev`. After each step run pyflakes and pytest for th
 
 ## Next steps
 
+Review round 1: no blocking findings. Next block: plan phase 2 block 2.
+
 ```
 /clear
 ```
@@ -184,5 +186,5 @@ Each step is one commit on `dev`. After each step run pyflakes and pytest for th
 /model opus
 ```
 ```
-/review-block docs/plans/phase-2-block-1.md
+/plan-next phase 2
 ```

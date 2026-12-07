@@ -12,7 +12,7 @@ Headless `--ticks 36000 --speed 1000 --test-workers 50`: tick_ms_avg 0.68 to 0.8
 
 ## Next block
 
-Review phase 2 block 1 (`docs/plans/phase-2-block-1.md`). Then block 2 (BFS, digging, the queen's chamber) and block 3 (save and resume, soak).
+Phase 2 block 1 reviewed, round 1: no blocking findings (one minor test tightening, `docs/plans/phase-2-block-1-review.md`). Next: plan block 2 (BFS, digging, the queen's chamber), then block 3 (save and resume, soak).
 
 ## Saved-data changes on dev, not on main
 
