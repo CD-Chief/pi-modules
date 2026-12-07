@@ -1,6 +1,6 @@
 """Sun position (NOAA formulas, no refraction) and the sky clock."""
 import time
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from math import acos, asin, cos, degrees, radians, sin, tan
 
 
