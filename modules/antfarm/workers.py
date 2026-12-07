@@ -19,6 +19,28 @@ def chamber_field(col):
         (x, y, 0) for x, y in nest.floor if world.walk[y * C.GRID_W + x]])
 
 
+def pick_room(a, col):
+    """A finished chamber at random (0, the founding one, included)."""
+    a.room = col.rng.choice([0] + col.finished())
+
+
+def go_home(a, col):
+    """Task home: walk to a chamber picked at random, then rest (and eat) there."""
+    a.task = "home"
+    pick_room(a, col)
+
+
+def room_field(col, i):
+    """Nav field to the walkable floor cells of room i (0: the founding chamber). A room
+    missing or not finished falls back to 0."""
+    rooms = col.nest.rooms
+    if not (0 < i <= len(rooms) and rooms[i - 1]["done"]):
+        return chamber_field(col)
+    world, floor = col.world, rooms[i - 1]["floor"]
+    return col.nav.field(("room", i), lambda: [
+        (x, y, 0) for x, y in floor if world.walk[y * C.GRID_W + x]])
+
+
 def update(a, dt, col):
     """Run one worker's task. True when anything drawn changed."""
     before = _snap(a)
@@ -30,6 +52,7 @@ def update(a, dt, col):
         return False
     if a.task == "" and a.hunger >= C.EAT_AT and can_eat(col):
         a.task = "eat"
+        pick_room(a, col)
     if a.task == "eat":
         _run_eat(a, dt, col)
     else:
@@ -62,7 +85,7 @@ def eat(a, col):
 
 
 def _run_eat(a, dt, col):
-    f = chamber_field(col)
+    f = room_field(col, a.room)
     if arrived(col.world, f.dist, a.x, a.y):
         a.frame = 0
         if can_eat(col):
@@ -90,13 +113,13 @@ def _face(a, x):
 # Idle: walk home to the chamber, rest there.
 
 def _start_idle(a, col):
-    a.task = "home"
+    go_home(a, col)
 
 
 def _go_rest(a, dt, col):
     """Walk to the chamber, then rest IDLE_S. Returns True when the rest is over."""
     if a.task == "home":
-        f = chamber_field(col)
+        f = room_field(col, a.room)
         if arrived(col.world, f.dist, a.x, a.y):
             a.task = "rest"
             a.frame = 0
@@ -127,7 +150,7 @@ def _start_dig(a, col):
         a.target = col.rng.choice(fs)
         a.task = "face"
     else:
-        a.task = "home"
+        go_home(a, col)
 
 
 def _dig_at(a, dt, col, key, stands):
@@ -232,7 +255,7 @@ def _run_nurse(a, dt, col):
     elif a.task == "tend":
         a.timer -= dt
         if a.timer <= 0 and not _take_pupa(a, col):
-            a.task = "home"
+            go_home(a, col)
     elif a.task == "move":
         i = a.target[0]
         f = col.pile_field(i)
@@ -245,7 +268,7 @@ def _run_nurse(a, dt, col):
             a.held = None
             a.carrying = None
             _face(a, col.pile_anchor(i)[0])
-            a.task = "home"
+            go_home(a, col)
         else:
             a.seek(dt, col.world, col.rng, f.dist, a.speed)
     elif _go_rest(a, dt, col):
@@ -279,7 +302,10 @@ def above_ground(world, a):
 
 
 def _start_forage(a, col):
-    a.task = "out" if col.nest.opened else "home"
+    if col.nest.opened:
+        a.task = "out"
+    else:
+        go_home(a, col)
 
 
 def _run_forage(a, dt, col):
@@ -305,11 +331,11 @@ def _run_forage(a, dt, col):
                 and rng.random() < min(1.0, C.FIND_P * dt)):
             col.supply -= 1
             a.carrying = "prey" if rng.random() < C.PREY_P else "crop"
-            a.task = "home"
+            go_home(a, col)
             return
         a.timer -= dt
         if a.timer <= 0:
-            a.task = "home"
+            go_home(a, col)
     else:
         if a.task == "home" and a.carrying is not None:
             f = chamber_field(col)
@@ -329,7 +355,10 @@ def _run_forage(a, dt, col):
 # near refuse already dropped); while sealed, to the chamber floor's shaft end.
 
 def _start_clean(a, col):
-    a.task = "fetch" if refuse_inside(col) else "home"
+    if refuse_inside(col):
+        a.task = "fetch"
+    else:
+        go_home(a, col)
 
 
 def refuse_field(col):
@@ -372,7 +401,7 @@ def _drop_refuse(a, col):
     else:
         col.add_refuse(c, x, y, True)
     a.carrying = None
-    a.task = "home"
+    go_home(a, col)
 
 
 def _run_clean(a, dt, col):

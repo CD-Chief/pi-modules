@@ -186,3 +186,74 @@ def test_room_stim(monkeypatch):
     from modules.antfarm import roles as R
     w, col, site = dug_colony(monkeypatch, 4)
     assert R.decide(col)["dig"] == C.DIG_ROOM_STIM
+
+
+# Step 4: workers spread over chambers.
+
+def two_rooms(monkeypatch, seed):
+    from tests.test_brood_rooms import add_room
+    from tests.test_opening import fast, opened_colony
+    fast(monkeypatch)
+    w, col = opened_colony(seed)
+    i = add_room(w, col, seed)
+    return w, col, i
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_resting_workers_spread(monkeypatch, seed):
+    from modules.antfarm import roles as R
+    from modules.antfarm.ants import Ant
+    w, col, i = two_rooms(monkeypatch, seed)
+    monkeypatch.setattr(R, "pick_role", lambda a, stim, rng: "idle")
+    n = col.nest
+    fx, fy = n.floor[0]
+    for _ in range(30):
+        a = Ant("worker", fx, fy, 0, C.WORKER_SPEED, col.rng, w)
+        a.role, a.life_d, a.role_t = "idle", 1e9, 1e9
+        col.workers.append(a)
+    for a in col.workers:
+        a.role, a.task, a.life_d, a.role_t = "idle", "", 1e9, 1e9
+    seen = {0: 0, i: 0}
+    floors = {0: set(n.floor), i: set(n.rooms[i - 1]["floor"])}
+    for _ in range(int(200 / 0.5)):
+        col.food = C.FOOD_MAX
+        col.update(0.5)
+        for a in col.workers:
+            if a.task == "rest":
+                for k, f in floors.items():
+                    if any(abs(a.x - x) <= 1 and abs(a.y - y) <= 1 for x, y in f):
+                        seen[k] += 1
+    assert seen[0] > 0 and seen[i] > 0
+
+
+def test_eating_in_a_new_room(monkeypatch):
+    from modules.antfarm import workers as WK
+    w, col, i = two_rooms(monkeypatch, 4)
+    a = col.workers[0]
+    a.role, a.task, a.life_d = "idle", "eat", 1e9
+    a.room = i
+    a.hunger = 0.5
+    col.food = C.FOOD_MAX
+    fx, fy = col.nest.rooms[i - 1]["floor"][3]
+    a.x, a.y = fx, fy
+    WK.update(a, 0.5, col)
+    assert a.hunger < 0.5
+
+
+def test_food_lands_in_founding_chamber(monkeypatch):
+    from modules.antfarm import workers as WK
+    w, col, i = two_rooms(monkeypatch, 5)
+    a = col.workers[0]
+    a.role, a.task, a.carrying, a.life_d = "forage", "home", "crop", 1e9
+    a.room = i
+    x, y = col.nest.floor[5]
+    a.x, a.y = x, y
+    food = col.food = 0.0
+    WK.update(a, 0.5, col)
+    assert col.food > food and a.carrying is None
+
+
+def test_missing_room_falls_back(monkeypatch):
+    from modules.antfarm import workers as WK
+    w, col, i = two_rooms(monkeypatch, 6)
+    assert WK.room_field(col, 99) is WK.chamber_field(col)
