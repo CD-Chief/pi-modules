@@ -268,7 +268,7 @@ class Queen(Ant):
                 self.heading = self.dir
                 self.timer = rng.uniform(*C.SEALED_REST_S)
         elif self.timer < 0:
-            f = col.nav.field(("pile",), lambda: col.pile_stand())
+            f = col.pile_field(0)
             if arrived(world, f.dist, self.x, self.y):
                 self.frame = 0
                 self.pause = 0
@@ -355,27 +355,53 @@ class Colony:
 
     # Brood
 
-    def pile_anchor(self):
-        """The floor cell farthest from the shaft."""
-        n = self.nest
-        return max(n.floor, key=lambda c: c[0] * n.side)
+    def room_floor(self, i=0):
+        return B.pile_floor(self.nest, i)[0]
 
-    def pile_stand(self):
-        """Floor cells PILE_STAND cells in from the anchor, as nav sources."""
-        ax = self.pile_anchor()[0]
+    def pile_anchor(self, i=0):
+        """The floor cell of pile i farthest from where its chamber is entered."""
+        return B.pile_anchor(self.nest, i)
+
+    def pile_stand(self, i=0):
+        """Floor cells PILE_STAND cells in from pile i's anchor, as nav sources."""
+        ax = self.pile_anchor(i)[0]
         lo, hi = C.PILE_STAND
         w = self.world
-        return [(x, y, 0) for x, y in self.nest.floor
+        return [(x, y, 0) for x, y in self.room_floor(i)
                 if lo <= abs(x - ax) <= hi and w.walk[y * C.GRID_W + x]]
+
+    def pile_field(self, i=0):
+        return self.nav.field(("pile", i), lambda: self.pile_stand(i))
+
+    def finished(self):
+        """Indices of finished new chambers (1-based, as piles)."""
+        return [i + 1 for i, r in enumerate(self.nest.rooms) if r["done"]] \
+            if self.nest is not None else []
+
+    def pupa_target(self):
+        """The nearest finished room (by path) whose pile holds fewer than PILE_CAP
+        items, counting pupae on their way there, or None."""
+        n = self.nest
+        if n is None:
+            return None
+        count = {}
+        for b in self.brood:
+            count[b.get("pile", 0)] = count.get(b.get("pile", 0), 0) + 1
+        for a in self.workers:
+            if a.held is not None and a.target:
+                count[a.target[0]] = count.get(a.target[0], 0) + 1
+        ok = [i for i in self.finished() if count.get(i, 0) < C.PILE_CAP]
+        return min(ok, key=lambda i: (n.rooms[i - 1]["path"], i)) if ok else None
 
     def hatch(self, out):
         """Turn pupae that came out into workers on the pile stand cells (small when laid
         while sealed). None past MAX_WORKERS."""
-        cells = self.pile_stand() or [(self.queen.x, self.queen.y, 0)]
-        away = 4 if self.nest.side > 0 else 0
         for b in out:
             if sum(1 for a in self.workers if a.role != "test") >= C.MAX_WORKERS:
                 return
+            i = B.pile_of(b, self.nest)
+            cells = self.pile_stand(i) or [(self.queen.x, self.queen.y, 0)]
+            away = 4 if B.pile_floor(self.nest, i)[1] > 0 else 0
             x, y, _ = self.rng.choice(cells)
             a = Ant("worker", x, y, away, C.WORKER_SPEED, self.rng, self.world)
             a.small = b.get("small", True)
@@ -409,7 +435,13 @@ class Colony:
         outside = y < w.surface[x]
         c = a.carrying
         a.carrying = None
-        if isinstance(c, int) and not isinstance(c, bool):
+        if a.held is not None:          # a carried pupa goes back to its pile
+            self.brood.append(a.held)
+            a.held = None
+            self.brood_rev += 1
+        if c == "pupa":
+            pass
+        elif isinstance(c, int) and not isinstance(c, bool):
             if self.nest is not None:
                 self.spawn_grain(a.x, a.y, c)
         elif c in ("body", "body_s", "case", "husk"):

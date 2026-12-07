@@ -183,13 +183,30 @@ def _top_at(pos, x0, x1, floor):
     return t
 
 
-def pile_layout(brood, nest):
-    """[(item, left, top)] in screen pixels, in drawing order: the pile of pupae and larvae
-    (oldest first) packed from the far end of the floor, the egg clump on top near the end."""
-    if not brood:
-        return []
-    side = nest.side
-    ax, ay = max(nest.floor, key=lambda c: c[0] * side)
+def pile_floor(nest, i=0):
+    """(floor cells, side) of pile i: 0 the founding chamber, i the room rooms[i - 1].
+    A missing room falls back to 0."""
+    rooms = getattr(nest, "rooms", [])
+    if 0 < i <= len(rooms):
+        r = rooms[i - 1]
+        return r["floor"], r["side"]
+    return nest.floor, nest.side
+
+
+def pile_anchor(nest, i=0):
+    """The floor cell of pile i farthest from where its chamber is entered."""
+    floor, side = pile_floor(nest, i)
+    return max(floor, key=lambda c: c[0] * side)
+
+
+def pile_of(item, nest):
+    i = item.get("pile", 0)
+    return i if 0 < i <= len(getattr(nest, "rooms", [])) else 0
+
+
+def _layout_one(brood, nest, i):
+    _, side = pile_floor(nest, i)
+    ax, ay = pile_anchor(nest, i)
     bottom = 2 * ay + 2
     pupae = [b for b in brood if b["stage"] == "pupa"]
     larvae = sorted((b for b in brood if b["stage"] == "larva"), key=lambda b: -b["age"])
@@ -203,4 +220,19 @@ def pile_layout(brood, nest):
             out.append((b, 2 * ax + 1 + left, top))
         else:
             out.append((b, 2 * ax - (left + w - 1), top))
+    return out
+
+
+def pile_layout(brood, nest):
+    """[(item, left, top)] in screen pixels, in drawing order, pile by pile: each pile of
+    pupae and larvae (oldest first) packed from the far end of its floor, the egg clump on
+    top near the end."""
+    if not brood:
+        return []
+    piles = {}
+    for b in brood:
+        piles.setdefault(pile_of(b, nest), []).append(b)
+    out = []
+    for i in sorted(piles):
+        out.extend(_layout_one(piles[i], nest, i))
     return out

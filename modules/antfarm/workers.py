@@ -1,4 +1,5 @@
 """Born workers: tasks by role (no pygame). Test workers keep their random walk."""
+from . import brood as B
 from . import config as C
 from . import world as W
 from .ants import DX, Ant, quantise, walkable
@@ -22,6 +23,8 @@ def update(a, dt, col):
     """Run one worker's task. True when anything drawn changed."""
     before = _snap(a)
     a.role_t -= dt
+    if a.held is not None:
+        a.held["age"] += dt             # a carried pupa keeps ageing
     a.hunger = min(1.0, a.hunger + dt / (C.STARVE_D * C.LIFE_DAY_S))
     if col.nest is None:
         return False
@@ -198,9 +201,28 @@ def _start_nurse(a, col):
     a.task = "pile"
 
 
+def _take_pupa(a, col):
+    """After tending: carry the oldest pupa of pile 0 to the nearest finished room with
+    room in its pile. False when there is none to move."""
+    i = col.pupa_target()
+    if i is None:
+        return False
+    pupae = [b for b in col.brood if b["stage"] == "pupa" and B.pile_of(b, col.nest) == 0]
+    if not pupae:
+        return False
+    b = max(pupae, key=lambda b: b["age"])
+    col.brood.remove(b)
+    col.brood_rev += 1
+    a.held = b
+    a.carrying = "pupa"
+    a.target = (i, -1)
+    a.task = "move"
+    return True
+
+
 def _run_nurse(a, dt, col):
     if a.task == "pile":
-        f = col.nav.field(("pile",), lambda: col.pile_stand())
+        f = col.pile_field(0)
         if arrived(col.world, f.dist, a.x, a.y):
             _face(a, col.pile_anchor()[0])
             a.task = "tend"
@@ -209,8 +231,23 @@ def _run_nurse(a, dt, col):
             a.seek(dt, col.world, col.rng, f.dist, a.speed)
     elif a.task == "tend":
         a.timer -= dt
-        if a.timer <= 0:
+        if a.timer <= 0 and not _take_pupa(a, col):
             a.task = "home"
+    elif a.task == "move":
+        i = a.target[0]
+        f = col.pile_field(i)
+        if arrived(col.world, f.dist, a.x, a.y):
+            b = a.held
+            b["pile"] = i
+            col.brood.append(b)
+            col.brood_rev += 1
+            col.pupae_moved += 1
+            a.held = None
+            a.carrying = None
+            _face(a, col.pile_anchor(i)[0])
+            a.task = "home"
+        else:
+            a.seek(dt, col.world, col.rng, f.dist, a.speed)
     elif _go_rest(a, dt, col):
         done(a, col)
 

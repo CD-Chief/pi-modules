@@ -72,7 +72,7 @@ class Ant:
     __slots__ = ("kind", "x", "y", "heading", "dir", "frame", "normal", "speed",
                  "acc", "pause", "bout", "hist", "hface", "vface", "age", "small",
                  "task", "timer", "target", "carrying", "role", "role_t",
-                 "hunger", "life_d")
+                 "hunger", "life_d", "held", "room")
 
     def __init__(self, kind, x, y, heading, base_speed, rng, world=None):
         self.kind = kind
@@ -99,6 +99,8 @@ class Ant:
         self.role_t = 0.0       # sim s until the next re-pick
         self.hunger = 0.0       # 0 fed to 1 starved (born workers)
         self.life_d = 0.0       # lifespan in colony days (0 for test workers)
+        self.held = None        # a carried pupa (brood dict)
+        self.room = 0           # the chamber it rests in (0 founding, i rooms[i - 1])
 
     @property
     def walking(self):

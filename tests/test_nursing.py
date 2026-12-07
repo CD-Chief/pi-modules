@@ -24,4 +24,5 @@ def test_open_colony_raises_full_size_workers(monkeypatch, seed):
     assert pupated
     big = [a for a in col.workers if not a.small]
     assert col.born > born0 and big
-    assert all(a.role in ("idle", "nurse", "dig", "forage") for a in col.workers)
+    assert all(a.role in ("idle", "nurse", "dig", "forage", "clean") for a in col.workers), \
+        {a.role for a in col.workers}
