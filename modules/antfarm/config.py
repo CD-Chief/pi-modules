@@ -187,3 +187,17 @@ QUEEN_LIFE_D = (365.0, 730.0)   # owner: raise later when more is going on
 QUEEN_ALONE_D = 30.0        # days alone with an empty reserve before the queen dies
 END_S = 3600.0              # sim s the end card shows
 HISTORY_MAX = 100           # colonies kept in colonies.jsonl
+
+# Deaths from each individual's state, with chances (phase 3 block 6). Days are colony
+# days; a rate is the chance per day as in brood.chance. Planner values, block 7 tunes.
+LARVA_STARVE_D = 6.0        # days from fed to fully hungry, a larva
+LARVA_SATED_D = 1.0         # days of feeding that take a larva's hunger from 1 to 0
+LARVA_DIE_D = 1.0           # larva death rate at hunger 1
+LARVA_FOOD_BACK = 0.004     # food (or reserve) back from a starved larva
+BROOD_NEGLECT_D = 4.0       # days untended to full neglect, eggs and pupae
+BROOD_ROT_D = 0.5           # egg or pupa death rate at full neglect
+QUEEN_UPKEEP_D = 0.002      # the queen's reserve cost per day
+QUEEN_LOW = 0.1             # reserve below which the queen may starve
+QUEEN_DIE_D = 0.2           # queen death rate at reserve 0
+WORKER_HUNGRY = 0.7         # worker hunger from which death is possible
+WORKER_DIE_D = 1.0          # worker death rate at hunger 1 (then certain)

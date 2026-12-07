@@ -1,11 +1,40 @@
 """Brood lifecycle: eggs, larvae, pupae (no pygame). Items are plain dicts."""
+import math
+
 from . import config as C
 
 STAGES = ("egg", "larva", "pupa")
 
 
 def new_egg(small=True):
-    return {"stage": "egg", "age": 0.0, "fed": 0.0, "pile": 0, "small": small}
+    return {"stage": "egg", "age": 0.0, "fed": 0.0, "pile": 0, "small": small,
+            "hunger": 0.0, "neglect": 0.0}
+
+
+def chance(rng, rate_d, days):
+    """True with probability 1 - exp(-rate_d * days): an event at rate_d per day."""
+    if rng is None or rate_d <= 0:
+        return False
+    return rng.random() < 1.0 - math.exp(-rate_d * days)
+
+
+def feed_order(brood):
+    """Larvae that want food, hungriest first, then oldest."""
+    return sorted((b for b in brood if b["stage"] == "larva"
+                   and (b["fed"] < 1.0 or b.get("hunger", 0.0) > 0.0)),
+                  key=lambda b: (-b.get("hunger", 0.0), -b["age"]))
+
+
+def feed_one(b, days):
+    """Feed larva b for days. Returns the share of a full feeding it took (0 to 1): a
+    growing larva takes a full one, a grown larva only what lowers its hunger."""
+    h = b.get("hunger", 0.0)
+    drop = min(h, days / C.LARVA_SATED_D)
+    b["hunger"] = h - drop
+    if b["fed"] < 1.0:
+        b["fed"] = min(1.0, b["fed"] + days / C.LARVA_FEED_D)
+        return 1.0
+    return drop / (days / C.LARVA_SATED_D)
 
 
 def day(queen):
@@ -63,29 +92,53 @@ def hungry(brood):
     return any(b["stage"] == "larva" and b["fed"] < 1.0 for b in brood)
 
 
-def _sub(brood, queen, dt, feeding):
-    """One step of dt sim seconds. Returns (items out, changed)."""
+def _sub(brood, queen, dt, feeding, rng=None, cared=True, dead=None):
+    """One step of dt sim seconds. Returns (items out, changed). Larvae grow hungry and
+    may starve; eggs and pupae grow neglected while nobody cares (cared False) and may
+    rot. Dead items go to dead (a list) and leave brood."""
     days = dt / C.LIFE_DAY_S
     out = []
     changed = False
     keep = []
+    if feeding:
+        for b in feed_order(brood):
+            if queen.reserve <= C.FEED_MIN_RESERVE:
+                break
+            share = feed_one(b, days)
+            queen.reserve = max(0.0, queen.reserve - C.FEED_COST_D * days * share)
     for b in brood:
         b["age"] += dt
         st = b["stage"]
         if st == "larva":
-            if feeding and b["fed"] < 1.0 and queen.reserve > C.FEED_MIN_RESERVE:
-                b["fed"] = min(1.0, b["fed"] + days / C.LARVA_FEED_D)
-                queen.reserve = max(0.0, queen.reserve - C.FEED_COST_D * days)
+            h = min(1.0, b.get("hunger", 0.0) + days / C.LARVA_STARVE_D)
+            b["hunger"] = h
+            x = max(0.0, (h - 0.5) / 0.5)
+            if x > 0 and chance(rng, C.LARVA_DIE_D * x * x, days):
+                if dead is not None:
+                    dead.append(b)
+                changed = True
+                continue
             size = larva_size(b)
             if b["age"] >= C.LARVA_D * C.LIFE_DAY_S and b["fed"] >= 1.0:
                 b["stage"], b["age"], b["fed"] = "pupa", 0.0, 0.0
+                b["hunger"] = 0.0
                 changed = True
             elif larva_size({"age": b["age"] - dt}) != size:
                 changed = True
-        elif st == "egg" and b["age"] >= C.EGG_D * C.LIFE_DAY_S:
-            b["stage"], b["age"], b["fed"] = "larva", 0.0, 0.0
+            keep.append(b)
+            continue
+        n = 0.0 if cared else min(1.0, b.get("neglect", 0.0) + days / C.BROOD_NEGLECT_D)
+        b["neglect"] = n
+        if n > 0 and chance(rng, C.BROOD_ROT_D * n * n, days):
+            if dead is not None:
+                dead.append(b)
             changed = True
-        elif st == "pupa" and b["age"] >= C.PUPA_D * C.LIFE_DAY_S:
+            continue
+        if st == "egg" and b["age"] >= C.EGG_D * C.LIFE_DAY_S:
+            b["stage"], b["age"], b["fed"] = "larva", 0.0, 0.0
+            b["hunger"], b["neglect"] = 0.0, 0.0
+            changed = True
+        elif st == "pupa" and b["age"] >= C.PUPA_D * C.LIFE_DAY_S and cared:
             out.append(b)
             changed = True
             continue
@@ -95,19 +148,17 @@ def _sub(brood, queen, dt, feeding):
 
 
 def feed_open(colony, dt, nurses):
-    """Open nest: nurses feed larvae (oldest first, NURSE_LARVAE each) and refill the
+    """Open nest: nurses feed larvae (hungriest, then oldest first, NURSE_LARVAE each) and refill the
     queen's reserve, all from colony.food, which stays within 0 to FOOD_MAX."""
     days = dt / C.LIFE_DAY_S
     q = colony.queen
     food = min(C.FOOD_MAX, max(0.0, colony.food))
     if nurses > 0:
-        hungry = sorted((b for b in colony.brood if b["stage"] == "larva" and b["fed"] < 1.0),
-                        key=lambda b: -b["age"])
-        for b in hungry[:C.NURSE_LARVAE * nurses]:
+        for b in feed_order(colony.brood)[:C.NURSE_LARVAE * nurses]:
             if food <= 0:
                 break
-            b["fed"] = min(1.0, b["fed"] + days / C.LARVA_FEED_D)
-            food = max(0.0, food - C.FEED_COST_D * days)
+            share = feed_one(b, days)
+            food = max(0.0, food - C.FEED_COST_D * days * share)
         if food > 0 and q.reserve < 1.0:
             g = min(C.QUEEN_FEED_D * days, food, 1.0 - q.reserve)
             q.reserve += g
@@ -115,15 +166,55 @@ def feed_open(colony, dt, nurses):
     colony.food = min(C.FOOD_MAX, max(0.0, food))
 
 
+def _born(colony):
+    return any(a.role != "test" for a in getattr(colony, "workers", ()))
+
+
+def _eat_starved(colony, n):
+    """n starved larvae are eaten: LARVA_FOOD_BACK each to colony.food (open, a born
+    worker alive) or the queen's reserve (queen alive), else gone. Returns food given."""
+    q = colony.queen
+    is_open = q.phase == "colony" or getattr(getattr(colony, "nest", None), "opened", False)
+    g = C.LARVA_FOOD_BACK * n
+    if is_open and _born(colony):
+        g = min(g, max(0.0, C.FOOD_MAX - colony.food))
+        colony.food += g
+    elif q.phase not in ("flying", "dead"):
+        g = min(g, max(0.0, 1.0 - q.reserve))
+        q.reserve += g
+    else:
+        g = 0.0
+    return g
+
+
+def _bury(colony, b):
+    """A dead pupa leaves a case refuse item at its pile stand."""
+    add = getattr(colony, "add_refuse", None)
+    if add is None:
+        return
+    i = pile_of(b, colony.nest) if colony.nest is not None else 0
+    cells = colony.pile_stand(i) or [(colony.queen.x, colony.queen.y, 0)]
+    x, y, _ = colony.rng.choice(cells)
+    add("case", x, y, False)
+
+
+def _count(colony, name, n):
+    setattr(colony, name, getattr(colony, name, 0) + n)
+
+
 def step(colony, dt):
     """Advance the brood on BROOD_STEP_S steps. Returns (pupae that came out, changed).
-    Sealed: the queen feeds larvae from her reserve. Open: nurses feed from colony.food."""
+    Sealed: the queen feeds larvae from her reserve. Open: nurses feed from colony.food.
+    Larvae starve and eggs and pupae rot by chance (colony.rng); the counts go to the
+    colony counters dead_eggs, dead_larvae, dead_pupae and food_back."""
     colony.brood_acc += dt
     q = colony.queen
     feeding = q.phase == "sealed"
     is_open = q.phase == "colony" or getattr(getattr(colony, "nest", None), "opened", False)
     nurses = sum(1 for a in getattr(colony, "workers", ()) if a.role == "nurse") \
         if is_open else 0
+    cared = q.phase not in ("flying", "dead") or _born(colony)
+    rng = getattr(colony, "rng", None)
     out, changed = [], False
     while colony.brood_acc >= C.BROOD_STEP_S:
         colony.brood_acc -= C.BROOD_STEP_S
@@ -131,9 +222,20 @@ def step(colony, dt):
             feed_open(colony, C.BROOD_STEP_S, nurses)
         if not colony.brood:
             continue
-        o, ch = _sub(colony.brood, q, C.BROOD_STEP_S, feeding)
+        dead = []
+        o, ch = _sub(colony.brood, q, C.BROOD_STEP_S, feeding, rng, cared, dead)
         out.extend(o)
         changed = changed or ch
+        for b in dead:
+            st = b["stage"]
+            if st == "larva":
+                _count(colony, "dead_larvae", 1)
+                colony.food_back = getattr(colony, "food_back", 0.0) + _eat_starved(colony, 1)
+            elif st == "egg":
+                _count(colony, "dead_eggs", 1)
+            else:
+                _count(colony, "dead_pupae", 1)
+                _bury(colony, b)
     return out, changed
 
 

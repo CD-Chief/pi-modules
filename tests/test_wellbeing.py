@@ -1,0 +1,105 @@
+"""Deaths from each individual's own state, with chances (phase 3 block 6)."""
+import random
+import types
+
+import pytest
+
+from modules.antfarm import brood as B
+from modules.antfarm import config as C
+
+
+@pytest.fixture(autouse=True)
+def short_days(monkeypatch):
+    monkeypatch.setattr(C, "LIFE_DAY_S", 20.0)
+
+
+def larva(age_d=0.0):
+    return {"stage": "larva", "age": age_d * C.LIFE_DAY_S, "fed": 0.0, "pile": 0,
+            "hunger": 0.0, "neglect": 0.0}
+
+
+def colony(items, seed=1, phase="sealed", reserve=1.0, nurses=0, food=0.0, born=0):
+    q = types.SimpleNamespace(phase=phase, reserve=reserve, x=0, y=0)
+    workers = [types.SimpleNamespace(role="nurse") for _ in range(nurses)] + \
+        [types.SimpleNamespace(role="forage") for _ in range(born)]
+    return types.SimpleNamespace(brood=items, brood_acc=0.0, queen=q, workers=workers,
+                                 food=food, rng=random.Random(seed), nest=None,
+                                 dead_eggs=0, dead_larvae=0, dead_pupae=0, food_back=0.0)
+
+
+def days_until_gone(col, limit_d):
+    t = 0.0
+    while col.brood and t < limit_d * C.LIFE_DAY_S:
+        B.step(col, C.BROOD_STEP_S)
+        t += C.BROOD_STEP_S
+    return t / C.LIFE_DAY_S
+
+
+def test_chance_uses_the_rate():
+    rng = random.Random(3)
+    n = sum(B.chance(rng, 1.0, 1.0) for _ in range(4000))
+    assert abs(n / 4000 - (1 - 2.718281828 ** -1)) < 0.03
+    assert not B.chance(rng, 0.0, 1.0) and not B.chance(None, 1.0, 1.0)
+
+
+def test_new_egg_fields():
+    e = B.new_egg()
+    assert e["hunger"] == 0.0 and e["neglect"] == 0.0
+
+
+@pytest.mark.parametrize("seed", range(1, 21))
+def test_unfed_larvae_die_between_days_3_and_8(seed):
+    col = colony([larva()], seed=seed, phase="digging")
+    d = days_until_gone(col, 8.0)
+    assert not col.brood and d >= 3.0
+    assert col.dead_larvae == 1
+
+
+def test_fed_larvae_never_die():
+    for seed in range(1, 6):
+        col = colony([larva(), larva(5.0), larva(10.0)], seed=seed)
+        t = 0.0
+        while t < 10 * C.LIFE_DAY_S:
+            B.step(col, C.BROOD_STEP_S)
+            t += 1
+        assert col.dead_larvae == 0
+        assert all(b["hunger"] < 0.5 for b in col.brood if b["stage"] == "larva")
+
+
+def test_hungriest_first_keeps_the_oldest_alive():
+    items = [larva(i * 0.1) for i in range(C.NURSE_LARVAE + 3)]
+    oldest = items[-1]
+    col = colony(items, phase="colony", nurses=1, food=1.0, born=1)
+    for _ in range(int(12 * C.LIFE_DAY_S)):
+        B.step(col, C.BROOD_STEP_S)
+    assert oldest in col.brood
+
+
+def test_food_back_open_goes_to_food():
+    col = colony([larva()], phase="colony", food=0.5, born=1)
+    days_until_gone(col, 20.0)
+    assert col.dead_larvae == 1
+    assert col.food == pytest.approx(0.5 + C.LARVA_FOOD_BACK)
+    assert col.food_back == pytest.approx(C.LARVA_FOOD_BACK)
+
+
+def test_food_back_sealed_goes_to_reserve():
+    col = colony([larva()], phase="sealed", reserve=C.FEED_MIN_RESERVE)
+    days_until_gone(col, 20.0)
+    assert col.dead_larvae == 1
+    assert col.queen.reserve == pytest.approx(C.FEED_MIN_RESERVE + C.LARVA_FOOD_BACK)
+
+
+def test_food_back_no_one_left():
+    col = colony([larva()], phase="dead", reserve=0.5)
+    days_until_gone(col, 20.0)
+    assert col.dead_larvae == 1 and col.food_back == 0.0 and col.queen.reserve == 0.5
+
+
+def test_food_and_reserve_stay_in_bounds():
+    col = colony([larva() for _ in range(20)], phase="colony", food=C.FOOD_MAX, born=1)
+    days_until_gone(col, 20.0)
+    assert col.food <= C.FOOD_MAX
+    col = colony([larva() for _ in range(20)], phase="digging", reserve=1.0)
+    days_until_gone(col, 20.0)
+    assert col.queen.reserve <= 1.0

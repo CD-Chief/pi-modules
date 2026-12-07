@@ -342,6 +342,10 @@ class Colony:
         self.finds = 0
         self.deaths_age = 0
         self.deaths_hunger = 0
+        self.dead_eggs = 0
+        self.dead_larvae = 0
+        self.dead_pupae = 0
+        self.food_back = 0.0
         self.refuse_rev = 0       # bumped on every refuse change (not saved)
         self.refuse_acc = 0.0
         self.room_fails = 0
