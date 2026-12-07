@@ -3,10 +3,12 @@ import math
 
 from . import brood as B
 from . import config as C
+from . import roles as R
+from . import workers as WK
 from . import world as W
 from .ants import Ant, quantise, surface_normal
 from .nav import arrived, Nav
-from .nest import next_cell, plan_nest, stand_cells
+from .nest import next_cell, plan_nest, plug_open_column, stand_cells
 
 
 def good_site(world, x, y):
@@ -230,6 +232,9 @@ class Queen(Ant):
             else:
                 self.task = "go"
 
+    def _colony(self, dt, world, rng, col):
+        self._sealed(dt, world, rng, col)
+
     def _sealed(self, dt, world, rng, col):
         self.sealed_t += dt
         nest = col.nest
@@ -270,7 +275,7 @@ class Queen(Ant):
             if self.timer > 0:
                 return
             if task == "lay":
-                col.brood.append(B.new_egg())
+                col.brood.append(B.new_egg(self.phase == "sealed"))
                 self.reserve = max(0.0, self.reserve - C.EGG_COST)
                 self.laid += 1
                 self.next_lay = B.day(self) + rng.uniform(*C.LAY_EVERY_D)
@@ -317,6 +322,18 @@ class Colony:
         self.born = 0
         self.brood_acc = 0.0
         self.brood_rev = 0        # bumped on every drawn brood change (not saved)
+        self.food = 0.0
+        self.supply = 0.0
+        self.finds = 0
+
+    def decide(self):
+        return R.decide(self)
+
+    def pick_role(self, a):
+        a.role = R.pick_role(a, self.decide(), self.rng)
+        a.role_t = self.rng.uniform(*C.ROLE_CHECK_S)
+        a.task = ""
+        a.timer = 0.0
 
     # Brood
 
@@ -333,17 +350,29 @@ class Colony:
         return [(x, y, 0) for x, y in self.nest.floor
                 if lo <= abs(x - ax) <= hi and w.walk[y * C.GRID_W + x]]
 
-    def hatch(self, n):
-        """Turn n pupae that came out into small workers on the pile stand cells."""
+    def hatch(self, out):
+        """Turn pupae that came out into workers on the pile stand cells (small when laid
+        while sealed). None past MAX_WORKERS."""
         cells = self.pile_stand() or [(self.queen.x, self.queen.y, 0)]
         away = 4 if self.nest.side > 0 else 0
-        for _ in range(n):
+        for b in out:
+            if sum(1 for a in self.workers if a.role != "test") >= C.MAX_WORKERS:
+                return
             x, y, _ = self.rng.choice(cells)
             a = Ant("worker", x, y, away, C.WORKER_SPEED, self.rng, self.world)
-            a.small = True
+            a.small = b.get("small", True)
             a.age = 0.0
+            a.role = "idle"
+            a.role_t = 0.0
             self.workers.append(a)
             self.born += 1
+
+    def opened_check(self):
+        n = self.nest
+        if n is not None and not n.opened and plug_open_column(self.world, n):
+            n.opened = True
+            if self.queen.phase == "sealed":
+                self.queen.phase = "colony"
 
     # Spoil
 
@@ -355,6 +384,21 @@ class Colony:
         while 1 < x < C.GRID_W - 2 and nest.ground[x] - w.surface[x] >= C.MOUND_MAX_H:
             x += s
         return max(1, min(C.GRID_W - 2, x))
+
+    def push_out(self, shade):
+        """A grain from the plug appears on the grass past the keep, on the mound side."""
+        nest, w = self.nest, self.world
+        x = nest.keep[0] - 1 if nest.side > 0 else nest.keep[1] + 1
+        x = max(0, min(C.GRID_W - 1, x))
+        y = w.surface[x] - 1
+        while y > 0 and w.material(x, y) != W.AIR:
+            y -= 1
+        if w.material(x, y) != W.AIR:
+            self.lost += 1
+            return False
+        w.set_cell(x, y, W.SPOIL, shade)
+        self.grains.append([x, y, shade])
+        return True
 
     def spawn_grain(self, x, y, shade):
         nest, w = self.nest, self.world
@@ -433,19 +477,23 @@ class Colony:
             changed = True
             self.brood_rev += 1
         for a in self.workers:
-            if a.update(dt, w, rng):
-                changed = True
-            if a.small:
-                lv = B.callow_level(a.age)
-                a.age += dt
-                if B.callow_level(a.age) != lv:
+            if a.role == "test":
+                if a.update(dt, w, rng):
                     changed = True
+                if not a.small:
+                    continue
+            elif WK.update(a, dt, self):
+                changed = True
+            lv = B.callow_level(a.age)
+            a.age += dt
+            if a.small and B.callow_level(a.age) != lv:
+                changed = True
         out, ch = B.step(self, dt)
         if ch:
             changed = True
             self.brood_rev += 1
         if out:
-            self.hatch(len(out))
+            self.hatch(out)
         if q.shed_at is not None:
             self.items.append({"kind": "wings", "x": q.shed_at[0], "y": q.shed_at[1]})
             q.shed_at = None

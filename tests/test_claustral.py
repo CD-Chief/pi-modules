@@ -26,6 +26,7 @@ def test_first_brood(monkeypatch, seed):
     monkeypatch.setattr(C, "SEALED_REST_S", (0.5, 2.0))
     monkeypatch.setattr(C, "LAY_S", (0.5, 1.0))
     monkeypatch.setattr(C, "TEND_S", (0.5, 1.5))
+    monkeypatch.setattr(C, "OPEN_AGE_D", 1e9)    # block 2 opens the nest; not here
     w, col = sealed_colony(seed)
     q, n = col.queen, col.nest
     ax, ay = col.pile_anchor()

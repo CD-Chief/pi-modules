@@ -4,8 +4,8 @@ from . import config as C
 STAGES = ("egg", "larva", "pupa")
 
 
-def new_egg():
-    return {"stage": "egg", "age": 0.0, "fed": 0.0, "pile": 0}
+def new_egg(small=True):
+    return {"stage": "egg", "age": 0.0, "fed": 0.0, "pile": 0, "small": small}
 
 
 def day(queen):
