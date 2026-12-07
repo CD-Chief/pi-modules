@@ -10,7 +10,7 @@ from modules.antfarm.colony import Colony
 ORDER = ["flying", "landed", "shedding", "searching", "chosen", "digging", "sealing", "sealed"]
 
 
-@pytest.mark.parametrize("seed", range(1, 7))
+@pytest.mark.parametrize("seed", range(1, 9))
 def test_founding(seed):
     w = W.World(seed)
     col = Colony(w, random.Random(seed))

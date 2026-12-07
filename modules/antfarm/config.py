@@ -73,6 +73,7 @@ SHAFT_W = 6
 SHAFT_DEPTH = 14            # rows from the highest ground to the chamber top
 CHAMBER_W = 18
 CHAMBER_H = 7
+SHAFT_SLANT = 2             # shaft rows per sideways step toward the chamber; 0 = straight
 PLUG_ROWS = 2
 NEST_SHIFTS = (0, -3, 3, -6, 6, -9, 9, -12, 12)
 NEST_MARGIN = 2

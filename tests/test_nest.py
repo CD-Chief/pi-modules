@@ -23,8 +23,9 @@ def test_plan(seed):
     assert len(n.floor) == C.CHAMBER_W - 1
     for y in range(n.base, n.ctop):
         assert sum(1 for _, yy in n.shaft if yy == y) == C.SHAFT_W
+    cback = n.back + ((C.SHAFT_DEPTH - 1) // C.SHAFT_SLANT) * n.side
     for j in range(C.CHAMBER_H):
-        assert (n.back, n.ctop + j) in n.chamber
+        assert (cback, n.ctop + j) in n.chamber
     assert all(w.material(x, y) != W.STONE for x, y in n.todo)
     assert len(n.todo) == len(n.shaft) + len(n.chamber)
 
@@ -33,7 +34,8 @@ def test_stone_shifts_plan():
     w = W.World(2)
     _, n0 = plan(2, w)
     assert n0.shift == 0
-    cx = (n0.x0 + n0.x1) // 2
+    bottom = [x for x, y in n0.shaft if y == n0.ctop - 1]
+    cx = (min(bottom) + max(bottom)) // 2
     for y in range(n0.ctop - 3, n0.ctop + 2):
         for x in range(cx - 2, cx + 3):
             w.set_cell(x, y, W.STONE, 0)
@@ -62,3 +64,32 @@ def test_stand_cells():
     assert (x, y) not in cells
     low = {(sx, sy) for sx, sy, _ in stand_cells(w, x, y, y + 1)}
     assert not low
+
+
+@pytest.mark.parametrize("seed", range(1, 9))
+def test_shaft_slants(seed):
+    _, n = plan(seed)
+    rows = {}
+    for x, y in n.shaft:
+        rows.setdefault(y, []).append(x)
+    for y in range(n.base, n.ctop):
+        step = ((y - n.base) // C.SHAFT_SLANT) * n.side
+        assert min(rows[y]) == n.x0 + step and max(rows[y]) == n.x1 + step
+    for y in range(min(rows), n.base):
+        assert n.x0 <= min(rows[y]) and max(rows[y]) <= n.x1
+    last = set(rows[n.ctop - 1])
+    assert any(x in last for x, y in n.chamber if y == n.ctop)
+    assert all(n.x0 <= x <= n.x1 for x, _ in n.plug)
+
+
+@pytest.mark.parametrize("seed", range(1, 9))
+def test_slant_zero_is_straight(seed, monkeypatch):
+    monkeypatch.setattr(C, "SHAFT_SLANT", 0)
+    w, n = plan(seed)
+    surf = w.surface
+    assert sorted(n.shaft) == sorted(
+        (x, y) for x in range(n.x0, n.x1 + 1)
+        for y in range(min(surf[c] for c in range(n.x0, n.x1 + 1)), n.ctop) if surf[x] <= y)
+    for j in range(C.CHAMBER_H):
+        assert (n.back, n.ctop + j) in n.chamber
+    assert n.plug == [(x, y) for x, y in n.shaft if y < surf[x] + C.PLUG_ROWS]

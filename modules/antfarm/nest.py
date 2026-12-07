@@ -29,6 +29,14 @@ def _cut(i, j):
             or (j == C.CHAMBER_H - 1 and k == 0))
 
 
+def _slant(depth):
+    """Sideways cells of the shaft `depth` rows below its base: one step
+    every SHAFT_SLANT rows, none above the base or when SHAFT_SLANT is 0."""
+    if C.SHAFT_SLANT <= 0 or depth < 0:
+        return 0
+    return depth // C.SHAFT_SLANT
+
+
 def _layout(world, sx, off, s):
     n = Nest()
     surf = world.surface
@@ -42,15 +50,18 @@ def _layout(world, sx, off, s):
     n.ctop = n.base + C.SHAFT_DEPTH
     top = min(surf[c] for c in cols)
     for row in range(top, n.ctop):
+        d = _slant(row - n.base) * s
         for i in range(C.SHAFT_W):
-            c = n.back + s * i
+            c = n.back + s * i + d
             if surf[c] <= row:
                 n.shaft.append((c, row))
+    cback = n.back + _slant(C.SHAFT_DEPTH - 1) * s
     for j in range(C.CHAMBER_H):
         for i in range(C.CHAMBER_W):
             if not _cut(i, j):
-                n.chamber.append((n.back + s * i, n.ctop + j))
-    n.plug = [(x, y) for x, y in n.shaft if y < surf[x] + C.PLUG_ROWS]
+                n.chamber.append((cback + s * i, n.ctop + j))
+    n.plug = [(x, y) for x, y in n.shaft
+              if n.x0 <= x <= n.x1 and y < surf[x] + C.PLUG_ROWS]
     n.plug_below = max(y for _, y in n.plug) + 1
     n.floor = [(x, y) for x, y in n.chamber if y == n.ctop + C.CHAMBER_H - 1]
     n.todo = n.shaft + n.chamber
@@ -60,7 +71,7 @@ def _layout(world, sx, off, s):
 
 
 def _columns(n):
-    cols = [c for c, _ in n.chamber] + [n.x0, n.x1]
+    cols = [c for c, _ in n.chamber] + [c for c, _ in n.shaft] + [n.x0, n.x1]
     return min(cols), max(cols)
 
 

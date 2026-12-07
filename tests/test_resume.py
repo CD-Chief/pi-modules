@@ -5,7 +5,15 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 import pygame  # noqa: E402
 import pytest  # noqa: E402
 
+import json  # noqa: E402
+import random  # noqa: E402
+
 from modules.antfarm import AntFarm  # noqa: E402
+from modules.antfarm import config as C  # noqa: E402
+from modules.antfarm import state  # noqa: E402
+from modules.antfarm import world as W  # noqa: E402
+from modules.antfarm.colony import Colony  # noqa: E402
+from tests.test_founding import check_end_state  # noqa: E402
 
 
 @pytest.fixture
@@ -71,3 +79,30 @@ def test_stats_keys(tmp_path, screen):
     for k in ("grains", "nav_cache", "saves", "save_ms", "save_kb"):
         assert k in st
     assert st["saves"] == 1 and st["save_kb"] > 0
+
+
+def test_straight_nest_save_still_finishes(monkeypatch):
+    """A save from before the slanting shaft keeps its straight plan."""
+    monkeypatch.setattr(C, "SHAFT_SLANT", 0)
+    w = W.World(4)
+    col = Colony(w, random.Random(4))
+    t = 0
+    while col.queen.phase != "digging":
+        col.update(0.5)
+        t += 1
+    old = json.loads(json.dumps(state.snapshot(w, col, t * 0.5)))
+    monkeypatch.setattr(C, "SHAFT_SLANT", 2)
+    w, col, _ = state.restore(old)
+    n = col.nest
+    assert all(n.x0 <= x <= n.x1 for x, _ in n.shaft)
+    q = col.queen
+    rested = False
+    while t < 9600:
+        col.update(0.5)
+        t += 1
+        assert not w.is_solid(q.x, q.y)
+        if q.phase == "sealed" and q.task == "rest":
+            rested = True
+            break
+    assert rested
+    check_end_state(w, col)
