@@ -105,7 +105,7 @@ Additive, save `FORMAT` stays 1.
 
 ## Next blocks
 
-- Block 5: fast-forward from a landed queen to a stable colony, tuning (hunger, food, room need), queen death and colony end, a new world on death, tests for each lifecycle step.
+- Block 5: fast-forward from a landed queen to a stable colony, tuning (hunger, food, room need), queen death and colony end, a new world on death, tests for each lifecycle step. Also: the founding brood pile (eggs and larvae, uncapped) stacks above the chamber ceiling into the soil once it grows past about 30 items (review round 1, finding 4).
 
 ## Next steps
 
@@ -113,8 +113,8 @@ Additive, save `FORMAT` stays 1.
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/fix docs/plans/phase-3-block-4-review.md
+/review-block docs/plans/phase-3-block-4.md
 ```

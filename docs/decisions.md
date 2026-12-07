@@ -104,3 +104,4 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-07 | Any task `home` (and `eat`) picks the resting room at random through `go_home` / `pick_room`; forage deliveries still go to the founding chamber first | Build, phase 3 block 4 |
 | 2026-12-07 | `tests/test_nursing.py` allows the `clean` role (added in block 3; the test's list was stale and failed once timings changed) | Build, phase 3 block 4 |
 | 2026-12-07 | Draw timing this block: one tick plus a forced rebuild and draw, 100 frames, quartiles; start and now measured twice each in one session because the Pi's noise is about 10 percent | Build, phase 3 block 4 |
+| 2026-12-07 | A forager carrying food walks to the founding chamber (not its picked room) until it delivers, then on to its room | Fix, phase 3 block 4 round 1 |

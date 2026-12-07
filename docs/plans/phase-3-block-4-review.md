@@ -7,3 +7,9 @@
 4. [minor] The founding pile (eggs and larvae stay there, uncapped) stacks above the chamber ceiling into the soil (`build-carry-zoom.png`, `build-pupae-zoom.png`); status names it as block 1 packing. Worth a block 5 item. The other screenshots are present and show two new chambers (`beside`, `branch`) and pupae in the new one.
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed: a forager carrying food seeks the founding chamber until delivery, then walks to its room; new test `test_loaded_forager_delivers_before_resting` starts at the entrance (fails without the fix). Commit "Foragers deliver food to the founding chamber before resting".
+2. Fixed: the test sets `brood_acc` to `BROOD_STEP_S` before the update. Commit "Make the room hatch test independent of the brood step timer".
+3. Fixed: `test_full_nest_rooms_reachable` carves `ROOM_MAX` rooms on seeds 1 to 3 and checks every floor cell is reached from the entrance and the founding floor. Commit "Test that all chambers are reachable from the entrance and the founding chamber".
+4. Skipped for now: added to block 5 in the plan's later blocks list (founding pile packing).

@@ -6,12 +6,12 @@ Updated 2026-12-07.
 
 ## Where we are
 
-Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 3 are on `dev`, reviewed with no blocking findings. Phase 3 block 4 (new chambers, brood sorted by stage, workers spread out) is built on `dev` (`docs/plans/phase-3-block-4.md`); review round 1 (`docs/plans/phase-3-block-4-review.md`): two blocking findings to fix (foragers with food walk to their rest room and often skip the delivery; `test_workers_come_out_in_the_room` fails at HEAD):
+Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 3 are on `dev`, reviewed with no blocking findings. Phase 3 block 4 (new chambers, brood sorted by stage, workers spread out) is built on `dev` (`docs/plans/phase-3-block-4.md`); review round 1 (`docs/plans/phase-3-block-4-review.md`) fixed: loaded foragers now deliver at the founding chamber before going to their room, the room hatch test no longer depends on the brood timer, a reachability test covers `ROOM_MAX` rooms; pile packing moved to block 5. Round 2 review next.
 
 - `modules/antfarm/rooms.py`: room need (20 + 6 per born worker + 2 per brood item), random valid sites (`chain`, `branch`, `beside`), work list. `Colony.room_check` every 30 s plans one chamber at a time once the nest is open and need passes 0.8 of the room; at most 8.
 - `dig` stimulus: plug share while it stands, 0.6 while a planned chamber has cells left, else 0. Diggers dig one of the first 3 open faces, carry each pellet to the mound. `_start_dig` no longer sets a role.
 - Brood piles per chamber; nurses carry the oldest pupa of pile 0 to the nearest finished room with fewer than 12; a dead carrier's pupa goes back; workers come out at their pile. A carried pupa draws as a cocoon ahead of the head.
-- Going home (rest, eat) picks a finished chamber at random; food still goes to the founding chamber.
+- Going home (rest, eat) picks a finished chamber at random; a forager with food goes to the founding chamber first.
 - Stats: `rooms`, `room_cells`, `room_need`, `room_work`, `room_fails`, `pupae_moved`.
 
 Screenshots: `.screenshots/phase-3-block-4/build-{rooms,dig,carry,pupae,night}.png` plus `-zoom` crops, from a scratch script (not committed) on seed 42 at `--brood-speed 50` with `STARVE_D` 200, `ROOM_ANT` 14 and `WORKER_LIFE_D` 2000 to 3000 patched (otherwise the colony starves or dies of age before a chamber finishes). Two chambers by 10,260 sim s. Differences from `demo-mixed.png`: a `beside` chamber reads as a longer founding chamber; with 30 brood the founding pile stacks above the chamber ceiling (block 1 packing).
@@ -20,7 +20,7 @@ Draw time per frame (tick plus forced rebuild and draw, `--test-workers 50`, hea
 
 ## Next block
 
-Fix phase 3 block 4 review round 1: `docs/plans/phase-3-block-4-review.md`. Then block 5 (stability, tuning, queen death).
+Review phase 3 block 4 round 2: `/review-block docs/plans/phase-3-block-4.md`. Then block 5 (stability, tuning, queen death, founding pile packing).
 
 ## Saved-data changes on dev, not on main
 
@@ -40,6 +40,6 @@ Phase 2 and phase 3 block 1 to 3 saves load.
 
 ## Not yet run (long checks, screens)
 
-Not run: the full test suite and the 1,000,000 tick soak (test-runner, 15 to 25 minutes, when the owner names the time). The soak should note deaths, the midden count and the room keys. Light runs of touched tests passed. Device checks in docs/owner-todo.md not run.
+Not run: the full test suite and the 1,000,000 tick soak (test-runner, 15 to 25 minutes, when the owner names the time). The soak should note deaths, the midden count and the room keys. Light runs of `tests/test_rooms.py` and `tests/test_brood_rooms.py` passed after the round 1 fixes. Device checks in docs/owner-todo.md not run.
 
 The owner's `settings.local.json` (location) is on the Pi, git-ignored.
