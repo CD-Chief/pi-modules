@@ -12,7 +12,7 @@ Draw time with `--test-workers 50`, headless, seed 42, after 4,000 sim s at `--b
 
 ## Next block
 
-Phase 3 block 2 (open the nest and roles): plan next, `/plan-next` for phase 3. Later blocks, 3 death and midden, 4 new chambers, 5 stability run.
+Phase 3 block 2 (open the nest and roles): plan next, `/plan-next` for phase 3. Later blocks: 3 death and midden, 4 new chambers, 5 stability run.
 
 ## Saved-data changes on dev, not on main
 
