@@ -6,28 +6,30 @@ Updated 2026-12-07.
 
 ## Where we are
 
-Phases 1 and 2 are done and merged into `main` (7fa788c, 2026-12-07, at the owner's request). The farm has the real sky and day cycle, a founding queen who lands, sheds her wings and digs a slanting shaft and chamber, fine ants (side profile on surfaces, top view on the back wall), back-wall walking underground, save and resume. Draw time with 50 test workers: 1.23 ms per frame headless.
+Phases 1 and 2 are on `main` (7fa788c). Phase 3 block 1 is built on `dev` (`docs/plans/phase-3-block-1.md`), not yet reviewed: the sealed queen lays 8 eggs, eats 2, feeds the larvae from her reserve; cocoons; 6 small pale nanitics come out about 42,300 sim s after sealing and darken over 3 colony days; then a second batch of 4 eggs (from colony day 34). Brood is drawn as one pile at the far end of the chamber (new `modules/antfarm/brood.py`). `--brood-speed F` speeds the brood for checks. The carried pellet sits at the drawn head; the night look with a dug nest and brood is in `.screenshots/phase-3-block-1/build-night.png`.
 
-Carried into phase 3 (in phase 3 block 1, step 5):
-- The carried pellet is placed by `dir`, not by the drawn facing (phase 2 block 5 review, minor).
-- Night look not checked on a world with a dug nest (phase 2 block 4 review, minor): take a night screenshot with tunnels.
+Draw time with `--test-workers 50`, headless, seed 42, after 4,000 sim s at `--brood-speed 50` (4 pupae, 7 nanitics): 1.30 to 1.39 ms per frame, against 1.29 to 1.30 ms at the block start (6116ba1), at most 1.07 times.
 
 ## Next block
 
-Phase 3 (brood and lifecycle), block 1: planned, `docs/plans/phase-3-block-1.md` (the sealed queen raises her first brood: eggs, larvae, cocoons, small pale nanitics; demo `docs/design/phase-3-block-1.html`, approved from screenshots). Next: `/build docs/plans/phase-3-block-1.md`. The two phase 2 carry-overs (pellet by drawn facing, night shot with tunnels) are in its step 5. Later blocks: 2 open the nest and roles, 3 death and midden, 4 new chambers, 5 stability run.
+Phase 3 block 1: review next, `/review-block docs/plans/phase-3-block-1.md`. Later blocks: 2 open the nest and roles, 3 death and midden, 4 new chambers, 5 stability run.
 
 ## Saved-data changes on dev, not on main
 
-None (everything up to 7fa788c is on `main`). Save file format 1; later changes must be additive (`state.ANT_DEFAULTS`, `.get`) or raise `FORMAT`.
+Save file format stays 1; all additive:
+- colony: `brood` (list of `{stage, age, fed, pile}`), `born`, `brood_acc` (read with `.get`).
+- ants: `age`, `small`; queen: `reserve`, `laid`, `eaten`, `next_lay`, `sealed_t` (all in `state.ANT_DEFAULTS`).
+A phase 2 save loads and the queen starts her routine from colony day 0.
 
 ## Open owner decisions
 
-- Phase 2 block 3, provisional (overnight): save every 5 sim minutes and on clean exit; new world only with `--new-world` (no touch gesture); headless and screenshot runs leave the save alone unless `--persist`, and a save wins over `--seed`. See `docs/owner-review.md`.
+- `FEED_COST_D = 0.005` instead of the planned 0.02 (0.02 starved the first brood). Provisional, see decisions.md.
+- Phase 2 block 3, provisional (overnight): save every 5 sim minutes and on clean exit; new world only with `--new-world`; headless and screenshot runs leave the save alone unless `--persist`, and a save wins over `--seed`. See `docs/owner-review.md`.
 - Majors: species switch or larger worker class (phase 7).
 - Phase 3 block 2: a food stopgap until foraging (phase 4).
 
 ## Not yet run (long checks, screens)
 
-The phase 2 long checks were not run before the merge (owner's call): the full test suite and the 1,000,000 tick soak (test-runner, 15 to 25 minutes, when the owner names the time). Light runs of all touched tests passed. On device, not run: looking at the fine ants and the queen drafts (block 5), fullscreen CPU with `--test-workers 20` (target under 10 percent), looking at the ants at arm's length, plus the phase 1 block 2 checks in docs/owner-todo.md.
+Not run: the full test suite and the 1,000,000 tick soak (test-runner, 15 to 25 minutes, when the owner names the time); the soak now covers the whole first brood at the real pace. Light runs of all touched tests passed. On device, not run: watching a brood at `--brood-speed 20`, the night look on the Pi, the phase 2 block 5 checks (fine ants at arm's length, CPU with `--test-workers 20`), and the phase 1 block 2 checks in docs/owner-todo.md.
 
 The owner's local `settings.local.json` (location) exists on the Pi and is git-ignored.

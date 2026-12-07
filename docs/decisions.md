@@ -57,3 +57,12 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-07 | Fine sprite placement assumes the 2x screen (800x480); other window sizes scale the scene but not the ants | Build of phase 2 block 5 |
 | 2026-12-07 | Lifecycle pace: real stage lengths halved on top of the 50x clock, `LIFE_DAY_S = 864` sim s per colony day; first nanitics about 13 h after landing | Owner, phase 3 block 1 planning; replaces "first workers in about a day" |
 | 2026-12-07 | Founding brood in one pile at the far end of the chamber; nanitics get their own smaller sprite, pale at first | Owner, from `docs/design/phase-3-block-1.html` screenshots |
+| 2026-12-07 | First clutch 8 eggs, 2 eaten, 6 nanitics; second batch of 4 eggs from colony day 34 | Planner, phase 3 block 1 (research item 8) |
+| 2026-12-07 | Pupae in cocoons with a dark meconium end; callows darken over 3 colony days in 4 colour steps | Planner, phase 3 block 1 |
+| 2026-12-07 | Brood colours dim with the ground light; ants do not | Planner, phase 3 block 1 |
+| 2026-12-07 | `FEED_COST_D = 0.005`, not the planned 0.02: at 0.02 the 6 larvae need 1.44 of reserve and the colony starves before any nanitic; 0.005 leaves about 0.5 after the first brood and lets the second batch be laid. Provisional, owner to confirm | Build of phase 3 block 1 |
+| 2026-12-07 | Nanitics stay below the plug of their own column, not below `nest.plug_below` (the plug follows the ground, so shaft cells under a shallow plug column are above it) | Build of phase 3 block 1 |
+| 2026-12-07 | The claustral test shrinks her rests and visits with the 20 s colony day; at `--brood-speed 50` she cannot keep up (eats 1 egg, raises more nanitics), which is fine for screenshots only | Build of phase 3 block 1 |
+| 2026-12-07 | Brood positions mirror for a nest built to the left, the sprites do not (the cocoon's dark end then faces the shaft) | Build of phase 3 block 1 |
+| 2026-12-07 | The renderer caches the pile layout on `colony.brood_rev` (not saved) and rebuilds the blits when the light level changes | Build of phase 3 block 1 |
+| 2026-12-07 | Test workers keep `age = 0`; only nanitics age | Build of phase 3 block 1 |

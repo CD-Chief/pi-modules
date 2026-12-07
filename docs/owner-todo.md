@@ -34,3 +34,10 @@ Things the owner does by hand.
 - Look at the farm on the Pi screen at arm's length: fine ants, side views on floors and walls, top view on the back wall of the chamber.
 - Refine the grids if you like with `tools/sprite_preview.py --views` (the queen drafts especially).
 - Fullscreen with `--test-workers 20`, browser closed, watch `top` for 30 s (target under 10 percent CPU); write the number here.
+
+## Phase 3 block 1: device checks
+
+- Watch a brood on the Pi screen: `python3 main.py --new-world --brood-speed 20 --speed 10 --data-dir /tmp/brood` (a fresh world in a scratch folder, so the real save is left alone). Eggs, larvae, cocoons and small pale nanitics should appear in the pile at the far end of the chamber.
+- Refine the nanitic top view drafts (`NANITIC_E_FINE_TEXT`, `NANITIC_NE_FINE_TEXT` in `modules/antfarm/sprites.py`) if you like.
+- Look at the night screen with brood: `.screenshots/phase-3-block-1/build-night.png`, then on the Pi after sunset.
+- Confirm `FEED_COST_D = 0.005` (the planned 0.02 starved the first brood; see decisions.md).

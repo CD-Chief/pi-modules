@@ -114,8 +114,8 @@ Planner, from research (`docs/research.md` item 8) and the demo:
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-3-block-1.md
+/review-block docs/plans/phase-3-block-1.md
 ```

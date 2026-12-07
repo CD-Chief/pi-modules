@@ -19,7 +19,7 @@ python3 tools/stats.py data/antfarm/stats.jsonl                     # summary of
 
 From a desktop session on the Pi, fullscreen needs:
 `WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 SDL_VIDEODRIVER=wayland python3 main.py`.
-Escape or closing the window exits. Other options: `--module`, `--tps`, `--fps`, `--ticks`, `--settings`, `--data-dir`, `--new-world`, `--persist`.
+Escape or closing the window exits. Other options: `--module`, `--tps`, `--fps`, `--ticks`, `--settings`, `--data-dir`, `--new-world`, `--persist`, `--brood-speed`.
 
 Sky options: `--at 2026-12-07T16:00` fixes the sky's start time (naive times are local), and
 `--sky-speed 720` runs the day at 720 times real speed (a full day in 2 minutes). Both are for
@@ -31,6 +31,15 @@ a founding chamber one cell at a time, carries every pellet of soil out and drop
 entrance where it settles into a mound, and finally packs the last cells into the top of the
 shaft to seal herself in. At normal speed that takes about 50 minutes (about 45 to 60 in the
 checks).
+Once sealed in, she raises her first brood alone: after two colony days of rest she lays a
+clutch of 8 eggs, eats 2 of them, and feeds the larvae from her own body reserves. The larvae
+spin cocoons, and small, pale first workers (nanitics) come out about 13 hours of real time
+after she landed and darken over a few colony days. A second batch of 4 eggs follows from colony
+day 34. One colony day is 864 sim seconds (about 14 real minutes at the normal speed). The brood
+lies in one pile at the far end of the chamber. `--brood-speed 50` makes the brood grow 50 times
+faster, for checks and screenshots only (the queen cannot keep up with her routine at that pace,
+and the setting is not saved).
+
 `--test-workers 20` puts 20 walking workers on the surface, for looking at the sprites and for
 CPU checks (capped at 200).
 
