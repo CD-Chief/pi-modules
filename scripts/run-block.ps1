@@ -34,7 +34,7 @@ $ClaudeExe = (Get-Command claude -ErrorAction SilentlyContinue).Source
 if (-not $ClaudeExe) {
     $extRoots = @("$HOME/.vscode/extensions", "$HOME/.vscode-server/extensions", "$HOME/.cursor/extensions")
     $ClaudeExe = $extRoots | ForEach-Object {
-        Get-ChildItem "$_/anthropic.claude-code-*/resources/native-binary/*" -Include 'claude', 'claude.exe' -ErrorAction SilentlyContinue
+        Get-ChildItem "$_/anthropic.claude-code-*/resources/native-binary/*" -ErrorAction SilentlyContinue | Where-Object { $_.Name -in 'claude', 'claude.exe' }
     } | Sort-Object { [version](($_.FullName -split 'anthropic\.claude-code-')[1] -split '-')[0] } -Descending |
         Select-Object -First 1 -ExpandProperty FullName
 }
