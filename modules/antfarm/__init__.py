@@ -1,4 +1,6 @@
 """Ant farm module."""
+import json
+import os
 import random
 import sys
 import time
@@ -34,6 +36,8 @@ class AntFarm(Module):
         self.save_ms = 0.0
         self.save_kb = 0.0
         self.resumed = False
+        self.end_left = 0.0      # sim s of the end card left
+        self.summary = None      # the ended colony's numbers while the card shows
         if "brood_speed" in settings:      # checks and screenshots only; not saved
             C.LIFE_DAY_S = C.LIFE_DAY_BASE / float(settings["brood_speed"] or 1.0)
 
@@ -58,11 +62,52 @@ class AntFarm(Module):
                 name = "save" if src == "save" else "save.prev"
                 print(f"resumed from {name}, sim time {self.sim_time:.0f} s")
         if not self.resumed:
-            self.world = World(self.seed)
-            rng = random.Random(self.seed ^ 0x5A17)
-            self.colony = Colony(self.world, rng, self.settings.get("test_workers", 0))
             self.sim_time = 0.0
+            self.new_world(self.seed)
+
+    def new_world(self, seed, number=1):
+        """A fresh world and colony (a new queen flying in); the sky stays. The old world,
+        colony and renderer are dropped."""
+        self.world = self.colony = self.renderer = None
+        self.seed = seed
+        self.world = World(seed)
+        rng = random.Random(seed ^ 0x5A17)
+        self.colony = Colony(self.world, rng, self.settings.get("test_workers", 0))
+        self.colony.number = number
+        self.colony.start_t = self.sim_time
         self.rng = self.colony.rng
+        self.end_left = 0.0
+        self.summary = None
+        if self.sky is not None:
+            self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony)
+
+    def history_path(self):
+        return os.path.join(os.path.dirname(os.path.abspath(self.save_path)), "colonies.jsonl") \
+            if self.save_path else None
+
+    def write_history(self, summary):
+        """Append one line to colonies.jsonl beside the save, keeping the last HISTORY_MAX."""
+        path = self.history_path()
+        if path is None:
+            return
+        try:
+            lines = []
+            if os.path.exists(path):
+                with open(path, encoding="utf-8") as f:
+                    lines = [ln for ln in f.read().splitlines() if ln.strip()]
+            lines.append(json.dumps(summary, separators=(",", ":")))
+            lines = lines[-C.HISTORY_MAX:]
+            tmp = path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                f.write("\n".join(lines) + "\n")
+            os.replace(tmp, path)
+        except OSError as e:
+            print(f"history write failed ({type(e).__name__})", file=sys.stderr)
+
+    def end_colony(self):
+        self.summary = self.colony.summary()
+        self.write_history(self.summary)
+        self.end_left = C.END_S
 
     def save(self):
         if not self.save_path or self.colony is None:
@@ -79,10 +124,19 @@ class AntFarm(Module):
 
     def update(self, dt):
         self.sim_time += dt
+        if self.summary is not None:
+            self.end_left = max(0.0, self.end_left - dt)
+            if self.end_left <= 0:
+                self.new_world(self.colony.rng.randrange(2 ** 31), self.colony.number + 1)
+                self.save()
+            return
         if self.colony:
             self.colony.update(dt)
+            if self.colony.ended():
+                self.end_colony()
 
     def draw(self, surface):
+        self.renderer.set_end(self.summary, self.end_left)
         return self.renderer.draw(surface)
 
     def handle_touch(self, x, y):

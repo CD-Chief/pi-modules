@@ -1,8 +1,11 @@
 """Draws the world: a 400x240 scene scaled once per change, then fine ants at screen pixels."""
+import math
+
 import numpy as np
 import pygame
 
 from . import config as C
+from .palette import UI
 from . import world as W
 from .config import COLORKEY  # noqa: F401
 from .brood import pile_layout
@@ -26,6 +29,56 @@ def build_lut(palette, light=1.0):
     return lut
 
 
+CAUSES = {"age": "died of old age", "alone": "died alone"}
+CARD_W = 520
+CARD_PAD = 20
+DIM_ALPHA = 110
+PANEL_ALPHA = 225
+
+
+def end_minutes(left):
+    return max(1, math.ceil(left / 60.0))
+
+
+def card_lines(summary, minutes):
+    """The end card's text: (title, cause line, [(label, value)], countdown)."""
+    s = summary
+    title = f"Colony {s['colony']} has ended"
+    cause = (f"The queen {CAUSES.get(s['queen_cause'], 'died')} after {s['queen_life_y']:.1f} "
+             f"colony years ({s['screen_days']:.1f} days on screen).")
+    rows = [("Workers raised", f"{s['born']:,}"), ("Most workers at once", f"{s['peak']:,}"),
+            ("Eggs laid", f"{s['laid']:,}"), ("Chambers dug", f"{s['rooms']:,}"),
+            ("Food brought in", f"{s['finds']:,} loads"),
+            ("Died of old age", f"{s['deaths_age']:,}"),
+            ("Died of hunger", f"{s['deaths_hunger']:,}")]
+    unit = "minute" if minutes == 1 else "minutes"
+    return title, cause, rows, f"A new world begins in {minutes} {unit}."
+
+
+def build_card(summary, minutes):
+    """Layout A from the approved demo: a 520 px panel, title 32, cause 20 dim, rows 22
+    (label text, value accent), countdown 20 accent. pygame's bundled font."""
+    title, cause, rows, foot = card_lines(summary, minutes)
+    big, font, small = (pygame.font.Font(None, n) for n in (32, 22, 20))
+    w, pad = CARD_W, CARD_PAD
+    h = 28 + 34 + 22 + 8 + len(rows) * 22 + 12 + 22 + 20
+    s = pygame.Surface((w, h), pygame.SRCALPHA)
+    s.fill(UI["panel"] + (PANEL_ALPHA,))
+    y = 18
+    s.blit(big.render(title, True, UI["text"]), (pad, y))
+    y += 34
+    s.blit(small.render(cause, True, UI["dim"]), (pad, y))
+    y += 22 + 8
+    for label, value in rows:
+        s.blit(font.render(label, True, UI["text"]), (pad, y))
+        v = font.render(value, True, UI["accent"])
+        s.blit(v, (w - pad - v.get_width(), y))
+        y += 22
+    y += 8
+    s.blit(small.render(foot, True, UI["accent"]), (pad, y))
+    return s
+
+
 class Renderer:
     def __init__(self, world, palette, sky, colony=None):
         self.world = world
@@ -47,7 +100,29 @@ class Renderer:
         self.base.set_colorkey(COLORKEY)
         self.big = None              # the scene scaled to the screen, rebuilt only on change
         self.big_size = None
+        self.card = None             # the end card surface while it shows
+        self.card_key = None
+        self.card_dirty = False
+        self.card_builds = 0
+        self.dim = None
         self.full_redraw()
+
+    def set_end(self, summary, left):
+        """Show the end card for summary (None hides it); rebuilt when the minutes shown
+        change."""
+        if summary is None:
+            if self.card is not None:
+                self.card = self.card_key = None
+                self.card_dirty = True
+            return
+        key = (id(summary), end_minutes(left))
+        if key != self.card_key:
+            if not pygame.font.get_init():
+                pygame.font.init()
+            self.card = build_card(summary, key[1])
+            self.card_key = key
+            self.card_dirty = True
+            self.card_builds += 1
 
     def full_redraw(self):
         w = self.world
@@ -86,6 +161,9 @@ class Renderer:
             changed = True
         col = self.colony
         ants_changed = col is not None and col.version != self.drawn_version
+        if self.card_dirty:
+            self.card_dirty = False
+            changed = True
         if not changed and not ants_changed:
             return False
         if changed:
@@ -102,6 +180,13 @@ class Renderer:
         screen.blit(self.big, (0, 0))
         if self.blit_list:
             screen.blits(self.blit_list, False)
+        if self.card is not None:
+            if self.dim is None or self.dim.get_size() != size:
+                self.dim = pygame.Surface(size, pygame.SRCALPHA)
+                self.dim.fill((0, 0, 0, DIM_ALPHA))
+            screen.blit(self.dim, (0, 0))
+            cw, ch = self.card.get_size()
+            screen.blit(self.card, ((size[0] - cw) // 2, (size[1] - ch) // 2))
         if col is not None:
             self.drawn_version = col.version
         return True

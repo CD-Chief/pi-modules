@@ -24,6 +24,14 @@ WORLD = {
     "prey": _rgb("#8a3b22"),     # a forager's prey bit (phase 3 block 2, option B)
 }
 
+# On-screen text: the end card (phase 3 block 5, layout A).
+UI = {
+    "panel": _rgb("#15171c"),
+    "text": _rgb("#d8dce4"),
+    "dim": _rgb("#969ca8"),
+    "accent": _rgb("#b3916a"),
+}
+
 SKY = {
     "night": _rgbs("#0b1030", "#1a2350"),
     "twilight": _rgbs("#1a2350", "#3a3d6a"),
