@@ -496,6 +496,9 @@ class Colony:
             a.age += dt
             if a.small and B.callow_level(a.age) != lv:
                 changed = True
+        if self.nest is not None and self.nest.opened:
+            self.supply = min(float(C.FINDS_PER_DAY),
+                              self.supply + C.FINDS_PER_DAY * dt / C.LIFE_DAY_S)
         out, ch = B.step(self, dt)
         if ch:
             changed = True

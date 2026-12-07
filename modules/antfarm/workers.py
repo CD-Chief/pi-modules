@@ -1,7 +1,7 @@
 """Born workers: tasks by role (no pygame). Test workers keep their random walk."""
 from . import config as C
 from . import world as W
-from .ants import quantise
+from .ants import DX, Ant, quantise
 from .nav import arrived
 from .nest import next_plug, stand_cells
 
@@ -137,9 +137,75 @@ def _run_nurse(a, dt, col):
         done(a, col)
 
 
-START = {"idle": _start_idle, "dig": _start_dig, "nurse": _start_nurse}
-RUN = {"idle": _run_idle, "dig": _run_dig, "nurse": _run_nurse}
-# Filled in by later roles; until then they behave as idle.
-for _r in ("forage",):
-    START.setdefault(_r, _start_idle)
-    RUN.setdefault(_r, _run_idle)
+# Forage (a stopgap until phase 4): go out, wander near the entrance, find food by chance.
+
+def entrance_x(nest):
+    return (nest.x0 + nest.x1) // 2
+
+
+def out_field(col):
+    world, nest = col.world, col.nest
+    cx = entrance_x(nest)
+
+    def sources():
+        out = []
+        for x in range(max(0, cx - C.FORAGE_RANGE), min(C.GRID_W, cx + C.FORAGE_RANGE + 1)):
+            if nest.keep[0] <= x <= nest.keep[1]:
+                continue
+            y = world.surface[x] - 1
+            if y >= 0 and world.walk[y * C.GRID_W + x]:
+                out.append((x, y, 0))
+        return out
+    return col.nav.field(("out",), sources)
+
+
+def above_ground(world, a):
+    return a.y < world.surface[a.x]
+
+
+def _start_forage(a, col):
+    a.task = "out" if col.nest.opened else "home"
+
+
+def _run_forage(a, dt, col):
+    world, rng = col.world, col.rng
+    if a.task == "out":
+        if above_ground(world, a) and not col.nest.keep[0] <= a.x <= col.nest.keep[1]:
+            a.task = "search"
+            a.timer = rng.uniform(*C.SEARCH_S)
+            a.heading = 0 if a.x >= entrance_x(col.nest) else 4
+            return
+        f = out_field(col)
+        a.seek(dt, world, rng, f.dist, a.speed)
+    elif a.task == "search":
+        cx = entrance_x(col.nest)
+        if abs(a.x - cx) > C.FORAGE_RANGE:
+            # Turn back: heading flipped, and walk back inside the range.
+            if DX[a.heading] * (a.x - cx) > 0:
+                a.heading = (a.heading + 4) % 8
+            a.seek(dt, world, rng, out_field(col).dist, a.speed)
+        else:
+            Ant.update(a, dt, world, rng)
+        if (above_ground(world, a) and col.supply >= 1
+                and rng.random() < min(1.0, C.FIND_P * dt)):
+            col.supply -= 1
+            a.carrying = "prey" if rng.random() < C.PREY_P else "crop"
+            a.task = "home"
+            return
+        a.timer -= dt
+        if a.timer <= 0:
+            a.task = "home"
+    else:
+        if a.task == "home" and a.carrying is not None:
+            f = chamber_field(col)
+            if arrived(world, f.dist, a.x, a.y):
+                col.food = min(C.FOOD_MAX, col.food + C.FOOD_LOAD)
+                col.finds += 1
+                a.carrying = None
+        if _go_rest(a, dt, col):
+            done(a, col)
+
+
+START = {"idle": _start_idle, "dig": _start_dig, "nurse": _start_nurse,
+         "forage": _start_forage}
+RUN = {"idle": _run_idle, "dig": _run_dig, "nurse": _run_nurse, "forage": _run_forage}
