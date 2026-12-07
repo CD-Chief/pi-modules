@@ -46,3 +46,8 @@ Things the owner does by hand.
 
 - Watch the nest open and foragers go out on the Pi screen: `python3 main.py --new-world --brood-speed 20 --speed 10 --data-dir /tmp/open` (a scratch folder, so the real save is left alone). Nanitics should dig through the plug from below, soil should land beside the entrance, and workers should walk out onto the grass and come back.
 - Check the rust prey bit at arm's length (about 1 in 4 returning foragers carries it). Zoomed headless view: `.screenshots/phase-3-block-2/build-foragers-zoom.png`.
+
+## Phase 3 block 3: device checks
+
+- Watch a cleaner carry a body out and the midden grow on the Pi screen: `python3 main.py --new-world --brood-speed 20 --speed 10 --data-dir /tmp/midden` (a scratch folder, so the real save is left alone). At fast brood speeds workers starve soon after opening (hunger runs on colony days; block 5 tunes), so bodies come early.
+- Check bodies (on the back, legs up) and the dried grey colour at arm's length, by day and at night. Headless views: `.screenshots/phase-3-block-3/build-body-zoom.png`, `build-carry-zoom.png`, `build-midden-day-zoom.png`, `build-midden-night-zoom.png`.

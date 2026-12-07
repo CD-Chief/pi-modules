@@ -85,3 +85,8 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-07 | Worker lifespan 90 to 150 colony days (about 22 to 36 real hours), nanitics half | Owner, phase 3 block 3 planning |
 | 2026-12-07 | Refuse: bodies, empty cocoon cases, prey husks | Owner, phase 3 block 3 planning |
 | 2026-12-07 | Hunger per worker (8 days to starve, eats in the chamber at 0.3); hungry ants lean to forage; `clean` role preferred second by middle-aged ants; dropped refuse decays and is capped at 60 | Planner, phase 3 block 3 |
+| 2026-12-07 | `fall()` lives in `nest.py` and `refuse_inside`/`on_midden` in `roles.py` (no import cycle with `workers.py`); only refuse above ground decays or counts to the cap, so refuse waiting at the sealed chamber's corner keeps | Build, phase 3 block 3 |
+| 2026-12-07 | Test helper `fast()` (20 s days) sets `STARVE_D` to 350 so hunger keeps its real-pace ratio to task times; hunger tests set 8 and, for the fed-colony check, 200 s days. Long forager, husk and midden tests make workers live forever | Build, phase 3 block 3 |
+| 2026-12-07 | `refuse_acc` (the decay step timer) is saved, read with `.get`, so a restored colony decays on the same ticks | Build, phase 3 block 3 |
+| 2026-12-07 | A carried case or husk draws at `pellet_pos`; a carried body via `carry_pos` (E, W as the demo; N, S above or below the head on walls) | Build, phase 3 block 3 |
+| 2026-12-07 | A worker carrying spoil that dies inside loses the grain when no air cell is beside it (`spawn_grain` needs air) | Build, phase 3 block 3 |

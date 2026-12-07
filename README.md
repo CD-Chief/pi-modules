@@ -50,6 +50,17 @@ the surface within 40 cells of the entrance (at most 20 finds a colony day) and 
 about 1 in 4 comes back with a small rust prey bit in its jaws, the rest with a full crop.
 Brood laid after opening becomes full-size workers (at most 80 for now).
 
+Workers get hungry and die. Each born worker's hunger rises over 8 colony days from fed to
+starved; at 0.3 it walks to the chamber and eats from the colony's food (from the queen's
+reserve while the nest is sealed), and hungry workers lean to forage. A worker dies of old
+age after 90 to 150 colony days (nanitics half) or of hunger, and leaves a body on its back,
+legs up, which dries to a dusty grey after 3 days. Empty cocoon cases and prey husks are
+refuse too. Middle-aged workers mostly take the `clean` role: they carry refuse out and drop
+it on the grass where they choose, more readily next to refuse already lying there, so a
+midden forms on its own. While the nest is sealed, refuse waits at the shaft end of the
+chamber floor. Refuse on the midden goes after 30 days (bodies) or 10 (cases, husks), 60
+items at most.
+
 `--test-workers 20` puts 20 walking workers on the surface, for looking at the sprites and for
 CPU checks (capped at 200).
 
@@ -113,7 +124,9 @@ Every run appends one JSON line per stats interval to `<data_dir>/<module>/stats
 (Python object count, from the runner) and `m_grains`, `m_nav_cache`, `m_saves`, `m_save_ms`,
 `m_save_kb`. Phase 3 adds the brood keys (`m_eggs`, `m_larvae`, `m_pupae`, `m_nanitics`,
 `m_reserve`, `m_laid`, `m_eaten`) and the open colony's `m_nurses`, `m_diggers`,
-`m_foragers`, `m_idle`, `m_food`, `m_finds` and `m_opened` (0 or 1). `python3 tools/soak.py data/antfarm/stats.jsonl` judges a long run: rss and
+`m_foragers`, `m_idle`, `m_food`, `m_finds` and `m_opened` (0 or 1), then `m_deaths_age`,
+`m_deaths_hunger`, `m_cleaners`, `m_refuse_in` (refuse waiting inside), `m_midden` (refuse
+dropped outside) and `m_hunger` (mean of born workers). `python3 tools/soak.py data/antfarm/stats.jsonl` judges a long run: rss and
 object counts must stay flat (exit 0 pass, 1 fail, 2 too short).
 
 ## Checks
