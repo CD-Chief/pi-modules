@@ -86,3 +86,18 @@ def test_sealed_refuse_waits_at_corner(monkeypatch):
     assert all(it["dumped"] and min(abs(it["x"] - x) for x in xs) <= 2 for it in refuse)
     col.nest.opened = True
     assert len(refuse_inside(col)) == 6
+
+
+def test_cleaners_leave_fetch_when_refuse_gone(monkeypatch):
+    w, col = cleaners(monkeypatch, 1)
+    place(col, 1)
+    for _ in range(3000):
+        col.update(0.5)
+        for a in col.workers:
+            a.hunger = 0.0
+        if not refuse_inside(col) and not any(a.carrying for a in col.workers):
+            break
+    assert not refuse_inside(col)
+    for _ in range(4):
+        col.update(0.5)
+    assert not any(a.role == "clean" and a.task == "fetch" for a in col.workers)

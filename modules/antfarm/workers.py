@@ -302,6 +302,9 @@ def _drop_refuse(a, col):
 def _run_clean(a, dt, col):
     world, rng, nest = col.world, col.rng, col.nest
     if a.task == "fetch":
+        if not refuse_inside(col):
+            done(a, col)
+            return
         f = refuse_field(col)
         if arrived(world, f.dist, a.x, a.y):
             it = next((it for it in refuse_inside(col)
