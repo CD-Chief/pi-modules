@@ -12,13 +12,15 @@ Headless `--ticks 36000 --speed 1000 --test-workers 50`: tick_ms_avg 0.68 to 0.8
 
 ## Next block
 
-Phase 2 block 1 reviewed, round 1: no blocking findings (one minor test tightening, `docs/plans/phase-2-block-1-review.md`). Next: plan block 2 (BFS, digging, the queen's chamber), then block 3 (save and resume, soak).
+Phase 2 block 1 reviewed, round 1: no blocking findings (one minor test tightening, `docs/plans/phase-2-block-1-review.md`). Phase 2 block 2 planned: `docs/plans/phase-2-block-2.md` (BFS fields, digging, spoil mound, the queen's shaft and chamber, sealing), demo `docs/design/phase-2-block-2.html`. Next: build it, then block 3 (save and resume, soak).
 
 ## Saved-data changes on dev, not on main
 
 Additive settings key `backlight` and `test_workers` (run time, CLI only); CLI options `--at`, `--sky-speed`, `--test-workers`; stats records gain `flips`, `brightness`, `m_sun_elev`, `m_light`, `m_ants`, `m_walking`, `m_queen`, `m_items`. No save files.
 
 ## Open owner decisions
+
+- Phase 2 block 2, provisional (overnight): nest shape A over B and C, spoil coloured by layer, mound on the back side only (forced by floor-and-wall walking), founding about 50 minutes, seal at the top of the shaft (`docs/design/phase-2-block-2.html`). See `docs/owner-review.md`.
 
 - Phase 2 block 1, provisional (overnight): shape A over B and C (`docs/design/phase-2-block-1.html`); walking pace and the queen's landing scene. See `docs/owner-review.md`.
 - Majors: species switch or larger worker class (phase 7).
