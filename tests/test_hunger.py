@@ -72,6 +72,7 @@ def test_sealed_eat_from_reserve(opened):
 def test_starve_without_food(opened, monkeypatch):
     w, col = opened
     monkeypatch.setattr(C, "STARVE_D", 8.0)
+    monkeypatch.setattr(C, "LARVA_FOOD_BACK", 0.0)   # starved larvae would feed them
     n = sum(1 for a in col.workers if a.role != "test")
     assert n > 0
     monkey_supply = C.FINDS_PER_DAY

@@ -107,10 +107,38 @@ def test_three_cycles_keep_object_count(screen, short):
     assert abs(counts[2] - counts[0]) <= 0.05 * counts[0], counts
 
 
+def test_card_text_old_summary():
+    s = {"colony": 1, "queen_cause": "alone", "queen_life_y": 0.5, "screen_days": 1.0,
+         "born": 1, "peak": 1, "laid": 1, "rooms": 0, "finds": 0, "deaths_age": 1,
+         "deaths_hunger": 0}
+    _, cause, rows, _ = R.card_lines(s, 1)
+    assert "died alone" in cause and rows[-1] == ("Brood lost", "0")
+    s["queen_cause"] = "starved"
+    assert R.card_lines(s, 1)[1].startswith("The queen starved after")
+
+
+def test_eggs_left_rot_then_the_colony_ends(monkeypatch):
+    from modules.antfarm import brood as B
+    from test_opening import fast, opened_colony
+    fast(monkeypatch)
+    w, col = opened_colony(1)
+    col.kill_queen("age")
+    for a in list(col.workers):
+        col.kill(a, "age")
+    col.brood = [B.new_egg() for _ in range(4)]
+    assert not col.ended()
+    t = 0.0
+    while not col.ended():
+        col.update(0.5)
+        t += 0.5
+        assert t <= 30 * C.LIFE_DAY_S
+    assert col.dead_eggs >= 4 and col.summary()["brood_lost"] >= 4
+
+
 def test_card_text():
     s = {"colony": 3, "queen_cause": "age", "queen_life_y": 1.42, "screen_days": 5.1,
          "born": 212, "peak": 81, "laid": 264, "rooms": 5, "finds": 1024,
-         "deaths_age": 190, "deaths_hunger": 22}
+         "deaths_age": 190, "deaths_hunger": 22, "brood_lost": 1300}
     title, cause, rows, foot = R.card_lines(s, 52)
     assert title == "Colony 3 has ended"
     assert cause == ("The queen died of old age after 1.4 colony years; "
@@ -118,6 +146,6 @@ def test_card_text():
     assert rows == [("Workers raised", "212"), ("Most workers at once", "81"),
                     ("Eggs laid", "264"), ("Chambers dug", "5"),
                     ("Food brought in", "1,024 loads"), ("Died of old age", "190"),
-                    ("Died of hunger", "22")]
+                    ("Died of hunger", "22"), ("Brood lost", "1,300")]
     assert foot == "New world in 52 minutes"
     assert R.end_minutes(3600) == 60 and R.end_minutes(59) == 1

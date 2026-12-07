@@ -29,7 +29,7 @@ def build_lut(palette, light=1.0):
     return lut
 
 
-CAUSES = {"age": "died of old age", "alone": "died alone"}
+CAUSES = {"age": "died of old age", "alone": "died alone", "starved": "starved"}
 CARD_W = 780              # layout B: a banner across the top, the nest left clear
 CARD_X, CARD_Y = 10, 8
 CARD_PAD = 16
@@ -52,7 +52,8 @@ def card_lines(summary, minutes):
             ("Eggs laid", f"{s['laid']:,}"), ("Chambers dug", f"{s['rooms']:,}"),
             ("Food brought in", f"{s['finds']:,} loads"),
             ("Died of old age", f"{s['deaths_age']:,}"),
-            ("Died of hunger", f"{s['deaths_hunger']:,}")]
+            ("Died of hunger", f"{s['deaths_hunger']:,}"),
+            ("Brood lost", f"{s.get('brood_lost', 0):,}")]
     unit = "minute" if minutes == 1 else "minutes"
     return title, cause, rows, f"New world in {minutes} {unit}"
 

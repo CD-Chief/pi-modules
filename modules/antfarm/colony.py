@@ -477,21 +477,23 @@ class Colony:
         self.add_refuse("body", x, y, False, dir=0 if q.hface > 0 else 4, queen=True)
 
     def queen_check(self, dt):
-        """Age the queen after her flight; she dies at her life, or after QUEEN_ALONE_D
-        days alone in an open nest (no born worker left to raise her brood). True when she died."""
+        """Age the queen after her flight and take her upkeep from her reserve; she dies
+        at her life, or by chance once the reserve is below QUEEN_LOW (starved). True when
+        she died."""
         q = self.queen
         if q.phase in ("flying", "dead"):
             return False
         q.age += dt
-        if q.phase == "colony":
-            alone = not any(a.role != "test" for a in self.workers)
-            q.alone_t = q.alone_t + dt if alone else 0.0
+        days = dt / C.LIFE_DAY_S
+        q.reserve = max(0.0, q.reserve - C.QUEEN_UPKEEP_D * days)
         if q.age / C.LIFE_DAY_S >= q.life_d:
             self.kill_queen("age")
             return True
-        if q.alone_t >= C.QUEEN_ALONE_D * C.LIFE_DAY_S:
-            self.kill_queen("alone")
-            return True
+        if q.reserve < C.QUEEN_LOW:
+            x = (C.QUEEN_LOW - q.reserve) / C.QUEEN_LOW
+            if B.chance(self.rng, C.QUEEN_DIE_D * x * x, days):
+                self.kill_queen("starved")
+                return True
         return False
 
     def add_husk(self):
@@ -532,9 +534,11 @@ class Colony:
             return True
         return dried
 
-    def deaths(self):
-        """Born workers past their life or starved die. True when any died."""
+    def deaths(self, dt=0.0):
+        """Born workers past their life die; at hunger 1 they starve, above WORKER_HUNGRY
+        by chance over dt sim s. True when any died."""
         dead = []
+        days = dt / C.LIFE_DAY_S
         for a in self.workers:
             if a.role == "test":
                 continue
@@ -542,6 +546,10 @@ class Colony:
                 dead.append((a, "age"))
             elif a.hunger >= 1.0:
                 dead.append((a, "hunger"))
+            elif a.hunger > C.WORKER_HUNGRY:
+                x = (a.hunger - C.WORKER_HUNGRY) / (1.0 - C.WORKER_HUNGRY)
+                if B.chance(self.rng, C.WORKER_DIE_D * x * x, days):
+                    dead.append((a, "hunger"))
         for a, cause in dead:
             self.kill(a, cause)
         return bool(dead)
@@ -686,10 +694,9 @@ class Colony:
     # The end of a colony
 
     def ended(self):
-        """The queen is dead and no born worker, pupa or carried pupa is left. Eggs and
-        larvae left then have nobody to feed them and never pupate, so they do not count."""
-        return (self.queen.phase == "dead"
-                and not any(b["stage"] == "pupa" for b in self.brood)
+        """Nothing is alive: the queen is dead and no born worker, brood item or carried
+        pupa is left (brood left alone rots or starves by itself)."""
+        return (self.queen.phase == "dead" and not self.brood
                 and not any(a.role != "test" or a.held is not None for a in self.workers))
 
     def summary(self):
@@ -700,7 +707,8 @@ class Colony:
                 "screen_days": round(self.t / 86400.0, 1), "born": self.born,
                 "peak": self.peak, "laid": q.laid, "rooms": len(self.finished()),
                 "finds": self.finds, "deaths_age": self.deaths_age,
-                "deaths_hunger": self.deaths_hunger}
+                "deaths_hunger": self.deaths_hunger,
+                "brood_lost": self.dead_eggs + self.dead_larvae + self.dead_pupae}
 
     def update(self, dt):
         w, rng = self.world, self.rng
@@ -726,7 +734,7 @@ class Colony:
             a.age += dt
             if a.small and B.callow_level(a.age) != lv:
                 changed = True
-        if self.deaths():
+        if self.deaths(dt):
             changed = True
         born = sum(1 for a in self.workers if a.role != "test")
         if born > self.peak:
@@ -774,7 +782,13 @@ class Colony:
                 **self.refuse_stats(), **self.room_stats(),
                 "colony_n": self.number, "queen_age_d": round(q.age / C.LIFE_DAY_S, 1),
                 "queen_life_d": round(q.life_d, 1), "peak": self.peak,
-                "ended": 1 if self.ended() else 0}
+                "ended": 1 if self.ended() else 0, **self.brood_deaths()}
+
+    def brood_deaths(self):
+        larvae = [b.get("hunger", 0.0) for b in self.brood if b["stage"] == "larva"]
+        return {"dead_eggs": self.dead_eggs, "dead_larvae": self.dead_larvae,
+                "dead_pupae": self.dead_pupae, "food_back": round(self.food_back, 3),
+                "larva_hunger": round(sum(larvae) / len(larvae), 2) if larvae else 0.0}
 
     def room_stats(self):
         n = self.nest

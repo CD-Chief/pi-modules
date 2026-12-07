@@ -1,5 +1,7 @@
 import random
 
+import pytest
+
 from modules.antfarm import config as C
 from modules.antfarm import world as W
 from modules.antfarm.ants import Ant
@@ -91,3 +93,43 @@ def test_counts_by_cause(monkeypatch):
     born(col, x, y)
     col.deaths()
     assert col.deaths_age == da + 1 and col.deaths_hunger == dh + 1
+
+
+def test_none_die_below_worker_hungry(monkeypatch):
+    fast(monkeypatch)
+    w, col = opened_colony(1)
+    x, y = chamber_ceiling(w, col)
+    ants = [born(col, x, y) for _ in range(10)]
+    for a in ants:
+        a.hunger = C.WORKER_HUNGRY
+    for _ in range(int(50 * C.LIFE_DAY_S)):
+        assert not col.deaths(1.0)
+
+
+@pytest.mark.parametrize("seed", range(1, 6))
+def test_starving_workers_die_by_chance(monkeypatch, seed):
+    """Hunger rising from 0 to 1 over STARVE_D days: none die before WORKER_HUNGRY, every
+    one by hunger 1, and not all at once."""
+    fast(monkeypatch)
+    w, col = opened_colony(1)
+    col.rng = random.Random(seed)
+    x, y = chamber_ceiling(w, col)
+    for a in list(col.workers):
+        a.life_d = 1e6
+    ants = [born(col, x, y, life=1e6) for _ in range(10)]
+    step = 1.0
+    rise = step / (C.STARVE_D * C.LIFE_DAY_S)
+    died = {}
+    h = 0.0
+    while len(died) < len(ants):
+        h = min(1.0, h + rise)
+        for a in ants:
+            if a in col.workers:
+                a.hunger = h
+        col.deaths(step)
+        for a in ants:
+            if a not in col.workers and id(a) not in died:
+                died[id(a)] = h
+    assert all(C.WORKER_HUNGRY < v <= 1.0 for v in died.values())
+    assert len(set(died.values())) > 1
+    assert col.deaths_hunger >= len(ants)

@@ -1,12 +1,14 @@
 import random
 
+import pytest
+
 from modules.antfarm import brood as B
 from modules.antfarm import config as C
 from modules.antfarm import world as W
 from modules.antfarm.colony import Colony
 from modules.antfarm.roles import refuse_inside
 
-from test_opening import fast, opened_colony
+from test_opening import UPKEEP_D, fast, opened_colony
 
 
 def test_queen_dies_at_her_life(monkeypatch):
@@ -26,40 +28,71 @@ def test_queen_dies_at_her_life(monkeypatch):
     assert len(bodies) == 1 and bodies[0]["kind"] == "body"
 
 
-def test_alone_rule(monkeypatch):
+def test_upkeep_takes_from_the_reserve(monkeypatch):
     fast(monkeypatch)
     w, col = opened_colony(1)
     q = col.queen
-    for a in list(col.workers):
-        col.kill(a, "age")
-    col.brood = []
-    q.reserve = C.FEED_MIN_RESERVE
     q.next_lay = 1e9
-    limit = C.QUEEN_ALONE_D * C.LIFE_DAY_S
+    col.food = 0.0
+    col.workers = []
+    col.brood = []
+    q.reserve = 0.8
+    days = 5.0
+    for _ in range(int(days * C.LIFE_DAY_S / 0.5)):
+        col.update(0.5)
+    assert abs(q.reserve - (0.8 - C.QUEEN_UPKEEP_D * days)) < 1e-6
+
+
+@pytest.mark.parametrize("seed", range(1, 21))
+def test_empty_reserve_starves(monkeypatch, seed):
+    fast(monkeypatch)
+    w = W.World(1)
+    col = Colony(w, random.Random(seed))
+    q = col.queen
+    q.phase, q.reserve, q.life_d = "digging", 0.0, 1e6
     t = 0.0
     while q.phase != "dead":
-        col.update(0.5)
+        col.queen_check(0.5)
         t += 0.5
-        assert t <= limit + 1.0
-    assert q.cause == "alone" and t >= limit - 0.5
+        assert t <= 60 * C.LIFE_DAY_S
+    assert q.cause == "starved"
+    assert any(it.get("queen") for it in col.items)
+
+
+def test_fed_queen_never_starves(monkeypatch):
+    fast(monkeypatch)
+    monkeypatch.setattr(C, "WORKER_LIFE_D", (1e6, 1e6))
+    w, col = opened_colony(2)
+    monkeypatch.setattr(C, "QUEEN_UPKEEP_D", UPKEEP_D)
+    q = col.queen
+    q.life_d = 1e6
+    q.next_lay = 1e9                # no growth, so the run stays short
+    for a in col.workers:
+        a.life_d = 1e6
+    for _ in range(int(200 * C.LIFE_DAY_S / 0.5)):
+        col.food = C.FOOD_MAX
+        for a in col.workers:
+            a.hunger = 0.0
+        col.update(0.5)
+        assert q.phase != "dead"
+    assert q.reserve > C.QUEEN_LOW
 
 
 def test_workers_all_die_colony_ends(monkeypatch):
-    """Workers all die, the queen's reserve left as it is: the colony still ends."""
+    """Workers all die, the queen's reserve left as it is: the colony ends by itself."""
     fast(monkeypatch)
     w, col = opened_colony(1)
+    monkeypatch.setattr(C, "QUEEN_UPKEEP_D", UPKEEP_D)
     q = col.queen
-    q.reserve = 0.9
     for a in list(col.workers):
         col.kill(a, "age")
-    stages = C.EGG_D + C.LARVA_D + C.PUPA_D
-    limit = (C.QUEEN_ALONE_D + stages + 1.0) * C.LIFE_DAY_S
+    limit = 200 * C.LIFE_DAY_S
     t = 0.0
     while not col.ended():
         col.update(0.5)
         t += 0.5
         assert t <= limit
-    assert q.cause == "alone"
+    assert q.cause in ("starved", "age")
 
 
 def test_after_death(monkeypatch):
@@ -94,7 +127,7 @@ def test_ended(monkeypatch):
     for a in workers:
         col.kill(a, "age")
     col.brood = [B.new_egg()]
-    assert col.ended()               # an egg nobody can raise does not count
+    assert not col.ended()           # an egg is alive until it rots
     col.brood[0]["stage"] = "pupa"
     assert not col.ended()           # a pupa still ecloses
     col.brood = []

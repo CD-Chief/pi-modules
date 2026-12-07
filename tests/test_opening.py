@@ -17,6 +17,11 @@ def fast(monkeypatch):
     monkeypatch.setattr(C, "ROLE_CHECK_S", (5.0, 15.0))
     # Hunger in proportion to task times as at the real pace (864 s days): 8 * 864 / 20.
     monkeypatch.setattr(C, "STARVE_D", 350.0)
+    # The queen's upkeep likewise: digging takes sim seconds, about 180 days at this pace.
+    monkeypatch.setattr(C, "QUEEN_UPKEEP_D", UPKEEP_D * 20.0 / 864.0)
+
+
+UPKEEP_D = C.QUEEN_UPKEEP_D
 
 
 def opened_colony(seed, check=None, limit=9000.0):

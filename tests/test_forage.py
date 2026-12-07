@@ -34,8 +34,8 @@ def test_foragers_bring_food(monkeypatch):
     w, col = foragers(monkeypatch)
     log = []
     run(w, col, 600, log)
-    # Food rises (new workers may nurse and spend some of it).
-    assert col.finds > 0 and 0 < col.food <= col.finds * C.FOOD_LOAD + 1e-9
+    # Food rises (new workers may nurse and spend some of it; starved larvae give some back).
+    assert col.finds > 0 and 0 < col.food <= col.finds * C.FOOD_LOAD + col.food_back + 1e-9
     assert len(log) >= col.finds
 
 
