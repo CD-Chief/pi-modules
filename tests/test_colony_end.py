@@ -113,10 +113,11 @@ def test_card_text():
          "deaths_age": 190, "deaths_hunger": 22}
     title, cause, rows, foot = R.card_lines(s, 52)
     assert title == "Colony 3 has ended"
-    assert cause == "The queen died of old age after 1.4 colony years (5.1 days on screen)."
+    assert cause == ("The queen died of old age after 1.4 colony years; "
+                     "the colony ran 5.1 days on screen.")
     assert rows == [("Workers raised", "212"), ("Most workers at once", "81"),
                     ("Eggs laid", "264"), ("Chambers dug", "5"),
                     ("Food brought in", "1,024 loads"), ("Died of old age", "190"),
                     ("Died of hunger", "22")]
-    assert foot == "A new world begins in 52 minutes."
+    assert foot == "New world in 52 minutes"
     assert R.end_minutes(3600) == 60 and R.end_minutes(59) == 1

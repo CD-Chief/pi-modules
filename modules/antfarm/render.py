@@ -30,10 +30,12 @@ def build_lut(palette, light=1.0):
 
 
 CAUSES = {"age": "died of old age", "alone": "died alone"}
-CARD_W = 520
-CARD_PAD = 20
-DIM_ALPHA = 110
-PANEL_ALPHA = 225
+CARD_W = 780              # layout B: a banner across the top, the nest left clear
+CARD_X, CARD_Y = 10, 8
+CARD_PAD = 16
+CARD_COLS = 3
+CARD_ROW_H = 18
+PANEL_ALPHA = 215
 
 
 def end_minutes(left):
@@ -45,37 +47,37 @@ def card_lines(summary, minutes):
     s = summary
     title = f"Colony {s['colony']} has ended"
     cause = (f"The queen {CAUSES.get(s['queen_cause'], 'died')} after {s['queen_life_y']:.1f} "
-             f"colony years ({s['screen_days']:.1f} days on screen).")
+             f"colony years; the colony ran {s['screen_days']:.1f} days on screen.")
     rows = [("Workers raised", f"{s['born']:,}"), ("Most workers at once", f"{s['peak']:,}"),
             ("Eggs laid", f"{s['laid']:,}"), ("Chambers dug", f"{s['rooms']:,}"),
             ("Food brought in", f"{s['finds']:,} loads"),
             ("Died of old age", f"{s['deaths_age']:,}"),
             ("Died of hunger", f"{s['deaths_hunger']:,}")]
     unit = "minute" if minutes == 1 else "minutes"
-    return title, cause, rows, f"A new world begins in {minutes} {unit}."
+    return title, cause, rows, f"New world in {minutes} {unit}"
 
 
 def build_card(summary, minutes):
-    """Layout A from the approved demo: a 520 px panel, title 32, cause 20 dim, rows 22
-    (label text, value accent), countdown 20 accent. pygame's bundled font."""
+    """Layout B from the demo (owner's choice): a banner across the top. Title 32 with the
+    countdown at its right (accent), the cause line 20 (dim), then the rows in three columns
+    at 20 (label text, value accent). pygame's bundled font."""
     title, cause, rows, foot = card_lines(summary, minutes)
-    big, font, small = (pygame.font.Font(None, n) for n in (32, 22, 20))
+    big, small = (pygame.font.Font(None, n) for n in (32, 20))
     w, pad = CARD_W, CARD_PAD
-    h = 28 + 34 + 22 + 8 + len(rows) * 22 + 12 + 22 + 20
+    n_rows = -(-len(rows) // CARD_COLS)
+    h = 62 + n_rows * CARD_ROW_H + 2
     s = pygame.Surface((w, h), pygame.SRCALPHA)
     s.fill(UI["panel"] + (PANEL_ALPHA,))
-    y = 18
-    s.blit(big.render(title, True, UI["text"]), (pad, y))
-    y += 34
-    s.blit(small.render(cause, True, UI["dim"]), (pad, y))
-    y += 22 + 8
-    for label, value in rows:
-        s.blit(font.render(label, True, UI["text"]), (pad, y))
-        v = font.render(value, True, UI["accent"])
-        s.blit(v, (w - pad - v.get_width(), y))
-        y += 22
-    y += 8
-    s.blit(small.render(foot, True, UI["accent"]), (pad, y))
+    s.blit(big.render(title, True, UI["text"]), (pad, 10))
+    f = small.render(foot, True, UI["accent"])
+    s.blit(f, (w - pad - f.get_width(), 16))
+    s.blit(small.render(cause, True, UI["dim"]), (pad, 38))
+    col_w = (w - 2 * pad) // CARD_COLS
+    for i, (label, value) in enumerate(rows):
+        x, y = pad + (i % CARD_COLS) * col_w, 62 + (i // CARD_COLS) * CARD_ROW_H
+        s.blit(small.render(label, True, UI["text"]), (x, y))
+        v = small.render(value, True, UI["accent"])
+        s.blit(v, (x + col_w - 20 - v.get_width(), y))
     return s
 
 
@@ -104,7 +106,6 @@ class Renderer:
         self.card_key = None
         self.card_dirty = False
         self.card_builds = 0
-        self.dim = None
         self.full_redraw()
 
     def set_end(self, summary, left):
@@ -181,12 +182,7 @@ class Renderer:
         if self.blit_list:
             screen.blits(self.blit_list, False)
         if self.card is not None:
-            if self.dim is None or self.dim.get_size() != size:
-                self.dim = pygame.Surface(size, pygame.SRCALPHA)
-                self.dim.fill((0, 0, 0, DIM_ALPHA))
-            screen.blit(self.dim, (0, 0))
-            cw, ch = self.card.get_size()
-            screen.blit(self.card, ((size[0] - cw) // 2, (size[1] - ch) // 2))
+            screen.blit(self.card, (CARD_X, CARD_Y))
         if col is not None:
             self.drawn_version = col.version
         return True
