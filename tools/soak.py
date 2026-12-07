@@ -65,7 +65,7 @@ def judge(recs, warmup=0.2):
         reasons.append(f"rss grew {rss1 - rss0:.2f} MB")
     grow = ob1 - ob0
     if grow > MAX_OBJ_GROWTH or (ob0 and grow / ob0 * 100 > MAX_OBJ_GROWTH_PCT):
-        reasons.append(f"objects grew {grow:.0f} ({grow / ob0 * 100:.1f} percent)")
+        reasons.append(f"objects grew {grow:.0f} ({grow / ob0 * 100:.1f} percent)" if ob0 else f"objects grew {grow:.0f}")
     if reasons:
         lines.append("FAIL: " + "; ".join(reasons))
         return 1, lines

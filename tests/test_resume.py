@@ -35,6 +35,7 @@ def test_resume(tmp_path, screen):
     assert b.sim_time == a.sim_time
     qa, qb = a.colony.queen, b.colony.queen
     assert (qa.phase, qa.x, qa.y, qa.task) == (qb.phase, qb.x, qb.y, qb.task)
+    assert a.sky.stars == b.sky.stars
     assert a.colony.nest.dug == b.colony.nest.dug
     assert (a.world.cells == b.world.cells).all()
     assert (a.world.shade == b.world.shade).all()

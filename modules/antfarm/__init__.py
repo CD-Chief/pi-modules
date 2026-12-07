@@ -42,8 +42,8 @@ class AntFarm(Module):
         else:
             location = sun.default_location(sun.local_offset_hours())
         clock = sun.SkyClock(self.settings.get("sky_at"), self.settings.get("sky_speed", 1.0))
-        self.sky = Sky(self.seed, location, clock)
         self._build_world()
+        self.sky = Sky(self.seed, location, clock)
         self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony)
 
     def _build_world(self):
