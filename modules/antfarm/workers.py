@@ -20,13 +20,51 @@ def update(a, dt, col):
     """Run one worker's task. True when anything drawn changed."""
     before = _snap(a)
     a.role_t -= dt
+    a.hunger = min(1.0, a.hunger + dt / (C.STARVE_D * C.LIFE_DAY_S))
     if col.nest is None:
         return False
-    if a.task == "":
-        START[a.role](a, col)
-    if a.task:
-        RUN[a.role](a, dt, col)
+    if a.task == "" and a.hunger >= C.EAT_AT and can_eat(col):
+        a.task = "eat"
+    if a.task == "eat":
+        _run_eat(a, dt, col)
+    else:
+        if a.task == "":
+            START[a.role](a, col)
+        if a.task:
+            RUN[a.role](a, dt, col)
     return _snap(a) != before
+
+
+# Eating: a task within any role. From colony.food once open, the queen's reserve while sealed.
+
+def can_eat(col):
+    if col.nest.opened:
+        return col.food > 0
+    return col.queen.reserve > C.FEED_MIN_RESERVE
+
+
+def eat(a, col):
+    """Take a meal for the present hunger from the store; hunger drops in proportion."""
+    want = C.MEAL_FOOD * a.hunger
+    if col.nest.opened:
+        got = min(col.food, want)
+        col.food = max(0.0, col.food - got)
+    else:
+        q = col.queen
+        got = max(0.0, min(q.reserve - C.FEED_MIN_RESERVE, want))
+        q.reserve = max(0.0, q.reserve - got)
+    a.hunger = max(0.0, a.hunger - got / C.MEAL_FOOD)
+
+
+def _run_eat(a, dt, col):
+    f = chamber_field(col)
+    if arrived(col.world, f.dist, a.x, a.y):
+        a.frame = 0
+        if can_eat(col):
+            eat(a, col)
+        a.task = ""
+    else:
+        a.seek(dt, col.world, col.rng, f.dist, a.speed)
 
 
 def done(a, col):
@@ -202,6 +240,8 @@ def _run_forage(a, dt, col):
                 col.food = min(C.FOOD_MAX, col.food + C.FOOD_LOAD)
                 col.finds += 1
                 a.carrying = None
+                if a.hunger >= C.EAT_AT and can_eat(col):
+                    eat(a, col)
         if _go_rest(a, dt, col):
             done(a, col)
 

@@ -15,6 +15,8 @@ def fast(monkeypatch):
     monkeypatch.setattr(C, "TEND_S", (0.5, 1.5))
     monkeypatch.setattr(C, "IDLE_S", (1.0, 3.0))
     monkeypatch.setattr(C, "ROLE_CHECK_S", (5.0, 15.0))
+    # Hunger in proportion to task times as at the real pace (864 s days): 8 * 864 / 20.
+    monkeypatch.setattr(C, "STARVE_D", 350.0)
 
 
 def opened_colony(seed, check=None, limit=9000.0):

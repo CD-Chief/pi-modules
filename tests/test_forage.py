@@ -6,10 +6,13 @@ from test_opening import fast, opened_colony
 def foragers(monkeypatch, seed=1):
     fast(monkeypatch)
     w, col = opened_colony(seed)
+    # Long runs at 20 s days: no deaths of age, or the finds stop.
+    monkeypatch.setattr(C, "WORKER_LIFE_D", (1e6, 1e6))
     col.food = 0.0
     col.finds = 0
     for a in col.workers:
         a.role, a.role_t, a.task, a.carrying = "forage", 1e9, "", None
+        a.life_d = 1e6
     return w, col
 
 

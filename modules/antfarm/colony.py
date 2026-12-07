@@ -348,7 +348,10 @@ class Colony:
         return R.decide(self)
 
     def pick_role(self, a):
-        a.role = R.pick_role(a, self.decide(), self.rng)
+        stim = self.decide()
+        if self.nest is not None and self.nest.opened:
+            stim = dict(stim, forage=max(stim["forage"], a.hunger))   # hungry ants go out
+        a.role = R.pick_role(a, stim, self.rng)
         a.role_t = self.rng.uniform(*C.ROLE_CHECK_S)
         a.task = ""
         a.timer = 0.0
