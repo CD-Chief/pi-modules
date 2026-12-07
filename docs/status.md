@@ -6,19 +6,19 @@ Updated 2026-12-07.
 
 ## Where we are
 
-Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 5 are on `dev`, reviewed with no blocking findings. Phase 3 block 6 (deaths from each individual's state, with chances) is built on `dev` (`docs/plans/phase-3-block-6.md`), reviewed in round 1 with no blocking findings (`docs/plans/phase-3-block-6-review.md`; three minor ones for block 7: hungriest-first feeding shares nurses too thinly, the `test_nursing` pin, the lifecycle run still to come). Next: push `dev`, run the lifecycle job, then `/plan-next` for block 7.
+Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 5 are on `dev`, reviewed with no blocking findings. Phase 3 block 6 (deaths from each individual's state, with chances) is built on `dev` (`docs/plans/phase-3-block-6.md`), reviewed in round 1 with no blocking findings (`docs/plans/phase-3-block-6-review.md`; minor ones for block 7: hungriest-first feeding shares nurses too thinly, the `test_nursing` pin). `dev` pushed and the lifecycle job run (below). Next: `/plan-next` for block 7.
 
-What it does is in the plan's Done when and README: larval hunger and starvation, care for eggs and pupae, the queen's upkeep and starvation (the alone rule is gone), workers starving by chance, `ended()` when nothing is alive, "Brood lost" on the card, five new stats, and a manual `lifecycle` job on CI (`workflow_dispatch` inputs `job`, `ticks`).
+What it does (plan's Done when, README): larval hunger and starvation, care for eggs and pupae, the queen's upkeep and starvation (the alone rule is gone), workers starving by chance, `ended()` when nothing is alive, "Brood lost" on the card, five new stats, and a manual `lifecycle` job on CI (`workflow_dispatch` inputs `job`, `ticks`).
 
-Test changes (details in decisions.md): the test pace helpers scale `QUEEN_UPKEEP_D` by 20/864 like `STARVE_D` (digging takes about 180 colony days at 20 s days); `test_nursing`, `test_hunger`, `test_forage` and `test_brood` adjusted for feeding rotation and food back.
+Test changes: see decisions.md (test pace scales `QUEEN_UPKEEP_D`; four nursing and food tests adjusted).
 
 Balance finding for block 7: hungriest-first feeding spreads a single nurse over up to 30 larvae; at the test pace no larva finished growing before the nanitics died, and the whole brood starved (seed 2).
 
 Screenshot: `.screenshots/phase-3-block-6/build-end-card.png` (card with the new row and cause "starved"; layout B kept).
 
-## Waiting for a push
+## Lifecycle run (seed 42, real pace)
 
-The 150-day real-pace run of seed 42 has not run (the builder does not push). After pushing `dev`: `gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle`, then compare day 150 with the planning baseline (39 workers, food at its cap, no hunger deaths) and write it here. The workflow was checked by eye only (no YAML tool on the Pi).
+Run 47932350426 on `dev` (4749d30), 2026-12-07: 1,300,000 ticks, day 150.4, not ended. Day 150 against the planning baseline (39 workers, food at its cap, no hunger deaths): 33 workers (peak 35 with the queen), food 1.0 (at its cap), 0 hunger deaths, 0 dead eggs, larvae or pupae, 9 deaths of age. Six workers fewer than the baseline, no starvation; block 7 weighs this with the feeding finding. Artifact `lifecycle-stats-5`.
 
 ## Next block
 
