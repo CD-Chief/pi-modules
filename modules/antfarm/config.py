@@ -41,6 +41,8 @@ TURN_WEIGHTS = (10.0, 4.0, 1.0, 0.2, 0.05)   # turns of 0, 45, 90, 135, 180 degr
 WALK_BOUT_S = 4.0           # mean walking bout, exponential
 PAUSE_S = (0.3, 2.0)        # pause length, uniform
 DEAD_END_PAUSE_S = 0.5
+TASK_BOUT_S = 8.0           # mean walking bout while going somewhere
+TASK_PAUSE_S = (0.2, 0.8)
 DIR_HISTORY = 3             # steps averaged for the drawn direction
 
 # Queen founding
@@ -58,3 +60,9 @@ QUEEN_GROOM_TURN_S = (1.0, 2.5)
 QUEEN_SEARCH_S = (30.0, 90.0)
 QUEEN_SEARCH_EXTRA_S = 60.0
 MAX_TEST_WORKERS = 200
+
+# Navigation
+NAV_MAX_DIST = 96
+NAV_REBUILD_S = 0.25
+NAV_CACHE = 6
+

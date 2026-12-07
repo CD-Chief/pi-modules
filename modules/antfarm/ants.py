@@ -100,6 +100,52 @@ class Ant:
                 changed = True
         return changed
 
+    def seek(self, dt, world, rng, dist, speed):
+        """Walk down a distance field. True when x, y, dir or frame changed."""
+        from .nav import arrived
+        if self.pause > 0:
+            self.pause -= dt
+            if self.pause <= 0:
+                self.pause = 0
+                self.bout = rng.expovariate(1 / C.TASK_BOUT_S)
+            return False
+        self.bout -= dt
+        if self.bout <= 0:
+            self.pause = rng.uniform(*C.TASK_PAUSE_S)
+            changed = self.frame != 0
+            self.frame = 0
+            self.acc = 0.0
+            return changed
+        self.acc += speed * dt
+        changed = False
+        w = C.GRID_W
+        while self.acc >= 1.0 and self.pause <= 0:
+            self.acc -= 1.0
+            if arrived(world, dist, self.x, self.y):
+                self.acc = 0.0
+                if self.frame != 0:
+                    self.frame = 0
+                    changed = True
+                break
+            here = dist[self.y * w + self.x]
+            allm = moves(world, self.x, self.y)
+            lower = [d for d in allm
+                     if 0 <= dist[(self.y + DY[d]) * w + self.x + DX[d]] < here] \
+                if here >= 0 else []
+            use = lower or allm
+            if not use:
+                if self._dead_end():
+                    changed = True
+                continue
+            total = 0.0
+            cands = []
+            for d in use:
+                total += C.TURN_WEIGHTS[turn(self.heading, d)]
+                cands.append((total, d))
+            self._take(world, self._pick(cands, total, rng))
+            changed = True
+        return changed
+
     def _step(self, world, rng):
         h = self.heading
         cands = []
