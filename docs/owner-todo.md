@@ -61,3 +61,8 @@ Things the owner does by hand.
 
 - Read the end card at arm's length on the Pi screen, by day and at night. Headless views: `.screenshots/phase-3-block-5/build-end-day.png`, `build-end-night.png`; the queen's body: `build-queen-body-zoom.png`.
 - Watch one full cycle (queen death, decline, card, new world): set `QUEEN_LIFE_D = (2.0, 3.0)` in `modules/antfarm/config.py` for the run only (no setting for it), then `python3 main.py --new-world --brood-speed 20 --speed 10 --data-dir /tmp/cycle` (a scratch folder, so the real save is left alone). Put the value back after.
+
+## Phase 3 block 6: the real-pace run on GitHub
+
+- After `dev` is pushed, start the 150-day run of seed 42: `gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle` (watch with `gh run watch`). The stats file is kept as an artifact for 14 days; compare day 150 with the planning baseline (39 workers, food at its cap, no hunger deaths).
+- Watch brood die on the Pi screen if you like: `python3 main.py --new-world --brood-speed 20 --speed 10 --data-dir /tmp/wellbeing` (a scratch folder). At fast brood speeds larvae starve often (block 7 tunes).

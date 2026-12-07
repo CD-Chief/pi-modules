@@ -73,13 +73,22 @@ new chamber, where the workers come out; eggs and larvae stay with the queen. Re
 eating workers spread over all finished chambers; food is still brought to the first one.
 A pile too tall for its chamber widens so it stays below the chamber's ceiling.
 
-A colony ends. The queen lives 1 to 2 colony years (`QUEEN_LIFE_D`); she also dies after 30
-colony days alone in an open nest with an empty reserve. She leaves her body in the chamber
-(the cleaners leave it there) and no more eggs are laid; the brood left is raised and the
-workers live out their lives. When the last worker and brood are gone the simulation stops
-and a card shows the colony's numbers (the queen's cause and life, workers raised, most
-workers at once, eggs laid, chambers dug, food brought in, deaths of old age and of hunger)
-for an hour of sim time, with a countdown in minutes; the sky goes on. Then a new world starts
+Everything lives or dies by its own state, by chance, so two neglected larvae do not die
+on the same tick. Each larva has its own hunger, rising over 6 colony days unfed; nurses
+(or the sealed queen) feed the hungriest first, then the oldest. A larva past half hunger
+may starve, more likely the hungrier it is; the nurses or the queen eat it and get a little
+food back. Eggs and pupae need care (the living queen or any born worker): left untended
+they grow neglected over 4 days and may rot; a rotten pupa leaves a cocoon case the
+cleaners carry out, and a pupa due to come out waits for a carer. The queen's reserve
+costs 0.002 a colony day; below 0.1 she may starve. A worker above hunger 0.7 may starve,
+and at hunger 1 it does.
+
+A colony ends. The queen lives 1 to 2 colony years (`QUEEN_LIFE_D`) unless she starves
+first. She leaves her body in the chamber (the cleaners leave it there) and no more eggs
+are laid; the brood left is raised while workers live. When nothing is alive (no queen,
+worker or brood) the simulation stops and a card shows the colony's numbers (the queen's
+cause and life, workers raised, most workers at once, eggs laid, chambers dug, food
+brought in, deaths of old age and of hunger, brood lost) for an hour of sim time, with a countdown in minutes; the sky goes on. Then a new world starts
 with a new seed and a new queen flying in, and the colony number goes up. Each ended colony's
 numbers are appended as one JSON line to `colonies.jsonl` beside the save file (the last 100
 are kept; runs without a save write none).
@@ -154,7 +163,9 @@ dropped outside) and `m_hunger` (mean of born workers), then `m_rooms` (finished
 chambers), `m_room_cells` (open cells of all chambers), `m_room_need`, `m_room_work`
 (cells left to dig), `m_room_fails` (checks with no valid site) and `m_pupae_moved`, then
 `m_colony_n` (colony number), `m_queen_age_d`, `m_queen_life_d`, `m_peak` (most born workers
-at once), `m_ended` (0 or 1, the end card shows) and `m_end_left` (sim s of the card left). `python3 tools/soak.py data/antfarm/stats.jsonl` judges a long run: rss and
+at once), `m_ended` (0 or 1, the end card shows) and `m_end_left` (sim s of the card left),
+then `m_dead_eggs`, `m_dead_larvae`, `m_dead_pupae`, `m_food_back` (food or reserve back
+from starved larvae) and `m_larva_hunger` (mean over larvae). `python3 tools/soak.py data/antfarm/stats.jsonl` judges a long run: rss and
 object counts must stay flat (exit 0 pass, 1 fail, 2 too short).
 
 ## Checks

@@ -95,17 +95,19 @@ Additive, save `FORMAT` stays 1.
 
 ## Next steps
 
+Built; review next.
+
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-3-block-6.md
+/review-block docs/plans/phase-3-block-6.md
 ```
 
-Or run the whole block unattended (build, review, fix), in the terminal:
+Or run the rest of the block unattended (review, fix), in the terminal:
 
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-3-block-6.md
