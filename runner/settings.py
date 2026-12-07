@@ -2,7 +2,17 @@
 import json
 import os
 
-DEFAULTS = {"location": None, "data_dir": "data"}
+DEFAULTS = {
+    "location": None,
+    "data_dir": "data",
+    "backlight": {
+        "enabled": True,
+        "path": "/sys/class/backlight/10-0045/brightness",
+        "day": 255,
+        "night": 40,
+        "wake_seconds": 60,
+    },
+}
 
 
 def _merge(base, over):

@@ -5,6 +5,8 @@ import random
 import time
 from datetime import datetime
 
+from runner import sun
+from runner.backlight import Backlight
 from runner.loop import Clock
 from runner.settings import load_settings
 from runner.telemetry import StatsWriter, build_record
@@ -85,7 +87,40 @@ class Recorder:
         self.frames_t0 = now
 
 
-def live_loop(pygame, module, screen, args, rec):
+class Dimmer:
+    """Runner-side backlight control driven by the sun's elevation."""
+
+    UPDATE_S = 10.0
+
+    def __init__(self, settings, backlight):
+        self.backlight = backlight
+        loc = settings.get("location")
+        if loc:
+            self.location = (loc["lat"], loc["lon"])
+        else:
+            self.location = sun.default_location(sun.local_offset_hours())
+        self.clock = sun.SkyClock(settings.get("sky_at"), settings.get("sky_speed", 1.0))
+        self.next_at = 0.0
+
+    def tick(self):
+        now = time.monotonic()
+        if now >= self.next_at:
+            self.next_at = now + self.UPDATE_S
+            self.backlight.update(sun.solar_elevation(self.clock.now(), *self.location))
+
+
+def make_dimmer(settings, args, headless):
+    cfg = settings.get("backlight", {})
+    if (args.windowed or headless or args.ticks is not None or args.screenshot
+            or not cfg.get("enabled")):
+        return None
+    bl = Backlight(cfg["path"], cfg["day"], cfg["night"], cfg["wake_seconds"])
+    if not bl.open():
+        return None
+    return Dimmer(settings, bl)
+
+
+def live_loop(pygame, module, screen, args, rec, dimmer=None):
     clock = Clock(tps=args.tps, speed=args.speed)
     dt = 1.0 / args.tps
     fps_clock = pygame.time.Clock()
@@ -97,7 +132,11 @@ def live_loop(pygame, module, screen, args, rec):
             elif ev.type == pygame.KEYDOWN and ev.key == pygame.K_ESCAPE:
                 running = False
             elif ev.type == pygame.MOUSEBUTTONDOWN:
+                if dimmer is not None and dimmer.backlight.wake():
+                    continue
                 module.handle_touch(*ev.pos)
+        if dimmer is not None:
+            dimmer.tick()
         real_dt = fps_clock.get_time() / 1000.0
         rec.run_ticks(clock.ticks_due(real_dt), dt)
         t0 = time.perf_counter()
@@ -121,6 +160,7 @@ def main(argv=None):
 
     pygame.init()
     module = None
+    dimmer = None
     try:
         headless = os.environ.get("SDL_VIDEODRIVER") == "dummy"
         flags = 0 if (args.windowed or headless) else pygame.FULLSCREEN
@@ -140,8 +180,11 @@ def main(argv=None):
             os.makedirs(os.path.dirname(os.path.abspath(args.screenshot)), exist_ok=True)
             pygame.image.save(screen, args.screenshot)
         elif args.ticks is None:
-            live_loop(pygame, module, screen, args, rec)
+            dimmer = make_dimmer(settings, args, headless)
+            live_loop(pygame, module, screen, args, rec, dimmer)
     finally:
+        if dimmer is not None:
+            dimmer.backlight.restore()
         if module is not None:
             module.stop()
         pygame.quit()
