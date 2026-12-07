@@ -6,11 +6,11 @@ Updated 2026-12-07.
 
 ## Where we are
 
-Repo and block workflow set up on `dev`. Roadmap revised with the owner's additions (founding queen, fresh terrain per world, real day cycle and weather, pheromone foraging, alarm and attackers, tuning data). Grid and look approved in `docs/design/phase-1-block-1.html`. Phase 1 block 1 built (runner, CLI, settings, palette, terrain, renderer, ant farm module, tuning data, README), not yet reviewed.
+Repo and block workflow set up on `dev`. Roadmap revised with the owner's additions (founding queen, fresh terrain per world, real day cycle and weather, pheromone foraging, alarm and attackers, tuning data). Grid and look approved in `docs/design/phase-1-block-1.html`. Phase 1 block 1 built (runner, CLI, settings, palette, terrain, renderer, ant farm module, tuning data, README) and reviewed: round 1, no blocking findings, four minor notes in `docs/plans/phase-1-block-1-review.md`.
 
 ## Next block
 
-Phase 1 block 1 review: `/review-block docs/plans/phase-1-block-1.md` (no review file yet). Then plan block 2: sky, day cycle, clouds, dimming.
+Plan phase 1 block 2: `/plan-next phase 1` (sky, day cycle, clouds, dimming).
 
 ## Saved-data changes on dev, not on main
 
@@ -23,6 +23,6 @@ None.
 
 ## Not yet run (long checks, screens)
 
-Full test suite and on-device run of block 1 not yet run by the test-runner.
+Full test suite not yet run by the test-runner. Block 1 on device: fullscreen CPU measured 9.4 to 10.6 % with the owner's browser still open (recheck with `top` with it closed); tap and Escape on the touchscreen not checked by hand.
 
 The owner's local `settings.local.json` (location) exists on the Pi and is git-ignored.

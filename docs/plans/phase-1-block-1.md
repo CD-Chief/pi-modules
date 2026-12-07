@@ -114,12 +114,14 @@ Each step is one commit on `dev`. After each step run pyflakes and pytest for th
 
 ## Next steps
 
+Review round 1: no blocking findings (`docs/plans/phase-1-block-1-review.md`). Next, plan phase 1 block 2.
+
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-1-block-1.md
+/plan-next phase 1
 ```
