@@ -70,7 +70,7 @@ def quantise(dx, dy):
 
 class Ant:
     __slots__ = ("kind", "x", "y", "heading", "dir", "frame", "normal", "speed",
-                 "acc", "pause", "bout", "hist")
+                 "acc", "pause", "bout", "hist", "hface", "vface")
 
     def __init__(self, kind, x, y, heading, base_speed, rng, world=None):
         self.kind = kind
@@ -84,6 +84,8 @@ class Ant:
         self.pause = rng.uniform(0, C.PAUSE_S[1])
         self.bout = 0.0
         self.hist = []
+        self.hface = 1 if DX[heading] >= 0 else -1   # last horizontal and vertical facing
+        self.vface = -1                                # (drawing only, not saved)
         self.normal = surface_normal(world, x, y) if world is not None else (0, -1)
 
     @property

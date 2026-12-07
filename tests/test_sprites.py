@@ -59,7 +59,7 @@ def test_surfaces(pg):
     assert tuple(s.get_at((0, 0)))[:3] == COLORKEY
     assert S.winged(1)[0][8] == "W"
     assert S.winged(0)[0][8] != "W"
-    assert bank.wings_item.get_size() == (6, 2)
+    assert bank.wings_item.get_size() == (10, 3)
 
 
 def test_place():
@@ -70,8 +70,75 @@ def test_place():
 
 
 def test_pellet_pos_and_bank():
-    assert S.pellet_pos(11, 5, 0, 0, 0) == (10, 1)
-    assert S.pellet_pos(5, 11, 0, 0, 6) == (1, -2)
+    assert S.pellet_pos(11, 5, 0, 0, 0) == (11, 1)
+    assert S.pellet_pos(5, 11, 0, 0, 6) == (1, -3)
     bank = S.SpriteBank()
-    assert len(bank.pellet) == 3 and bank.pellet[1].get_size() == (2, 2)
+    assert len(bank.pellet) == 3 and bank.pellet[1].get_size() == (3, 3)
     assert tuple(bank.pellet[2].get_at((0, 0)))[:3] == palette.WORLD["spoil"][2]
+
+
+def test_fine_grids_rectangular():
+    for texts in (S.QUEEN_E_FINE_TEXT, S.QUEEN_NE_FINE_TEXT, S.QUEEN_SIDE_FINE_TEXT,
+                  S.QUEEN_WINGED_FINE_TEXT, S.WORKER_E_FINE_TEXT, S.WORKER_SIDE_FINE_TEXT):
+        for t in texts:
+            assert len({len(r) for r in S.parse(t)}) == 1
+    qw = dims(S.parse(S.QUEEN_SIDE_FINE_TEXT[0]))[0]
+    ww = dims(S.parse(S.WORKER_SIDE_FINE_TEXT[0]))[0]
+    assert 1.4 <= qw / ww <= 1.8
+
+
+def test_fine_bank_keys(pg):
+    bank = S.SpriteBank()
+    keys = set(S.side_views(S.parse(S.WORKER_SIDE_FINE_TEXT[0])))
+    for f in (0, 1):
+        for top in (bank.worker_top, bank.queen_top):
+            assert len(top[f]) == 8
+        for side in (bank.worker_side, bank.queen_side):
+            assert set(side[f]) == keys
+        assert len(bank.winged[0]) == 2 and len(bank.winged[1]) == 2
+
+
+def test_wall_sprite_legs_on_wall_side(pg):
+    bank = S.SpriteBank()
+    leg = palette.SPECIES[palette.ACTIVE_SPECIES]["worker"]["leg"]
+    s = bank.worker_side[0][((1, 0), 6)]           # wall to the right
+    w, h = s.get_size()
+    assert h > w
+    col = [tuple(s.get_at((w - 1, y)))[:3] for y in range(h)]
+    assert leg in col
+    s = bank.worker_side[0][((-1, 0), 6)]          # wall to the left
+    assert leg in [tuple(s.get_at((0, y)))[:3] for y in range(h)]
+
+
+class FakeAnt:
+    def __init__(self, normal, dir, kind="worker"):
+        self.kind, self.normal, self.dir, self.frame = kind, normal, dir, 0
+        self.winged = False
+
+
+def test_sprite_for_by_normal(pg):
+    bank = S.SpriteBank()
+    a = FakeAnt((0, -1), 0)
+    assert bank.sprite_for(a) is bank.worker_side[0][((0, 1), 0)]
+    a.dir = 6                                        # straight up: keep east
+    assert bank.sprite_for(a) is bank.worker_side[0][((0, 1), 0)]
+    a.dir = 3
+    assert bank.sprite_for(a) is bank.worker_side[0][((0, 1), 4)]
+    assert bank.sprite_for(FakeAnt((0, 1), 0)) is bank.worker_side[0][((0, -1), 0)]
+    assert bank.sprite_for(FakeAnt((-1, 0), 2)) is bank.worker_side[0][((1, 0), 2)]
+    assert bank.sprite_for(FakeAnt((1, 0), 7)) is bank.worker_side[0][((-1, 0), 6)]
+    assert bank.sprite_for(FakeAnt((0, 0), 5)) is bank.worker_top[0][5]
+    assert bank.sprite_for(FakeAnt((0, 0), 5, "queen")) is bank.queen_top[0][5]
+
+
+def test_unknown_letter_raises(pg):
+    with pytest.raises(KeyError):
+        S.to_surface(S.parse("B X"), {"B": (1, 2, 3)})
+
+
+def test_place_fine():
+    assert S.place_fine(14, 7, 10, 20, (0, -1)) == (14, 35)   # bottom row 41 = 2y+1
+    assert S.place_fine(7, 14, 10, 20, (-1, 0)) == (15, 34)   # right col 21 = 2x+1
+    assert S.place_fine(7, 14, 10, 20, (1, 0)) == (20, 34)
+    assert S.place_fine(14, 7, 10, 20, (0, 1)) == (14, 40)
+    assert S.place_fine(14, 7, 10, 20, (0, 0)) == (14, 38)

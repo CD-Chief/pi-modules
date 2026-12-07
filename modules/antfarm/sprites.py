@@ -80,7 +80,7 @@ Q Q . . . . . .
 )
 
 # Fine worker, drawn at the real screen pixels (1 screen px per grid cell, half a world cell).
-# A draft for comparing with the 2x worker in tools/sprite_preview.py --compare; the farm does not use it yet.
+# Used by the farm for the back wall (top view).
 # Letters as in the worker grids: B body, T thorax, s sheen, L legs, antennae and mandibles.
 WORKER_E_FINE_TEXT = (
     """
@@ -135,8 +135,7 @@ B B B B B . . . . . . .
 )
 
 # Fine worker in side profile, legs down, facing east: for floors, walls and ceilings (turned to
-# put the legs on the surface). The top view above is for the back wall. Draft, shown by
-# tools/sprite_preview.py --views; the farm does not use it yet.
+# put the legs on the surface). The top view above is for the back wall.
 WORKER_SIDE_FINE_TEXT = (
     """
 . . . . . . . . . . . . L .
@@ -157,6 +156,133 @@ B B B B B L T T T T B B B L
 . . . . . . . L . . L . . .
 """,
 )
+
+# Fine queen, same letters as the 2x queen: Q gaster, D head and thorax, S sheen, L legs,
+# W wings. About 1.6 times the worker's length with a much larger gaster. Drafts; refine
+# with tools/sprite_preview.py --views.
+QUEEN_E_FINE_TEXT = (
+    """
+. . . . . . . . . . . . L . . . L . . . . L
+. . Q Q Q Q Q . . . . . . L . L . . . . L .
+. Q S S S Q Q Q . . . D D . L . . D D L . .
+Q Q S S Q Q Q Q Q . L D D D D L D D D D . .
+Q Q Q Q Q Q Q Q Q L D D D D D D D D D D D L
+Q Q Q Q Q Q Q Q Q . L D D D D L D D D D . .
+. Q Q Q Q Q Q Q . . . D D . L . . D D L . .
+. . Q Q Q Q Q . . . . . . L . L . . . . L .
+. . . . . . . . . . . . L . . . L . . . . L
+""",
+    """
+. . . . . . . . . . . L . . . L . . . L . .
+. . Q Q Q Q Q . . . . . L . . . L . . L . L
+. Q S S S Q Q Q . . . D D . L . . D D L . .
+Q Q S S Q Q Q Q Q . L D D D D L D D D D . .
+Q Q Q Q Q Q Q Q Q L D D D D D D D D D D D L
+Q Q Q Q Q Q Q Q Q . L D D D D L D D D D . .
+. Q Q Q Q Q Q Q . . . D D . L . . D D L . .
+. . Q Q Q Q Q . . . . . L . . . L . . L . L
+. . . . . . . . . . . L . . . L . . . L . .
+""",
+)
+
+QUEEN_NE_FINE_TEXT = (
+    """
+. . . . . . . . . . . . . L . . . . .
+. . . . . . . . . . . . . L . . . . .
+. . . . . . . . . . . . . . . . . . .
+. . . . . . . . . L . . D D . D . . .
+. . . . . . . . . . . D D D D . . . .
+. . . . . . . . . L . D D D D D . L L
+. . . . . . L . L L L L D D D D . . .
+. . . . . . . . . D D D L D D . . . .
+. . . . . . . D D D D D L . . . . . .
+. . . . . . . L D D D D L L . L . . .
+. . . . . . . L D D D . L . . . . . .
+. . . Q Q Q Q L L L D . . . . . . . .
+. . Q Q Q Q Q Q . . . . L . . . . . .
+. Q S Q Q Q Q Q . . . . . . . . . . .
+Q S S Q Q Q Q Q . . . . . . . . . . .
+Q S S Q Q Q Q Q . . . . . . . . . . .
+Q Q Q Q Q Q Q . . . . . . . . . . . .
+Q Q Q Q Q Q . . . . . . . . . . . . .
+. Q Q Q Q . . . . . . . . . . . . . .
+""",
+    """
+. . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . L . . . . . . .
+. . . . . . . . . . . . L . . . . . .
+. . . . . . . . . . . . D D . D . . .
+. . . . . . . . L L L D D D D . . . .
+. . . . . . . . . . . D D D D D . . .
+. . . . . . . . . L L L D D D D L . .
+. . . . . . L L . D D D L D D . . L .
+. . . . . . . D D D D D L . L . . . .
+. . . . . . . L D D D D L . L . . . .
+. . . . . . . L D D D . . . L . . . .
+. . . Q Q Q Q L L L D L . . . . . . .
+. . Q Q Q Q Q Q . . . L . . . . . . .
+. Q S Q Q Q Q Q . . . . . . . . . . .
+Q S S Q Q Q Q Q . . . . . . . . . . .
+Q S S Q Q Q Q Q . . . . . . . . . . .
+Q Q Q Q Q Q Q . . . . . . . . . . . .
+Q Q Q Q Q Q . . . . . . . . . . . . .
+. Q Q Q Q . . . . . . . . . . . . . .
+""",
+)
+
+QUEEN_SIDE_FINE_TEXT = (
+    """
+. . . . . . . . . . . . . . . . . . . . L .
+. . S S S S . . . . . . . . . . D D . L . .
+. Q S S Q Q Q Q . . . D D D D . D D D . . .
+Q Q Q Q Q Q Q Q Q L D D D D D D D D D D D L
+Q Q Q Q Q Q Q Q Q . D D D D D . D D . . . .
+. Q Q Q Q Q Q Q . . L . L . L . . . . . . .
+. . Q Q Q Q . . . L . . L . . L . . . . . .
+. . . . . . . . . L . . L . . . L . . . . .
+""",
+    """
+. . . . . . . . . . . . . . . . . . . . L .
+. . S S S S . . . . . . . . . . D D . L . .
+. Q S S Q Q Q Q . . . D D D D . D D D . . .
+Q Q Q Q Q Q Q Q Q L D D D D D D D D D D D L
+Q Q Q Q Q Q Q Q Q . D D D D D . D D . . . .
+. Q Q Q Q Q Q Q . . . L . L . L . . . . . .
+. . Q Q Q Q . . . . L . L . . L . . . . . .
+. . . . . . . . . . L . L . . . L . . . . .
+""",
+)
+
+QUEEN_WINGED_FINE_TEXT = (
+    """
+. . . . . . . . . . . . . . . . . . . . . .
+. W W W W W W W W W W W . . . . . . . . L .
+W W W W S S . . . . . . . . . . D D . L . .
+. Q S S Q Q Q Q . . . D D D D . D D D . . .
+Q Q Q Q Q Q Q Q Q L D D D D D D D D D D D L
+Q Q Q Q Q Q Q Q Q . D D D D D . D D . . . .
+. Q Q Q Q Q Q Q . . L . L . L . . . . . . .
+. . Q Q Q Q . . . L . . L . . L . . . . . .
+. . . . . . . . . L . . L . . . L . . . . .
+""",
+    """
+. . . . . . . W W W W W W W . . . . . . . .
+. . . . . W W W W W W . . . . . . . . . L .
+. . S S S S . . . . . . . . . . D D . L . .
+. Q S S Q Q Q Q . . . D D D D . D D D . . .
+Q Q Q Q Q Q Q Q Q L D D D D D D D D D D D L
+Q Q Q Q Q Q Q Q Q . D D D D D . D D . . . .
+. Q Q Q Q Q Q Q . . L . L . L . . . . . . .
+. . Q Q Q Q . . . L . . L . . L . . . . . .
+. . . . . . . . . L . . L . . . L . . . . .
+""",
+)
+
+WINGS_ITEM_FINE_TEXT = """
+. W W W W W W . . .
+W W W W W W W W W .
+. . . W W W W W W W
+"""
 
 WINGS_ITEM_TEXT = """
 W W W W . .
@@ -243,48 +369,84 @@ def place(w, h, x, y, normal):
 
 
 def pellet_pos(w, h, left, top, dir):
-    """Top left of the 2x2 pellet, just past the head of a sprite box."""
-    return (left + w // 2 + DX[dir] * (w // 2 + 1) - 1,
-            top + h // 2 + DY[dir] * (h // 2 + 1) - 1)
+    """Top left of the 3x3 pellet (screen pixels), just past the head of a sprite box."""
+    return (left + w // 2 + DX[dir] * (w // 2 + 2) - 1,
+            top + h // 2 + DY[dir] * (h // 2 + 2) - 1)
+
+
+def place_fine(w, h, x, y, normal):
+    """Screen top left of a fine sprite for an ant in cell (x, y), which covers screen pixels
+    2x..2x+1, 2y..2y+1. The sprite's edge sits on the surface; on the back wall it is centred."""
+    left, top = 2 * x + 1 - w // 2, 2 * y + 1 - h // 2
+    if normal == (0, -1):
+        top = 2 * y + 2 - h
+    elif normal == (0, 1):
+        top = 2 * y
+    elif normal == (1, 0):
+        left = 2 * x
+    elif normal == (-1, 0):
+        left = 2 * x + 2 - w
+    return left, top
 
 
 class SpriteBank:
+    """Fine sprites (screen pixels) for the farm. The old 2x grids stay for the preview's --compare."""
+
     def __init__(self, species=None):
         sp = palette.SPECIES[species or palette.ACTIVE_SPECIES]
         wk, qn = sp["worker"], sp["queen"]
         wc = {"B": wk["body"], "T": wk["thorax"], "s": wk["sheen"], "L": wk["leg"]}
         qc = {"Q": qn["body"], "D": qn["dark"], "S": qn["sheen"], "L": wk["leg"],
               "W": sp["wing"]}
-        self.worker = []
-        self.queen = []
+        self.worker_top, self.worker_side = [], []
+        self.queen_top, self.queen_side = [], []
         for f in (0, 1):
-            self.worker.append([to_surface(g, wc) for g in
-                                eight(parse(WORKER_E_TEXT[f]), parse(WORKER_NE_TEXT[f]))])
-            self.queen.append([to_surface(g, qc) for g in
-                               eight(parse(QUEEN_E_TEXT[f]), parse(QUEEN_NE_TEXT[f]))])
-        self.worker_fine = [[to_surface(g, wc) for g in
-                             eight(parse(WORKER_E_FINE_TEXT[f]), parse(WORKER_NE_FINE_TEXT[f]))]
-                            for f in (0, 1)]
-        self.worker_side_fine = [{k: to_surface(g, wc) for k, g in
-                                  side_views(parse(WORKER_SIDE_FINE_TEXT[f])).items()}
-                                 for f in (0, 1)]
+            self.worker_top.append([to_surface(g, wc) for g in eight(
+                parse(WORKER_E_FINE_TEXT[f]), parse(WORKER_NE_FINE_TEXT[f]))])
+            self.worker_side.append({k: to_surface(g, wc) for k, g in
+                                     side_views(parse(WORKER_SIDE_FINE_TEXT[f])).items()})
+            self.queen_top.append([to_surface(g, qc) for g in eight(
+                parse(QUEEN_E_FINE_TEXT[f]), parse(QUEEN_NE_FINE_TEXT[f]))])
+            self.queen_side.append({k: to_surface(g, qc) for k, g in
+                                    side_views(parse(QUEEN_SIDE_FINE_TEXT[f])).items()})
+        # The 2x sprites, for the preview's --compare only; the farm does not draw them.
+        self.worker = [[to_surface(g, wc) for g in eight(
+            parse(WORKER_E_TEXT[f]), parse(WORKER_NE_TEXT[f]))] for f in (0, 1)]
+        self.queen = [[to_surface(g, qc) for g in eight(
+            parse(QUEEN_E_TEXT[f]), parse(QUEEN_NE_TEXT[f]))] for f in (0, 1)]
+        self.worker_fine, self.worker_side_fine = self.worker_top, self.worker_side
         self.winged = []
         for side in (0, 1):
             row = []
             for f in (0, 1):
-                g = winged(f)
+                g = parse(QUEEN_WINGED_FINE_TEXT[f])
                 row.append(to_surface(g if side == 0 else flip_x(g), qc))
             self.winged.append(row)
-        self.wings_item = to_surface(parse(WINGS_ITEM_TEXT), qc)
+        self.wings_item = to_surface(parse(WINGS_ITEM_FINE_TEXT), qc)
         self.pellet = []
         for c in palette.WORLD["spoil"]:
-            p = pygame.Surface((2, 2))
+            p = pygame.Surface((3, 3))
             p.fill(c)
             self.pellet.append(p)
 
     def sprite_for(self, ant):
-        if ant.kind == "queen":
-            if ant.winged:
-                return self.winged[0 if ant.side > 0 else 1][ant.wing_frame]
-            return self.queen[ant.frame][ant.dir]
-        return self.worker[ant.frame][ant.dir]
+        """Side profile when touching a floor, wall or ceiling, top view on the back wall."""
+        queen = ant.kind == "queen"
+        if queen and ant.winged:
+            return self.winged[0 if ant.side > 0 else 1][ant.wing_frame]
+        nx, ny = ant.normal
+        d = ant.dir
+        if nx == 0 and ny == 0:
+            return (self.queen_top if queen else self.worker_top)[ant.frame][d]
+        if nx == 0:
+            h = DX[d]
+            if h:
+                ant.hface = h
+            face = 0 if getattr(ant, "hface", 1) > 0 else 4
+        else:
+            v = DY[d]
+            if v:
+                ant.vface = v
+            face = 2 if getattr(ant, "vface", -1) > 0 else 6
+        side = (self.queen_side if queen else self.worker_side)[ant.frame]
+        return side[((-nx, -ny), face)]
