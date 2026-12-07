@@ -85,3 +85,15 @@ Commits:
 - 7ce5851 Review phase 1 block 1, round 1: no blocking findings
 
 Logs: `.run-block/logs/overnight-20261207-0231` (git-ignored). Not run: the full test suite and soak runs. Nothing pushed, nothing merged into main.
+
+## Owner answers, 2026-12-07
+
+- Clouds: changed from A to B (rounded puffs, shaded underside).
+- Ground at night: changed from 20 to 45 percent darker.
+- Night backlight 40 of 255 with 60 s tap wake: confirmed.
+- Cloud drift and 40 percent cover: confirmed.
+- Ant shape A, walking pace, the queen's landing scene: confirmed.
+- Nest shape: changed from A to B (slanting shaft).
+- Spoil coloured by layer, founding about 50 minutes: confirmed.
+- One-sided mound and plug at the top of the shaft: kept for now; ceiling walking parked.
+- Phase 2 block 3 choices (save every 5 minutes, `--new-world` only, test runs leave the save alone): not yet asked.

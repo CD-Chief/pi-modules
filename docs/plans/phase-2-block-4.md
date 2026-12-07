@@ -71,8 +71,8 @@ Owner answers, 2026-12-07, after viewing the demos on the Pi screen:
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-2-block-4.md
+/review-block docs/plans/phase-2-block-4.md
 ```

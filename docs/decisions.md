@@ -38,3 +38,12 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-07 | `tools/soak.py` fails when objects grow more than 2 percent or more than 2000, rss more than 2 MB | Both limits apply |
 | 2026-12-07 | Restart check: ground rows (y >= 144) identical before and after; saved `sim_time` 1999.99999999928 (float sum of 0.1 steps), save 27 to 37 KB, 32 to 34 ms | Plan step 5 |
 | 2026-12-07 | Review round 1 fixes: Sky built after the resume; soak message guards zero objects | Findings 1 and 2 |
+| 2026-12-07 | Clouds: style B, rounded puffs with a shaded underside (changed from A) | Owner, after the overnight demos |
+| 2026-12-07 | Ground at night: 45 percent darker (changed from 20); with 8 light levels full night lands on 0.5 | Owner; rounding noted in the build |
+| 2026-12-07 | Night backlight 40 of 255, tap wakes for 60 s: confirmed | Owner, seen on the real screen |
+| 2026-12-07 | Cloud drift slow, 11 to 33 minutes across, 40 percent cover: confirmed | Owner |
+| 2026-12-07 | Ant shape A (slim from above), walking pace and the queen's landing scene: confirmed | Owner |
+| 2026-12-07 | Nest shape B, shaft slants one cell toward the chamber every two rows below the base (changed from A); `SHAFT_SLANT = 2` | Owner |
+| 2026-12-07 | Spoil coloured by layer and founding about 50 minutes: confirmed | Owner |
+| 2026-12-07 | One-sided mound and plug at the top of the shaft kept; ceiling walking parked on the roadmap | Owner |
+| 2026-12-07 | Plug cells limited to the straight shaft columns x0..x1 so slanted cells near uneven ground never count as plug | Build of phase 2 block 4 |

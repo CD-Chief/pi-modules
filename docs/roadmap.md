@@ -109,3 +109,4 @@ Done when: in a long fast-forward run, raids are rare, alarm spreads and calms d
 - Queen brain: an optional smarter `decide()` behind the same hook.
 - Founding chamber variety: small random changes per world (chamber width and depth, shaft lean, a lumpy floor). Workers' digging in phase 3 brings the real variety: local digging rules, so each nest grows differently (owner, 2026-12-07).
 - Ideas from Terraria (owner, 2026-12-07): tunnel edge tiles chosen by their neighbours (auto-tiling) for rounded walls; a darker back wall in dug space; light fading with depth; water as cells that flow and settle (rain soaking in, flooded tunnels, fits phase 6); trees and plants on the surface with roots in the soil.
+- Ceiling walking: ants walk on tunnel ceilings, with upside-down sprites; allows a ring-shaped mound on both sides of the entrance and a plug just above the chamber (owner, 2026-12-07).
