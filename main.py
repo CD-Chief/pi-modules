@@ -28,6 +28,8 @@ def parse_args(argv=None):
     p.add_argument("--data-dir", default=None)
     p.add_argument("--at", default=None, help="fixed start time for the sky, ISO format")
     p.add_argument("--sky-speed", type=float, default=1.0)
+    p.add_argument("--test-workers", type=int, default=0,
+                   help="walking workers on the surface, for checks")
     args = p.parse_args(argv)
     if args.at is not None:
         try:
@@ -166,6 +168,7 @@ def main(argv=None):
         settings["data_dir"] = args.data_dir
     settings["sky_at"] = args.at
     settings["sky_speed"] = args.sky_speed
+    settings["test_workers"] = args.test_workers
     settings["seed"] = args.seed if args.seed is not None else random.randrange(2**31)
 
     import pygame
