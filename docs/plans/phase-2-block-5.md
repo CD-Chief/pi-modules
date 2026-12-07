@@ -65,12 +65,20 @@ Owner, 2026-12-07, after the `--compare` and `--views` previews on the Pi screen
 
 ## Next steps
 
+Round 1: no blocking findings. Phase 2 has no open block. Run the long checks through the test-runner when you name the time, then merge:
+
 ```
 /clear
 ```
 ```
-/model opus
+Use the test-runner agent to run the long checks from CLAUDE.md (full suite and the headless soak)
 ```
 ```
-/review-block docs/plans/phase-2-block-5.md
+git checkout main
+```
+```
+git merge --no-ff dev -m "Merge dev into main"
+```
+```
+git checkout dev
 ```

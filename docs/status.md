@@ -6,7 +6,7 @@ Updated 2026-12-07.
 
 ## Where we are
 
-Phase 2 block 5 built on `dev`, not reviewed: every dug (TUNNEL) cell is walkable (back wall), ceiling normal `(0, 1)`, back wall `(0, 0)`, `SURFACE_PREF = 1.0` in config. Ants, queen (winged and not), shed wings and 3x3 pellets are drawn at screen pixels by `sprites.place_fine` from a fine `SpriteBank` (side profile on floors, walls, ceilings; top view on the back wall). The renderer scales the 400x240 scene into a cached screen-size surface only when the scene changes. New fine queen grids are drafts (the NE top view was made by turning the E grid 45 degrees). The preview's `--views` now uses the farm's own `sprite_for` and `place_fine` and shows the queen. Light checks pass (pyflakes clean; world, ants, nav, founding seeds 1 to 8, colony, sprites, preview, render, modules, state, resume, savefile tests). Screenshots in `.screenshots/phase-2-block-5/` (`ticks-2000.png`, `ticks-20000.png` with a zoom, `views.png`).
+Phase 2 block 5 built on `dev`, reviewed round 1, no blocking findings (one minor: the carried pellet follows `dir`, not the drawn facing, can wait): every dug (TUNNEL) cell is walkable (back wall), ceiling normal `(0, 1)`, back wall `(0, 0)`, `SURFACE_PREF = 1.0` in config. Ants, queen (winged and not), shed wings and 3x3 pellets are drawn at screen pixels by `sprites.place_fine` from a fine `SpriteBank` (side profile on floors, walls, ceilings; top view on the back wall). The renderer scales the 400x240 scene into a cached screen-size surface only when the scene changes. New fine queen grids are drafts (the NE top view was made by turning the E grid 45 degrees). The preview's `--views` now uses the farm's own `sprite_for` and `place_fine` and shows the queen. Light checks pass (pyflakes clean; world, ants, nav, founding seeds 1 to 8, colony, sprites, preview, render, modules, state, resume, savefile tests). Screenshots in `.screenshots/phase-2-block-5/` (`ticks-2000.png`, `ticks-20000.png` with a zoom, `views.png`).
 
 Draw time, headless, 800x480, `--test-workers 50`, 600 frames after 3000 updates, seed 42 (a small bench script, since `--ticks` runs do not draw): block start 1.07 ms per frame, now 1.23 ms (1.15 times, under the 1.5 limit).
 
@@ -14,7 +14,7 @@ Phase 2 block 4 reviewed (round 1, no blocking findings).
 
 ## Next block
 
-Review phase 2 block 5: `docs/plans/phase-2-block-5.md`. Then merge `dev` into `main`, the 1,000,000 tick soak (test-runner) and the device checks.
+Phase 2 has no open block. Left: the full test suite and the 1,000,000 tick soak (test-runner, when the owner names the time), then merge `dev` into `main`, then the device checks.
 
 ## Saved-data changes on dev, not on main
 
