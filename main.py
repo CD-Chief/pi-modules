@@ -40,14 +40,16 @@ def parse_args(argv=None):
 class Recorder:
     """Writes one stats record per module stats_interval of sim time."""
 
-    def __init__(self, module, path, speed, tps):
+    def __init__(self, module, path, speed, tps, brightness=None):
         self.module = module
         self.writer = StatsWriter(path)
         self.speed = speed
         self.tps = tps
         self.interval = float(getattr(module, "stats_interval", 60.0))
-        self.sim_time = 0.0
-        self.next_at = self.interval
+        self.brightness = brightness
+        self.total_ticks = 0
+        self.interval_ticks = max(1, round(self.interval * tps))
+        self.flips = 0
         self.ticks = 0
         self.tick_s = 0.0
         self.draw_s = 0.0
@@ -59,16 +61,22 @@ class Recorder:
         self.draw_s += seconds
         self.draws += 1
 
+    @property
+    def sim_time(self):
+        return self.total_ticks / self.tps
+
+    def add_flip(self):
+        self.flips += 1
+
     def run_ticks(self, n, dt):
         for _ in range(n):
             t0 = time.perf_counter()
             self.module.update(dt)
             self.tick_s += time.perf_counter() - t0
             self.ticks += 1
-            self.sim_time += dt
-            if self.sim_time >= self.next_at:
+            self.total_ticks += 1
+            if self.total_ticks % self.interval_ticks == 0:
                 self.flush()
-                self.next_at += self.interval
 
     def flush(self):
         now = time.monotonic()
@@ -78,7 +86,10 @@ class Recorder:
             self.ticks,
             self.tick_s / self.ticks * 1000 if self.ticks else 0,
             self.draw_s / self.draws * 1000 if self.draws else 0,
-            fps, self.module.stats())
+            fps, self.module.stats(),
+            extra={"flips": self.flips,
+                   "brightness": self.brightness() if self.brightness else None})
+        self.flips = 0
         self.writer.write(rec)
         self.ticks = 0
         self.tick_s = 0.0
@@ -140,9 +151,11 @@ def live_loop(pygame, module, screen, args, rec, dimmer=None):
         real_dt = fps_clock.get_time() / 1000.0
         rec.run_ticks(clock.ticks_due(real_dt), dt)
         t0 = time.perf_counter()
-        module.draw(screen)
+        changed = module.draw(screen)
         rec.add_draw(time.perf_counter() - t0)
-        pygame.display.flip()
+        if changed is not False:
+            pygame.display.flip()
+            rec.add_flip()
         fps_clock.tick(args.fps)
 
 
@@ -171,7 +184,9 @@ def main(argv=None):
         module.start()
         dt = 1.0 / args.tps
         path = os.path.join(settings["data_dir"], args.module, "stats.jsonl")
-        rec = Recorder(module, path, args.speed, args.tps)
+        dimmer = make_dimmer(settings, args, headless)
+        rec = Recorder(module, path, args.speed, args.tps,
+                       brightness=(lambda: dimmer.backlight.level) if dimmer else None)
         rec.live = args.ticks is None and not args.screenshot
         if args.ticks is not None:
             rec.run_ticks(args.ticks, dt)
@@ -180,7 +195,6 @@ def main(argv=None):
             os.makedirs(os.path.dirname(os.path.abspath(args.screenshot)), exist_ok=True)
             pygame.image.save(screen, args.screenshot)
         elif args.ticks is None:
-            dimmer = make_dimmer(settings, args, headless)
             live_loop(pygame, module, screen, args, rec, dimmer)
     finally:
         if dimmer is not None:

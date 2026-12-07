@@ -41,7 +41,7 @@ def rss_mb():
         return 0.0
 
 
-def build_record(wall_time, sim_time, speed, tps, ticks, tick_ms, draw_ms, fps, module_stats):
+def build_record(wall_time, sim_time, speed, tps, ticks, tick_ms, draw_ms, fps, module_stats, extra=None):
     rec = {
         "wall_time": wall_time,
         "sim_time": round(sim_time, 3),
@@ -53,6 +53,8 @@ def build_record(wall_time, sim_time, speed, tps, ticks, tick_ms, draw_ms, fps, 
         "fps": round(fps, 2),
         "rss_mb": rss_mb(),
     }
+    if extra:
+        rec.update(extra)
     for key, value in module_stats.items():
         rec["m_" + key] = value
     return rec

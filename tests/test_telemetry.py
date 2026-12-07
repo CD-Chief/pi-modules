@@ -27,3 +27,10 @@ def test_module_prefix():
     rec = build_record("t", 1.0, 1, 10, 10, 0.1, 0.2, 0, {"seed": 5})
     assert rec["m_seed"] == 5 and "seed" not in rec
     assert rec["ticks"] == 10
+
+
+def test_extra_unprefixed():
+    rec = build_record("t", 1.0, 1, 10, 10, 0.1, 0.2, 0, {"seed": 5},
+                       extra={"flips": 3, "brightness": None})
+    assert rec["flips"] == 3 and rec["brightness"] is None
+    assert "m_flips" not in rec
