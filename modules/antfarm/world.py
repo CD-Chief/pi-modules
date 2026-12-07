@@ -6,10 +6,15 @@ import numpy as np
 
 from . import config as C
 
-AIR, GRASS, TOPSOIL, DIRT, CLAY, STONE, TUNNEL = range(7)
+AIR, GRASS, TOPSOIL, DIRT, CLAY, STONE, TUNNEL, SPOIL = range(8)
 
 # Number of colour variants per material (shade values stay below this).
-VARIANTS = {AIR: 1, GRASS: 2, TOPSOIL: 2, DIRT: 3, CLAY: 2, STONE: 2, TUNNEL: 1}
+VARIANTS = {AIR: 1, GRASS: 2, TOPSOIL: 2, DIRT: 3, CLAY: 2, STONE: 2, TUNNEL: 1, SPOIL: 3}
+
+# Spoil keeps the shade of the layer it came from.
+SPOIL_SHADE = {GRASS: 0, TOPSOIL: 0, DIRT: 1, CLAY: 2}
+SPOIL_DIG = 100           # dig() returns SPOIL_DIG + shade for spoil
+DIGGABLE = (GRASS, TOPSOIL, DIRT, CLAY, SPOIL)
 
 
 class World:
@@ -24,6 +29,21 @@ class World:
         self.open = bytearray(C.GRID_W * C.GRID_H)
         flat = ((self.cells == AIR) | (self.cells == TUNNEL)).astype(np.uint8).ravel()
         self.open[:] = flat.tobytes()
+        self.version = 0
+        self.walk = bytearray(C.GRID_W * C.GRID_H)
+        self._build_walk()
+
+    def _build_walk(self):
+        op = np.frombuffer(bytes(self.open), dtype=np.uint8).reshape(C.GRID_H, C.GRID_W) == 1
+        solid = ~op
+        below = np.zeros_like(op)
+        below[:-1] = solid[1:]
+        left = np.zeros_like(op)
+        left[:, 1:] = solid[:, :-1]
+        right = np.zeros_like(op)
+        right[:, :-1] = solid[:, 1:]
+        walk = op & (below | left | right)
+        self.walk[:] = walk.astype(np.uint8).tobytes()
 
     # Construction
 
@@ -114,15 +134,38 @@ class World:
     def is_solid(self, x, y):
         return self.in_bounds(x, y) and not self.open[y * C.GRID_W + x]
 
+    def set_cell(self, x, y, mat, shade=0):
+        w = C.GRID_W
+        self.cells[y, x] = mat
+        self.shade[y, x] = shade
+        self.open[y * w + x] = 1 if mat in (AIR, TUNNEL) else 0
+        for yy in range(max(0, y - 1), min(C.GRID_H, y + 2)):
+            for xx in range(max(0, x - 1), min(w, x + 2)):
+                self.walk[yy * w + xx] = 1 if (
+                    self.open[yy * w + xx]
+                    and (self._solid_at(xx, yy + 1) or self._solid_at(xx - 1, yy)
+                         or self._solid_at(xx + 1, yy))) else 0
+        self.dirty.add((x, y))
+        self.version += 1
+
+    def _solid_at(self, x, y):
+        return 0 <= x < C.GRID_W and 0 <= y < C.GRID_H and not self.open[y * C.GRID_W + x]
+
     def dig(self, x, y):
-        """Turn soil into TUNNEL. Returns the old material, or None if refused."""
+        """Turn soil or spoil into TUNNEL. Returns the old material (SPOIL_DIG + shade
+        for spoil), or None if refused."""
         if not self.in_bounds(x, y):
             return None
         old = int(self.cells[y, x])
-        if old not in (TOPSOIL, DIRT, CLAY):
+        if old not in DIGGABLE:
             return None
-        self.cells[y, x] = TUNNEL
-        self.open[y * C.GRID_W + x] = 1
-        self.shade[y, x] = 0
-        self.dirty.add((x, y))
-        return old
+        shade = int(self.shade[y, x])
+        self.set_cell(x, y, TUNNEL)
+        return SPOIL_DIG + shade if old == SPOIL else old
+
+
+def spoil_shade(old):
+    """Spoil shade for a value returned by World.dig."""
+    if old >= SPOIL_DIG:
+        return old - SPOIL_DIG
+    return SPOIL_SHADE.get(old, 0)

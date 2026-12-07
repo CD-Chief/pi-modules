@@ -17,6 +17,7 @@ WORLD = {
     "dirt": _rgbs("#5e3f27", "#563922", "#664630"),
     "clay": _rgbs("#6f4d33", "#68472f"),
     "stone": _rgbs("#7d7872", "#6b665f"),
+    "spoil": _rgbs("#4d3524", "#6e4b31", "#80603f"),   # from topsoil, dirt, clay
     "tunnel": _rgb("#b3916a"),
     "tunnel_edge": _rgb("#987552"),
     "food": _rgb("#5ecb4a"),

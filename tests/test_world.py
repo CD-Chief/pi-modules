@@ -55,6 +55,10 @@ def test_stone_only_in_dirt_and_clay_zone():
 
 
 def find(w, mat):
+    if mat == W.TUNNEL:
+        w.set_cell(5, 5, W.TUNNEL)
+        w.dirty.clear()
+        return 5, 5
     ys, xs = np.where(w.cells == mat)
     return int(xs[0]), int(ys[0])
 
@@ -69,8 +73,59 @@ def test_dig():
 
 def test_dig_refuses():
     w = W.World(4)
-    for mat in (W.STONE, W.AIR, W.GRASS):
+    for mat in (W.STONE, W.AIR, W.TUNNEL):
         x, y = find(w, mat)
         assert w.dig(x, y) is None
         assert w.material(x, y) == mat
     assert not w.dirty
+
+
+def test_dig_grass_and_spoil():
+    w = W.World(4)
+    x, y = find(w, W.GRASS)
+    assert w.dig(x, y) == W.GRASS
+    w.set_cell(x, y, W.SPOIL, 2)
+    old = w.dig(x, y)
+    assert old == W.SPOIL_DIG + 2
+    assert W.spoil_shade(old) == 2
+    assert W.spoil_shade(W.CLAY) == 2 and W.spoil_shade(W.DIRT) == 1
+
+
+def test_version_rises():
+    w = W.World(4)
+    v = w.version
+    x, y = find(w, W.DIRT)
+    w.dig(x, y)
+    assert w.version > v
+    v = w.version
+    w.set_cell(x, y, W.SPOIL, 1)
+    assert w.version == v + 1
+
+
+def _walk_rule(w):
+    op = (w.cells == W.AIR) | (w.cells == W.TUNNEL)
+    solid = ~op
+    below = np.zeros_like(op)
+    below[:-1] = solid[1:]
+    left = np.zeros_like(op)
+    left[:, 1:] = solid[:, :-1]
+    right = np.zeros_like(op)
+    right[:, :-1] = solid[:, 1:]
+    return op & (below | left | right)
+
+
+def test_walk_cache_matches_rule():
+    import random
+    w = W.World(3)
+    assert np.array_equal(np.frombuffer(bytes(w.walk), dtype=np.uint8).reshape(
+        C.GRID_H, C.GRID_W) == 1, _walk_rule(w))
+    rng = random.Random(1)
+    for _ in range(300):
+        x = rng.randrange(C.GRID_W)
+        y = rng.randrange(40, 120)
+        if rng.random() < 0.5:
+            w.dig(x, y)
+        else:
+            w.set_cell(x, y, W.SPOIL, rng.randrange(3))
+    got = np.frombuffer(bytes(w.walk), dtype=np.uint8).reshape(C.GRID_H, C.GRID_W) == 1
+    assert np.array_equal(got, _walk_rule(w))

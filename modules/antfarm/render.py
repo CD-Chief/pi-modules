@@ -9,10 +9,11 @@ from .sprites import SpriteBank, place
 
 
 def build_lut(palette, light=1.0):
-    lut = np.zeros((7, 3, 3), dtype=np.uint8)
+    lut = np.zeros((8, 3, 3), dtype=np.uint8)
     lut[:] = COLORKEY
     for mat, key in ((W.GRASS, "grass"), (W.TOPSOIL, "topsoil"),
-                     (W.DIRT, "dirt"), (W.CLAY, "clay"), (W.STONE, "stone")):
+                     (W.DIRT, "dirt"), (W.CLAY, "clay"), (W.STONE, "stone"),
+                     (W.SPOIL, "spoil")):
         colors = palette[key]
         for i in range(3):
             lut[mat, i] = colors[i % len(colors)]

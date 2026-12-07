@@ -17,9 +17,21 @@ def _solid(world, x, y):
 
 
 def walkable(world, x, y):
-    """Open, with solid below, left or right. Ceilings alone do not count."""
-    return (_open(world, x, y)
-            and (_solid(world, x, y + 1) or _solid(world, x - 1, y) or _solid(world, x + 1, y)))
+    """Open, with solid below, left or right (cached in world.walk)."""
+    return 0 <= x < C.GRID_W and 0 <= y < C.GRID_H and world.walk[y * C.GRID_W + x] == 1
+
+
+def moves(world, x, y):
+    """Directions whose target is walkable; a diagonal needs one open side cell."""
+    out = []
+    for d in range(8):
+        nx, ny = x + DX[d], y + DY[d]
+        if not walkable(world, nx, ny):
+            continue
+        if DX[d] and DY[d] and not (_open(world, nx, y) or _open(world, x, ny)):
+            continue
+        out.append(d)
+    return out
 
 
 def surface_normal(world, x, y):
@@ -89,31 +101,37 @@ class Ant:
         return changed
 
     def _step(self, world, rng):
-        x, y, h = self.x, self.y, self.heading
+        h = self.heading
         cands = []
         total = 0.0
-        for d in range(8):
-            nx, ny = x + DX[d], y + DY[d]
-            if not walkable(world, nx, ny):
-                continue
-            if DX[d] and DY[d] and not (_open(world, x + DX[d], y) or _open(world, x, y + DY[d])):
-                continue
+        for d in moves(world, self.x, self.y):
             total += C.TURN_WEIGHTS[turn(h, d)]
             cands.append((total, d))
         if not cands:
-            self.heading = (h + 4) % 8
-            self.pause = C.DEAD_END_PAUSE_S
-            changed = self.frame != 0
-            self.frame = 0
-            self.acc = 0.0
-            return changed
+            return self._dead_end()
+        return self._take(world, self._pick(cands, total, rng))
+
+    @staticmethod
+    def _pick(cands, total, rng):
         r = rng.random() * total
         d = cands[-1][1]
         for run, cd in cands:
             if r < run:
                 d = cd
                 break
-        self.x, self.y = x + DX[d], y + DY[d]
+        return d
+
+    def _dead_end(self):
+        self.heading = (self.heading + 4) % 8
+        self.pause = C.DEAD_END_PAUSE_S
+        changed = self.frame != 0
+        self.frame = 0
+        self.acc = 0.0
+        return changed
+
+    def _take(self, world, d):
+        """Step in direction d: position, heading, frame, history, drawn direction, normal."""
+        self.x, self.y = self.x + DX[d], self.y + DY[d]
         self.heading = d
         self.frame ^= 1
         self.hist.append(d)

@@ -122,3 +122,11 @@ def test_colony_ants(screen):
     assert col.version != v
     assert r.draw(screen)
     assert r.scene_builds == builds
+
+
+def test_spoil_shade_colour(screen):
+    w = W.World(1)
+    w.set_cell(50, 10, W.SPOIL, 1)
+    r = make(w)
+    r.draw(screen)
+    assert px(screen, 50, 10) == palette.WORLD["spoil"][1]
