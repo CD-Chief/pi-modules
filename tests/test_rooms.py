@@ -129,3 +129,60 @@ def test_trigger(monkeypatch, share, plans):
     assert bool(n.rooms or col.room_fails) == plans
     if plans:
         assert n.rooms and n.work
+
+
+# Step 2: diggers dig the planned chamber.
+
+def dug_colony(monkeypatch, seed):
+    from tests.test_opening import fast, opened_colony
+    fast(monkeypatch)
+    w, col = opened_colony(seed)
+    n = col.nest
+    site = RM.plan_room(w, n, random.Random(seed))
+    assert site is not None
+    n.rooms.append(site)
+    n.work = RM.work_cells(w, site)
+    return w, col, site
+
+
+@pytest.mark.parametrize("seed", [1, 2])
+def test_diggers_dig_the_room(monkeypatch, seed):
+    from modules.antfarm import roles as R
+    w, col, site = dug_colony(monkeypatch, seed)
+    n = col.nest
+    monkeypatch.setattr(R, "pick_role", lambda a, stim, rng: "dig")
+    for a in col.workers:
+        a.role, a.task, a.life_d = "dig", "", 1e9
+    col.food = C.FOOD_MAX
+    grains0 = col.spoil + len(col.grains)
+    t = 0.0
+    while t < 6000.0 and not site["done"]:
+        col.food = C.FOOD_MAX
+        col.update(0.5)
+        t += 0.5
+        for a in col.workers:
+            assert a.role == "dig"
+    assert site["done"], (len(n.work), RM.has_work(w, n))
+    assert all(w.is_open(*c) for c in site["cells"])
+    assert col.spoil + len(col.grains) - col.lost > grains0
+    for g in col.grains:
+        assert not n.keep[0] <= g[0] <= n.keep[1]
+    assert n.work == []
+    assert R.decide(col)["dig"] == 0.0
+
+
+def test_no_face_rests_keeps_role(monkeypatch):
+    from tests.test_opening import fast, opened_colony
+    from modules.antfarm import workers as WK
+    fast(monkeypatch)
+    w, col = opened_colony(3)
+    a = col.workers[0]
+    a.role, a.task = "dig", ""
+    WK.update(a, 0.5, col)
+    assert a.role == "dig" and a.task == "home"
+
+
+def test_room_stim(monkeypatch):
+    from modules.antfarm import roles as R
+    w, col, site = dug_colony(monkeypatch, 4)
+    assert R.decide(col)["dig"] == C.DIG_ROOM_STIM

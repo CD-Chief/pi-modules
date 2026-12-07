@@ -5,6 +5,7 @@ from .ants import DX, Ant, quantise, walkable
 from .nav import arrived
 from .nest import fall, next_plug, stand_cells
 from .roles import on_midden, refuse_inside
+from .rooms import faces
 
 
 def _snap(a):
@@ -110,30 +111,31 @@ def _run_idle(a, dt, col):
         done(a, col)
 
 
-# Dig: open the plug from below, one cell at a time.
+# Dig: open the plug from below, then dig the planned chamber and carry the spoil out.
 
 def _start_dig(a, col):
     c = next_plug(col.world, col.nest)
-    if c is None:
-        col.pick_role(a)
-        if a.role == "dig":
-            a.role = "idle"
-        START[a.role](a, col)
+    if c is not None:
+        a.target = c
+        a.task = "go"
         return
-    a.target = c
-    a.task = "go"
+    fs = faces(col.world, col.nest)
+    if fs:
+        a.target = col.rng.choice(fs)
+        a.task = "face"
+    else:
+        a.task = "home"
 
 
-def _run_dig(a, dt, col):
+def _dig_at(a, dt, col, key, stands):
+    """Walk to a stand cell of the target, then dig it for DIG_CELL_S. Returns
+    (finished, old material or None)."""
     world = col.world
     x, y = a.target
-    if not world.is_solid(x, y):
-        a.task = ""
-        return
-    if a.task == "go":
-        f = col.nav.field(("plug_face", x, y), lambda: stand_cells(world, x, y, y + 1))
+    if a.task in ("go", "face"):
+        f = col.nav.field(key, stands)
         if arrived(world, f.dist, a.x, a.y):
-            a.task = "dig"
+            a.task = "dig" if a.task == "go" else "cut"
             a.timer = col.rng.uniform(*C.DIG_CELL_S)
             a.frame = 0
             q = quantise(x - a.x, y - a.y)
@@ -141,16 +143,53 @@ def _run_dig(a, dt, col):
                 a.dir = q
         else:
             a.seek(dt, world, col.rng, f.dist, a.speed)
-        return
+        return False, None
     a.timer -= dt
     if a.timer > 0:
-        return
-    old = world.dig(x, y)
-    if old is not None:
-        col.nest.dug += 1
-        col.push_out(W.spoil_shade(old))
-        col.opened_check()
-    done(a, col)
+        return False, None
+    return True, world.dig(x, y)
+
+
+def _run_dig(a, dt, col):
+    world, nest = col.world, col.nest
+    if a.task in ("go", "dig"):
+        x, y = a.target
+        if not world.is_solid(x, y):
+            a.task = ""
+            return
+        fin, old = _dig_at(a, dt, col, ("plug_face", x, y),
+                           lambda: stand_cells(world, x, y, y + 1))
+        if fin:
+            if old is not None:
+                nest.dug += 1
+                col.push_out(W.spoil_shade(old))
+                col.opened_check()
+            done(a, col)
+    elif a.task in ("face", "cut"):
+        x, y = a.target
+        if not world.is_solid(x, y):
+            a.task = ""
+            return
+        fin, old = _dig_at(a, dt, col, ("face", x, y), lambda: stand_cells(world, x, y))
+        if fin:
+            if old is None:
+                done(a, col)
+                return
+            nest.dug += 1
+            a.carrying = W.spoil_shade(old)
+            a.target = (col.drop_x(nest), -1)
+            a.task = "carry"
+    elif a.task == "carry":
+        f = col.drop_field(a.target[0])
+        if arrived(world, f.dist, a.x, a.y):
+            col.spawn_grain(a.x, a.y, a.carrying)
+            a.carrying = None
+            a.heading = (a.heading + 4) % 8
+            done(a, col)
+        else:
+            a.seek(dt, world, col.rng, f.dist, a.speed)
+    elif _go_rest(a, dt, col):
+        done(a, col)
 
 
 # Nurse: stand at the pile for TEND_S (feeding is counted in brood.step), then rest.

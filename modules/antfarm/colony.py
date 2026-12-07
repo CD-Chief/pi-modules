@@ -203,9 +203,7 @@ class Queen(Ant):
             self.task = "carry"
         elif task == "carry":
             if self.phase == "digging":
-                dx = self.dx
-                f = nav.field(("drop", dx), lambda: [
-                    (dx, y, 0) for y in range(world.surface[dx]) if world.walk[y * C.GRID_W + dx]])
+                f = col.drop_field(self.dx)
             else:
                 t = self.target
                 f = nav.field(("plug", t[0], t[1]),
@@ -521,6 +519,12 @@ class Colony:
         while 1 < x < C.GRID_W - 2 and nest.ground[x] - w.surface[x] >= C.MOUND_MAX_H:
             x += s
         return max(1, min(C.GRID_W - 2, x))
+
+    def drop_field(self, dx):
+        """Nav field to the open cells above ground in column dx (where spoil is dropped)."""
+        w = self.world
+        return self.nav.field(("drop", dx), lambda: [
+            (dx, y, 0) for y in range(w.surface[dx]) if w.walk[y * C.GRID_W + dx]])
 
     def push_out(self, shade):
         """A grain from the plug appears on the grass past the keep, on the mound side."""
