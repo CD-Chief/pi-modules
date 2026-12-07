@@ -1,4 +1,5 @@
 """Tuning data: JSON Lines stats with rotation, plus helpers for the runner."""
+import gc
 import json
 import os
 
@@ -52,6 +53,7 @@ def build_record(wall_time, sim_time, speed, tps, ticks, tick_ms, draw_ms, fps, 
         "draw_ms_avg": round(draw_ms, 4),
         "fps": round(fps, 2),
         "rss_mb": rss_mb(),
+        "objects": len(gc.get_objects()),
     }
     if extra:
         rec.update(extra)

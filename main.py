@@ -2,6 +2,7 @@
 import argparse
 import os
 import random
+import signal
 import time
 from datetime import datetime
 
@@ -30,6 +31,10 @@ def parse_args(argv=None):
     p.add_argument("--sky-speed", type=float, default=1.0)
     p.add_argument("--test-workers", type=int, default=0,
                    help="walking workers on the surface, for checks")
+    p.add_argument("--new-world", action="store_true",
+                   help="start a fresh world, replacing the saved one at the next save")
+    p.add_argument("--persist", action="store_true",
+                   help="headless --ticks or --screenshot runs load and write the save")
     args = p.parse_args(argv)
     if args.at is not None:
         try:
@@ -42,7 +47,7 @@ def parse_args(argv=None):
 class Recorder:
     """Writes one stats record per module stats_interval of sim time."""
 
-    def __init__(self, module, path, speed, tps, brightness=None):
+    def __init__(self, module, path, speed, tps, brightness=None, persist=False):
         self.module = module
         self.writer = StatsWriter(path)
         self.speed = speed
@@ -58,6 +63,8 @@ class Recorder:
         self.draws = 0
         self.frames_t0 = time.monotonic()
         self.live = False
+        interval = getattr(module, "save_interval", None)
+        self.save_ticks = max(1, round(interval * tps)) if (interval and persist) else None
 
     def add_draw(self, seconds):
         self.draw_s += seconds
@@ -79,6 +86,8 @@ class Recorder:
             self.total_ticks += 1
             if self.total_ticks % self.interval_ticks == 0:
                 self.flush()
+            if self.save_ticks and self.total_ticks % self.save_ticks == 0:
+                self.module.save()
 
     def flush(self):
         now = time.monotonic()
@@ -161,6 +170,17 @@ def live_loop(pygame, module, screen, args, rec, dimmer=None):
         fps_clock.tick(args.fps)
 
 
+def save_settings(args, data_dir, module):
+    """Save file path for the module settings, or None when this run does not persist."""
+    persist = args.persist or (args.ticks is None and not args.screenshot)
+    path = os.path.join(data_dir, module, "save.json") if persist else None
+    return path
+
+
+def _terminate(signum, frame):
+    raise SystemExit(0)
+
+
 def main(argv=None):
     args = parse_args(argv)
     settings = load_settings(args.settings)
@@ -170,6 +190,10 @@ def main(argv=None):
     settings["sky_speed"] = args.sky_speed
     settings["test_workers"] = args.test_workers
     settings["seed"] = args.seed if args.seed is not None else random.randrange(2**31)
+    settings["save_path"] = save_settings(args, settings["data_dir"], args.module)
+    persist = settings["save_path"] is not None
+    settings["new_world"] = args.new_world
+    signal.signal(signal.SIGTERM, _terminate)
 
     import pygame
     from modules import load_module
@@ -177,6 +201,7 @@ def main(argv=None):
     pygame.init()
     module = None
     dimmer = None
+    clean = False
     try:
         headless = os.environ.get("SDL_VIDEODRIVER") == "dummy"
         flags = 0 if (args.windowed or headless) else pygame.FULLSCREEN
@@ -185,11 +210,13 @@ def main(argv=None):
             pygame.mouse.set_visible(False)
         module = load_module(args.module, settings)
         module.start()
+        clean = True
         dt = 1.0 / args.tps
         path = os.path.join(settings["data_dir"], args.module, "stats.jsonl")
         dimmer = make_dimmer(settings, args, headless)
         rec = Recorder(module, path, args.speed, args.tps,
-                       brightness=(lambda: dimmer.backlight.level) if dimmer else None)
+                       brightness=(lambda: dimmer.backlight.level) if dimmer else None,
+                       persist=persist)
         rec.live = args.ticks is None and not args.screenshot
         if args.ticks is not None:
             rec.run_ticks(args.ticks, dt)
@@ -199,10 +226,17 @@ def main(argv=None):
             pygame.image.save(screen, args.screenshot)
         elif args.ticks is None:
             live_loop(pygame, module, screen, args, rec, dimmer)
+    except (KeyboardInterrupt, SystemExit):
+        raise
+    except BaseException:
+        clean = False
+        raise
     finally:
         if dimmer is not None:
             dimmer.backlight.restore()
         if module is not None:
+            if persist and clean:
+                module.save()
             module.stop()
         pygame.quit()
 
