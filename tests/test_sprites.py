@@ -7,6 +7,7 @@ import pytest  # noqa: E402
 
 from modules.antfarm import palette  # noqa: E402
 from modules.antfarm import sprites as S  # noqa: E402
+from modules.antfarm import config as C  # noqa: E402
 from modules.antfarm.config import COLORKEY  # noqa: E402
 
 
@@ -225,3 +226,20 @@ def test_facing(pg):
     bank.sprite_for(a)
     assert bank.facing(a) == 6
     assert bank.facing(FakeAnt((0, 0), 5)) == 5
+
+
+def test_prey_per_light(pg):
+    bank = S.SpriteBank()
+    assert len(bank.prey) == C.LIGHT_LEVELS + 1
+    full = bank.prey_sprite(1.0)
+    assert full.get_size() == (3, 3)
+    assert tuple(full.get_at((1, 1)))[:3] == palette.WORLD["prey"]
+    half = tuple(bank.prey_sprite(0.5).get_at((0, 0)))[:3]
+    assert half == S.dim(palette.WORLD["prey"], 0.5)
+    import types
+    a = types.SimpleNamespace(carrying="crop")
+    assert bank.carried(a) is None
+    a.carrying = "prey"
+    assert bank.carried(a) is full
+    a.carrying = 2
+    assert bank.carried(a) is bank.pellet[2]

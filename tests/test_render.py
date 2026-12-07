@@ -243,3 +243,46 @@ def test_pellet_on_drawn_head(screen):
     pel = [p for sp, p in r.blit_list if sp is r.bank.pellet[0]][0]
     assert pel[0] + 1 < pos[0] + s.get_width() // 2
     assert not r.draw(screen)
+
+
+def _forager(carrying):
+    import random
+    from modules.antfarm.ants import Ant
+    from modules.antfarm.colony import Colony
+    w = W.World(1)
+    col = Colony(w, random.Random(1))
+    a = Ant("worker", 120, w.surface[120] - 1, 0, 6.0, col.rng, w)
+    a.role, a.normal, a.dir, a.frame, a.carrying = "forage", (0, -1), 0, 0, carrying
+    col.workers.append(a)
+    return w, col, a
+
+
+def _pellet_box(r, a):
+    from modules.antfarm.sprites import pellet_pos, place_fine
+    s = r.bank.sprite_for(a)
+    pos = place_fine(s.get_width(), s.get_height(), a.x, a.y, a.normal)
+    return pellet_pos(s.get_width(), s.get_height(), pos[0], pos[1], r.bank.facing(a))
+
+
+def test_forager_prey_bit_drawn(screen):
+    w, col, a = _forager("prey")
+    r = make(w, colony=col)
+    r.draw(screen)
+    want = r.bank.prey_sprite(r.light).get_at((0, 0))[:3]
+    px_, py_ = _pellet_box(r, a)
+    for dx in range(3):
+        for dy in range(3):
+            assert tuple(screen.get_at((px_ + dx, py_ + dy)))[:3] == tuple(want)
+
+
+def test_forager_crop_draws_nothing(screen):
+    w, col, a = _forager("crop")
+    r = make(w, colony=col)
+    r.draw(screen)
+    px_, py_ = _pellet_box(r, a)
+    got = [tuple(screen.get_at((px_ + dx, py_ + dy)))[:3] for dx in range(3) for dy in range(3)]
+    a.carrying = None
+    col.version += 1
+    r.draw(screen)
+    assert got == [tuple(screen.get_at((px_ + dx, py_ + dy)))[:3]
+                   for dx in range(3) for dy in range(3)]

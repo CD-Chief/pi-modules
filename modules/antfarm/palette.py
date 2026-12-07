@@ -21,6 +21,7 @@ WORLD = {
     "tunnel": _rgb("#b3916a"),
     "tunnel_edge": _rgb("#987552"),
     "food": _rgb("#5ecb4a"),
+    "prey": _rgb("#8a3b22"),     # a forager's prey bit (phase 3 block 2, option B)
 }
 
 SKY = {

@@ -555,6 +555,12 @@ class SpriteBank:
             p = pygame.Surface((3, 3))
             p.fill(c)
             self.pellet.append(p)
+        # A forager's prey bit, per light level like the brood.
+        self.prey = []
+        for lv in range(C.LIGHT_LEVELS + 1):
+            p = pygame.Surface((3, 3))
+            p.fill(dim(palette.WORLD["prey"], lv / C.LIGHT_LEVELS))
+            self.prey.append(p)
 
     @staticmethod
     def brood_key(item):
@@ -564,6 +570,19 @@ class SpriteBank:
     def brood_sprite(self, item, light=1.0):
         lv = max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))
         return self.brood[lv][self.brood_key(item)]
+
+    def prey_sprite(self, light=1.0):
+        return self.prey[max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))]
+
+    def carried(self, ant, light=1.0):
+        """The 3x3 pellet an ant carries, or None: an int is a spoil shade, "prey" the
+        prey bit, "crop" (food in the crop) nothing."""
+        c = ant.carrying
+        if c is None or c == "crop":
+            return None
+        if c == "prey":
+            return self.prey_sprite(light)
+        return self.pellet[c]
 
     def facing(self, ant):
         """Direction the drawn sprite faces: E or W on floors and ceilings, N or S on walls,

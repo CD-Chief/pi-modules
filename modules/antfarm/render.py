@@ -125,9 +125,9 @@ class Renderer:
             normal = (0, -1) if a.kind == "queen" and a.winged else a.normal
             pos = place_fine(s.get_width(), s.get_height(), a.x, a.y, normal)
             out.append((s, pos))
-            if a.kind == "queen" and a.carrying is not None:
-                out.append((bank.pellet[a.carrying],
-                            pellet_pos(s.get_width(), s.get_height(), pos[0], pos[1],
-                                       bank.facing(a))))
+            p = bank.carried(a, self.light) if a.carrying is not None else None
+            if p is not None:
+                out.append((p, pellet_pos(s.get_width(), s.get_height(), pos[0], pos[1],
+                                          bank.facing(a))))
         self.blit_list = out
         self.blits_light = self.light
