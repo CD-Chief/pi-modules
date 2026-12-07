@@ -474,14 +474,14 @@ class Colony:
 
     def queen_check(self, dt):
         """Age the queen after her flight; she dies at her life, or after QUEEN_ALONE_D
-        days alone in an open nest with an empty reserve. True when she died."""
+        days alone in an open nest (no born worker left to raise her brood). True when she died."""
         q = self.queen
         if q.phase in ("flying", "dead"):
             return False
         q.age += dt
         if q.phase == "colony":
             alone = not any(a.role != "test" for a in self.workers)
-            q.alone_t = q.alone_t + dt if alone and q.reserve <= C.FEED_MIN_RESERVE else 0.0
+            q.alone_t = q.alone_t + dt if alone else 0.0
         if q.age / C.LIFE_DAY_S >= q.life_d:
             self.kill_queen("age")
             return True
@@ -682,8 +682,10 @@ class Colony:
     # The end of a colony
 
     def ended(self):
-        """The queen is dead and no born worker, brood or carried pupa is left."""
-        return (self.queen.phase == "dead" and not self.brood
+        """The queen is dead and no born worker, pupa or carried pupa is left. Eggs and
+        larvae left then have nobody to feed them and never pupate, so they do not count."""
+        return (self.queen.phase == "dead"
+                and not any(b["stage"] == "pupa" for b in self.brood)
                 and not any(a.role != "test" or a.held is not None for a in self.workers))
 
     def summary(self):

@@ -44,17 +44,22 @@ def test_alone_rule(monkeypatch):
     assert q.cause == "alone" and t >= limit - 0.5
 
 
-def test_alone_resets_with_reserve(monkeypatch):
+def test_workers_all_die_colony_ends(monkeypatch):
+    """Workers all die, the queen's reserve left as it is: the colony still ends."""
     fast(monkeypatch)
     w, col = opened_colony(1)
     q = col.queen
+    q.reserve = 0.9
     for a in list(col.workers):
         col.kill(a, "age")
-    q.reserve = 0.5
-    q.next_lay = 1e9
-    for _ in range(int(C.QUEEN_ALONE_D * C.LIFE_DAY_S / 0.5) + 10):
+    stages = C.EGG_D + C.LARVA_D + C.PUPA_D
+    limit = (C.QUEEN_ALONE_D + stages + 1.0) * C.LIFE_DAY_S
+    t = 0.0
+    while not col.ended():
         col.update(0.5)
-    assert q.phase == "colony" and q.alone_t == 0.0
+        t += 0.5
+        assert t <= limit
+    assert q.cause == "alone"
 
 
 def test_after_death(monkeypatch):
@@ -89,7 +94,9 @@ def test_ended(monkeypatch):
     for a in workers:
         col.kill(a, "age")
     col.brood = [B.new_egg()]
-    assert not col.ended()           # brood left
+    assert col.ended()               # an egg nobody can raise does not count
+    col.brood[0]["stage"] = "pupa"
+    assert not col.ended()           # a pupa still ecloses
     col.brood = []
     a = workers[0]
     a.held = {"stage": "pupa", "age": 0.0, "fed": 0.0, "pile": 0, "small": False}
