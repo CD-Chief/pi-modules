@@ -8,7 +8,7 @@ from . import workers as WK
 from . import world as W
 from .ants import Ant, quantise, surface_normal
 from .nav import arrived, Nav
-from .roles import on_midden
+from .roles import on_midden, refuse_inside
 from .nest import fall, next_cell, plan_nest, plug_open_column, stand_cells
 
 
@@ -621,7 +621,17 @@ class Colony:
                 "reserve": round(q.reserve, 2), "laid": q.laid, "eaten": q.eaten,
                 **self.role_counts(),
                 "food": round(self.food, 2), "finds": self.finds,
-                "opened": 1 if self.nest is not None and self.nest.opened else 0}
+                "opened": 1 if self.nest is not None and self.nest.opened else 0,
+                **self.refuse_stats()}
+
+    def refuse_stats(self):
+        born = [a for a in self.workers if a.role != "test"]
+        surf = self.world.surface
+        return {"deaths_age": self.deaths_age, "deaths_hunger": self.deaths_hunger,
+                "cleaners": sum(1 for a in born if a.role == "clean"),
+                "refuse_in": len(refuse_inside(self)),
+                "midden": sum(1 for it in self.items if on_midden(it, surf)),
+                "hunger": round(sum(a.hunger for a in born) / len(born), 2) if born else 0.0}
 
     def role_counts(self):
         out = {"nurses": 0, "diggers": 0, "foragers": 0, "idle": 0}

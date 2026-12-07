@@ -182,3 +182,66 @@ def test_block1_save_loads(monkeypatch):
     assert c2.nest.opened is False and c2.food == 0 and c2.finds == 0
     for _ in range(200):
         c2.update(0.5)
+
+
+BLOCK3_ANT_KEYS = ("hunger", "life_d")
+
+
+def _with_refuse(monkeypatch):
+    w, col = _opened(monkeypatch)
+    for a in col.workers:
+        a.hunger = 0.25
+    x, y = col.nest.floor[0]
+    col.add_refuse("case", x, y, False)
+    mx = col.nest.keep[1] + 8
+    col.add_refuse("body", mx, w.surface[mx] - 1, True, dir=4, small=True)["t"] = 50.0
+    cl = col.workers[0]
+    cl.role, cl.task, cl.carrying, cl.role_t = "clean", "out", "body", 1e9
+    col.deaths_age, col.deaths_hunger = 2, 1
+    return w, col
+
+
+def test_roundtrip_hunger_and_midden(monkeypatch):
+    w, col = _with_refuse(monkeypatch)
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    w2, c2, _ = state.restore(snap)
+    assert state.snapshot(w2, c2, 1.0) == snap
+    assert c2.items == col.items and c2.refuse_rev == 0
+    assert [(a.hunger, a.life_d, a.carrying) for a in c2.workers] == \
+        [(a.hunger, a.life_d, a.carrying) for a in col.workers]
+    s, s0 = c2.stats(), col.stats()
+    assert (s["deaths_age"], s["deaths_hunger"]) == (2, 1)
+    assert s["midden"] == s0["midden"] >= 1 and s["refuse_in"] == s0["refuse_in"] >= 1
+    assert s["cleaners"] >= 1 and s["hunger"] > 0
+    for _ in range(600):
+        col.update(0.5)
+        c2.update(0.5)
+    a, b = col.stats(), c2.stats()
+    for k in ("nav_builds", "nav_ms"):
+        del a[k], b[k]
+    assert a == b
+    assert c2.items == col.items
+
+
+def test_block2_save_loads(monkeypatch):
+    from modules.antfarm import config as C
+    w, col = _with_refuse(monkeypatch)
+    col.items = [it for it in col.items if it["kind"] == "wings"]
+    col.items.append({"kind": "wings", "x": 5, "y": 5})
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    c = snap["colony"]
+    for k in ("deaths_age", "deaths_hunger", "refuse_acc"):
+        del c[k]
+    for a in c["workers"] + [c["queen"]]:
+        for k in BLOCK3_ANT_KEYS:
+            a.pop(k, None)
+        if a.get("carrying") == "body":
+            a["carrying"] = None
+    w2, c2, _ = state.restore(snap)
+    mid = sum(C.WORKER_LIFE_D) / 2
+    for a in c2.workers:
+        assert a.hunger == 0.0
+        assert a.life_d == (0.0 if a.role == "test" else mid * (0.5 if a.small else 1.0))
+    assert c2.deaths_age == 0 and c2.deaths_hunger == 0
+    for _ in range(200):
+        c2.update(0.5)

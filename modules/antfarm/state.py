@@ -1,6 +1,7 @@
 """Save state of the ant farm as plain data (no pygame)."""
 import random
 
+from . import config as C
 from .ants import Ant
 from .colony import Colony, Queen
 from .nav import Nav
@@ -13,7 +14,7 @@ TUPLE_FIELDS = {"normal", "site", "shed_at", "target"}
 ANT_DEFAULTS = {"age": 0.0, "small": False, "reserve": 1.0, "laid": 0, "eaten": 0,
                 "next_lay": 0.0, "sealed_t": 0.0,
                 "task": "", "timer": 0.0, "target": None, "carrying": None,
-                "role": None, "role_t": 0.0}
+                "role": None, "role_t": 0.0, "hunger": 0.0, "life_d": None}
 
 
 def _slots(cls):
@@ -48,6 +49,9 @@ def ant_from_dict(d):
         setattr(a, name, v)
     if cls is Ant and a.role is None:
         a.role = "idle" if a.small else "test"     # a block 1 nanitic, or a test worker
+    if cls is Ant and a.life_d is None:            # a save from before lifespans
+        a.life_d = 0.0 if a.role == "test" else \
+            sum(C.WORKER_LIFE_D) / 2 * (0.5 if a.small else 1.0)
     return a
 
 
@@ -89,6 +93,8 @@ def colony_to_dict(c):
             "settle_acc": c.settle_acc, "version": c.version,
             "brood": [dict(b) for b in c.brood], "born": c.born, "brood_acc": c.brood_acc,
             "food": c.food, "supply": c.supply, "finds": c.finds,
+            "deaths_age": c.deaths_age, "deaths_hunger": c.deaths_hunger,
+            "refuse_acc": c.refuse_acc,
             "rng": [s[0], list(s[1]), s[2]]}
 
 
@@ -111,6 +117,10 @@ def colony_from_dict(d, world):
     c.food = d.get("food", 0.0)
     c.supply = d.get("supply", 0.0)
     c.finds = d.get("finds", 0)
+    c.deaths_age = d.get("deaths_age", 0)
+    c.deaths_hunger = d.get("deaths_hunger", 0)
+    c.refuse_acc = d.get("refuse_acc", 0.0)
+    c.refuse_rev = 0
     s = d["rng"]
     c.rng = random.Random()
     c.rng.setstate((s[0], tuple(s[1]), s[2]))

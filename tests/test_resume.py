@@ -77,7 +77,8 @@ def test_stats_keys(tmp_path, screen):
     m.save()
     st = m.stats()
     for k in ("grains", "nav_cache", "saves", "save_ms", "save_kb", "nurses", "diggers",
-              "foragers", "idle", "food", "finds", "opened"):
+              "foragers", "idle", "food", "finds", "opened", "deaths_age",
+              "deaths_hunger", "cleaners", "refuse_in", "midden", "hunger"):
         assert k in st
     assert st["saves"] == 1 and st["save_kb"] > 0
 
