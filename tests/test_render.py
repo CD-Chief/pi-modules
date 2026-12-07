@@ -130,3 +130,22 @@ def test_spoil_shade_colour(screen):
     r = make(w)
     r.draw(screen)
     assert px(screen, 50, 10) == palette.WORLD["spoil"][1]
+
+
+def test_queen_pellet_drawn(screen):
+    import random
+    from modules.antfarm.colony import Colony
+    from modules.antfarm.sprites import pellet_pos, place
+    w = W.World(1)
+    col = Colony(w, random.Random(1))
+    q = col.queen
+    q.winged = False
+    q.x, q.y, q.dir, q.frame = 200, w.surface[200] - 1, 0, 0
+    q.normal = (0, -1)
+    q.carrying = 0
+    r = make(w, colony=col)
+    r.draw(screen)
+    s = r.bank.sprite_for(q)
+    pos = place(s.get_width(), s.get_height(), q.x, q.y, q.normal)
+    px_, py_ = pellet_pos(s.get_width(), s.get_height(), pos[0], pos[1], q.dir)
+    assert px(screen, px_, py_) == palette.WORLD["spoil"][0]

@@ -2,6 +2,7 @@
 import pygame
 
 from . import palette
+from .ants import DX, DY
 from .config import COLORKEY
 
 WORKER_E_TEXT = (
@@ -148,6 +149,12 @@ def place(w, h, x, y, normal):
     return x - w // 2, y - h // 2
 
 
+def pellet_pos(w, h, left, top, dir):
+    """Top left of the 2x2 pellet, just past the head of a sprite box."""
+    return (left + w // 2 + DX[dir] * (w // 2 + 1) - 1,
+            top + h // 2 + DY[dir] * (h // 2 + 1) - 1)
+
+
 class SpriteBank:
     def __init__(self, species=None):
         sp = palette.SPECIES[species or palette.ACTIVE_SPECIES]
@@ -170,6 +177,11 @@ class SpriteBank:
                 row.append(to_surface(g if side == 0 else flip_x(g), qc))
             self.winged.append(row)
         self.wings_item = to_surface(parse(WINGS_ITEM_TEXT), qc)
+        self.pellet = []
+        for c in palette.WORLD["spoil"]:
+            p = pygame.Surface((2, 2))
+            p.fill(c)
+            self.pellet.append(p)
 
     def sprite_for(self, ant):
         if ant.kind == "queen":

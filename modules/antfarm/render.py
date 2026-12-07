@@ -5,7 +5,7 @@ import pygame
 from . import config as C
 from . import world as W
 from .config import COLORKEY  # noqa: F401
-from .sprites import SpriteBank, place
+from .sprites import SpriteBank, pellet_pos, place
 
 
 def build_lut(palette, light=1.0):
@@ -109,5 +109,9 @@ class Renderer:
             out.append((s, place(s.get_width(), s.get_height(), it["x"], it["y"], (0, -1))))
         for a in col.workers + [col.queen]:
             s = bank.sprite_for(a)
-            out.append((s, place(s.get_width(), s.get_height(), a.x, a.y, a.normal)))
+            pos = place(s.get_width(), s.get_height(), a.x, a.y, a.normal)
+            out.append((s, pos))
+            if a.kind == "queen" and a.carrying is not None:
+                out.append((bank.pellet[a.carrying],
+                            pellet_pos(s.get_width(), s.get_height(), pos[0], pos[1], a.dir)))
         self.blit_list = out

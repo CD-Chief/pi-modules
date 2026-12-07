@@ -62,6 +62,10 @@ class AntFarm(Module):
             "walking": c.get("walking", 0),
             "queen": c.get("queen", ""),
             "items": c.get("items", 0),
+            "dug": c.get("dug", 0),
+            "spoil": c.get("spoil", 0),
+            "nav_builds": c.get("nav_builds", 0),
+            "nav_ms": c.get("nav_ms", 0.0),
         }
 
 

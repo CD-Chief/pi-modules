@@ -67,3 +67,11 @@ def test_place():
     assert S.place(7, 4, 100, 50, (1, 0)) == (100, 48)
     assert S.place(7, 4, 100, 50, (-1, 0)) == (94, 48)
     assert S.place(7, 4, 100, 50, (0, 0)) == (97, 48)
+
+
+def test_pellet_pos_and_bank():
+    assert S.pellet_pos(11, 5, 0, 0, 0) == (10, 1)
+    assert S.pellet_pos(5, 11, 0, 0, 6) == (1, -2)
+    bank = S.SpriteBank()
+    assert len(bank.pellet) == 3 and bank.pellet[1].get_size() == (2, 2)
+    assert tuple(bank.pellet[2].get_at((0, 0)))[:3] == palette.WORLD["spoil"][2]

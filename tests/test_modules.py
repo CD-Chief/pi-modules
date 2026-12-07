@@ -16,5 +16,5 @@ def test_antfarm_colony_stats():
         mod.update(0.1)
     s = mod.stats()
     assert s["ants"] == 4
-    assert {"walking", "queen", "items"} <= set(s)
+    assert {"walking", "queen", "items", "dug", "spoil", "nav_builds", "nav_ms"} <= set(s)
     assert parse_args(["--test-workers", "7"]).test_workers == 7
