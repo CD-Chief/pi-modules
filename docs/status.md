@@ -20,7 +20,9 @@ Draw time per frame (tick plus forced rebuild and draw, `--test-workers 50`, hea
 
 ## Next block
 
-Plan phase 3 block 5 (stability, tuning, queen death, founding pile packing): `/plan-next phase 3`.
+Phase 3 block 4 is reviewed (round 2: no blocking findings). Phase 3 block 5 (queen death, colony end with a stats card, a new world, the history file, founding pile packing) is planned: `docs/plans/phase-3-block-5.md`, design `docs/design/phase-3-block-5.html` (owner chose layout A). Build it next. Then block 6 (levelling off without hard caps, lifecycle check, phase 3 done).
+
+A real-pace headless run during planning (seed 42, 150 colony days, 346 s wall) stayed healthy: 39 workers, two chambers, food at its cap, no hunger deaths, RSS flat at 109 MB.
 
 ## Saved-data changes on dev, not on main
 

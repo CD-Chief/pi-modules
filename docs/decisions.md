@@ -105,3 +105,7 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-07 | `tests/test_nursing.py` allows the `clean` role (added in block 3; the test's list was stale and failed once timings changed) | Build, phase 3 block 4 |
 | 2026-12-07 | Draw timing this block: one tick plus a forced rebuild and draw, 100 frames, quartiles; start and now measured twice each in one session because the Pi's noise is about 10 percent | Build, phase 3 block 4 |
 | 2026-12-07 | A forager carrying food walks to the founding chamber (not its picked room) until it delivers, then on to its room | Fix, phase 3 block 4 round 1 |
+| 2026-12-07 | Queen lives 1 to 2 colony years (`QUEEN_LIFE_D` 365 to 730) for now; raise it later when more is going on | Owner, phase 3 block 5 planning |
+| 2026-12-07 | When the colony ends: the simulation stops and a centred card (layout A) shows the run's numbers for about 1 hour, then a new world; each colony's numbers go to `colonies.jsonl` (last 100) | Owner, from `.screenshots/phase-3-block-5/demo-a.png` |
+| 2026-12-07 | Colony size stays about 80 workers; a wider scrolling world, an action camera and touch to move the camera are parked for later | Owner, phase 3 block 5 planning |
+| 2026-12-07 | Phase 3 split: queen death and colony end in block 5, levelling off without hard caps and a lifecycle check in block 6. At the real pace seed 42 reached day 150 with 39 workers, food at its cap and no hunger deaths (346 s headless); starvation was a `--brood-speed` artefact | Planner, phase 3 block 5 |
