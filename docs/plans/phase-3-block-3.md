@@ -127,8 +127,8 @@ Planner:
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
-/review-block docs/plans/phase-3-block-3.md
+/fix docs/plans/phase-3-block-3-review.md
 ```
