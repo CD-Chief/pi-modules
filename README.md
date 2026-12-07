@@ -21,10 +21,29 @@ From a desktop session on the Pi, fullscreen needs:
 `WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 SDL_VIDEODRIVER=wayland python3 main.py`.
 Escape or closing the window exits. Other options: `--module`, `--tps`, `--fps`, `--ticks`, `--settings`, `--data-dir`.
 
+Sky options: `--at 2026-12-07T16:00` fixes the sky's start time (naive times are local), and
+`--sky-speed 720` runs the day at 720 times real speed (a full day in 2 minutes). Both are for
+checks and screenshots; without them the sky follows the real sun.
+
 ## Settings
 
 Local settings live in `settings.local.json` (git-ignored). Copy `settings.example.json` and
-fill in your location. Missing file means defaults.
+fill in your location. Missing file means defaults. With no location, sunrise is near 06:00 and
+sunset near 18:00 local time.
+
+### Backlight
+
+In live fullscreen runs the runner dims the backlight after dark. Defaults:
+
+```json
+"backlight": {"enabled": true, "path": "/sys/class/backlight/10-0045/brightness",
+              "day": 255, "night": 40, "wake_seconds": 60}
+```
+
+It reaches `night` when the sun is below -6 degrees and `day` from +3 degrees. Turn it off with
+`"enabled": false`; set `"night": 0` for a dark screen. A tap while dimmed gives full brightness
+for `wake_seconds` and is not passed to the module. The original value is restored on exit. If
+the file is missing or not writable, one line goes to stderr and dimming stays off.
 
 ## Tuning data
 

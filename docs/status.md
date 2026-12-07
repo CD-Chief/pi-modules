@@ -6,15 +6,15 @@ Updated 2026-12-07.
 
 ## Where we are
 
-Repo and block workflow set up on `dev`. Roadmap revised with the owner's additions (founding queen, fresh terrain per world, real day cycle and weather, pheromone foraging, alarm and attackers, tuning data). Grid and look approved in `docs/design/phase-1-block-1.html`. Phase 1 block 1 built (runner, CLI, settings, palette, terrain, renderer, ant farm module, tuning data, README) and reviewed: round 1, no blocking findings, four minor notes in `docs/plans/phase-1-block-1-review.md`. Phase 1 block 2 planned overnight: `docs/plans/phase-1-block-2.md` (sun position, sky clock, backlight, frame skipping, sky colours, stars, clouds, weather hook), demo `docs/design/phase-1-block-2.html`.
+Phase 1 block 1 built and reviewed (round 1, no blocking findings). Phase 1 block 2 built on `dev` (sun and sky clock, backlight, frame skipping, sky colours and stars, clouds and weather hook, renderer wiring, README). Light checks pass (58 tests, pyflakes clean). Screenshots in `.screenshots/phase-1-block-2/` (noon, dawn, dusk, night) match the demo look. Ground at night is 0.75 (1/8 rounding), not 0.8.
 
 ## Next block
 
-Build phase 1 block 2: `/build docs/plans/phase-1-block-2.md`.
+Review phase 1 block 2: `/review-block docs/plans/phase-1-block-2.md`.
 
 ## Saved-data changes on dev, not on main
 
-None.
+Additive settings key `backlight` (defaults built in) and new CLI options `--at`, `--sky-speed`; stats records gain `flips`, `brightness`, `m_sun_elev`, `m_light`. No save files.
 
 ## Open owner decisions
 
@@ -24,6 +24,6 @@ None.
 
 ## Not yet run (long checks, screens)
 
-Full test suite not yet run by the test-runner. Block 1 on device: fullscreen CPU measured 9.4 to 10.6 % with the owner's browser still open (recheck with `top` with it closed); tap and Escape on the touchscreen not checked by hand.
+Full test suite not run by the test-runner. Block 2 on device, not run overnight: fullscreen CPU with sky and clouds (target under 10 percent, browser closed), backlight falling to 40 and restoring on Escape, `--sky-speed 720` day watch, tap-to-wake by hand. Headless `--ticks 100000` run done: exact 60 s steps, rss flat at about 103 MB.
 
 The owner's local `settings.local.json` (location) exists on the Pi and is git-ignored.

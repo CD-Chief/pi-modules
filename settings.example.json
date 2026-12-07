@@ -1,1 +1,10 @@
-{"location": {"lat": 0.0, "lon": 0.0}}
+{
+  "location": {"lat": 0.0, "lon": 0.0},
+  "backlight": {
+    "enabled": true,
+    "path": "/sys/class/backlight/10-0045/brightness",
+    "day": 255,
+    "night": 40,
+    "wake_seconds": 60
+  }
+}

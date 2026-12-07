@@ -22,3 +22,5 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-07 | Colony time runs about 50x real time: founding queen to first workers in about a day of real time | Owner choice; real Lasius niger takes 6 to 8 weeks, too slow for a display. The day cycle still follows the real sun |
 | 2026-12-07 | Touch does nothing in the farm for now; only waking the screen when it is dimmed | Owner choice; the display is for watching |
 | 2026-12-07 | First overnight run goes through phase 2 only, then the owner checks the look before brood and foraging build on it | Owner choice; limits rework if a provisional overnight choice is wrong |
+| 2026-12-07 | Ground light is rounded to 1/8 steps, so full night is 0.75 (not 0.8) | Plan's own formula and `LIGHT_LEVELS = 8`; fewer LUT rebuilds. Tests pin 0.75 |
+| 2026-12-07 | Sun times scan steps in UTC, bisect to 5 s; `Dimmer` in main.py owns the runner's sky clock | Safe across DST; keeps module and runner independent |
