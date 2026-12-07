@@ -6,23 +6,19 @@ Updated 2026-12-07.
 
 ## Where we are
 
-Phase 2 block 5 built on `dev`, reviewed round 1, no blocking findings (one minor: the carried pellet follows `dir`, not the drawn facing, can wait): every dug (TUNNEL) cell is walkable (back wall), ceiling normal `(0, 1)`, back wall `(0, 0)`, `SURFACE_PREF = 1.0` in config. Ants, queen (winged and not), shed wings and 3x3 pellets are drawn at screen pixels by `sprites.place_fine` from a fine `SpriteBank` (side profile on floors, walls, ceilings; top view on the back wall). The renderer scales the 400x240 scene into a cached screen-size surface only when the scene changes. New fine queen grids are drafts (the NE top view was made by turning the E grid 45 degrees). The preview's `--views` now uses the farm's own `sprite_for` and `place_fine` and shows the queen. Light checks pass (pyflakes clean; world, ants, nav, founding seeds 1 to 8, colony, sprites, preview, render, modules, state, resume, savefile tests). Screenshots in `.screenshots/phase-2-block-5/` (`ticks-2000.png`, `ticks-20000.png` with a zoom, `views.png`).
+Phases 1 and 2 are done and merged into `main` (7fa788c, 2026-12-07, at the owner's request). The farm has the real sky and day cycle, a founding queen who lands, sheds her wings and digs a slanting shaft and chamber, fine ants (side profile on surfaces, top view on the back wall), back-wall walking underground, save and resume. Draw time with 50 test workers: 1.23 ms per frame headless.
 
-Draw time, headless, 800x480, `--test-workers 50`, 600 frames after 3000 updates, seed 42 (a small bench script, since `--ticks` runs do not draw): block start 1.07 ms per frame, now 1.23 ms (1.15 times, under the 1.5 limit).
-
-Phase 2 block 4 reviewed (round 1, no blocking findings).
+Carried into phase 3 (fold into its first block):
+- The carried pellet is placed by `dir`, not by the drawn facing (phase 2 block 5 review, minor).
+- Night look not checked on a world with a dug nest (phase 2 block 4 review, minor): take a night screenshot with tunnels.
 
 ## Next block
 
-Phase 2 has no open block. Left: the full test suite and the 1,000,000 tick soak (test-runner, when the owner names the time), then merge `dev` into `main`, then the device checks.
+Phase 3 (brood and lifecycle), block 1: not planned yet. Run `/plan-next phase 3`.
 
 ## Saved-data changes on dev, not on main
 
-Save file format 1 is new: `data/antfarm/save.json` (+ `save.prev.json`, `save.bad.json`). Later changes must be additive (`state.ANT_DEFAULTS`, `.get`) or raise `FORMAT`. New stats keys `objects`, `m_grains`, `m_nav_cache`, `m_saves`, `m_save_ms`, `m_save_kb`, and earlier `m_dug`, `m_spoil`, `m_nav_builds`, `m_nav_ms`.
-
-No format change in blocks 4 and 5 (`SHAFT_SLANT`, `SURFACE_PREF` are code constants; walkability, `normal`, `hface`, `vface` are derived, not saved).
-
-Additive settings keys `backlight`, `test_workers`, `save_path`, `new_world` (run time, CLI only); CLI options `--at`, `--sky-speed`, `--test-workers`, `--new-world`, `--persist`; stats keys `flips`, `brightness`, `m_sun_elev`, `m_light`, `m_ants`, `m_walking`, `m_queen`, `m_items`.
+None (everything up to 7fa788c is on `main`). Save file format 1; later changes must be additive (`state.ANT_DEFAULTS`, `.get`) or raise `FORMAT`.
 
 ## Open owner decisions
 
@@ -31,6 +27,6 @@ Additive settings keys `backlight`, `test_workers`, `save_path`, `new_world` (ru
 
 ## Not yet run (long checks, screens)
 
-Full test suite via the test-runner not run (the light run of all tests passed). On device, not run: looking at the fine ants and the queen drafts (block 5), fullscreen CPU with `--test-workers 20` (target under 10 percent), looking at the ants at arm's length, plus the phase 1 block 2 checks in docs/owner-todo.md.
+The phase 2 long checks were not run before the merge (owner's call): the full test suite and the 1,000,000 tick soak (test-runner, 15 to 25 minutes, when the owner names the time). Light runs of all touched tests passed. On device, not run: looking at the fine ants and the queen drafts (block 5), fullscreen CPU with `--test-workers 20` (target under 10 percent), looking at the ants at arm's length, plus the phase 1 block 2 checks in docs/owner-todo.md.
 
 The owner's local `settings.local.json` (location) exists on the Pi and is git-ignored.
