@@ -10,6 +10,8 @@ from modules.antfarm import config as C  # noqa: E402
 from modules.antfarm import palette  # noqa: E402
 from modules.antfarm import world as W  # noqa: E402
 from modules.antfarm.render import Renderer  # noqa: E402
+from modules.antfarm.sky import Sky  # noqa: E402
+from runner.sun import SkyClock  # noqa: E402
 
 
 @pytest.fixture
@@ -20,12 +22,20 @@ def screen():
     pygame.quit()
 
 
+def make(world, hour=12):
+    from datetime import datetime, timezone
+    clock = SkyClock(at=datetime(2026, 12, 7, hour, 0, tzinfo=timezone.utc), speed=1e-9)
+    sky = Sky(1, (51.48, 0.0), clock, mono=lambda: 0.0)
+    sky.set_weather(0)
+    return Renderer(world, palette.WORLD, sky)
+
+
 def px(screen, gx, gy):
     return tuple(screen.get_at((gx * C.SCALE, gy * C.SCALE)))[:3]
 
 
 def test_size_and_blocks(screen):
-    r = Renderer(W.World(1), palette.WORLD)
+    r = make(W.World(1))
     r.draw(screen)
     assert screen.get_size() == (800, 480)
     arr = pygame.surfarray.array3d(screen)
@@ -35,14 +45,14 @@ def test_size_and_blocks(screen):
 
 def test_air_is_sky(screen):
     w = W.World(1)
-    r = Renderer(w, palette.WORLD)
+    r = make(w)
     r.draw(screen)
-    assert px(screen, 0, 0) == palette.WORLD["sky"]
+    assert px(screen, 0, 0) == palette.SKY["day"][0]
 
 
 def test_dug_cell_is_tunnel(screen):
     w = W.World(1)
-    r = Renderer(w, palette.WORLD)
+    r = make(w)
     r.draw(screen)
     ys, xs = np.where(w.cells == W.DIRT)
     x, y = int(xs[0]), int(ys[0])
@@ -50,3 +60,34 @@ def test_dug_cell_is_tunnel(screen):
     r.draw(screen)
     assert px(screen, x, y) == palette.WORLD["tunnel"]
     assert not w.dirty
+
+
+def test_unchanged_frame_returns_false(screen):
+    r = make(W.World(1))
+    assert r.draw(screen) is True
+    snap = pygame.image.tostring(screen, "RGB")
+    assert r.draw(screen) is False
+    assert pygame.image.tostring(screen, "RGB") == snap
+
+
+def test_dig_makes_next_draw_true(screen):
+    w = W.World(1)
+    r = make(w)
+    r.draw(screen)
+    ys, xs = np.where(w.cells == W.DIRT)
+    w.dig(int(xs[0]), int(ys[0]))
+    assert r.draw(screen) is True
+
+
+def test_night_ground_darker(screen):
+    w = W.World(1)
+    ys, xs = np.where(w.cells == W.CLAY)
+    x, y = int(xs[0]), int(ys[0])
+    day = make(w, 12)
+    day.draw(screen)
+    d = px(screen, x, y)
+    n = make(W.World(1), 0)
+    n.draw(screen)
+    night = px(screen, x, y)
+    for a, b in zip(d, night):
+        assert abs(b - a * 0.75) <= 1.5
