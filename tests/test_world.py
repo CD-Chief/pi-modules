@@ -111,7 +111,20 @@ def _walk_rule(w):
     left[:, 1:] = solid[:, :-1]
     right = np.zeros_like(op)
     right[:, :-1] = solid[:, 1:]
-    return op & (below | left | right)
+    above = np.zeros_like(op)
+    above[1:] = solid[:-1]
+    return op & (below | left | right | above) | (w.cells == W.TUNNEL)
+
+
+def test_tunnel_walkable_air_not():
+    w = W.World(1)
+    for y in range(100, 105):
+        for x in range(100, 105):
+            w.dig(x, y)
+    from modules.antfarm.ants import walkable
+    assert walkable(w, 102, 102)              # dug, no solid neighbour
+    x = 50
+    assert not walkable(w, x, w.surface[x] - 3)   # sky, nothing near
 
 
 def test_walk_cache_matches_rule():

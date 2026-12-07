@@ -26,11 +26,27 @@ def test_room_cells_and_normals():
     assert walkable(w, 102, 103)               # floor
     assert walkable(w, 100, 100)               # wall cell, left wall
     assert walkable(w, 105, 101)               # right wall
-    assert not walkable(w, 102, 101)           # middle, nothing adjacent solid
-    assert not walkable(w, 102, 100)           # ceiling row middle
+    assert walkable(w, 102, 101)               # middle, back wall
+    assert walkable(w, 102, 100)               # ceiling row middle
     assert surface_normal(w, 102, 103) == (0, -1)
     assert surface_normal(w, 100, 101) == (1, 0)
     assert surface_normal(w, 105, 101) == (-1, 0)
+    assert surface_normal(w, 102, 100) == (0, 1)
+    assert surface_normal(w, 102, 101) == (0, 0)
+
+
+def test_ant_crosses_open_room():
+    w = W.World(1)
+    room(w, 100, 100, 12, 9)
+    rng = random.Random(3)
+    a = Ant("worker", 100, 104, 0, C.WORKER_SPEED, rng, w)
+    seen_back = False
+    for _ in range(4000):
+        a.update(0.1, w, rng)
+        assert walkable(w, a.x, a.y)
+        if a.normal == (0, 0):
+            seen_back = True
+    assert seen_back
 
 
 def test_quantise_turn():

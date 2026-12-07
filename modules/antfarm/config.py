@@ -91,3 +91,4 @@ SETTLE_STEP_S = 0.04
 
 # Save
 SAVE_INTERVAL = 300.0       # sim seconds between saves
+SURFACE_PREF = 1.0   # weight multiplier for moves onto cells touching solid; 1.0 = no preference

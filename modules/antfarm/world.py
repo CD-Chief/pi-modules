@@ -83,7 +83,10 @@ class World:
         left[:, 1:] = solid[:, :-1]
         right = np.zeros_like(op)
         right[:, :-1] = solid[:, 1:]
-        walk = op & (below | left | right)
+        above = np.zeros_like(op)
+        above[1:] = solid[:-1]
+        tunnel = self.cells == TUNNEL
+        walk = op & (below | left | right | above) | tunnel
         self.walk[:] = walk.astype(np.uint8).tobytes()
 
     # Construction
@@ -183,9 +186,10 @@ class World:
         for yy in range(max(0, y - 1), min(C.GRID_H, y + 2)):
             for xx in range(max(0, x - 1), min(w, x + 2)):
                 self.walk[yy * w + xx] = 1 if (
-                    self.open[yy * w + xx]
-                    and (self._solid_at(xx, yy + 1) or self._solid_at(xx - 1, yy)
-                         or self._solid_at(xx + 1, yy))) else 0
+                    int(self.cells[yy, xx]) == TUNNEL
+                    or (self.open[yy * w + xx]
+                        and (self._solid_at(xx, yy + 1) or self._solid_at(xx - 1, yy)
+                             or self._solid_at(xx + 1, yy) or self._solid_at(xx, yy - 1)))) else 0
         self.dirty.add((x, y))
         self.version += 1
 

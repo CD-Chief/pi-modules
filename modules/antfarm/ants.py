@@ -1,4 +1,4 @@
-"""Ant entity: stop-start walking over open cells that touch ground or a wall."""
+"""Ant entity: stop-start walking over dug cells and open cells that touch solid."""
 import math
 
 from . import config as C
@@ -17,7 +17,7 @@ def _solid(world, x, y):
 
 
 def walkable(world, x, y):
-    """Open, with solid below, left or right (cached in world.walk)."""
+    """Dug, or open with solid on any side (cached in world.walk)."""
     return 0 <= x < C.GRID_W and 0 <= y < C.GRID_H and world.walk[y * C.GRID_W + x] == 1
 
 
@@ -41,7 +41,20 @@ def surface_normal(world, x, y):
         return (1, 0)
     if _solid(world, x + 1, y):
         return (-1, 0)
+    if _solid(world, x, y - 1):
+        return (0, 1)
     return (0, 0)
+
+
+def _weight(world, x, y, d, base):
+    """Turn weight, times SURFACE_PREF when the target touches solid."""
+    if C.SURFACE_PREF == 1.0:
+        return base
+    nx, ny = x + DX[d], y + DY[d]
+    if (_solid(world, nx, ny + 1) or _solid(world, nx - 1, ny)
+            or _solid(world, nx + 1, ny) or _solid(world, nx, ny - 1)):
+        return base * C.SURFACE_PREF
+    return base
 
 
 def turn(a, b):
@@ -140,7 +153,8 @@ class Ant:
             total = 0.0
             cands = []
             for d in use:
-                total += C.TURN_WEIGHTS[turn(self.heading, d)]
+                total += _weight(world, self.x, self.y, d,
+                                 C.TURN_WEIGHTS[turn(self.heading, d)])
                 cands.append((total, d))
             self._take(world, self._pick(cands, total, rng))
             changed = True
@@ -151,7 +165,7 @@ class Ant:
         cands = []
         total = 0.0
         for d in moves(world, self.x, self.y):
-            total += C.TURN_WEIGHTS[turn(h, d)]
+            total += _weight(world, self.x, self.y, d, C.TURN_WEIGHTS[turn(h, d)])
             cands.append((total, d))
         if not cands:
             return self._dead_end()
