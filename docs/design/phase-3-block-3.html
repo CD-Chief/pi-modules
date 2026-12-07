@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ant farm: phase 3 block 3, bodies, cocoon cases and the midden</title>
+<style>
+  html, body { margin: 0; background: #15171c; color: #d8dce4; font: 14px/1.45 system-ui, sans-serif; }
+  .wrap { margin: 16px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p { margin: 4px 0; max-width: 820px; }
+  canvas { display: block; image-rendering: pixelated; margin: 10px 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Phase 3 block 3: bodies, cocoon cases, prey remains and the midden</h1>
+<p>Screen pixels, as the farm draws them. Chamber floor, left to right: body A (on its back, legs up),
+body B (on its side, legs curled), body C (A, dried and faded), an empty cocoon case, prey remains,
+a worker carrying body A. On the grass: a midden of mixed refuse past the entrance, away from the mound.
+Left half by day, right half at night (ground and refuse dimmed, ants not, as in the farm).
+Top: true size; bottom: 5 times. tools: the same grids render with pygame for headless previews.</p>
+</div>
+<canvas id="c" width="400" height="130" style="width:800px;height:260px"></canvas>
+<canvas id="z" width="2000" height="330" style="width:1200px;height:198px"></canvas>
+<script id="grids" type="application/json">
+{
+ "worker": [
+  ". . . . . . . . . . . . L .",
+  ". s s s . . . . . . . L . .",
+  "B s s B B . T T T . B B . .",
+  "B B B B B L T T T T B B B L",
+  ". B B B . . L . L L . . . .",
+  ". . . . . L . . L . L . . .",
+  ". . . . . L . . L . . L . ."],
+ "bodyA": [
+  ". . . . . L . . L . . L . .",
+  ". . . . . L . . L . L . . .",
+  ". B B B . . L . L L . . . .",
+  "B B B B B L T T T T B B B L",
+  "B s s B B . T T T . B B . .",
+  ". s s s . . . . . . . L . ."],
+ "bodyB": [
+  ". s s s . . . . . . . . . .",
+  "B s s B B . T T T . B B . .",
+  "B B B B B L T T T T B B B .",
+  ". B B B . L L . L L L L . ."],
+ "case": [
+  ". C C C C C . . .",
+  "C c . . . c C . .",
+  "c C C C C C C C .",
+  ". c c c c c c . ."],
+ "prey": [
+  ". R r",
+  "R R .",
+  "r . ."]
+}
+</script>
+<script>
+const G = JSON.parse(document.getElementById("grids").textContent);
+for (const k in G) G[k] = G[k].map(r => r.split(" "));
+const ANT = {B: "#1a1310", T: "#2b211b", s: "#4e4038", L: "#3d2e25"};
+// Dried body: the ant colours mixed 45 percent toward a dusty grey-brown.
+const DRY = {B: "#4a3f37", T: "#544840", s: "#6e6258", L: "#5e5249"};
+const CASE = {C: "#ece0c4", c: "#cdb994"};     // paler than the live cocoon (#e2cfa6)
+const PREY = {R: "#5e2a18", r: "#7a3a24"};     // darker than the fresh prey bit (#8a3b22)
+const SKY = "#6fa8dc", SKYN = "#1a2350", GRASS = "#4f8f3a", TOP = "#3f2a1a";
+const TUN = "#b3916a", EDGE = "#987552", DIRT = "#5e3f27";
+const DIM = 0.45;
+function dim(h, k) {
+  const n = parseInt(h.slice(1), 16);
+  const r = Math.round(((n >> 16) & 255) * k), g = Math.round(((n >> 8) & 255) * k), b = Math.round((n & 255) * k);
+  return `rgb(${r},${g},${b})`;
+}
+const c = document.getElementById("c").getContext("2d");
+function rect(x, y, w, h, col) { c.fillStyle = col; c.fillRect(x, y, w, h); }
+// Draw grid g with its bottom row on y (feet line), left at x; k dims (1 = full light).
+function draw(g, x, y, cols, k) {
+  const top = y - g.length + 1;
+  g.forEach((row, j) => row.forEach((ch, i) => { if (ch !== ".") rect(x + i, top + j, 1, 1, dim(cols[ch], k)); }));
+}
+function half(x0, night) {
+  const k = night ? DIM : 1;
+  rect(x0, 0, 200, 40, night ? SKYN : SKY);
+  rect(x0, 40, 200, 2, dim(GRASS, k));
+  rect(x0, 42, 200, 88, dim(TOP, k));
+  rect(x0, 80, 200, 42, dim(DIRT, k));
+  rect(x0, 84, 200, 34, dim(EDGE, k));
+  rect(x0, 85, 200, 32, dim(TUN, k));
+  const floor = 116;
+  draw(G.bodyA, x0 + 6, floor, ANT, 1);           // ants not dimmed
+  draw(G.bodyB, x0 + 28, floor, ANT, 1);
+  draw(G.bodyA, x0 + 50, floor, DRY, k);          // dried bodies dim like refuse
+  draw(G.case, x0 + 72, floor, CASE, k);
+  draw(G.prey, x0 + 90, floor, PREY, k);
+  draw(G.worker, x0 + 104, floor, ANT, 1);        // carrier facing E
+  draw(G.bodyA, x0 + 116, floor - 4, ANT, 1);     // held ahead of the head, raised
+  // Midden on the grass: refuse piled from the ground line up.
+  const m = 39;
+  draw(G.case, x0 + 140, m, CASE, k);
+  draw(G.bodyA, x0 + 148, m, DRY, k);
+  draw(G.prey, x0 + 163, m, PREY, k);
+  draw(G.bodyB, x0 + 166, m, DRY, k);
+  draw(G.case, x0 + 150, m - 6, CASE, k);
+  draw(G.prey, x0 + 160, m - 5, PREY, k);
+  draw(G.bodyA, x0 + 180, m, ANT, 1);
+}
+half(0, false);
+half(200, true);
+const z = document.getElementById("z").getContext("2d");
+z.imageSmoothingEnabled = false;
+z.drawImage(c.canvas, 0, 100, 200, 20, 0, 0, 1000, 100);
+z.drawImage(c.canvas, 200, 100, 200, 20, 1000, 0, 1000, 100);
+z.drawImage(c.canvas, 130, 26, 70, 18, 0, 120, 350, 90);
+z.drawImage(c.canvas, 330, 26, 70, 18, 1000, 120, 350, 90);
+z.fillStyle = "#d8dce4"; z.font = "13px sans-serif";
+["A back", "B curled", "C dried", "case", "prey", "carrying A"].forEach((n, i) => {
+  const xs = [30, 140, 250, 360, 450, 540][i];
+  z.fillText(n, xs, 115); z.fillText(n, 1000 + xs, 115);
+});
+z.fillText("midden on the grass", 0, 228); z.fillText("midden at night", 1000, 228);
+</script>
+</body>
+</html>

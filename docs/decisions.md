@@ -80,3 +80,8 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-07 | Foragers start searching once above ground and outside `nest.keep`; the find chance per tick is `FIND_P * dt` | Build of phase 3 block 2 |
 | 2026-12-07 | All born workers age (bands need it); only nanitics change colour | Build of phase 3 block 2 |
 | 2026-12-07 | Food runs short at `--brood-speed 50` (seed 42: food 0.00 with 26 larvae at 6,000 sim s); left for block 5 tuning | Build of phase 3 block 2 |
+| 2026-12-07 | Dead workers drawn on the back with legs up in the ant colours (A), drying to a dusty grey (C) after a few colony days | Owner, from `.screenshots/phase-3-block-3/demo.png` |
+| 2026-12-07 | Midden: no fixed site; carriers drop refuse outside where they choose, more readily near refuse already there; while sealed, at the shaft end of the chamber floor | Owner ("the ants can decide"), phase 3 block 3 planning |
+| 2026-12-07 | Worker lifespan 90 to 150 colony days (about 22 to 36 real hours), nanitics half | Owner, phase 3 block 3 planning |
+| 2026-12-07 | Refuse: bodies, empty cocoon cases, prey husks | Owner, phase 3 block 3 planning |
+| 2026-12-07 | Hunger per worker (8 days to starve, eats in the chamber at 0.3); hungry ants lean to forage; `clean` role preferred second by middle-aged ants; dropped refuse decays and is capped at 60 | Planner, phase 3 block 3 |

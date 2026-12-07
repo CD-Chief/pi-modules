@@ -21,7 +21,7 @@ Screenshots: `.screenshots/phase-3-block-2/build-{opened,foragers,nurses}.png` p
 
 ## Next block
 
-Plan phase 3 block 3 (worker hunger and death, bodies and the midden) with `/plan-next phase 3`. Then blocks 4 (chambers), 5 (stability).
+Phase 3 block 3 (hunger, death, bodies and the midden) is planned: `docs/plans/phase-3-block-3.md`, demo `docs/design/phase-3-block-3.html` (rendered headless with pygame, `.screenshots/phase-3-block-3/demo.png`). Owner chose bodies A drying to C, a midden the ants place themselves, lifespan 90 to 150 colony days, refuse of bodies, cocoon cases and prey husks. Build it next. Then blocks 4 (chambers), 5 (stability).
 
 ## Saved-data changes on dev, not on main
 
