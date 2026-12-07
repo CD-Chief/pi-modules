@@ -1,0 +1,8 @@
+# Review: phase 3 block 2
+
+## Round 1, 2026-12-07, against main...HEAD (ccdfbc1)
+1. [minor] modules/antfarm/workers.py:67, `_start_dig` sets `a.role = "idle"` directly when `pick_role` returns `dig` but `next_plug` finds no cell; the plan says roles change only through `decide()` and `pick_role`. Harmless today (with the plug dug, the dig stimulus is 0, so `pick_role` cannot return `dig`); can wait for block 4, which brings the dig stimulus back for chambers.
+
+Checked: `roles.py` stimuli, age prefs and thresholds; `workers.py` idle, dig, nurse and forage tasks, re-picks; plug opening by nanitics only, `push_out` past the keep, `opened_check` and the queen's `colony` phase; open-nest feeding from `colony.food` (nurse cap, queen refill, food bounds), `want_lay_open` and the brood cap, `small` on brood and `MAX_WORKERS` in `hatch`; the supply bucket and chance finds above ground; additive save fields (`ANT_DEFAULTS`, `.get`, Nest defaults), block 1 and phase 2 saves; stats keys; the prey bit per light level and the crop drawing nothing. A probe run (seeds 1 to 3, all workers foragers, 2,000 sim s) found no forager outside the chamber field on the way home and food rising to the cap. Pyflakes clean; `tests/test_roles.py tests/test_opening.py tests/test_nursing.py tests/test_forage.py tests/test_brood.py tests/test_state.py tests/test_render.py tests/test_sprites.py` 85 passed. Screenshots in `.screenshots/phase-3-block-2/` (opened entrance with the mound beside it, a forager with a rust prey bit at its head on the grass, nurses at the pile) match the approved `prey-bit.png` option B. Draw time in status (at most 1.03 times). Full suite and soak not run (test-runner, owner names the time).
+
+Verdict: No blocking findings

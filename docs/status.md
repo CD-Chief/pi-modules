@@ -6,7 +6,7 @@ Updated 2026-12-07.
 
 ## Where we are
 
-Phases 1 and 2 are on `main` (7fa788c). Phase 3 block 1 (claustral brood) is on `dev`, reviewed with no blocking findings. Phase 3 block 2 (the nest opens, workers take roles) is built on `dev` (`docs/plans/phase-3-block-2.md`), not yet reviewed:
+Phases 1 and 2 are on `main` (7fa788c). Phase 3 block 1 (claustral brood) is on `dev`, reviewed with no blocking findings. Phase 3 block 2 (the nest opens, workers take roles) is built on `dev` (`docs/plans/phase-3-block-2.md`), reviewed round 1 with no blocking findings (one minor, can wait for block 4; `docs/plans/phase-3-block-2-review.md`):
 
 - New `roles.py` (`decide()` stimuli, threshold `pick_role` by age) and `workers.py` (tasks by role); test workers keep their walk.
 - Nanitics open the plug from below once the first is 1 colony day old; grains are pushed out past `nest.keep` on the mound side; the queen's phase becomes `colony` and she lays again (cap 30 brood items); brood laid after opening becomes full-size workers (at most 80).
@@ -21,7 +21,7 @@ Screenshots: `.screenshots/phase-3-block-2/build-{opened,foragers,nurses}.png` p
 
 ## Next block
 
-Review phase 3 block 2 (`/review-block docs/plans/phase-3-block-2.md`). Then blocks 3 (death, midden), 4 (chambers), 5 (stability).
+Plan phase 3 block 3 (worker hunger and death, bodies and the midden) with `/plan-next phase 3`. Then blocks 4 (chambers), 5 (stability).
 
 ## Saved-data changes on dev, not on main
 
