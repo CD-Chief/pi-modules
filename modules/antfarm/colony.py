@@ -425,12 +425,20 @@ class Colony:
     def refuse_step(self, dt):
         """Age refuse; dropped refuse decays after its days, at most REFUSE_MAX dropped.
         True when anything went."""
+        dry = C.DRY_D * C.LIFE_DAY_S
+        dried = False
         for it in self.items:
             if it["kind"] != "wings":
-                it["t"] = it.get("t", 0.0) + dt
+                t = it.get("t", 0.0)
+                it["t"] = t + dt
+                if it["kind"] == "body" and t < dry <= t + dt:
+                    dried = True        # redraw in the dried colours
+        if dried:
+            self.refuse_rev += 1
         self.refuse_acc += dt
+
         if self.refuse_acc < C.BROOD_STEP_S:
-            return False
+            return dried
         self.refuse_acc = 0.0
         n = len(self.items)
         surf = self.world.surface
@@ -445,7 +453,7 @@ class Colony:
         if len(self.items) != n:
             self.refuse_rev += 1
             return True
-        return False
+        return dried
 
     def deaths(self):
         """Born workers past their life or starved die. True when any died."""

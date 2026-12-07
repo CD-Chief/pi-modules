@@ -6,7 +6,7 @@ from . import config as C
 from . import world as W
 from .config import COLORKEY  # noqa: F401
 from .brood import pile_layout
-from .sprites import SpriteBank, pellet_pos, place_fine
+from .sprites import SpriteBank, carry_pos, pellet_pos, place_fine
 
 
 def build_lut(palette, light=1.0):
@@ -111,7 +111,7 @@ class Renderer:
         col, bank = self.colony, self.bank
         out = []
         for it in col.items:
-            s = bank.wings_item
+            s = bank.wings_item if it["kind"] == "wings" else bank.refuse_sprite(it, self.light)
             out.append((s, place_fine(s.get_width(), s.get_height(), it["x"], it["y"], (0, -1))))
         key = (col.brood_rev, len(col.brood), self.light)
         if key != self.pile_key:
@@ -125,6 +125,11 @@ class Renderer:
             normal = (0, -1) if a.kind == "queen" and a.winged else a.normal
             pos = place_fine(s.get_width(), s.get_height(), a.x, a.y, normal)
             out.append((s, pos))
+            b = bank.carried_body(a) if a.carrying is not None else None
+            if b is not None:
+                out.append((b, carry_pos(s.get_width(), s.get_height(), pos[0], pos[1],
+                                         b.get_width(), b.get_height(), bank.facing(a))))
+                continue
             p = bank.carried(a, self.light) if a.carrying is not None else None
             if p is not None:
                 out.append((p, pellet_pos(s.get_width(), s.get_height(), pos[0], pos[1],

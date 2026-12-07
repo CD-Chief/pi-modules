@@ -373,6 +373,38 @@ B B B . . . . .
 """,
 )
 
+# Refuse, from the approved demo (phase 3 block 3). A body on its back, legs up (option A);
+# the nanitic's is its side frame 0 flipped the same way, antenna-tip row dropped.
+BODY_FINE_TEXT = """
+. . . . . L . . L . . L . .
+. . . . . L . . L . L . . .
+. B B B . . L . L L . . . .
+B B B B B L T T T T B B B L
+B s s B B . T T T . B B . .
+. s s s . . . . . . . L . .
+"""
+
+NANITIC_BODY_FINE_TEXT = """
+. . . L . . L . L .
+. . . . L . L L . .
+B B B L T T T B B L
+B s B . T T . B B .
+. s s . . . . . L .
+"""
+
+CASE_FINE_TEXT = """
+. C C C C C . . .
+C c . . . c C . .
+c C C C C C C C .
+. c c c c c c . .
+"""
+
+HUSK_FINE_TEXT = """
+. R r
+R R .
+r . .
+"""
+
 WINGS_ITEM_FINE_TEXT = """
 . W W W W W W . . .
 W W W W W W W W W .
@@ -477,6 +509,20 @@ def pellet_pos(w, h, left, top, dir):
             top + h // 2 + DY[dir] * (h // 2 + 2) - 1)
 
 
+def carry_pos(w, h, left, top, bw, bh, dir):
+    """Top left of a carried body (bw x bh) held ahead of the head and 4 pixels up, for a
+    carrier sprite box w x h at (left, top) facing dir; mirrored for W, along N or S on walls."""
+    if dir == 0:
+        return left + w - 2, top + h - 4 - bh
+    if dir == 4:
+        return left + 2 - bw, top + h - 4 - bh
+    if dir == 6:
+        return left + w // 2 - bw // 2, top - bh + 2
+    if dir == 2:
+        return left + w // 2 - bw // 2, top + h - 2
+    return pellet_pos(w, h, left, top, dir)
+
+
 def place_fine(w, h, x, y, normal):
     """Screen top left of a fine sprite for an ant in cell (x, y), which covers screen pixels
     2x..2x+1, 2y..2y+1. The sprite's edge sits on the surface; on the back wall it is centred."""
@@ -562,6 +608,36 @@ class SpriteBank:
             p.fill(dim(palette.WORLD["prey"], lv / C.LIGHT_LEVELS))
             self.prey.append(p)
 
+        # Refuse: fresh bodies in the ant colours (not dimmed, like ants), E and W, worker and
+        # nanitic; dried bodies, cases and husks per light level like the brood.
+        dead, cs, hk = sp["dead"], sp["case"], sp["husk"]
+        dc = {"B": dead["body"], "T": dead["thorax"], "s": dead["sheen"], "L": dead["leg"]}
+        rc = {"C": cs["case"], "c": cs["case_shade"], "R": hk["husk"], "r": hk["husk_shade"]}
+        body = {False: parse(BODY_FINE_TEXT), True: parse(NANITIC_BODY_FINE_TEXT)}
+        self.body_grids = body
+        self.body_fresh = {(sm, d): to_surface(g if d == 0 else flip_x(g), wc)
+                           for sm, g in body.items() for d in (0, 4)}
+        self.refuse = []
+        for lv in range(C.LIGHT_LEVELS + 1):
+            k = lv / C.LIGHT_LEVELS
+            ldc = {c: dim(v, k) for c, v in dc.items()}
+            lrc = {c: dim(v, k) for c, v in rc.items()}
+            level = {("dry", sm, d): to_surface(g if d == 0 else flip_x(g), ldc)
+                     for sm, g in body.items() for d in (0, 4)}
+            level["case"] = to_surface(parse(CASE_FINE_TEXT), lrc)
+            level["husk"] = to_surface(parse(HUSK_FINE_TEXT), lrc)
+            self.refuse.append(level)
+
+    def refuse_sprite(self, item, light=1.0):
+        lv = max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))
+        k = item["kind"]
+        if k == "body":
+            key = (bool(item.get("small", False)), 4 if item.get("dir", 0) == 4 else 0)
+            if item.get("t", 0.0) < C.DRY_D * C.LIFE_DAY_S:
+                return self.body_fresh[key]
+            return self.refuse[lv][("dry",) + key]
+        return self.refuse[lv][k]
+
     @staticmethod
     def brood_key(item):
         st = item["stage"]
@@ -578,11 +654,20 @@ class SpriteBank:
         """The 3x3 pellet an ant carries, or None: an int is a spoil shade, "prey" the
         prey bit, "crop" (food in the crop) nothing."""
         c = ant.carrying
-        if c is None or c == "crop":
+        if c is None or c == "crop" or c in ("body", "body_s"):
             return None
         if c == "prey":
             return self.prey_sprite(light)
+        if c in ("case", "husk"):
+            return self.refuse_sprite({"kind": c}, light)
         return self.pellet[c]
+
+    def carried_body(self, ant):
+        """A fresh body (ant colours) facing the carrier's way, or None."""
+        c = ant.carrying
+        if c not in ("body", "body_s"):
+            return None
+        return self.body_fresh[(c == "body_s", 4 if self.facing(ant) == 4 else 0)]
 
     def facing(self, ant):
         """Direction the drawn sprite faces: E or W on floors and ceilings, N or S on walls,

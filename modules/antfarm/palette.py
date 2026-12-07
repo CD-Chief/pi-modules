@@ -52,6 +52,11 @@ SPECIES = {
             "sheen": _rgb("#5a4436"),
         },
         "wing": _rgb("#d8e4ee"),
+        # Refuse (phase 3 block 3, from the approved demo). A body dries to "dead" after DRY_D.
+        "dead": {"body": _rgb("#4a3f37"), "thorax": _rgb("#544840"),
+                 "sheen": _rgb("#6e6258"), "leg": _rgb("#5e5249")},
+        "case": {"case": _rgb("#ece0c4"), "case_shade": _rgb("#cdb994")},
+        "husk": {"husk": _rgb("#5e2a18"), "husk_shade": _rgb("#7a3a24")},
         "brood": {
             "egg": _rgb("#f6f1e2"), "egg_shade": _rgb("#ddd3b8"),
             "larva": _rgb("#f1ead6"), "larva_shade": _rgb("#d6c8a4"), "gut": _rgb("#b59c70"),

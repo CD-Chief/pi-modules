@@ -243,3 +243,40 @@ def test_prey_per_light(pg):
     assert bank.carried(a) is full
     a.carrying = 2
     assert bank.carried(a) is bank.pellet[2]
+
+
+def test_refuse_sprites(pg):
+    b = S.SpriteBank()
+    sp = palette.SPECIES[palette.ACTIVE_SPECIES]
+    wk = sp["worker"]
+    assert len(b.refuse) == C.LIGHT_LEVELS + 1
+    for g in (S.BODY_FINE_TEXT, S.NANITIC_BODY_FINE_TEXT, S.CASE_FINE_TEXT, S.HUSK_FINE_TEXT):
+        rows = S.parse(g)
+        assert len({len(r) for r in rows}) == 1
+    full = b.refuse[C.LIGHT_LEVELS]
+    dead = sp["dead"]
+    cols = {tuple(full[("dry", False, 0)].get_at((x, y)))[:3]
+            for x in range(14) for y in range(6)} - {COLORKEY}
+    assert cols == {dead["body"], dead["thorax"], dead["sheen"], dead["leg"]}
+    cc = {tuple(full["case"].get_at((x, y)))[:3] for x in range(9) for y in range(4)} - {COLORKEY}
+    assert cc == set(sp["case"].values())
+    hc = {tuple(full["husk"].get_at((x, y)))[:3] for x in range(3) for y in range(3)} - {COLORKEY}
+    assert hc == set(sp["husk"].values())
+    fresh = b.body_fresh[(False, 0)]
+    fc = {tuple(fresh.get_at((x, y)))[:3] for x in range(14) for y in range(6)} - {COLORKEY}
+    assert fc == {wk["body"], wk["thorax"], wk["sheen"], wk["leg"]}
+    dark = b.refuse[0]["case"]
+    assert tuple(dark.get_at((1, 0)))[:3] == (0, 0, 0)
+    w = b.body_fresh[(True, 4)]
+    e = b.body_fresh[(True, 0)]
+    assert [tuple(w.get_at((x, 2))) for x in range(10)] == \
+        [tuple(e.get_at((9 - x, 2))) for x in range(10)]
+
+
+def test_refuse_sprite_dries(pg):
+    b = S.SpriteBank()
+    it = {"kind": "body", "x": 0, "y": 0, "t": 0.0, "dumped": False, "dir": 4, "small": True}
+    assert b.refuse_sprite(it) is b.body_fresh[(True, 4)]
+    it["t"] = C.DRY_D * C.LIFE_DAY_S
+    assert b.refuse_sprite(it, 0.5) is b.refuse[4][("dry", True, 4)]
+    assert b.refuse_sprite({"kind": "case"}) is b.refuse[C.LIGHT_LEVELS]["case"]

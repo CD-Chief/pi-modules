@@ -286,3 +286,62 @@ def test_forager_crop_draws_nothing(screen):
     r.draw(screen)
     assert got == [tuple(screen.get_at((px_ + dx, py_ + dy)))[:3]
                    for dx in range(3) for dy in range(3)]
+
+
+def _body_scene(screen):
+    import random
+    from modules.antfarm.colony import Colony
+    w = W.World(1)
+    col = Colony(w, random.Random(1))
+    col.queen.x, col.queen.y = 10, 10
+    x = 200
+    it = col.add_refuse("body", x, w.surface[x] - 1, True, dir=0, small=False)
+    r = make(w, colony=col)
+    r.draw(screen)
+    return w, col, r, it
+
+
+def test_body_item_dries(screen):
+    from modules.antfarm.sprites import place_fine
+    w, col, r, it = _body_scene(screen)
+    assert any(s is r.bank.body_fresh[(False, 0)] for s, _ in r.blit_list)
+    col.refuse_step(C.DRY_D * C.LIFE_DAY_S)
+    col.version += 1
+    r.draw(screen)
+    dry = r.bank.refuse_sprite(it, r.light)
+    assert dry is not r.bank.body_fresh[(False, 0)]
+    pos = place_fine(dry.get_width(), dry.get_height(), it["x"], it["y"], (0, -1))
+    assert (dry, pos) in r.blit_list
+
+
+def test_carried_body_ahead_of_head(screen):
+    import random
+    from modules.antfarm.ants import Ant
+    from modules.antfarm.sprites import carry_pos, place_fine
+    w, col, r, it = _body_scene(screen)
+    col.items = []
+    for d, face in ((0, 1), (4, -1)):
+        a = Ant("worker", 150, w.surface[150] - 1, d, C.WORKER_SPEED, random.Random(2), w)
+        a.dir, a.hface, a.carrying, a.role = d, face, "body", "clean"
+        col.workers = [a]
+        col.version += 1
+        r.draw(screen)
+        s = r.bank.sprite_for(a)
+        pos = place_fine(s.get_width(), s.get_height(), a.x, a.y, a.normal)
+        b = r.bank.body_fresh[(False, d)]
+        bp = carry_pos(s.get_width(), s.get_height(), pos[0], pos[1],
+                       b.get_width(), b.get_height(), d)
+        assert (b, bp) in r.blit_list
+        if d == 0:
+            assert bp[0] > pos[0] + s.get_width() // 2
+        else:
+            assert bp[0] + b.get_width() < pos[0] + s.get_width() // 2
+        assert bp[1] + b.get_height() <= pos[1] + s.get_height() - 4
+
+
+def test_wings_item_unchanged(screen):
+    w, col, r, it = _body_scene(screen)
+    col.items = [{"kind": "wings", "x": 100, "y": 50}]
+    col.version += 1
+    r.draw(screen)
+    assert any(s is r.bank.wings_item for s, _ in r.blit_list)
