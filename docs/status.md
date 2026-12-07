@@ -6,11 +6,11 @@ Updated 2026-12-07.
 
 ## Where we are
 
-Repo and block workflow set up on `dev`. Roadmap revised with the owner's additions (founding queen, fresh terrain per world, real day cycle and weather, pheromone foraging, alarm and attackers, tuning data). Grid and look approved in `docs/design/phase-1-block-1.html`. Phase 1 block 1 built (runner, CLI, settings, palette, terrain, renderer, ant farm module, tuning data, README) and reviewed: round 1, no blocking findings, four minor notes in `docs/plans/phase-1-block-1-review.md`.
+Repo and block workflow set up on `dev`. Roadmap revised with the owner's additions (founding queen, fresh terrain per world, real day cycle and weather, pheromone foraging, alarm and attackers, tuning data). Grid and look approved in `docs/design/phase-1-block-1.html`. Phase 1 block 1 built (runner, CLI, settings, palette, terrain, renderer, ant farm module, tuning data, README) and reviewed: round 1, no blocking findings, four minor notes in `docs/plans/phase-1-block-1-review.md`. Phase 1 block 2 planned overnight: `docs/plans/phase-1-block-2.md` (sun position, sky clock, backlight, frame skipping, sky colours, stars, clouds, weather hook), demo `docs/design/phase-1-block-2.html`.
 
 ## Next block
 
-Plan phase 1 block 2: `/plan-next phase 1` (sky, day cycle, clouds, dimming).
+Build phase 1 block 2: `/build docs/plans/phase-1-block-2.md`.
 
 ## Saved-data changes on dev, not on main
 
@@ -20,6 +20,7 @@ None.
 
 - Ant sprite: size settled (slim, 6x2 cells, 4-cell tunnels; see decisions.md). The exact hand-drawn shape comes from the phase 2 sprite demo; an overnight run may pick it provisionally, logged in docs/owner-review.md.
 - Majors: species switch or larger worker class (phase 7).
+- Phase 1 block 2, provisional (overnight): cloud style A, night backlight 40 of 255 with 60 s tap wake, ground 20 percent darker at night, slow cloud drift with 40 percent cover. See `docs/owner-review.md` and `docs/design/phase-1-block-2.html`.
 
 ## Not yet run (long checks, screens)
 
