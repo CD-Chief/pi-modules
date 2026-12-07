@@ -13,3 +13,10 @@ Verdict: fix the findings above
 2. Fixed: the test sets `brood_acc` to `BROOD_STEP_S` before the update. Commit "Make the room hatch test independent of the brood step timer".
 3. Fixed: `test_full_nest_rooms_reachable` carves `ROOM_MAX` rooms on seeds 1 to 3 and checks every floor cell is reached from the entrance and the founding floor. Commit "Test that all chambers are reachable from the entrance and the founding chamber".
 4. Skipped for now: added to block 5 in the plan's later blocks list (founding pile packing).
+
+## Round 2, 2026-12-07, against main...HEAD (059da30)
+Round 1 fixes checked: 1. `_run_forage` now seeks `chamber_field` while carrying food and returns until delivery, then `_go_rest` walks to the picked room; `test_loaded_forager_delivers_before_resting` starts at the entrance with `room` set to a new chamber and fails on all 4 seeds with the fix reverted (checked in a scratch worktree). 2. `test_workers_come_out_in_the_room` sets `brood_acc` to `BROOD_STEP_S` before the update, so a brood step always runs. 3. `test_full_nest_rooms_reachable` carves `ROOM_MAX` rooms on seeds 1 to 3 and checks every walkable floor cell by BFS from the entrance and the founding floor. 4. Moved to block 5 in the plan's Next blocks. Pyflakes clean; `tests/test_rooms.py`, `test_brood_rooms.py`, `test_forage.py`, `test_hunger.py`, `test_midden.py`, `test_opening.py` pass (62).
+
+No new findings.
+
+Verdict: No blocking findings

@@ -116,5 +116,5 @@ Additive, save `FORMAT` stays 1.
 /model opus
 ```
 ```
-/review-block docs/plans/phase-3-block-4.md
+/plan-next phase 3
 ```

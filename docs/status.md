@@ -6,7 +6,7 @@ Updated 2026-12-07.
 
 ## Where we are
 
-Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 3 are on `dev`, reviewed with no blocking findings. Phase 3 block 4 (new chambers, brood sorted by stage, workers spread out) is built on `dev` (`docs/plans/phase-3-block-4.md`); review round 1 (`docs/plans/phase-3-block-4-review.md`) fixed: loaded foragers now deliver at the founding chamber before going to their room, the room hatch test no longer depends on the brood timer, a reachability test covers `ROOM_MAX` rooms; pile packing moved to block 5. Round 2 review next.
+Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 3 are on `dev`, reviewed with no blocking findings. Phase 3 block 4 (new chambers, brood sorted by stage, workers spread out) is built on `dev` (`docs/plans/phase-3-block-4.md`); review round 1 (`docs/plans/phase-3-block-4-review.md`) fixed: loaded foragers now deliver at the founding chamber before going to their room, the room hatch test no longer depends on the brood timer, a reachability test covers `ROOM_MAX` rooms; pile packing moved to block 5. Round 2: no blocking findings; the block is done, pending the long checks.
 
 - `modules/antfarm/rooms.py`: room need (20 + 6 per born worker + 2 per brood item), random valid sites (`chain`, `branch`, `beside`), work list. `Colony.room_check` every 30 s plans one chamber at a time once the nest is open and need passes 0.8 of the room; at most 8.
 - `dig` stimulus: plug share while it stands, 0.6 while a planned chamber has cells left, else 0. Diggers dig one of the first 3 open faces, carry each pellet to the mound. `_start_dig` no longer sets a role.
@@ -20,7 +20,7 @@ Draw time per frame (tick plus forced rebuild and draw, `--test-workers 50`, hea
 
 ## Next block
 
-Review phase 3 block 4 round 2: `/review-block docs/plans/phase-3-block-4.md`. Then block 5 (stability, tuning, queen death, founding pile packing).
+Plan phase 3 block 5 (stability, tuning, queen death, founding pile packing): `/plan-next phase 3`.
 
 ## Saved-data changes on dev, not on main
 
