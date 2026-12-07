@@ -2,7 +2,9 @@
 import pygame
 
 from . import palette
+from . import config as C
 from .ants import DX, DY
+from .brood import callow_level, larva_size
 from .config import COLORKEY
 
 WORKER_E_TEXT = (
@@ -278,6 +280,99 @@ Q Q Q Q Q Q Q Q Q . D D D D D . D D . . . .
 """,
 )
 
+# Brood, from the approved demo (screen pixels). E egg, e egg shade, G larva, g larva shade,
+# k gut, C cocoon, c cocoon shade, M meconium (the larva's waste at one end).
+EGG_FINE_TEXT = """
+E E
+e E
+"""
+
+LARVA_FINE_TEXT = (
+    """
+G G g
+g G G
+""",
+    """
+. G G G .
+G G k G G
+. g G G g
+""",
+    """
+. . G G G . .
+. G G k k G .
+G G k k G G g
+. g G G G g .
+""",
+)
+
+COCOON_FINE_TEXT = """
+. C C C C C C C .
+C C C C C C C C M
+c C C C C C C C M
+. c c c c c c c .
+"""
+
+# Nanitic: the first, small workers, 10 pixels long against the worker's 14. Side view from the
+# demo; the top views are drafts from the worker's (refine with tools/sprite_preview.py).
+NANITIC_SIDE_FINE_TEXT = (
+    """
+. . . . . . . . . L
+. s s . . . . . L .
+B s B . T T . B B .
+B B B L T T T B B L
+. . . . L . L L . .
+. . . L . . L . L .
+""",
+    """
+. . . . . . . . . L
+. s s . . . . . L .
+B s B . T T . B B .
+B B B L T T T B B L
+. . . . L . L L . .
+. . . . L L . . L .
+""",
+)
+
+NANITIC_E_FINE_TEXT = (
+    """
+. . . L . . L . L .
+B B B . L T L B B .
+B s B L T T T B B L
+B B B . L T L B B .
+. . . L . . L . L .
+""",
+    """
+. . L . . L . . . L
+B B B . L T L B B .
+B s B L T T T B B L
+B B B . L T L B B .
+. . L . . L . . . L
+""",
+)
+
+NANITIC_NE_FINE_TEXT = (
+    """
+. . . . . . L .
+. . . . . L B B
+. . . . L . B B
+. . . L T T L .
+. . . T T . . .
+B B B L . L . .
+B s B . . . . .
+B B B . . . . .
+""",
+    """
+. . . . . . L .
+. . . . . . B B
+. . . L . L B B
+. . . . T T . L
+. . L T T L . .
+B B B . . . . .
+B s B L . . . .
+B B B . . . . .
+""",
+)
+
 WINGS_ITEM_FINE_TEXT = """
 . W W W W W W . . .
 W W W W W W W W W .
@@ -343,6 +438,14 @@ def winged(frame):
         for x in xs:
             g[y][x] = "W"
     return g
+
+
+def mix(a, b, t):
+    return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+
+
+def dim(c, light):
+    return tuple(round(v * light) for v in c)
 
 
 def to_surface(grid, colours):
@@ -423,11 +526,56 @@ class SpriteBank:
                 row.append(to_surface(g if side == 0 else flip_x(g), qc))
             self.winged.append(row)
         self.wings_item = to_surface(parse(WINGS_ITEM_FINE_TEXT), qc)
+        # Nanitics: top and side sets per callow level, the last level in the normal colours.
+        cal = wk["callow"]
+        self.nanitic_top, self.nanitic_side = [], []
+        for lv in range(C.CALLOW_LEVELS):
+            t = lv / (C.CALLOW_LEVELS - 1)
+            nc = {"B": mix(cal["body"], wk["body"], t), "T": mix(cal["thorax"], wk["thorax"], t),
+                  "s": mix(cal["sheen"], wk["sheen"], t), "L": mix(cal["leg"], wk["leg"], t)}
+            self.nanitic_top.append([[to_surface(g, nc) for g in eight(
+                parse(NANITIC_E_FINE_TEXT[f]), parse(NANITIC_NE_FINE_TEXT[f]))] for f in (0, 1)])
+            self.nanitic_side.append([{k: to_surface(g, nc) for k, g in
+                                       side_views(parse(NANITIC_SIDE_FINE_TEXT[f])).items()}
+                                      for f in (0, 1)])
+        # Brood per light level (index round(light * LIGHT_LEVELS)), so the pile dims at night.
+        br = sp["brood"]
+        bc = {"E": br["egg"], "e": br["egg_shade"], "G": br["larva"], "g": br["larva_shade"],
+              "k": br["gut"], "C": br["cocoon"], "c": br["cocoon_shade"], "M": br["meconium"]}
+        grids = {"egg": parse(EGG_FINE_TEXT), "pupa": parse(COCOON_FINE_TEXT)}
+        for i, t in enumerate(LARVA_FINE_TEXT):
+            grids[("larva", i)] = parse(t)
+        self.brood_grids = grids
+        self.brood = []
+        for lv in range(C.LIGHT_LEVELS + 1):
+            lc = {k: dim(v, lv / C.LIGHT_LEVELS) for k, v in bc.items()}
+            self.brood.append({k: to_surface(g, lc) for k, g in grids.items()})
         self.pellet = []
         for c in palette.WORLD["spoil"]:
             p = pygame.Surface((3, 3))
             p.fill(c)
             self.pellet.append(p)
+
+    @staticmethod
+    def brood_key(item):
+        st = item["stage"]
+        return ("larva", larva_size(item)) if st == "larva" else st
+
+    def brood_sprite(self, item, light=1.0):
+        lv = max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))
+        return self.brood[lv][self.brood_key(item)]
+
+    def facing(self, ant):
+        """Direction the drawn sprite faces: E or W on floors and ceilings, N or S on walls,
+        the ant's dir on the back wall. Call after sprite_for (which updates the facings)."""
+        if ant.kind == "queen" and ant.winged:
+            return 0 if ant.side > 0 else 4
+        nx, ny = ant.normal
+        if nx == 0 and ny == 0:
+            return ant.dir
+        if nx == 0:
+            return 0 if getattr(ant, "hface", 1) > 0 else 4
+        return 2 if getattr(ant, "vface", -1) > 0 else 6
 
     def sprite_for(self, ant):
         """Side profile when touching a floor, wall or ceiling, top view on the back wall."""
@@ -436,8 +584,14 @@ class SpriteBank:
             return self.winged[0 if ant.side > 0 else 1][ant.wing_frame]
         nx, ny = ant.normal
         d = ant.dir
+        if getattr(ant, "small", False):
+            lv = callow_level(ant.age)
+            top, side = self.nanitic_top[lv], self.nanitic_side[lv]
+        else:
+            top = self.queen_top if queen else self.worker_top
+            side = self.queen_side if queen else self.worker_side
         if nx == 0 and ny == 0:
-            return (self.queen_top if queen else self.worker_top)[ant.frame][d]
+            return top[ant.frame][d]
         if nx == 0:
             h = DX[d]
             if h:
@@ -448,5 +602,4 @@ class SpriteBank:
             if v:
                 ant.vface = v
             face = 2 if getattr(ant, "vface", -1) > 0 else 6
-        side = (self.queen_side if queen else self.worker_side)[ant.frame]
-        return side[((-nx, -ny), face)]
+        return side[ant.frame][((-nx, -ny), face)]

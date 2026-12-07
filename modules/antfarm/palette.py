@@ -41,6 +41,9 @@ SPECIES = {
             "thorax": _rgb("#2b211b"),
             "sheen": _rgb("#4e4038"),
             "leg": _rgb("#3d2e25"),
+            # Just out of the cocoon; darkens to the colours above over CALLOW_D colony days.
+            "callow": {"body": _rgb("#8c6c55"), "thorax": _rgb("#9c7c64"),
+                       "sheen": _rgb("#b4957c"), "leg": _rgb("#8a705c")},
         },
         "queen": {
             "body": _rgb("#2a1c14"),
@@ -48,6 +51,12 @@ SPECIES = {
             "sheen": _rgb("#5a4436"),
         },
         "wing": _rgb("#d8e4ee"),
+        "brood": {
+            "egg": _rgb("#f6f1e2"), "egg_shade": _rgb("#ddd3b8"),
+            "larva": _rgb("#f1ead6"), "larva_shade": _rgb("#d6c8a4"), "gut": _rgb("#b59c70"),
+            "cocoon": _rgb("#e2cfa6"), "cocoon_shade": _rgb("#c8b088"),
+            "meconium": _rgb("#5b4330"),
+        },
     },
 }
 
