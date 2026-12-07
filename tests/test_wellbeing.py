@@ -103,3 +103,71 @@ def test_food_and_reserve_stay_in_bounds():
     col = colony([larva() for _ in range(20)], phase="digging", reserve=1.0)
     days_until_gone(col, 20.0)
     assert col.queen.reserve <= 1.0
+
+
+# Care for eggs and pupae.
+
+def item(stage, age_d=0.0):
+    return {"stage": stage, "age": age_d * C.LIFE_DAY_S, "fed": 0.0, "pile": 0,
+            "hunger": 0.0, "neglect": 0.0}
+
+
+@pytest.mark.parametrize("seed", range(1, 21))
+def test_untended_eggs_and_pupae_rot(seed):
+    col = colony([item("egg"), item("pupa")], seed=seed, phase="dead")
+    t = 0.0
+    while col.brood and t < 14 * C.LIFE_DAY_S:
+        B.step(col, C.BROOD_STEP_S)
+        t += C.BROOD_STEP_S
+        if t < 1.0 * C.LIFE_DAY_S:
+            assert len(col.brood) == 2
+    assert not col.brood
+    assert col.dead_eggs == 1 and col.dead_pupae == 1
+
+
+@pytest.mark.parametrize("phase,born", [("sealed", 0), ("colony", 0), ("dead", 1)])
+def test_tended_eggs_and_pupae_never_rot(phase, born):
+    for seed in range(1, 6):
+        col = colony([item("egg"), item("pupa")], seed=seed, phase=phase, born=born)
+        for _ in range(int(10 * C.LIFE_DAY_S)):
+            B.step(col, C.BROOD_STEP_S)
+        assert col.dead_eggs == 0 and col.dead_pupae == 0
+        assert all(b["neglect"] == 0.0 for b in col.brood)
+
+
+def test_due_pupa_waits_for_a_carer(monkeypatch):
+    monkeypatch.setattr(C, "BROOD_ROT_D", 0.0)
+    col = colony([item("pupa", C.PUPA_D + 1)], phase="dead")
+    out, _ = B.step(col, 5.0)
+    assert not out and len(col.brood) == 1
+    col.workers.append(types.SimpleNamespace(role="forage"))
+    out, _ = B.step(col, 1.0)
+    assert len(out) == 1 and not col.brood
+
+
+def test_dead_pupa_leaves_a_case_cleaners_fetch(monkeypatch):
+    from modules.antfarm.roles import refuse_inside
+    from test_midden import cleaners
+    w, col = cleaners(monkeypatch, 1)
+    workers, q = col.workers, col.queen
+    phase = q.phase
+    col.workers, q.phase = [], "dead"
+    col.brood = [item("pupa")]
+    col.brood[0]["neglect"] = 1.0
+    monkeypatch.setattr(C, "BROOD_ROT_D", 1e6)
+    B.step(col, C.BROOD_STEP_S)
+    assert not col.brood and col.dead_pupae == 1
+    cases = [it for it in col.items if it["kind"] == "case"]
+    assert len(cases) == 1 and not cases[0]["dumped"]
+    stand = {(x, y) for x, y, _ in col.pile_stand()}
+    assert (cases[0]["x"], cases[0]["y"]) in stand
+    monkeypatch.setattr(C, "BROOD_ROT_D", 0.5)
+    col.workers, q.phase = workers, phase
+    for _ in range(20000):
+        col.update(0.5)
+        for a in col.workers:
+            a.hunger = 0.0
+        if not refuse_inside(col):
+            break
+    assert not refuse_inside(col)
+    assert not any(it is cases[0] for it in col.items)     # picked up and carried out
