@@ -7,7 +7,15 @@ from runner.settings import load_settings
 
 def test_defaults_when_missing(tmp_path):
     s = load_settings(str(tmp_path / "none.json"))
-    assert s == {"location": None, "data_dir": "data"}
+    assert s["location"] is None and s["data_dir"] == "data"
+    assert s["backlight"]["night"] == 40 and s["backlight"]["enabled"] is True
+
+
+def test_partial_backlight_override(tmp_path):
+    p = tmp_path / "s.json"
+    p.write_text(json.dumps({"backlight": {"night": 0}}))
+    s = load_settings(str(p))
+    assert s["backlight"]["night"] == 0 and s["backlight"]["day"] == 255
 
 
 def test_file_overrides_and_merges(tmp_path):
