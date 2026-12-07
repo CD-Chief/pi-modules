@@ -23,7 +23,7 @@ Draw time per frame (tick plus forced rebuild and draw, `--test-workers 50`, hea
 
 ## Next block
 
-Phase 3 block 6 (`/plan-next phase 3`): levelling off without hard caps, lifecycle check, phase 3 done.
+Phase 3 block 5 is reviewed (round 2: no blocking findings). After the run the end card was changed to the owner's layout B, a top banner. Next: plan block 6 with `/plan-next phase 3`: deaths from each individual's state with chances (larval hunger, egg and pupa care, the queen's reserve cost), levelling off without hard caps, a lifecycle check on CI, then phase 3 done. Later, parked by the owner: faster tests (cache the opened colony per seed, `--durations` on CI, a `slow` mark).
 
 ## Saved-data changes on dev, not on main
 
