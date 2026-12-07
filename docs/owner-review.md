@@ -34,3 +34,54 @@ No demo: this block changes nothing on screen.
 1. **How often the colony is saved.** Options: every minute, every 5 minutes, every 15 minutes (sim time; at normal speed sim minutes are real minutes). Chose every 5 sim minutes plus on every clean exit (Esc, Ctrl+C, a service stop), keeping the previous save as a spare. A power cut loses at most 5 minutes; each save is about 35 KB and 15 to 30 ms, so one late frame every 5 minutes and about 10 MB written a day. Depends: `SAVE_INTERVAL` in `modules/antfarm/config.py`. Change later: one constant.
 2. **How to ask for a new world.** Options: a command-line option, a touch gesture (for example a long press), or both. Chose the option only: `python3 main.py --new-world` (deleting `data/antfarm/save.json` does the same). You decided touch does nothing in the farm, and a gesture is easy to trigger by accident on an always-on screen. Depends: `main.py` (`--new-world`), `modules/antfarm/__init__.py` (`start`). Change later: a gesture is a few lines in `handle_touch` plus a test.
 3. **What test and screenshot runs do with your colony.** Options: every run loads and saves the colony, or only live runs do. Chose: a live run (no `--ticks`, no `--screenshot`) loads and saves; headless and screenshot runs leave the save alone unless `--persist` is given; with a save present, `--seed` is ignored (it only seeds a new world). This keeps build and review runs from overwriting the colony you are watching. Depends: `main.py` (`save_settings`), `modules/antfarm/__init__.py`. Change later: small, one function.
+
+## Overnight run summary, 2026-12-07 02:31 to 03:47 (76 min)
+
+Phases up to 2 done (the -EndPhase limit); later phases not started. This run: docs/plans/phase-1-block-1.md (review round 1 clean); docs/plans/phase-1-block-2.md (review round 1 clean); phase 1 done (run the long tests, then merge dev into main); docs/plans/phase-2-block-1.md (review round 1 clean); docs/plans/phase-2-block-2.md (review round 1 clean); docs/plans/phase-2-block-3.md (review round 2 clean); phase 2 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- e1e64ba Review phase 2 block 3, round 2: no blocking findings
+- c78afa2 Fix round 1 notes for phase 2 block 3
+- 2b0aed3 Build the sky after the resume so it uses the saved seed; guard soak percent when objects is 0
+- da68651 Review phase 2 block 3, round 1: fix the findings
+- b2adad1 Phase 2 block 3: docs, status, owner todo
+- 02b7702 Soak judge tool
+- 4e170d4 Runner saves on interval and clean exit, object counts, --new-world and --persist
+- 9740f05 Ant farm saves and resumes from a save file
+- 102b2c2 Atomic save file helper
+- f940f00 World and colony state to plain data and back
+- 79f9ee7 Plan phase 2 block 3: save and resume, object counts, soak tool
+- 187a52a Review phase 2 block 2, round 1: no blocking findings
+- 5dfdcc7 Phase 2 block 2: docs, status, owner todo
+- dc327cf Pellet sprite and module stats
+- c948f5a Spoil grains and mound, the queen digs, carries and seals
+- 5215280 Nest plan, next dig cell, stand cells
+- 4e8b28a Distance fields, Nav cache, Ant.seek
+- 2b67f31 World: SPOIL material, walkability cache, change counter
+- e943cdc Plan phase 2 block 2: BFS fields, digging, the queen's founding chamber
+- 2d11bb9 Review phase 2 block 1, round 1: no blocking findings
+- 0bc3125 Phase 2 block 1: docs, status, owner todo
+- 652501f Wire the colony into the module, add --test-workers and stats
+- 6afb3d9 Draw ants over a cached scene
+- 6a3fea0 Add the colony and the queen's landing
+- f245888 Add walkable cells and the walking ant
+- 7ed35d6 Add ant sprite grids and sprite bank
+- 7e59206 Plan phase 2 block 1: ant sprites, walking and the queen's landing; sprite demo
+- 2c2f02b Name phase 2 in block 2 next steps
+- 66b9227 Review phase 1 block 2, round 1: no blocking findings
+- 4cd2558 Owner todo: block 2 device checks
+- 923decc Document sky options and backlight; update status and decisions
+- 04c4922 Wire sky, clouds and ground light into the renderer and module
+- ddca12f Add clouds and the weather hook
+- b399162 Add sky colours, stars and ground light
+- 47ae7c2 Skip flips for unchanged frames; exact stats times; flips and brightness in stats
+- 9c8dee3 Update settings tests for backlight defaults
+- fe0ae00 Add backlight dimming with tap to wake
+- 7461e54 Fix unused import in sun tests
+- 3b02b3c Fix unused imports
+- c0b31bb Add sun position, sky clock and --at, --sky-speed options
+- 40b0291 Plan phase 1 block 2: sky, day cycle, clouds and dimming; sky demo; owner review file
+- 7ce5851 Review phase 1 block 1, round 1: no blocking findings
+
+Logs: `.run-block/logs/overnight-20261207-0231` (git-ignored). Not run: the full test suite and soak runs. Nothing pushed, nothing merged into main.
