@@ -16,7 +16,7 @@
 # Claude takes its recommended option and writes every such choice, with the demos to look at, into
 # docs/owner-review.md. A failed step (for example a usage limit) is retried every -RetryMinutes, at most
 # -MaxRetries times. Nothing is pushed or merged into main. Run it detached so closing the terminal does not stop it:
-#   setsid nohup pwsh scripts/run-block.ps1 -Autonomous -EndPhase 2 > .run-block/overnight.log 2>&1 &
+#   mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Autonomous -EndPhase 2 > .run-block/overnight.log 2>&1 &
 #   tail -f .run-block/overnight.log        (watch it; Ctrl+C stops only the watching)
 param(
     [Parameter(Position = 0)][string]$Plan,
