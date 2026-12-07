@@ -239,6 +239,8 @@ def _run_forage(a, dt, col):
             if arrived(world, f.dist, a.x, a.y):
                 col.food = min(C.FOOD_MAX, col.food + C.FOOD_LOAD)
                 col.finds += 1
+                if a.carrying == "prey":
+                    col.add_husk()
                 a.carrying = None
                 if a.hunger >= C.EAT_AT and can_eat(col):
                     eat(a, col)

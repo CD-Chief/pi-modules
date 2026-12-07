@@ -29,6 +29,22 @@ def fall(world, x, y):
     return x, y
 
 
+def on_midden(it, surface):
+    """Refuse dropped above ground (it decays there)."""
+    return (it["kind"] in C.REFUSE and it.get("dumped", False)
+            and it["y"] < surface[it["x"]])
+
+
+def refuse_inside(col):
+    """Refuse below the surface the cleaners should carry out: not yet dumped, or any
+    once the nest is open (refuse waiting at the corner while sealed)."""
+    w, n = col.world, col.nest
+    opened = n is not None and n.opened
+    return [it for it in col.items
+            if it["kind"] in C.REFUSE and it["y"] >= w.surface[it["x"]]
+            and (opened or not it.get("dumped", False))]
+
+
 class Queen(Ant):
     __slots__ = ("phase", "fx", "fy", "sx", "sy", "lx", "ly", "side", "winged",
                  "wing_frame", "extra", "delay", "t", "site", "shed_at",
@@ -343,6 +359,7 @@ class Colony:
         self.deaths_age = 0
         self.deaths_hunger = 0
         self.refuse_rev = 0       # bumped on every refuse change (not saved)
+        self.refuse_acc = 0.0
 
     def decide(self):
         return R.decide(self)
@@ -389,6 +406,7 @@ class Colony:
             a.role_t = 0.0
             self.workers.append(a)
             self.born += 1
+            self.add_refuse("case", x, y, False)
 
     # Death and refuse
 
@@ -420,6 +438,36 @@ class Colony:
                 if kind == "body" else {}
             self.add_refuse(kind, x, y, outside, **extra)
         self.add_refuse("body", x, y, outside, dir=0 if a.hface > 0 else 4, small=a.small)
+
+    def add_husk(self):
+        cells = self.pile_stand() or [(self.queen.x, self.queen.y, 0)]
+        x, y, _ = self.rng.choice(cells)
+        self.add_refuse("husk", x, y, False)
+
+    def refuse_step(self, dt):
+        """Age refuse; dropped refuse decays after its days, at most REFUSE_MAX dropped.
+        True when anything went."""
+        for it in self.items:
+            if it["kind"] != "wings":
+                it["t"] = it.get("t", 0.0) + dt
+        self.refuse_acc += dt
+        if self.refuse_acc < C.BROOD_STEP_S:
+            return False
+        self.refuse_acc = 0.0
+        n = len(self.items)
+        surf = self.world.surface
+        self.items = [it for it in self.items
+                      if not (on_midden(it, surf)
+                              and it.get("t", 0.0) >= C.DECAY_D[it["kind"]] * C.LIFE_DAY_S)]
+        dumped = [it for it in self.items if on_midden(it, surf)]
+        if len(dumped) > C.REFUSE_MAX:
+            dumped.sort(key=lambda it: -it.get("t", 0.0))
+            gone = {id(it) for it in dumped[:len(dumped) - C.REFUSE_MAX]}
+            self.items = [it for it in self.items if id(it) not in gone]
+        if len(self.items) != n:
+            self.refuse_rev += 1
+            return True
+        return False
 
     def deaths(self):
         """Born workers past their life or starved die. True when any died."""
@@ -558,9 +606,8 @@ class Colony:
                 changed = True
         if self.deaths():
             changed = True
-        for it in self.items:
-            if it["kind"] != "wings":
-                it["t"] = it.get("t", 0.0) + dt
+        if self.refuse_step(dt):
+            changed = True
         if self.nest is not None and self.nest.opened:
             self.supply = min(float(C.FINDS_PER_DAY),
                               self.supply + C.FINDS_PER_DAY * dt / C.LIFE_DAY_S)
