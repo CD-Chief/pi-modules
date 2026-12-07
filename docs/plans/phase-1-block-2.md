@@ -148,5 +148,5 @@ git checkout dev
 /model opus
 ```
 ```
-/plan-next
+/plan-next phase 2
 ```
