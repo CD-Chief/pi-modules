@@ -70,7 +70,8 @@ def quantise(dx, dy):
 
 class Ant:
     __slots__ = ("kind", "x", "y", "heading", "dir", "frame", "normal", "speed",
-                 "acc", "pause", "bout", "hist", "hface", "vface", "age", "small")
+                 "acc", "pause", "bout", "hist", "hface", "vface", "age", "small",
+                 "task", "timer", "target", "carrying", "role", "role_t")
 
     def __init__(self, kind, x, y, heading, base_speed, rng, world=None):
         self.kind = kind
@@ -89,6 +90,12 @@ class Ant:
         self.normal = surface_normal(world, x, y) if world is not None else (0, -1)
         self.age = 0.0          # sim seconds since coming out (0 for test workers)
         self.small = False      # a nanitic
+        self.task = ""
+        self.timer = 0.0
+        self.target = None
+        self.carrying = None    # None, an int spoil shade, "prey" or "crop"
+        self.role = "test"      # test, idle, nurse, dig, forage
+        self.role_t = 0.0       # sim s until the next re-pick
 
     @property
     def walking(self):

@@ -64,7 +64,7 @@ MAX_TEST_WORKERS = 200
 # Navigation
 NAV_MAX_DIST = 96
 NAV_REBUILD_S = 0.25
-NAV_CACHE = 6
+NAV_CACHE = 10
 
 
 # Nest founding
@@ -120,3 +120,24 @@ PILE_STAND = (3, 6)         # cells in from the pile anchor where the queen stan
 PILE_W = 20                 # screen pixels
 LAY_S = (6.0, 10.0)
 TEND_S = (8.0, 20.0)
+
+# Open colony and roles (phase 3 block 2). Days are colony days.
+OPEN_AGE_D = 1.0            # first nanitic's age before opening starts
+ROLE_CHECK_S = (60.0, 180.0)  # sim s until a worker re-picks its role
+NURSE_AGE_D = 20.0          # under this: nurse first
+DIG_AGE_D = 40.0            # under this: dig first; over: forage first
+THETA_PREF = 0.2
+THETA_OTHER = 0.6
+NURSE_LARVAE = 4
+QUEEN_FEED_D = 0.05
+LAY_OPEN_D = (0.5, 1.0)
+BROOD_MAX = 30
+FOOD_MAX = 1.0
+FOOD_LOAD = 0.02
+FINDS_PER_DAY = 20
+FIND_P = 0.02
+SEARCH_S = (60.0, 180.0)
+FORAGE_RANGE = 40
+PREY_P = 0.25
+IDLE_S = (10.0, 40.0)
+MAX_WORKERS = 80

@@ -22,8 +22,8 @@ def good_site(world, x, y):
 
 class Queen(Ant):
     __slots__ = ("phase", "fx", "fy", "sx", "sy", "lx", "ly", "side", "winged",
-                 "wing_frame", "timer", "extra", "delay", "t", "site", "shed_at",
-                 "task", "target", "dx", "carrying", "task_speed",
+                 "wing_frame", "extra", "delay", "t", "site", "shed_at",
+                 "dx", "task_speed",
                  "reserve", "laid", "eaten", "next_lay", "sealed_t")
 
     @classmethod
