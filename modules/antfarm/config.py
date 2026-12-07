@@ -32,3 +32,13 @@ CLOUD_W = (24, 60)          # cells
 CLOUD_Y = (3, 29)           # top row
 CLOUD_SPEED = (0.2, 0.6)    # cells per real second
 DEFAULT_CLOUD_COVER = 0.4
+
+# Ants
+WORKER_SPEED = 6.0          # cells per sim second
+QUEEN_SPEED = 3.0
+SPEED_JITTER = 0.2          # each ant gets a speed factor of 1 +- this
+TURN_WEIGHTS = (10.0, 4.0, 1.0, 0.2, 0.05)   # turns of 0, 45, 90, 135, 180 degrees
+WALK_BOUT_S = 4.0           # mean walking bout, exponential
+PAUSE_S = (0.3, 2.0)        # pause length, uniform
+DEAD_END_PAUSE_S = 0.5
+DIR_HISTORY = 3             # steps averaged for the drawn direction

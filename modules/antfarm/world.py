@@ -21,6 +21,9 @@ class World:
         self.cells = self._make_cells(rng)
         self._place_stones(rng)
         self.shade = self._make_shade(rng)
+        self.open = bytearray(C.GRID_W * C.GRID_H)
+        flat = ((self.cells == AIR) | (self.cells == TUNNEL)).astype(np.uint8).ravel()
+        self.open[:] = flat.tobytes()
 
     # Construction
 
@@ -108,6 +111,9 @@ class World:
     def is_open(self, x, y):
         return self.in_bounds(x, y) and int(self.cells[y, x]) in (AIR, TUNNEL)
 
+    def is_solid(self, x, y):
+        return self.in_bounds(x, y) and not self.open[y * C.GRID_W + x]
+
     def dig(self, x, y):
         """Turn soil into TUNNEL. Returns the old material, or None if refused."""
         if not self.in_bounds(x, y):
@@ -116,6 +122,7 @@ class World:
         if old not in (TOPSOIL, DIRT, CLAY):
             return None
         self.cells[y, x] = TUNNEL
+        self.open[y * C.GRID_W + x] = 1
         self.shade[y, x] = 0
         self.dirty.add((x, y))
         return old
