@@ -1,11 +1,11 @@
-"""Draws the world: base surface of cells, scaled to the screen."""
+"""Draws the world: a 400x240 scene scaled once per change, then fine ants at screen pixels."""
 import numpy as np
 import pygame
 
 from . import config as C
 from . import world as W
 from .config import COLORKEY  # noqa: F401
-from .sprites import SpriteBank, pellet_pos, place
+from .sprites import SpriteBank, pellet_pos, place_fine
 
 
 def build_lut(palette, light=1.0):
@@ -41,8 +41,8 @@ class Renderer:
         self.lut = build_lut(palette, self.light)
         self.base = pygame.Surface((C.GRID_W, C.GRID_H))
         self.base.set_colorkey(COLORKEY)
-        self.frame = None
-        self.frame_size = None
+        self.big = None              # the scene scaled to the screen, rebuilt only on change
+        self.big_size = None
         self.full_redraw()
 
     def full_redraw(self):
@@ -74,11 +74,11 @@ class Renderer:
             w.dirty.clear()
             changed = True
         size = screen.get_size()
-        if (self.frame is None or self.frame_size != size
-                or self.frame.get_bitsize() != screen.get_bitsize()):
-            self.frame = pygame.Surface((C.GRID_W, C.GRID_H), 0, screen)
+        if (self.big is None or self.big_size != size
+                or self.big.get_bitsize() != screen.get_bitsize()):
+            self.big = pygame.Surface(size, 0, screen)
             self.scene = pygame.Surface((C.GRID_W, C.GRID_H), 0, screen)
-            self.frame_size = size
+            self.big_size = size
             changed = True
         col = self.colony
         ants_changed = col is not None and col.version != self.drawn_version
@@ -90,26 +90,28 @@ class Renderer:
             for c in self.sky.visible_clouds():
                 sc.blit(c.sprite, (c.ix, c.y))
             sc.blit(self.base, (0, 0))
+            pygame.transform.scale(sc, size, self.big)
             self.scene_builds += 1
         if ants_changed or changed and col is not None and not self.blit_list:
             self._build_blits()
-        self.frame.blit(self.scene, (0, 0))
+        screen.blit(self.big, (0, 0))
         if self.blit_list:
-            self.frame.blits(self.blit_list, False)
+            screen.blits(self.blit_list, False)
         if col is not None:
             self.drawn_version = col.version
-        pygame.transform.scale(self.frame, size, screen)
         return True
 
     def _build_blits(self):
+        """Sprites at screen pixels (the world is drawn 2x)."""
         col, bank = self.colony, self.bank
         out = []
         for it in col.items:
             s = bank.wings_item
-            out.append((s, place(s.get_width(), s.get_height(), it["x"], it["y"], (0, -1))))
+            out.append((s, place_fine(s.get_width(), s.get_height(), it["x"], it["y"], (0, -1))))
         for a in col.workers + [col.queen]:
             s = bank.sprite_for(a)
-            pos = place(s.get_width(), s.get_height(), a.x, a.y, a.normal)
+            normal = (0, -1) if a.kind == "queen" and a.winged else a.normal
+            pos = place_fine(s.get_width(), s.get_height(), a.x, a.y, normal)
             out.append((s, pos))
             if a.kind == "queen" and a.carrying is not None:
                 out.append((bank.pellet[a.carrying],

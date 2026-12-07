@@ -136,7 +136,7 @@ def test_spoil_shade_colour(screen):
 def test_queen_pellet_drawn(screen):
     import random
     from modules.antfarm.colony import Colony
-    from modules.antfarm.sprites import pellet_pos, place
+    from modules.antfarm.sprites import pellet_pos, place_fine
     w = W.World(1)
     col = Colony(w, random.Random(1))
     q = col.queen
@@ -147,6 +147,51 @@ def test_queen_pellet_drawn(screen):
     r = make(w, colony=col)
     r.draw(screen)
     s = r.bank.sprite_for(q)
-    pos = place(s.get_width(), s.get_height(), q.x, q.y, q.normal)
+    pos = place_fine(s.get_width(), s.get_height(), q.x, q.y, q.normal)
     px_, py_ = pellet_pos(s.get_width(), s.get_height(), pos[0], pos[1], q.dir)
-    assert px(screen, px_, py_) == palette.WORLD["spoil"][0]
+    for dx in range(3):
+        for dy in range(3):
+            assert tuple(screen.get_at((px_ + dx, py_ + dy)))[:3] == palette.WORLD["spoil"][0]
+
+
+def ant_pixels(screen, x, y, normal, dir=0):
+    """Screen pixels changed by drawing one worker at (x, y) in a dug room."""
+    import random
+    from modules.antfarm.ants import Ant
+    from modules.antfarm.colony import Colony
+    w = W.World(1)
+    for yy in range(100, 110):
+        for xx in range(100, 112):
+            w.dig(xx, yy)
+    col = Colony(w, random.Random(1))
+    col.queen.x, col.queen.y = 10, 10          # out of the way, winged in the sky
+    r = make(w, colony=col)
+    r.draw(screen)
+    before = pygame.surfarray.array3d(screen).copy()
+    a = Ant("worker", x, y, dir, C.WORKER_SPEED, random.Random(2), w)
+    assert a.normal == normal
+    a.dir = dir
+    col.workers.append(a)
+    col.version += 1
+    assert r.draw(screen)
+    diff = np.any(pygame.surfarray.array3d(screen) != before, axis=2)
+    xs, ys = np.nonzero(diff)
+    return xs, ys
+
+
+def test_floor_worker_feet_on_floor(screen):
+    xs, ys = ant_pixels(screen, 105, 109, (0, -1))
+    assert ys.max() == 2 * 109 + 1
+
+
+def test_wall_worker_legs_touch_wall(screen):
+    xs, ys = ant_pixels(screen, 111, 104, (-1, 0), dir=6)
+    assert xs.max() == 2 * 111 + 1
+    xs, ys = ant_pixels(screen, 100, 104, (1, 0), dir=6)
+    assert xs.min() == 2 * 100
+
+
+def test_back_wall_worker_centred(screen):
+    xs, ys = ant_pixels(screen, 105, 104, (0, 0), dir=0)
+    assert abs((xs.min() + xs.max()) / 2 - (2 * 105 + 1)) <= 1
+    assert abs((ys.min() + ys.max()) / 2 - (2 * 104 + 1)) <= 1
