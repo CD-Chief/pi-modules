@@ -49,7 +49,8 @@ def test_between_keyframes():
 def test_amounts():
     assert S.star_amount(-4) == 0 and S.star_amount(-12) == 1
     assert S.ground_light(30) == 1.0
-    assert S.ground_light(-30) == 0.75  # 0.8 rounded to the nearest 1/8
+    full_night = 1 - C.NIGHT_GROUND_DIM  # rounded to the nearest 1/LIGHT_LEVELS
+    assert S.ground_light(-30) == round(full_night * C.LIGHT_LEVELS) / C.LIGHT_LEVELS
 
 
 def test_stars_at_night_not_noon():

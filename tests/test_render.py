@@ -89,8 +89,9 @@ def test_night_ground_darker(screen):
     n = make(W.World(1), 0)
     n.draw(screen)
     night = px(screen, x, y)
+    k = round((1 - C.NIGHT_GROUND_DIM) * C.LIGHT_LEVELS) / C.LIGHT_LEVELS
     for a, b in zip(d, night):
-        assert abs(b - a * 0.75) <= 1.5
+        assert abs(b - a * k) <= 1.5
 
 
 def test_colony_ants(screen):
