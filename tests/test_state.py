@@ -72,3 +72,56 @@ def test_from_state_refuses_bad():
 def test_restore_wrong_format():
     with pytest.raises(ValueError):
         state.restore({"format": 2, "module": "antfarm"})
+
+
+def _mid_brood(monkeypatch, seed=2):
+    from modules.antfarm import config as C
+    from tests.test_claustral import sealed_colony
+    monkeypatch.setattr(C, "LIFE_DAY_S", 20.0)
+    monkeypatch.setattr(C, "SEALED_REST_S", (0.5, 2.0))
+    monkeypatch.setattr(C, "LAY_S", (0.5, 1.0))
+    monkeypatch.setattr(C, "TEND_S", (0.5, 1.5))
+    w, col = sealed_colony(seed)
+    while col.born < 3:
+        col.update(0.5)
+    return w, col
+
+
+def test_roundtrip_mid_brood(monkeypatch):
+    w, col = _mid_brood(monkeypatch)
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    w2, c2, _ = state.restore(snap)
+    assert c2.brood == col.brood and c2.born == col.born and c2.brood_acc == col.brood_acc
+    assert c2.queen.reserve == col.queen.reserve
+    assert (c2.queen.laid, c2.queen.eaten) == (col.queen.laid, col.queen.eaten)
+    assert [(a.small, a.age) for a in c2.workers] == [(a.small, a.age) for a in col.workers]
+    # The restored colony goes on exactly as the one that never stopped.
+    for _ in range(400):
+        col.update(0.5)
+        c2.update(0.5)
+    a, b = col.stats(), c2.stats()
+    for k in ("nav_builds", "nav_ms"):
+        del a[k], b[k]
+    assert a == b
+    assert [(x.x, x.y) for x in col.workers] == [(x.x, x.y) for x in c2.workers]
+    assert c2.brood == col.brood
+
+
+def test_phase2_save_loads(monkeypatch):
+    from modules.antfarm import config as C
+    monkeypatch.setattr(C, "LIFE_DAY_S", 20.0)
+    from tests.test_claustral import sealed_colony
+    w, col = sealed_colony(3)
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    c = snap["colony"]
+    for k in ("brood", "born", "brood_acc"):
+        del c[k]
+    for a in [c["queen"]] + c["workers"]:
+        for k in state.ANT_DEFAULTS:
+            a.pop(k, None)
+    w2, c2, _ = state.restore(snap)
+    assert c2.brood == [] and c2.born == 0 and c2.queen.reserve == 1.0
+    assert c2.queen.sealed_t == 0.0
+    while c2.queen.laid == 0:
+        c2.update(0.5)
+    assert len(c2.brood) == 1
