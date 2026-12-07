@@ -14,11 +14,9 @@ Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 3 are on `dev`, revi
 - Going home (rest, eat) picks a finished chamber at random; food still goes to the founding chamber.
 - Stats: `rooms`, `room_cells`, `room_need`, `room_work`, `room_fails`, `pupae_moved`.
 
-Over seeds 1 to 10, 8 rooms carve one after another on every seed (plain worlds, no colony), kinds beside 31, branch 31, chain 18.
+Screenshots: `.screenshots/phase-3-block-4/build-{rooms,dig,carry,pupae,night}.png` plus `-zoom` crops, from a scratch script (not committed) on seed 42 at `--brood-speed 50` with `STARVE_D` 200, `ROOM_ANT` 14 and `WORKER_LIFE_D` 2000 to 3000 patched (otherwise the colony starves or dies of age before a chamber finishes). Two chambers by 10,260 sim s. Differences from `demo-mixed.png`: a `beside` chamber reads as a longer founding chamber; with 30 brood the founding pile stacks above the chamber ceiling (block 1 packing).
 
-Screenshots: `.screenshots/phase-3-block-4/build-{rooms,dig,carry,pupae,night}.png` plus `-zoom` crops, from a scratch script (not committed) on seed 42 at `--brood-speed 50` with `STARVE_D` 200, `ROOM_ANT` 14 and `WORKER_LIFE_D` 2000 to 3000 patched (otherwise the colony starves or dies of age before a chamber finishes). Two chambers finished by 10,260 sim s (a `branch` and a `beside`), 38 pupae moved. Differences from `demo-mixed.png`: the `beside` chamber reads as a longer founding chamber at this scale; with 30 brood the founding pile stacks above the chamber ceiling (block 1 packing, now visible with a large brood; pupae moving out shrink it).
-
-Draw time per frame (one tick plus a forced rebuild and draw, `--test-workers 50`, headless, seed 42, `--brood-speed 50`, quartiles of 100 frames, ms), two runs each: block start (b8cf761) 3.81 to 4.61 at 3,800 s, 3.82 to 4.75 at 4,000 s, 3.82 to 4.65 at 6,000 s; now 3.77 to 4.46, 3.79 to 4.70, 3.85 to 4.94. At most 1.16 times (worst pair, 6,000 s), within 1.2. `nav_ms` per 60 s stats interval while a chamber is being dug (patched run as above, 104 intervals): median 96 ms, max 1,322 ms.
+Draw time per frame (tick plus forced rebuild and draw, `--test-workers 50`, headless, seed 42, `--brood-speed 50`, quartiles, ms, two runs each) at 3,800 / 4,000 / 6,000 s: start (b8cf761) up to 4.61 / 4.75 / 4.65; now up to 4.46 / 4.70 / 4.94. At most 1.16 times. `nav_ms` per 60 s interval while digging (patched run): median 96 ms, max 1,322 ms.
 
 ## Next block
 
