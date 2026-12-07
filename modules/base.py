@@ -2,6 +2,9 @@
 
 
 class Module:
+    # Sim seconds between calls to save(); None means never. Only the runner calls save().
+    save_interval = None
+
     def start(self):
         pass
 
@@ -21,6 +24,10 @@ class Module:
 
     def stats(self):
         return {}
+
+    def save(self):
+        """Write the module's state to its save file. Called by the runner every
+        save_interval sim seconds and on a clean exit."""
 
     def stop(self):
         pass

@@ -87,3 +87,6 @@ SEALED_REST_S = (5.0, 20.0)
 MOUND_DIST = (10, 16)       # cells from the shaft edge
 MOUND_MAX_H = 6             # rows above the old ground
 SETTLE_STEP_S = 0.04
+
+# Save
+SAVE_INTERVAL = 300.0       # sim seconds between saves
