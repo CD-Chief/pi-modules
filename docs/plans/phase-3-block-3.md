@@ -123,12 +123,14 @@ Planner:
 
 ## Next steps
 
+Review round 2:
+
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/fix docs/plans/phase-3-block-3-review.md
+/review-block docs/plans/phase-3-block-3.md
 ```

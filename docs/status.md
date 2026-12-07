@@ -6,7 +6,7 @@ Updated 2026-12-07.
 
 ## Where we are
 
-Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 and 2 are on `dev`, reviewed with no blocking findings. Phase 3 block 3 (hunger, death, bodies and the midden) is built on `dev` (`docs/plans/phase-3-block-3.md`); review round 1 (`docs/plans/phase-3-block-3-review.md`): fix the findings (1 blocking: a cleaner stays in `fetch` once no refuse is left inside, so it never re-picks or eats):
+Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 and 2 are on `dev`, reviewed with no blocking findings. Phase 3 block 3 (hunger, death, bodies and the midden) is built on `dev` (`docs/plans/phase-3-block-3.md`); review round 1 (`docs/plans/phase-3-block-3-review.md`) found 1 blocking finding, fixed in 253d9b0 (a cleaner in `fetch` now ends the task once no refuse is left inside); next is review round 2:
 
 - Born workers have `hunger` and `life_d`; they eat in the chamber at 0.3 (food once open, the queen's reserve while sealed), die of age or hunger and leave a body that falls to the floor.
 - Cocoon cases at each hatch, a husk per prey delivered. New role `clean` (preferred second by middle-aged ants): fetch refuse inside, carry it out, drop it outside the keep, more readily near dropped refuse; while sealed, at the chamber floor's shaft end. Refuse on the midden decays (30 / 10 days), at most 60.
@@ -21,7 +21,7 @@ Screenshots: `.screenshots/phase-3-block-3/build-{body,carry,midden-day,midden-n
 
 ## Next block
 
-Fix phase 3 block 3 review round 1, then review round 2. Then blocks 4 (chambers), 5 (stability, tuning, queen death).
+Phase 3 block 3 review round 2. Then blocks 4 (chambers), 5 (stability, tuning, queen death).
 
 ## Saved-data changes on dev, not on main
 

@@ -6,3 +6,6 @@
 Checked and fine: lifespans, death by age and hunger, bodies falling and carried loads dropped (`kill`); test workers skip hunger and death; eating from food or the reserve above `FEED_MIN_RESERVE`, never below 0; hungry ants lean to forage; cases per hatch and husks per prey; decay and the cap (above ground only, logged in decisions.md); clean stimulus and prefs; the drop rule outside the keep within range; the sealed corner; save fields through `ANT_DEFAULTS` and `.get`, old saves load, resume matches; stats keys; sprite grids and colours match the demo JSON; screenshots present (the small midden is explained in status.md); draw time 1.13 times, in status. Pyflakes clean; 92 tests of the block's files pass.
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed in 253d9b0: `fetch` calls `done` when `refuse_inside` is empty; test `test_cleaners_leave_fetch_when_refuse_gone` (fails before the fix).
