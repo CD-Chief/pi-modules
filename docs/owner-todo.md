@@ -41,3 +41,8 @@ Things the owner does by hand.
 - Refine the nanitic top view drafts (`NANITIC_E_FINE_TEXT`, `NANITIC_NE_FINE_TEXT` in `modules/antfarm/sprites.py`) if you like.
 - Look at the night screen with brood: `.screenshots/phase-3-block-1/build-night.png`, then on the Pi after sunset.
 - Confirm `FEED_COST_D = 0.005` (the planned 0.02 starved the first brood; see decisions.md).
+
+## Phase 3 block 2: device checks
+
+- Watch the nest open and foragers go out on the Pi screen: `python3 main.py --new-world --brood-speed 20 --speed 10 --data-dir /tmp/open` (a scratch folder, so the real save is left alone). Nanitics should dig through the plug from below, soil should land beside the entrance, and workers should walk out onto the grass and come back.
+- Check the rust prey bit at arm's length (about 1 in 4 returning foragers carries it). Zoomed headless view: `.screenshots/phase-3-block-2/build-foragers-zoom.png`.

@@ -40,6 +40,16 @@ lies in one pile at the far end of the chamber. `--brood-speed 50` makes the bro
 faster, for checks and screenshots only (the queen cannot keep up with her routine at that pace,
 and the setting is not saved).
 
+When the first nanitic is a colony day old, the nanitics dig through the plug from below and
+push the soil out beside the entrance; the nest is open and the queen goes on laying while her
+reserve and a cap of 30 brood items allow. Each born worker takes a role (nurse, dig, forage
+or idle) from what the colony needs and its own age, and picks again every few minutes: young
+workers mostly nurse, old ones mostly forage. Nurses feed the larvae and the queen from the
+colony's food. Until phase 4 brings real food, foragers find food by chance while they wander
+the surface within 40 cells of the entrance (at most 20 finds a colony day) and carry it home;
+about 1 in 4 comes back with a small rust prey bit in its jaws, the rest with a full crop.
+Brood laid after opening becomes full-size workers (at most 80 for now).
+
 `--test-workers 20` puts 20 walking workers on the surface, for looking at the sprites and for
 CPU checks (capped at 200).
 
@@ -101,7 +111,9 @@ Every run appends one JSON line per stats interval to `<data_dir>/<module>/stats
 `m_dug` (cells dug), `m_spoil` (pellets settled in the mound), `m_nav_builds` and `m_nav_ms`
 (distance fields built, and the total time spent building them). Block 3 adds `objects`
 (Python object count, from the runner) and `m_grains`, `m_nav_cache`, `m_saves`, `m_save_ms`,
-`m_save_kb`. `python3 tools/soak.py data/antfarm/stats.jsonl` judges a long run: rss and
+`m_save_kb`. Phase 3 adds the brood keys (`m_eggs`, `m_larvae`, `m_pupae`, `m_nanitics`,
+`m_reserve`, `m_laid`, `m_eaten`) and the open colony's `m_nurses`, `m_diggers`,
+`m_foragers`, `m_idle`, `m_food`, `m_finds` and `m_opened` (0 or 1). `python3 tools/soak.py data/antfarm/stats.jsonl` judges a long run: rss and
 object counts must stay flat (exit 0 pass, 1 fail, 2 too short).
 
 ## Checks

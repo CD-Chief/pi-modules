@@ -72,3 +72,11 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-07 | Busier surface ideas parked on the roadmap: aphids and honeydew, other small creatures, moving plants and debris | Owner, phase 3 block 2 planning |
 | 2026-12-07 | Roles by the response-threshold rule (research item 1) with age bands; `decide()` returns the colony's stimuli; test workers keep their phase 2 walk | Planner, phase 3 block 2 |
 | 2026-12-07 | Brood laid while the nest is sealed becomes nanitics; brood laid after opening becomes full-size workers | Planner, phase 3 block 2 |
+| 2026-12-07 | Diggers stand on cells below the plug cell under a nav key of their own (`plug_face`), so a field the queen built for the same cell is never reused | Build of phase 3 block 2 |
+| 2026-12-07 | The `dig` stimulus is the plug's solid share while the queen is `sealed` or `colony` and an old enough worker exists, so diggers finish the plug after opening; it is 0 once the plug is open | Build of phase 3 block 2 |
+| 2026-12-07 | A digger that finds no plug cell re-picks at once; if the draw is `dig` again it idles, so one tick never loops | Build of phase 3 block 2 |
+| 2026-12-07 | Nurse feeding is counted in `brood.step` for every worker in the `nurse` role (walking to or standing at the pile), not only while standing there | Build of phase 3 block 2 |
+| 2026-12-07 | A forager past `FORAGE_RANGE` flips its heading and walks the `out` field back inside the range (the random walk alone overshot by up to 7 cells) | Build of phase 3 block 2 |
+| 2026-12-07 | Foragers start searching once above ground and outside `nest.keep`; the find chance per tick is `FIND_P * dt` | Build of phase 3 block 2 |
+| 2026-12-07 | All born workers age (bands need it); only nanitics change colour | Build of phase 3 block 2 |
+| 2026-12-07 | Food runs short at `--brood-speed 50` (seed 42: food 0.00 with 26 larvae at 6,000 sim s); left for block 5 tuning | Build of phase 3 block 2 |
