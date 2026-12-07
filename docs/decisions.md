@@ -37,3 +37,4 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-07 | `save_settings(args, data_dir, module)` returns the save path or None; persisting is "path is not None" | Plan step 4 |
 | 2026-12-07 | `tools/soak.py` fails when objects grow more than 2 percent or more than 2000, rss more than 2 MB | Both limits apply |
 | 2026-12-07 | Restart check: ground rows (y >= 144) identical before and after; saved `sim_time` 1999.99999999928 (float sum of 0.1 steps), save 27 to 37 KB, 32 to 34 ms | Plan step 5 |
+| 2026-12-07 | Review round 1 fixes: Sky built after the resume; soak message guards zero objects | Findings 1 and 2 |

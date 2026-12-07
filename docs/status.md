@@ -12,7 +12,7 @@ Restart check (seed 42, 20000 ticks, then `--ticks 0`): ground rows y >= 144 ide
 
 ## Next block
 
-Phase 2 block 3 review round 1 (2026-12-07): fix the findings (1 blocking: the Sky is built from the settings seed, not the saved world's seed, on resume; 1 minor: `tools/soak.py` divides by zero when old records lack `objects`). Next: `/fix docs/plans/phase-2-block-3-review.md`. Then phase 2 is merged into `main` and phase 3 is planned.
+Phase 2 block 3 review round 1 fixed (both findings). Next: round 2 review, `/review-block docs/plans/phase-2-block-3.md`. Then phase 2 is merged into `main` and phase 3 is planned.
 
 ## Saved-data changes on dev, not on main
 

@@ -5,3 +5,7 @@
 2. [minor] tools/soak.py:68, the FAIL reason divides by `ob0` even when it is 0. Records written before this block have no `objects`, so on a stats file that mixes old and new records (for example the README's `python3 tools/soak.py data/antfarm/stats.jsonl` on the owner's data dir) the first quarter median is 0, growth is above 2000, and the tool dies with `ZeroDivisionError` instead of printing a verdict. Checked with synthetic records. Fix: guard the percent in the message (or skip records without `objects`).
 
 Verdict: fix the findings above
+
+### Fixes
+1. fixed, 2b0aed3 (Sky built after _build_world; test_resume checks the stars match with a different settings seed)
+2. fixed, 2b0aed3 (message guards an ob0 of 0)

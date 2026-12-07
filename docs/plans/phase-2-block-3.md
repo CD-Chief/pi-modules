@@ -170,3 +170,15 @@ Review round 1: fix the findings in `docs/plans/phase-2-block-3-review.md`.
 ```
 /fix docs/plans/phase-2-block-3-review.md
 ```
+
+## Next steps
+
+```
+/clear
+```
+```
+/model opus
+```
+```
+/review-block docs/plans/phase-2-block-3.md
+```
