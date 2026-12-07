@@ -7,6 +7,7 @@ from datetime import datetime, timezone  # noqa: E402
 import pygame  # noqa: E402
 import pytest  # noqa: E402
 
+from modules.antfarm import config as C  # noqa: E402
 from modules.antfarm import sky as S  # noqa: E402
 from modules.antfarm.palette import SKY  # noqa: E402
 from runner.sun import SkyClock  # noqa: E402
@@ -79,3 +80,53 @@ def test_refresh_throttled():
 def test_same_seed_same_stars():
     assert make(0, seed=3)[0].stars == make(0, seed=3)[0].stars
     assert make(0, seed=3)[0].stars != make(0, seed=4)[0].stars
+
+
+def test_cover_counts():
+    s, _ = make(12)
+    s.refresh()
+    s.set_weather(0)
+    assert s.visible_clouds() == []
+    s.set_weather(1)
+    assert len(s.visible_clouds()) == C.MAX_CLOUDS
+
+
+def test_move_and_wrap():
+    s, t = make(12)
+    s.refresh()
+    s.set_weather(1)
+    before = [c.x for c in s.clouds]
+    t[0] += 10
+    assert s.move() is True
+    for c, x0 in zip(s.clouds, before):
+        expect = x0 + c.speed * 10
+        if expect >= C.GRID_W:
+            expect -= C.GRID_W + c.w
+        assert c.x == pytest.approx(expect)
+    t[0] += 10000
+    s.move()
+    assert all(-c.w <= c.x < C.GRID_W for c in s.clouds)
+
+
+def test_clouds_darker_at_night():
+    noon, _ = make(12)
+    noon.refresh()
+    night, _ = make(0, month=12)
+    night.refresh()
+    assert sum(night.cloud_color) < sum(noon.cloud_color)
+
+
+def test_gloom_greys_day_top():
+    s, _ = make(12)
+    s.refresh()
+    clear = s.top
+    s.set_weather(0.4, 1.0)
+    assert s.top != clear
+    spread = lambda c: max(c) - min(c)  # noqa: E731
+    assert spread(s.top) < spread(clear)
+
+
+def test_weather_clamps():
+    s, _ = make(12)
+    s.set_weather(2, -1)
+    assert len(s.visible_clouds()) == C.MAX_CLOUDS and s.gloom == 0.0

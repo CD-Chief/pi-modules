@@ -24,3 +24,10 @@ STAR_COUNT = 40
 NIGHT_GROUND_DIM = 0.2    # ground is this much darker at full night
 LIGHT_LEVELS = 8
 SKY_UPDATE_S = 1.0        # real seconds between sun recomputes
+
+# Clouds
+MAX_CLOUDS = 8
+CLOUD_W = (24, 60)          # cells
+CLOUD_Y = (3, 29)           # top row
+CLOUD_SPEED = (0.2, 0.6)    # cells per real second
+DEFAULT_CLOUD_COVER = 0.4

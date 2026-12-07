@@ -45,6 +45,30 @@ def ground_light(elev):
     return round(light * C.LIGHT_LEVELS) / C.LIGHT_LEVELS
 
 
+CLOUDKEY = (255, 0, 255)
+
+
+class Cloud:
+    def __init__(self, rng):
+        self.w = int(rng.randint(*C.CLOUD_W))
+        self.y = rng.randint(*C.CLOUD_Y)
+        self.speed = rng.uniform(*C.CLOUD_SPEED)
+        self.x = rng.uniform(-self.w, C.GRID_W)
+        self.ix = int(self.x)
+        self.sprite = None
+
+    def build(self, color):
+        """Style A: flat body with a top bump, opaque on a colorkey."""
+        w = self.w
+        u = max(2, round(w / 8))
+        spr = pygame.Surface((w, u * 3))
+        spr.fill(CLOUDKEY)
+        spr.set_colorkey(CLOUDKEY)
+        spr.fill(color, (0, u, w, 2 * u))
+        spr.fill(color, (round(0.2 * w), 0, round(0.45 * w), u))
+        self.sprite = spr
+
+
 class Sky:
     def __init__(self, seed, location, clock, mono=time.monotonic):
         self.lat, self.lon = location
@@ -53,6 +77,10 @@ class Sky:
         rng = random.Random(seed)
         self.stars = [(rng.randrange(C.GRID_W), rng.randrange(C.SKY_H - 6),
                        1.0 if rng.random() < 0.3 else 0.6) for _ in range(C.STAR_COUNT)]
+        self.clouds = [Cloud(rng) for _ in range(C.MAX_CLOUDS)]
+        self.cloud_count = round(C.DEFAULT_CLOUD_COVER * C.MAX_CLOUDS)
+        self.cloud_color = None
+        self._last_move = mono()
         self.surface = pygame.Surface((C.GRID_W, C.SKY_H))
         self.elev = 0.0
         self.morning = True
@@ -84,6 +112,11 @@ class Sky:
             g = 0.6 * self.gloom
             top, low = mix(top, SKY["gloom"], g), mix(low, SKY["gloom"], g)
         self.top, self.low = top, low
+        color = mix(low, SKY["cloud"], 0.35 + 0.5 * daylight(self.elev))
+        if color != self.cloud_color:
+            self.cloud_color = color
+            for c in self.clouds:
+                c.build(color)
         surf = self.surface
         rows = []
         for y in range(C.SKY_H):
@@ -93,3 +126,33 @@ class Sky:
         if stars > 0:
             for x, y, b in self.stars:
                 surf.set_at((x, y), mix(rows[y], SKY["star"], stars * b))
+
+    def set_weather(self, cover=C.DEFAULT_CLOUD_COVER, gloom=0.0):
+        """Weather hook for phase 6: cloud cover and gloom, both 0..1."""
+        cover = _clamp(cover, 0.0, 1.0)
+        gloom = _clamp(gloom, 0.0, 1.0)
+        self.cloud_count = round(cover * C.MAX_CLOUDS)
+        if gloom != self.gloom:
+            self.gloom = gloom
+            self._key = None
+            self.refresh(force=True)
+
+    def visible_clouds(self):
+        return self.clouds[:self.cloud_count]
+
+    def move(self):
+        """Drift clouds by real time. True when a visible cloud changed cell."""
+        now = self.mono()
+        dt = now - self._last_move
+        self._last_move = now
+        for c in self.clouds:
+            c.x += c.speed * dt
+            if c.x >= C.GRID_W:
+                c.x = -c.w + (c.x - C.GRID_W) % (C.GRID_W + c.w)
+        changed = False
+        for i, c in enumerate(self.clouds):
+            ix = int(c.x)
+            if ix != c.ix:
+                c.ix = ix
+                changed = changed or i < self.cloud_count
+        return changed
