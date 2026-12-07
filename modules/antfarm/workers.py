@@ -347,6 +347,10 @@ def _run_forage(a, dt, col):
                 a.carrying = None
                 if a.hunger >= C.EAT_AT and can_eat(col):
                     eat(a, col)
+            else:
+                # Food goes to the founding chamber first, then the ant walks on to its room.
+                a.seek(dt, world, rng, f.dist, a.speed)
+                return
         if _go_rest(a, dt, col):
             done(a, col)
 

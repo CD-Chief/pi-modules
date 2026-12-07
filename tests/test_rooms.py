@@ -257,3 +257,21 @@ def test_missing_room_falls_back(monkeypatch):
     from modules.antfarm import workers as WK
     w, col, i = two_rooms(monkeypatch, 6)
     assert WK.room_field(col, 99) is WK.chamber_field(col)
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3, 4])
+def test_loaded_forager_delivers_before_resting(monkeypatch, seed):
+    from modules.antfarm import workers as WK
+    w, col, i = two_rooms(monkeypatch, seed)
+    a = col.workers[0]
+    a.role, a.task, a.carrying, a.life_d, a.hunger = "forage", "home", "crop", 1e9, 0.0
+    a.room = i
+    a.x = WK.entrance_x(col.nest)
+    a.y = w.surface[a.x] - 1
+    col.food = 0.0
+    t = 0.0
+    while t < 600.0 and a.task == "home":
+        WK.update(a, 0.5, col)
+        t += 0.5
+    assert a.task == "rest"
+    assert col.food > 0.0 and a.carrying is None
