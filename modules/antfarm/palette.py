@@ -1,0 +1,42 @@
+"""Design tokens for the ant farm, taken from the approved demo."""
+
+
+def _rgb(h):
+    h = h.lstrip("#")
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+
+def _rgbs(*hs):
+    return tuple(_rgb(h) for h in hs)
+
+
+WORLD = {
+    "sky": _rgb("#6fa8dc"),
+    "grass": _rgbs("#4f8f3a", "#5fa046"),
+    "topsoil": _rgbs("#3f2a1a", "#382416"),
+    "dirt": _rgbs("#5e3f27", "#563922", "#664630"),
+    "clay": _rgbs("#6f4d33", "#68472f"),
+    "stone": _rgbs("#7d7872", "#6b665f"),
+    "tunnel": _rgb("#b3916a"),
+    "tunnel_edge": _rgb("#987552"),
+    "food": _rgb("#5ecb4a"),
+}
+
+SPECIES = {
+    "lasius_niger": {
+        "worker": {
+            "body": _rgb("#1a1310"),     # gaster and head
+            "thorax": _rgb("#2b211b"),
+            "sheen": _rgb("#4e4038"),
+            "leg": _rgb("#3d2e25"),
+        },
+        "queen": {
+            "body": _rgb("#2a1c14"),
+            "dark": _rgb("#1a110c"),
+            "sheen": _rgb("#5a4436"),
+        },
+        "wing": _rgb("#d8e4ee"),
+    },
+}
+
+ACTIVE_SPECIES = "lasius_niger"

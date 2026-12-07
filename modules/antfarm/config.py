@@ -1,0 +1,19 @@
+"""Ant farm constants."""
+
+GRID_W = 400
+GRID_H = 240
+SCALE = 2
+
+# Terrain, as fractions of the grid height unless noted.
+SURFACE_MIN = 0.18
+SURFACE_MAX = 0.30
+SURFACE_MID = 0.24
+MAX_STEP = 1              # cells between neighbouring columns, so ants can walk it
+TOPSOIL_DEPTH = 17        # rows below the grass row
+TOPSOIL_WAVE = 2          # boundary wobble in rows
+CLAY_START = 0.82         # fraction of the height where clay begins
+CLAY_WAVE = 3
+STONE_COUNT = 70
+STONE_RADIUS = (1, 4)     # cells, inclusive range
+
+STATS_INTERVAL = 60.0     # sim seconds
