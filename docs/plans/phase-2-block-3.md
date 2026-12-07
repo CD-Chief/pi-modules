@@ -163,8 +163,8 @@ Save file `data/antfarm/save.json` (git-ignored folder), previous one `save.prev
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-2-block-3.md
+/review-block docs/plans/phase-2-block-3.md
 ```

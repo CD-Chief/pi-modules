@@ -19,7 +19,7 @@ python3 tools/stats.py data/antfarm/stats.jsonl                     # summary of
 
 From a desktop session on the Pi, fullscreen needs:
 `WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 SDL_VIDEODRIVER=wayland python3 main.py`.
-Escape or closing the window exits. Other options: `--module`, `--tps`, `--fps`, `--ticks`, `--settings`, `--data-dir`.
+Escape or closing the window exits. Other options: `--module`, `--tps`, `--fps`, `--ticks`, `--settings`, `--data-dir`, `--new-world`, `--persist`.
 
 Sky options: `--at 2026-12-07T16:00` fixes the sky's start time (naive times are local), and
 `--sky-speed 720` runs the day at 720 times real speed (a full day in 2 minutes). Both are for
@@ -33,6 +33,15 @@ shaft to seal herself in. At normal speed that takes about 50 minutes (about 45 
 checks).
 `--test-workers 20` puts 20 walking workers on the surface, for looking at the sprites and for
 CPU checks (capped at 200).
+
+## Saving
+
+The colony is saved to `data/antfarm/save.json` every 5 sim minutes and when the runner exits
+cleanly (Esc, Ctrl+C, SIGTERM). The previous save is kept as `save.prev.json`; a save that cannot
+be read is renamed `save.bad.json` and the farm falls back to the previous one, then to a new
+world. A live start resumes from the save (a save wins over `--seed`).
+`python3 main.py --new-world` starts a new world, and deleting the file does the same. Headless
+`--ticks` and `--screenshot` runs neither read nor write the save unless `--persist` is given.
 
 ## Settings
 
@@ -60,7 +69,10 @@ Every run appends one JSON line per stats interval to `<data_dir>/<module>/stats
 (rotated at 5 MB, 3 old files kept). Module keys are prefixed `m_`: `m_ants`, `m_walking`,
 `m_queen` (the queen's phase) and `m_items` come from the colony, and since phase 2 block 2
 `m_dug` (cells dug), `m_spoil` (pellets settled in the mound), `m_nav_builds` and `m_nav_ms`
-(distance fields built, and the total time spent building them).
+(distance fields built, and the total time spent building them). Block 3 adds `objects`
+(Python object count, from the runner) and `m_grains`, `m_nav_cache`, `m_saves`, `m_save_ms`,
+`m_save_kb`. `python3 tools/soak.py data/antfarm/stats.jsonl` judges a long run: rss and
+object counts must stay flat (exit 0 pass, 1 fail, 2 too short).
 
 ## Checks
 

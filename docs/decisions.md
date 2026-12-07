@@ -32,3 +32,8 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-07 | The shaft's plug cells are dug first (top rows) and refilled from the last 12 chamber cells; `sealing` begins when `todo` is down to the plug size | Plan step 5 |
 | 2026-12-07 | Founding takes 2605 to 3652 sim seconds over seeds 1 to 20 at dt 0.1 (43 to 61 min), a little over the demo's 50 | Queen speed jitter and stop-start pauses; within the 4800 s limit, constants unchanged |
 | 2026-12-07 | Headless 48000 ticks, 50 workers, seed 42: tick_ms_avg 0.61, rss 103 to 104 MB, 481 field builds (611 ms in all), sealed | Under the 2 ms target, no profiling |
+| 2026-12-07 | `World.to_state` and `from_state` store cells and shade as base64 of zlib; `open`, `walk` and `dirty` are rebuilt by `_derive()` | Plan step 1 |
+| 2026-12-07 | Test moment "grains falling" is taken as the first digging tick with more than 3 pellets settled: at dt 0.5 grains settle inside one tick, so none is in flight between ticks | Round trip still covers carrying, digging, sealing, sealed |
+| 2026-12-07 | `save_settings(args, data_dir, module)` returns the save path or None; persisting is "path is not None" | Plan step 4 |
+| 2026-12-07 | `tools/soak.py` fails when objects grow more than 2 percent or more than 2000, rss more than 2 MB | Both limits apply |
+| 2026-12-07 | Restart check: ground rows (y >= 144) identical before and after; saved `sim_time` 1999.99999999928 (float sum of 0.1 steps), save 27 to 37 KB, 32 to 34 ms | Plan step 5 |

@@ -21,3 +21,10 @@ Things the owner does by hand.
 
 - Watch the founding at `--speed 10` on the real screen for 5 minutes (about 50 sim minutes). Confirm shape A and the spoil colours, or pick another from `docs/design/phase-2-block-2.html`.
 - Watch `top` while she digs (target under 10 percent CPU).
+
+## Phase 2 block 3: device checks (not run overnight)
+
+- Start the farm, wait for the queen to land, stop it with Esc, start again: the same world and queen should come back.
+- Pull the power once while she digs; on restart it should resume and lose at most 5 minutes.
+- `python3 main.py --new-world` gives a fresh world.
+- Long soak, for the test-runner when you name the time (15 to 25 minutes): `SDL_VIDEODRIVER=dummy python3 main.py --seed 42 --new-world --persist --ticks 1000000 --speed 1000 --test-workers 50 --data-dir <scratch dir>` then `python3 tools/soak.py <scratch dir>/antfarm/stats.jsonl`.

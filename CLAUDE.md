@@ -21,7 +21,7 @@ Always-on display modules for a Raspberry Pi 4 (2 GB) with a 5 inch 800x480 DSI 
 - Typecheck: none (no type checker); `python3 -m py_compile <files>` for syntax
 - Lint: `python3 -m pyflakes <paths>`
 - Unit tests of given paths: `python3 -m pytest -q <paths>`
-- Long checks (test-runner only): `python3 -m pytest -q` (full suite), plus the headless soak run once the runner has one (see docs/roadmap.md)
+- Long checks (test-runner only): `python3 -m pytest -q` (full suite), plus the headless soak: `SDL_VIDEODRIVER=dummy python3 main.py --seed 42 --new-world --persist --ticks 1000000 --speed 1000 --test-workers 50 --data-dir <scratch dir>` then `python3 tools/soak.py <scratch dir>/antfarm/stats.jsonl` (15 to 25 minutes)
 - Run the app for screenshots: `SDL_VIDEODRIVER=dummy python3 main.py --screenshot <path>` (added in phase 1 block 1; until then, none)
 - Screenshots folder (not inside a folder a test runner empties): `.screenshots/<plan-name>/` (git-ignored)
 - Design tokens: none yet; the palette module created in phase 1 becomes the tokens file
