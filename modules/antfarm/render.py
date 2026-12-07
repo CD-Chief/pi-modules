@@ -125,7 +125,11 @@ class Renderer:
             normal = (0, -1) if a.kind == "queen" and a.winged else a.normal
             pos = place_fine(s.get_width(), s.get_height(), a.x, a.y, normal)
             out.append((s, pos))
-            b = bank.carried_body(a) if a.carrying is not None else None
+            b = None
+            if a.carrying == "pupa":
+                b = bank.carried_pupa(a, self.light)
+            elif a.carrying is not None:
+                b = bank.carried_body(a)
             if b is not None:
                 out.append((b, carry_pos(s.get_width(), s.get_height(), pos[0], pos[1],
                                          b.get_width(), b.get_height(), bank.facing(a))))

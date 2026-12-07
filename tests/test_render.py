@@ -345,3 +345,28 @@ def test_wings_item_unchanged(screen):
     col.version += 1
     r.draw(screen)
     assert any(s is r.bank.wings_item for s, _ in r.blit_list)
+
+
+def test_carried_pupa_ahead_of_head(screen):
+    import random
+    from modules.antfarm.ants import Ant
+    from modules.antfarm.sprites import carry_pos, place_fine
+    w, col, r, it = _body_scene(screen)
+    col.items = []
+    for d, face in ((0, 1), (4, -1)):
+        a = Ant("worker", 150, w.surface[150] - 1, d, C.WORKER_SPEED, random.Random(2), w)
+        a.dir, a.hface, a.carrying, a.role = d, face, "pupa", "nurse"
+        a.held = {"stage": "pupa", "age": 0.0, "fed": 0.0, "pile": 0}
+        col.workers = [a]
+        col.version += 1
+        r.draw(screen)
+        s = r.bank.sprite_for(a)
+        pos = place_fine(s.get_width(), s.get_height(), a.x, a.y, a.normal)
+        b = r.bank.brood_sprite({"stage": "pupa"}, r.light)
+        bp = carry_pos(s.get_width(), s.get_height(), pos[0], pos[1],
+                       b.get_width(), b.get_height(), d)
+        assert (b, bp) in r.blit_list
+        if d == 0:
+            assert bp[0] > pos[0] + s.get_width() // 2
+        else:
+            assert bp[0] + b.get_width() < pos[0] + s.get_width() // 2
