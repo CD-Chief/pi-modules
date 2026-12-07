@@ -34,6 +34,18 @@ checks).
 `--test-workers 20` puts 20 walking workers on the surface, for looking at the sprites and for
 CPU checks (capped at 200).
 
+## Drawing the ant sprites
+
+The sprites are text grids in `modules/antfarm/sprites.py`, one character per pixel (`.` is empty,
+the letters are colours listed in `SpriteBank`). Draw the east-facing and north-east-facing grids,
+two leg frames each; the other directions are mirrored and turned from them. The preview reloads on
+every save and shows a mistake in red:
+
+```
+WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 SDL_VIDEODRIVER=wayland python3 tools/sprite_preview.py
+python3 tools/sprite_preview.py --png .screenshots/sprites/preview.png --watch   # a picture to keep open in VS Code
+```
+
 ## Saving
 
 The colony is saved to `data/antfarm/save.json` every 5 sim minutes and when the runner exits

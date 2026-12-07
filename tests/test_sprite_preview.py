@@ -1,0 +1,79 @@
+import os
+import types
+
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+
+import pygame  # noqa: E402
+
+from modules.antfarm import palette  # noqa: E402
+from tools import sprite_preview as sp  # noqa: E402
+
+
+def setup_module():
+    pygame.init()
+
+
+def test_loop_walked_both_ways_uses_all_eight_directions():
+    segs = sp.segments(sp.LOOP)
+    total = sum(s[2] for s in segs)
+    seen = set()
+    for back in (False, True):
+        for dist in range(0, total, 2):
+            seen.add(sp.on_loop(segs, dist, back)[2])
+    assert seen == set(range(8))
+
+
+def test_loop_stays_inside_the_scene():
+    for x, y in sp.LOOP:
+        assert 0 <= x < sp.SCREEN[0] // 2
+        assert sp.TUNNEL_W <= y < sp.SCENE_ROWS - 8 - sp.TUNNEL_W   # clear of the status line
+
+
+def test_walk_pauses_and_resumes():
+    d1, moving = sp.walked(sp.WALK_S + 0.1, 6.0, 0.0)
+    assert not moving
+    d2, _ = sp.walked(sp.WALK_S + sp.PAUSE_S - 0.1, 6.0, 0.0)
+    assert d1 == d2 == sp.WALK_S * 6.0
+    d3, moving = sp.walked(sp.WALK_S + sp.PAUSE_S + 1.0, 6.0, 0.0)
+    assert moving and d3 > d2
+
+
+def test_load_bank_reports_a_broken_grid_without_raising():
+    def broken():
+        raise KeyError("x")
+    bank, error = sp.load_bank(types.SimpleNamespace(SpriteBank=broken))
+    assert bank is None
+    assert error.startswith("KeyError")
+
+
+def test_load_bank_reads_the_real_sprites():
+    bank, error = sp.load_bank()
+    assert error is None
+    assert len(bank.worker) == 2 and len(bank.worker[0]) == 8
+
+
+def test_render_draws_zoomed_worker_and_scene():
+    bank, _ = sp.load_bank()
+    font = pygame.font.SysFont("monospace", 13)
+    screen = pygame.Surface(sp.SCREEN)
+    sp.render(screen, bank, 1.0, None, font, sp.build_scene(), "test")
+    body = palette.SPECIES[palette.ACTIVE_SPECIES]["worker"]["body"]
+    zoom_area = [screen.get_at((x, y))[:3] for x in range(6, 70) for y in range(18, 80)]
+    assert tuple(body) in zoom_area
+    tunnel = tuple(palette.WORLD["tunnel"])
+    scene_area = [screen.get_at((x, sp.SCENE_TOP + 2 * 36))[:3] for x in range(100, 600, 4)]
+    assert tunnel in scene_area
+
+
+def test_render_shows_the_error_and_keeps_going():
+    font = pygame.font.SysFont("monospace", 13)
+    screen = pygame.Surface(sp.SCREEN)
+    sp.render(screen, None, 0.0, "KeyError: 'x'", font, sp.build_scene())
+    red = [screen.get_at((x, y))[:3] for x in range(4, 200) for y in range(sp.SCREEN[1] - 16, sp.SCREEN[1])]
+    assert any(r > 200 and g < 120 for r, g, _ in red)
+
+
+def test_png_mode_writes_a_picture(tmp_path):
+    out = tmp_path / "p.png"
+    assert sp.main(["--png", str(out)]) == 0
+    assert out.stat().st_size > 1000
