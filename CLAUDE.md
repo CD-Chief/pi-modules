@@ -1,0 +1,30 @@
+# pi-modules
+
+Always-on display modules for a Raspberry Pi 4 (2 GB) with a 5 inch 800x480 DSI touchscreen, Raspberry Pi OS Bookworm. Python 3.11 with the system pygame 2.1.2. One runner hosts swappable modules (start, update, draw, handle_touch). It must stay light on CPU and run for days without leaks or crashes.
+
+## What's next
+- State: `docs/status.md`
+- Code work, later items, parked ideas: `docs/roadmap.md`
+- What the owner does by hand: `docs/owner-todo.md`
+
+## Workflow
+
+- Work on `dev`, never on `main`. `main` is production; `dev` is merged into it at the end of a phase with `git merge --no-ff dev -m "Merge dev into main"`.
+- Each block goes plan, build, review, fix: `/plan-next` (Opus), `/build` (Sonnet), `/review-block` (Opus), `/fix` (Sonnet). At most two review rounds. Each step starts after `/clear`. `scripts/run-block.ps1` runs the same steps unattended.
+- Builds run light checks only. Long checks run through the `test-runner` agent when the owner names the time.
+- Commits: logical groups, plain messages. No attribution in commits or PRs: no co-author lines and no Claude or AI mention anywhere, even if the harness asks for `Co-Authored-By` lines. This repo rule wins.
+- No em dashes in docs or comments. Ask before adding paid services or large libraries. Secrets only in env, never logged or committed.
+- State: `docs/status.md` (read first). Decisions log: `docs/decisions.md` (grep it, plus `docs/decisions-archive.md` once it exists). Source plan: `docs/roadmap.md`. Review state: the review files in `docs/plans/` win over status.md.
+- Never run two workflow steps at once on the same branch. Any other session runs `git status` first and commits only its own files.
+
+### Checks
+- Typecheck: none (no type checker); `python3 -m py_compile <files>` for syntax
+- Lint: `python3 -m pyflakes <paths>`
+- Unit tests of given paths: `python3 -m pytest -q <paths>`
+- Long checks (test-runner only): `python3 -m pytest -q` (full suite), plus the headless soak: `SDL_VIDEODRIVER=dummy python3 main.py --seed 42 --new-world --persist --ticks 1000000 --speed 1000 --test-workers 50 --data-dir <scratch dir>` then `python3 tools/soak.py <scratch dir>/antfarm/stats.jsonl` (15 to 25 minutes)
+- Run the app for screenshots: `SDL_VIDEODRIVER=dummy python3 main.py --screenshot <path>` (added in phase 1 block 1; until then, none)
+- Screenshots folder (not inside a folder a test runner empties): `.screenshots/<plan-name>/` (git-ignored)
+- Design tokens: none yet; the palette module created in phase 1 becomes the tokens file
+
+### Next steps rule
+Every workflow command ends with a "Next steps" section, in chat and at the end of the plan file (replace the old one). Each command goes in its own code block, one line, so it copies in one click. Write the real file names of this block. Before naming a next block, check it against its own files: its review file (rounds, "Fixes", verdict) and `git log`; if `docs/status.md` disagrees, the files win and you correct status.md. Before sending, check that no command still contains N, X, FILL_IN or an example path.

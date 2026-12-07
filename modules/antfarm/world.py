@@ -1,0 +1,216 @@
+"""World grid: terrain materials, shading and dig."""
+import base64
+import math
+import random
+import zlib
+
+import numpy as np
+
+from . import config as C
+
+AIR, GRASS, TOPSOIL, DIRT, CLAY, STONE, TUNNEL, SPOIL = range(8)
+
+# Number of colour variants per material (shade values stay below this).
+VARIANTS = {AIR: 1, GRASS: 2, TOPSOIL: 2, DIRT: 3, CLAY: 2, STONE: 2, TUNNEL: 1, SPOIL: 3}
+
+# Spoil keeps the shade of the layer it came from.
+SPOIL_SHADE = {GRASS: 0, TOPSOIL: 0, DIRT: 1, CLAY: 2}
+SPOIL_DIG = 100           # dig() returns SPOIL_DIG + shade for spoil
+DIGGABLE = (GRASS, TOPSOIL, DIRT, CLAY, SPOIL)
+
+
+class World:
+    def __init__(self, seed):
+        self.seed = seed
+        rng = random.Random(seed)
+        self.dirty = set()
+        self.surface = self._make_surface(rng)
+        self.cells = self._make_cells(rng)
+        self._place_stones(rng)
+        self.shade = self._make_shade(rng)
+        self.version = 0
+        self._derive()
+
+    def _derive(self):
+        """Build open and walk from cells."""
+        self.open = bytearray(C.GRID_W * C.GRID_H)
+        flat = ((self.cells == AIR) | (self.cells == TUNNEL)).astype(np.uint8).ravel()
+        self.open[:] = flat.tobytes()
+        self.walk = bytearray(C.GRID_W * C.GRID_H)
+        self._build_walk()
+        self.dirty = set()
+
+    def to_state(self):
+        def pack(a):
+            return base64.b64encode(zlib.compress(a.tobytes(), 6)).decode("ascii")
+        return {"w": C.GRID_W, "h": C.GRID_H, "seed": self.seed,
+                "surface": list(self.surface), "cells": pack(self.cells),
+                "shade": pack(self.shade), "version": self.version}
+
+    @classmethod
+    def from_state(cls, d):
+        if d["w"] != C.GRID_W or d["h"] != C.GRID_H:
+            raise ValueError("world size mismatch")
+        size = C.GRID_W * C.GRID_H
+
+        def unpack(s):
+            try:
+                raw = zlib.decompress(base64.b64decode(s))
+            except (zlib.error, ValueError) as e:
+                raise ValueError("bad world array") from e
+            if len(raw) != size:
+                raise ValueError("world array size")
+            return np.frombuffer(raw, dtype=np.uint8).reshape(C.GRID_H, C.GRID_W).copy()
+
+        surface = d["surface"]
+        if len(surface) != C.GRID_W or not all(isinstance(v, int) for v in surface):
+            raise ValueError("bad surface")
+        w = object.__new__(cls)
+        w.seed = d["seed"]
+        w.surface = list(surface)
+        w.cells = unpack(d["cells"])
+        w.shade = unpack(d["shade"])
+        w.version = d["version"]
+        w._derive()
+        return w
+
+    def _build_walk(self):
+        op = np.frombuffer(bytes(self.open), dtype=np.uint8).reshape(C.GRID_H, C.GRID_W) == 1
+        solid = ~op
+        below = np.zeros_like(op)
+        below[:-1] = solid[1:]
+        left = np.zeros_like(op)
+        left[:, 1:] = solid[:, :-1]
+        right = np.zeros_like(op)
+        right[:, :-1] = solid[:, 1:]
+        above = np.zeros_like(op)
+        above[1:] = solid[:-1]
+        tunnel = self.cells == TUNNEL
+        walk = op & (below | left | right | above) | tunnel
+        self.walk[:] = walk.astype(np.uint8).tobytes()
+
+    # Construction
+
+    def _make_surface(self, rng):
+        w, h = C.GRID_W, C.GRID_H
+        phases = [rng.random() * 6 for _ in range(3)]
+        top = C.SURFACE_MID * h
+        lo = int(math.ceil(C.SURFACE_MIN * h))
+        hi = int(math.floor(C.SURFACE_MAX * h))
+        raw = []
+        for x in range(w):
+            f = x / w
+            v = top + h * (0.035 * math.sin(f * 6.3 + phases[0])
+                           + 0.02 * math.sin(f * 17 + phases[1])
+                           + 0.008 * math.sin(f * 41 + phases[2]))
+            raw.append(min(hi, max(lo, int(round(v)))))
+        s = raw[:]
+        step = C.MAX_STEP
+        for x in range(1, w):
+            s[x] = min(max(s[x], s[x - 1] - step), s[x - 1] + step)
+        for x in range(w - 2, -1, -1):
+            s[x] = min(max(s[x], s[x + 1] - step), s[x + 1] + step)
+        return s
+
+    def _wave(self, rng, amp):
+        w = C.GRID_W
+        p1, p2 = rng.random() * 6, rng.random() * 6
+        return [amp * (0.6 * math.sin(x / w * 9 + p1) + 0.4 * math.sin(x / w * 23 + p2))
+                for x in range(w)]
+
+    def _make_cells(self, rng):
+        w, h = C.GRID_W, C.GRID_H
+        cells = np.zeros((h, w), dtype=np.uint8)
+        top_wave = self._wave(rng, C.TOPSOIL_WAVE)
+        clay_wave = self._wave(rng, C.CLAY_WAVE)
+        for x in range(w):
+            s = self.surface[x]
+            top_end = s + 1 + max(1, int(round(C.TOPSOIL_DEPTH + top_wave[x])))
+            clay_from = max(top_end + 1, int(round(C.CLAY_START * h + clay_wave[x])))
+            top_end = min(top_end, h)
+            clay_from = min(clay_from, h)
+            cells[s, x] = GRASS
+            cells[s + 1:top_end, x] = TOPSOIL
+            cells[top_end:clay_from, x] = DIRT
+            cells[clay_from:, x] = CLAY
+        return cells
+
+    def _place_stones(self, rng):
+        w, h = C.GRID_W, C.GRID_H
+        lo, hi = C.STONE_RADIUS
+        soil = (self.cells == DIRT) | (self.cells == CLAY)
+        for _ in range(C.STONE_COUNT):
+            cx = rng.randrange(w)
+            cy = rng.randrange(h)
+            r = rng.uniform(lo, hi)
+            x0, x1 = max(0, int(cx - r) - 1), min(w, int(cx + r) + 2)
+            y0, y1 = max(0, int(cy - r) - 1), min(h, int(cy + r) + 2)
+            ys, xs = np.ogrid[y0:y1, x0:x1]
+            blob = ((xs - cx) ** 2 + (ys - cy) ** 2 <= r * r) & soil[y0:y1, x0:x1]
+            self.cells[y0:y1, x0:x1][blob] = STONE
+
+    def _make_shade(self, rng):
+        gen = np.random.default_rng(rng.getrandbits(64))
+        shade = np.zeros(self.cells.shape, dtype=np.uint8)
+        for mat, n in VARIANTS.items():
+            if n <= 1:
+                continue
+            mask = self.cells == mat
+            count = int(mask.sum())
+            if mat == DIRT:
+                vals = np.where(gen.random(count) < 0.82, 0, gen.integers(0, n, count))
+            else:
+                vals = gen.integers(0, n, count)
+            shade[mask] = vals
+        return shade
+
+    # Access
+
+    def in_bounds(self, x, y):
+        return 0 <= x < C.GRID_W and 0 <= y < C.GRID_H
+
+    def material(self, x, y):
+        return int(self.cells[y, x])
+
+    def is_open(self, x, y):
+        return self.in_bounds(x, y) and int(self.cells[y, x]) in (AIR, TUNNEL)
+
+    def is_solid(self, x, y):
+        return self.in_bounds(x, y) and not self.open[y * C.GRID_W + x]
+
+    def set_cell(self, x, y, mat, shade=0):
+        w = C.GRID_W
+        self.cells[y, x] = mat
+        self.shade[y, x] = shade
+        self.open[y * w + x] = 1 if mat in (AIR, TUNNEL) else 0
+        for yy in range(max(0, y - 1), min(C.GRID_H, y + 2)):
+            for xx in range(max(0, x - 1), min(w, x + 2)):
+                self.walk[yy * w + xx] = 1 if (
+                    int(self.cells[yy, xx]) == TUNNEL
+                    or (self.open[yy * w + xx]
+                        and (self._solid_at(xx, yy + 1) or self._solid_at(xx - 1, yy)
+                             or self._solid_at(xx + 1, yy) or self._solid_at(xx, yy - 1)))) else 0
+        self.dirty.add((x, y))
+        self.version += 1
+
+    def _solid_at(self, x, y):
+        return 0 <= x < C.GRID_W and 0 <= y < C.GRID_H and not self.open[y * C.GRID_W + x]
+
+    def dig(self, x, y):
+        """Turn soil or spoil into TUNNEL. Returns the old material (SPOIL_DIG + shade
+        for spoil), or None if refused."""
+        if not self.in_bounds(x, y):
+            return None
+        old = int(self.cells[y, x])
+        if old not in DIGGABLE:
+            return None
+        shade = int(self.shade[y, x])
+        self.set_cell(x, y, TUNNEL)
+        return SPOIL_DIG + shade if old == SPOIL else old
+
+
+def spoil_shade(old):
+    """Spoil shade for a value returned by World.dig."""
+    if old >= SPOIL_DIG:
+        return old - SPOIL_DIG
+    return SPOIL_SHADE.get(old, 0)

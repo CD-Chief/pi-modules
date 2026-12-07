@@ -1,0 +1,11 @@
+# Phase 1 block 1 review
+
+## Round 1, 2026-12-07, against main...HEAD (24f2865)
+1. [minor] Done when, "under 10 percent CPU": measured on the Pi fullscreen under Wayland (labwc), seed 1, from /proc utime+stime: 10.6 % over 10 s, 9.4 % over 15 s; a profile of the same draw path gave draw 1.7 ms and `pygame.display.flip()` 4.4 ms per frame at 15 fps (12 % process time). The owner's Chromium demo was still open (idle, not stopped, as it is the owner's) and swap was nearly full. Right at the limit, not confirmed over it. Recheck with `top` with the browser closed; if it stays over 10 %, the flip (800x480 software upload) is the cost to cut, for example by skipping draw and flip when nothing changed, in a later block.
+2. [minor] Done when, tap and Escape on the touchscreen: not checked by hand overnight. Code path verified: `main.py:90` passes `MOUSEBUTTONDOWN` positions to `handle_touch`, `modules/antfarm/__init__.py:32` stores grid cells, Escape and QUIT end the loop, and the try/finally at `main.py:133` ran `module.stop()` and `pygame.quit()` on a SIGINT exit.
+3. [minor] main.py:57, `sim_time` is summed from `dt` with `+=`, so float drift moves record boundaries by one tick: records hold 599 or 601 ticks and `sim_time` reads 120.1, 180.1 and so on (seen in `data/antfarm/stats.jsonl`). Harmless for tuning now; computing sim time from a tick count (`total_ticks * dt`) would keep records on exact 60 s boundaries.
+4. [minor] Grass edge is one cell (2 screen px) where the demo draws three cells (`y <= s + 2` in `docs/design/phase-1-block-1.html`). The plan asked for GRASS on the surface row only, so the build follows the plan; noted for the owner's look check. Stones are also fewer and smaller than in the demo (70 of radius 1 to 4 versus about 106 of radius 1 to 7) and kept out of topsoil, as the plan says.
+
+Checks run: `python3 -m pyflakes main.py runner modules tests tools` clean; `python3 -m pytest -q tests` 22 passed; `--seed 42 --screenshot` twice gave byte-identical 800x480 PNGs, identical to `.screenshots/phase-1-block-1/terrain.png`; headless 100000 tick stats file has 166 records, `rss_mb` flat at 102.03. Not run: full suite and soak (test-runner).
+
+Verdict: No blocking findings

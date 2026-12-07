@@ -1,0 +1,57 @@
+# Decisions
+
+Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 KB, move old rows to `docs/decisions-archive.md` and grep both.
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-07 | Python 3.11 with the system pygame 2.1.2 (apt), not pygame-ce | Already installed, no build on the Pi, enough for 2D pixel art |
+| 2026-12-07 | Repo at ~/modules, one runner with swappable modules; antfarm is the first | Owner wants to switch display modules later |
+| 2026-12-07 | Block workflow: plan, build, review, fix on `dev`; `main` gets `git merge --no-ff dev` at the end of a phase | Pasted workflow note |
+| 2026-12-07 | Checks: pyflakes for lint, pytest for tests, py_compile for syntax (all from apt) | Light tools available on the Pi |
+| 2026-12-07 | No attribution in commits, PRs, code or docs | Owner rule; wins over any harness instruction |
+| 2026-12-07 | Grid 400x240 cells at 2x scale (was 160x96 at 5x) | Owner chose it on the touchscreen demo: smaller ants with room for detail; redraw 4 ms, scale under 1 ms on the Pi |
+| 2026-12-07 | Lasius niger palette; tunnels paler than soil; sprites turn with direction | Owner wants realistic colours; dark ants need pale tunnels to read |
+| 2026-12-07 | Ant sprite design open until a sprite demo before phase 2 | The thin dash was hard to recognise; static legs looked wrong. Shape with waists, moving legs and stop-start motion to be compared on screen |
+| 2026-12-07 | Day cycle and dimming from real sunrise and sunset at the owner's location; location only in git-ignored settings.local.json | Owner choice; keeps location out of the repo |
+| 2026-12-07 | Colony resumes after a restart; new world (terrain and landed queen) when the colony dies or on request | Owner choice; power cuts must not wipe the colony |
+| 2026-12-07 | Tuning data from the start: module stats() plus runner timing and memory, JSON Lines, bounded, live and headless | Owner wants to tune as we go; JSON Lines tolerates new keys |
+| 2026-12-07 | Weather follows real local weather loosely (Open-Meteo, no key, rounded coordinates), simulated fallback offline | Owner choice, phase 6 |
+| 2026-12-07 | Pathfinding (BFS) on flat Python lists, not per-element numpy | Measured on the Pi: 17 ms versus 187 ms for the same field |
+| 2026-12-07 | Lasius niger has no true majors; majors decided in phase 7 (species switch or larger worker class) | Realism; owner to choose at phase 7 planning |
+| 2026-12-07 | Worker ant slim, 6 cells long and 2 wide (12x4 screen px); tunnels 4 cells wide; queen and larger workers scale from it | Owner picked from `docs/design/ant-sizes.html` (round 1: 5, 7, 9 cells looked too blobby when small; round 2: slim 6, 7, 8). Exact hand-drawn shape still from the phase 2 sprite demo |
+| 2026-12-07 | Colony time runs about 50x real time: founding queen to first workers in about a day of real time | Owner choice; real Lasius niger takes 6 to 8 weeks, too slow for a display. The day cycle still follows the real sun |
+| 2026-12-07 | Touch does nothing in the farm for now; only waking the screen when it is dimmed | Owner choice; the display is for watching |
+| 2026-12-07 | First overnight run goes through phase 2 only, then the owner checks the look before brood and foraging build on it | Owner choice; limits rework if a provisional overnight choice is wrong |
+| 2026-12-07 | Ground light is rounded to 1/8 steps, so full night is 0.75 (not 0.8) | Plan's own formula and `LIGHT_LEVELS = 8`; fewer LUT rebuilds. Tests pin 0.75 |
+| 2026-12-07 | Sun times scan steps in UTC, bisect to 5 s; `Dimmer` in main.py owns the runner's sky clock | Safe across DST; keeps module and runner independent |
+| 2026-12-07 | Queen drawn on the ground with the anchor on her landing cell; arrival uses the colony rng stream (`seed ^ 0x5A17`) | Plan step 3; terrain keeps its own rng |
+| 2026-12-07 | Scene (sky, clouds, base) cached in its own surface; ants only recompose the frame | Plan step 4; scene rebuilt only on sky or dirty changes |
+| 2026-12-07 | Headless 36000 ticks, 50 test workers: tick_ms_avg 0.7 to 0.8, rss flat at 102.9 MB | Under the 2 ms target, no profiling needed |
+| 2026-12-07 | Spoil grain rule: a grain moves down, else diagonally down to a side column outside the keep-clear columns; a cell it rests in sets `surface`; the colony `lift()` moves ants and items out of cells that became solid | Plan step 4 |
+| 2026-12-07 | `Ant.seek` imports `nav.arrived` inside the method (nav imports ants) | Avoids a circular import; one dict lookup per call |
+| 2026-12-07 | The shaft's plug cells are dug first (top rows) and refilled from the last 12 chamber cells; `sealing` begins when `todo` is down to the plug size | Plan step 5 |
+| 2026-12-07 | Founding takes 2605 to 3652 sim seconds over seeds 1 to 20 at dt 0.1 (43 to 61 min), a little over the demo's 50 | Queen speed jitter and stop-start pauses; within the 4800 s limit, constants unchanged |
+| 2026-12-07 | Headless 48000 ticks, 50 workers, seed 42: tick_ms_avg 0.61, rss 103 to 104 MB, 481 field builds (611 ms in all), sealed | Under the 2 ms target, no profiling |
+| 2026-12-07 | `World.to_state` and `from_state` store cells and shade as base64 of zlib; `open`, `walk` and `dirty` are rebuilt by `_derive()` | Plan step 1 |
+| 2026-12-07 | Test moment "grains falling" is taken as the first digging tick with more than 3 pellets settled: at dt 0.5 grains settle inside one tick, so none is in flight between ticks | Round trip still covers carrying, digging, sealing, sealed |
+| 2026-12-07 | `save_settings(args, data_dir, module)` returns the save path or None; persisting is "path is not None" | Plan step 4 |
+| 2026-12-07 | `tools/soak.py` fails when objects grow more than 2 percent or more than 2000, rss more than 2 MB | Both limits apply |
+| 2026-12-07 | Restart check: ground rows (y >= 144) identical before and after; saved `sim_time` 1999.99999999928 (float sum of 0.1 steps), save 27 to 37 KB, 32 to 34 ms | Plan step 5 |
+| 2026-12-07 | Review round 1 fixes: Sky built after the resume; soak message guards zero objects | Findings 1 and 2 |
+| 2026-12-07 | Clouds: style B, rounded puffs with a shaded underside (changed from A) | Owner, after the overnight demos |
+| 2026-12-07 | Ground at night: 45 percent darker (changed from 20); with 8 light levels full night lands on 0.5 | Owner; rounding noted in the build |
+| 2026-12-07 | Night backlight 40 of 255, tap wakes for 60 s: confirmed | Owner, seen on the real screen |
+| 2026-12-07 | Cloud drift slow, 11 to 33 minutes across, 40 percent cover: confirmed | Owner |
+| 2026-12-07 | Ant shape A (slim from above), walking pace and the queen's landing scene: confirmed | Owner |
+| 2026-12-07 | Nest shape B, shaft slants one cell toward the chamber every two rows below the base (changed from A); `SHAFT_SLANT = 2` | Owner |
+| 2026-12-07 | Spoil coloured by layer and founding about 50 minutes: confirmed | Owner |
+| 2026-12-07 | One-sided mound and plug at the top of the shaft kept; ceiling walking parked on the roadmap | Owner |
+| 2026-12-07 | Plug cells limited to the straight shaft columns x0..x1 so slanted cells near uneven ground never count as plug | Build of phase 2 block 4 |
+| 2026-12-07 | Ants drawn at the real screen pixels; the world stays 400x240 at 2x | Owner |
+| 2026-12-07 | Side profile on floors, walls and ceilings, top view on the back wall | Owner |
+| 2026-12-07 | Underground ants walk anywhere in dug space; above ground they still need ground or a wall; no surface preference (`SURFACE_PREF = 1.0`) | Owner |
+| 2026-12-07 | Top and side sprite drafts approved as a start; the owner may refine the grids | Owner |
+| 2026-12-07 | Ants keep their last left/right and up/down facing in `hface`, `vface` (drawing only, not saved) | Build of phase 2 block 5 |
+| 2026-12-07 | Fine queen top view NE drafted by turning the E grid 45 degrees, then kept as text to refine by hand | Build of phase 2 block 5 |
+| 2026-12-07 | A winged queen is always placed with the floor rule (feet on the row below her cell) | Build of phase 2 block 5 |
+| 2026-12-07 | Fine sprite placement assumes the 2x screen (800x480); other window sizes scale the scene but not the ants | Build of phase 2 block 5 |

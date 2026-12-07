@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ant farm: ant size demo</title>
+<style>
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  canvas { display: block; width: 800px; height: 480px; image-rendering: pixelated; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="800" height="480"></canvas>
+<script>
+// Ant size demo. Same grid as the approved demo: 400x240 cells drawn at 2x (one cell = 2x2 screen px).
+// Three slim ants side by side, 6, 7 and 8 cells long, 2 cells wide, all in 4-cell tunnels.
+// Top strip of each panel: the 8 directions, both leg frames, and carry variants, on tunnel colour.
+// Tap a panel to see that size across the whole screen; tap again to go back.
+// Sprites here are generated from ellipses to compare sizes only; the final sprite is drawn by hand.
+const W = 400, H = 240, S = 2;
+const P = {
+  sky: '#9cc7e4', grass: ['#4f8f3a', '#5fa046'], topsoil: ['#3f2a1a', '#382416'],
+  dirt: ['#5e3f27', '#563922', '#664630'], clay: ['#6f4d33', '#68472f'],
+  tunnel: '#b3916a', tunnelEdge: '#987552',
+  body: '#1a1310', mid: '#2b211b', hi: '#4e4038', leg: '#3d2e25',
+  pellet: '#6b4a30', larva: '#efe6cf', queenBody: '#2a1c14',
+};
+// Round 2: the owner liked the small scale but wanted longer ants, so all three are slim (2 cells wide)
+// with the small 4-cell tunnels, and only the length changes. Round 1 was small 5x2, medium 7x3, large 9x3.
+const SIZES = [
+  { name: 'Slim 6', len: 6, wid: 1.6, tunnel: 4 },
+  { name: 'Slim 7', len: 7, wid: 1.6, tunnel: 4 },
+  { name: 'Slim 8', len: 8, wid: 1.6, tunnel: 4 },
+];
+const DIRS = [0, 45, 90, 135, 180, 225, 270, 315];   // degrees, 0 = east, 90 = south (screen y down)
+
+let rng = mulberry(7);
+function mulberry(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+  let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const pick = a => a[Math.floor(rng() * a.length)];
+
+// ---------- sprites: a list of [dx, dy, colour] cells per direction and leg frame ----------
+function makeSprite(len, wid, deg, frame, queen) {
+  const a = deg * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+  const head = len * 0.26, thorax = len * 0.28, gaster = len * (queen ? 0.50 : 0.40), gap = len * 0.05;
+  const total = head + thorax + gaster + 2 * gap, x0 = -total / 2;
+  const gW = wid * (queen ? 1.5 : 1.0);
+  // segment centres along the body axis (x), gaster at the back
+  const segs = [
+    { c: x0 + gaster / 2, r: gaster / 2, w: gW / 2, col: P.mid, hiTop: true },
+    { c: x0 + gaster + gap + thorax / 2, r: thorax / 2, w: wid * 0.36, col: P.body },
+    { c: x0 + gaster + 2 * gap + thorax + head / 2, r: head / 2, w: wid * 0.45, col: P.body },
+  ];
+  const cells = new Map();
+  const R = Math.ceil(total / 2 + 3);
+  for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+    // cell centre in body coordinates
+    const bx = (x) * ca + (y) * sa, by = -(x) * sa + (y) * ca;
+    for (const s of segs) {
+      const dx = (bx - s.c) / (s.r + 0.35), dy = by / (s.w + 0.35);
+      if (dx * dx + dy * dy <= 1) {
+        let col = queen && s === segs[0] ? P.queenBody : s.col;
+        if (s.hiTop && by < -s.w * 0.2 && Math.abs(bx - s.c) < s.r * 0.5) col = P.hi;
+        cells.set(x + ',' + y, col);
+        break;
+      }
+    }
+  }
+  // legs: three pairs from the thorax, tips alternate between frames
+  const th = segs[1].c;
+  for (let i = -1; i <= 1; i++) for (const side of [-1, 1]) {
+    const swing = ((i + (side > 0 ? 1 : 0) + frame) % 2 ? 0.9 : -0.9) * Math.max(1, len / 7);
+    const reach = wid * 0.5 + Math.max(1.2, len * 0.22);
+    const lx = th + i * len * 0.12 + swing, ly = side * reach;
+    const x = Math.round(lx * ca - ly * sa), y = Math.round(lx * sa + ly * ca);
+    if (!cells.has(x + ',' + y)) cells.set(x + ',' + y, P.leg);
+  }
+  return [...cells].map(([k, c]) => { const [x, y] = k.split(',').map(Number); return [x, y, c]; });
+}
+// Slim worker drawn as a pixel pattern facing east (gaster at the back, head in front), then turned.
+// Rows: y = -1 (top) and y = 0. Gaster 2 rows with a highlight on top, a lighter waist pixel,
+// a one-row thorax, a head 2 cells long with a top pixel at the front. Legs come from the thorax area.
+function slimBody(len) {
+  const g = Math.max(2, Math.round(len * 0.42)), head = 2, waist = 1, th = Math.max(1, len - g - head - waist);
+  const cells = [];
+  let x = 0;
+  for (let i = 0; i < g; i++, x++) {
+    cells.push([x, -1, i === 0 || i === g - 1 ? P.mid : P.hi]);
+    cells.push([x, 0, P.body]);
+  }
+  cells.push([x++, 0, P.leg]);                       // waist: one lighter pixel
+  const thStart = x;
+  for (let i = 0; i < th; i++, x++) cells.push([x, 0, P.body]);
+  cells.push([x, 0, P.body]); cells.push([x + 1, 0, P.body]); cells.push([x + 1, -1, P.body]);
+  const total = x + 2;
+  const legCols = th >= 2 ? [thStart - 1, thStart + Math.floor(th / 2), thStart + th] : [thStart - 1, thStart, thStart + 1];
+  const shift = -Math.floor(total / 2);
+  return { cells: cells.map(([cx, cy, c]) => [cx + shift, cy, c]), legCols: legCols.map(c => c + shift) };
+}
+function makeSlim(len, deg, frame) {
+  const { cells, legCols } = slimBody(len);
+  const src = new Map(cells.map(([x, y, c]) => [x + ',' + y, c]));
+  legCols.forEach((cx, i) => {
+    const down = (i + frame) % 2 === 0;
+    src.set(cx + ',' + (down ? 1 : -2), P.leg);
+  });
+  const a = deg * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+  const out = [];
+  const R = len + 2;
+  for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+    // inverse rotation from screen cell to body cell, nearest neighbour
+    const bx = Math.round(x * ca + y * sa), by = Math.round(-x * sa + y * ca);
+    const c = src.get(bx + ',' + by);
+    if (c) out.push([x, y, c]);
+  }
+  return out;
+}
+function headOffset(len, deg) {
+  const a = deg * Math.PI / 180, r = len / 2 + 1;
+  return [Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r)];
+}
+const SPR = SIZES.map(sz => ({
+  worker: DIRS.map(d => [0, 1].map(f => sz.wid < 2 ? makeSlim(sz.len, d, f) : makeSprite(sz.len, sz.wid, d, f, false))),
+  queen: makeSprite(Math.round(sz.len * 1.7), Math.max(3, sz.wid + 1), 0, 0, true),
+}));
+
+// ---------- world ----------
+const world = document.createElement('canvas'); world.width = W; world.height = H;
+const wctx = world.getContext('2d');
+const base = document.createElement('canvas'); base.width = W; base.height = H;
+const bctx = base.getContext('2d');
+const screen = document.getElementById('c').getContext('2d');
+screen.imageSmoothingEnabled = false;
+
+let zoom = -1;          // -1 = three panels, else index of the size shown full width
+let panels = [];
+
+function cell(ctx, x, y, c) { ctx.fillStyle = c; ctx.fillRect(x, y, 1, 1); }
+
+function buildPanel(px, pw, sz) {
+  const surf = 52, t = sz.tunnel, half = Math.floor(t / 2);
+  // soil
+  for (let x = px; x < px + pw; x++) for (let y = 0; y < H; y++) {
+    let c = P.sky;
+    if (y >= surf) c = y < surf + 2 ? pick(P.grass) : y < surf + 14 ? pick(P.topsoil) : y < 180 ? pick(P.dirt) : pick(P.clay);
+    cell(bctx, x, y, c);
+  }
+  // tunnel network (centre lines) in panel coordinates
+  const cx = px + Math.floor(pw * 0.35);
+  const y1 = surf + 40, y2 = surf + 105, xl = px + 10, xr = px + pw - 12;
+  const lines = [
+    [[cx, surf - 1], [cx, y2]],
+    [[cx, y1], [xr, y1]],
+    [[xl + 6, y2], [cx, y2]],
+    [[cx, y2], [xr - 10, y2 + 30]],
+  ];
+  const open = new Set();
+  const carve = (x, y) => open.add(x + ',' + y);
+  for (const [[ax, ay], [bx, by]] of lines) {
+    const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
+    for (let i = 0; i <= n; i++) {
+      const x = Math.round(ax + (bx - ax) * i / n), y = Math.round(ay + (by - ay) * i / n);
+      for (let dy = -half; dy < t - half; dy++) for (let dx = -half; dx < t - half; dx++) carve(x + dx, y + dy);
+    }
+  }
+  // chambers: wide and low, about 5 to 10 body lengths across
+  const chamber = (ccx, ccy, rw, rh) => {
+    for (let y = -rh; y <= rh; y++) for (let x = -rw; x <= rw; x++)
+      if ((x * x) / (rw * rw) + (y * y) / (rh * rh) <= 1) carve(ccx + x, ccy + y);
+  };
+  const qx = xl + 6 + Math.round(sz.len * 1.5), qy = y2;
+  chamber(qx, qy, Math.round(sz.len * 2.6), Math.round(sz.len * 0.9));
+  chamber(xr - Math.round(sz.len * 2), y1, Math.round(sz.len * 2.2), Math.round(sz.len * 0.8));
+  for (const k of open) {
+    const [x, y] = k.split(',').map(Number);
+    if (x < px + 1 || x >= px + pw - 1 || y < surf || y >= H - 1) continue;
+    cell(bctx, x, y, P.tunnel);
+  }
+  for (const k of open) {
+    const [x, y] = k.split(',').map(Number);
+    if (x < px + 1 || x >= px + pw - 1 || y < surf || y >= H - 1) continue;
+    if (!open.has(x + ',' + (y + 1)) || !open.has((x - 1) + ',' + y)) cell(bctx, x, y, P.tunnelEdge);
+  }
+  // sprite sheet strip: 8 directions x 2 leg frames, plus a carrier and the queen
+  bctx.fillStyle = P.tunnel; bctx.fillRect(px + 3, 14, pw - 6, 34);
+  const step = sz.len + 4;
+  let sx = px + 4 + Math.ceil(step / 2), sy = 22;
+  for (let f = 0; f < 2; f++) {
+    for (let d = 0; d < 8; d++) {
+      const x = sx + d * Math.min(step, Math.floor((pw - 10) / 8));
+      for (const [dx, dy, c] of SPR[SIZES.indexOf(sz)].worker[d][f]) cell(bctx, x + dx, sy + f * (sz.len + 3) + dy, c);
+    }
+  }
+  // routes for the walking ants (centre lines, inside the tunnels)
+  const routes = [
+    [[cx, surf + 3], [cx, y1], [xr - Math.round(sz.len * 2), y1]],
+    [[cx, y1], [cx, y2], [qx + Math.round(sz.len * 2), qy]],
+    [[cx, y2], [xr - 10, y2 + 30]],
+    [[qx - Math.round(sz.len * 1.5), qy], [qx + Math.round(sz.len * 2.2), qy]],
+    [[xr - Math.round(sz.len * 3.5), y1], [xr - Math.round(sz.len * 0.5), y1]],
+  ];
+  const ants = [];
+  for (let i = 0; i < 9; i++) {
+    const r = routes[i % routes.length];
+    ants.push({ route: r, seg: Math.floor(rng() * (r.length - 1)), t: rng(), dirn: rng() < 0.5 ? 1 : -1,
+      speed: 5 + rng() * 3, pause: rng() * 2, carry: i === 0 || i === 2 ? 'pellet' : i === 3 ? 'larva' : null, frame: 0, ft: 0 });
+  }
+  return { px, pw, sz, idx: SIZES.indexOf(sz), ants, queen: [qx, qy] };
+}
+
+function build() {
+  rng = mulberry(7);
+  bctx.clearRect(0, 0, W, H);
+  if (zoom < 0) panels = SIZES.map((sz, i) => buildPanel(Math.round(i * W / 3), Math.round(W / 3), sz));
+  else panels = [buildPanel(0, W, SIZES[zoom])];
+}
+
+function stepAnt(a, dt) {
+  if (a.pause > 0) { a.pause -= dt; return; }
+  const r = a.route, A = r[a.seg], B = r[a.seg + 1];
+  const segLen = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
+  a.t += a.dirn * a.speed * dt / segLen;
+  a.ft += dt; if (a.ft > 0.12) { a.ft = 0; a.frame ^= 1; }
+  if (a.t > 1) { if (a.seg < r.length - 2) { a.seg++; a.t = 0; } else { a.t = 1; a.dirn = -1; a.pause = 0.3 + rng() * 1.5; } }
+  if (a.t < 0) { if (a.seg > 0) { a.seg--; a.t = 1; } else { a.t = 0; a.dirn = 1; a.pause = 0.3 + rng() * 1.5; } }
+  if (rng() < dt * 0.25) a.pause = 0.2 + rng() * 1.2;   // stop-start
+}
+
+function antPos(a) {
+  const A = a.route[a.seg], B = a.route[a.seg + 1];
+  const x = A[0] + (B[0] - A[0]) * a.t, y = A[1] + (B[1] - A[1]) * a.t;
+  let deg = Math.atan2((B[1] - A[1]) * a.dirn, (B[0] - A[0]) * a.dirn) * 180 / Math.PI;
+  const d = ((Math.round(deg / 45) % 8) + 8) % 8;
+  return [Math.round(x), Math.round(y), d];
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  wctx.drawImage(base, 0, 0);
+  for (const p of panels) {
+    const spr = SPR[p.idx];
+    for (const [dx, dy, c] of spr.queen) cell(wctx, p.queen[0] + dx, p.queen[1] + dy, c);
+    for (const a of p.ants) {
+      stepAnt(a, dt);
+      const [x, y, d] = antPos(a);
+      const f = a.pause > 0 ? 0 : a.frame;
+      for (const [dx, dy, c] of spr.worker[d][f]) cell(wctx, x + dx, y + dy, c);
+      if (a.carry) {
+        const [hx, hy] = headOffset(p.sz.len, DIRS[d]);
+        const col = a.carry === 'pellet' ? P.pellet : P.larva;
+        wctx.fillStyle = col;
+        wctx.fillRect(x + hx, y + hy, p.sz.len >= 7 ? 2 : 1, a.carry === 'larva' && p.sz.len >= 7 ? 3 : 2);
+      }
+    }
+  }
+  screen.drawImage(world, 0, 0, W * S, H * S);
+  // labels at screen resolution
+  screen.font = 'bold 13px monospace'; screen.textBaseline = 'top';
+  for (const p of panels) {
+    const label = `${p.sz.name}: ${p.sz.len} cells, tunnel ${p.sz.tunnel}`;
+    screen.fillStyle = 'rgba(0,0,0,.55)';
+    screen.fillRect(p.px * S + 4, 2, screen.measureText(label).width + 8, 18);
+    screen.fillStyle = '#fff'; screen.fillText(label, p.px * S + 8, 5);
+    if (zoom < 0 && p.idx > 0) { screen.fillStyle = '#000'; screen.fillRect(p.px * S - 1, 0, 2, H * S); }
+  }
+  screen.fillStyle = 'rgba(0,0,0,.55)'; screen.fillRect(4, 480 - 22, 330, 18);
+  screen.fillStyle = '#fff';
+  screen.fillText(zoom < 0 ? 'Tap a panel to see it full screen' : 'Tap to go back to all three', 8, 480 - 19);
+  requestAnimationFrame(frame);
+}
+
+document.getElementById('c').addEventListener('click', e => {
+  const r = e.target.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * W;
+  zoom = zoom < 0 ? Math.min(2, Math.floor(x / (W / 3))) : -1;
+  build();
+});
+build();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

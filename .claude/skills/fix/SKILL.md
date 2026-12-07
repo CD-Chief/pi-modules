@@ -1,0 +1,34 @@
+---
+name: fix
+description: Fix the findings of the latest review round (Sonnet). Takes the review file.
+disable-model-invocation: true
+argument-hint: "review file, for example: docs/plans/phase-2-block-1-review.md"
+---
+
+# Fix review findings
+
+Review file: $ARGUMENTS
+
+1. `git branch --show-current` must be `dev`. Read `docs/status.md`, the review file and the plan next to it, and load the skills the plan names.
+2. Work only on the latest round.
+3. Fix each finding, with a test where it is a bug, or skip it with a one or two sentence reason. Owner decisions (scope, wording, rules, money) go to AskUserQuestion, never guessed.
+4. Light checks only, from CLAUDE.md Checks.
+5. Commit each fix or small group on `dev`, plain message, no attribution. Do not push.
+6. Add "### Fixes" under the round (exactly this heading; the run-block script reads it): finding number, fixed or skipped, commit or reason.
+7. A dated row at the bottom of `docs/decisions.md` for any decision made, rewrite `docs/status.md`, replace Next steps in the plan, commit.
+8. Finish with Next steps (CLAUDE.md "Next steps rule"):
+   - After round 1, round 2 with the plan file (the review file name without `-review`):
+
+```
+/clear
+```
+```
+/model opus
+```
+```
+/review-block docs/plans/phase-2-block-1.md
+```
+
+   - After round 2: say "Block done" and give the next block's commands, checked against its files as `/review-block` does.
+
+The paths above are examples. Use this block's real files.

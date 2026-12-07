@@ -1,0 +1,10 @@
+# Phase 1 block 2 review
+
+## Round 1, 2026-12-07, against main...HEAD (4cd2558)
+1. [minor] modules/antfarm/sky.py:138, `set_weather` rebuilds the sky through `refresh(force=True)`, which also resets the 1 s throttle, so the renderer's own `sky.refresh()` in the next `draw` returns False and the frame is not recomposed; a change of `cover` alone also sets no change flag. A phase 6 gloom or cover change then appears only at the next cloud cell move or sky colour step (seconds later, or longer with cover 0). Nothing calls the hook in this block. Fix when phase 6 wires it: keep a pending-change flag in `Sky` that `set_weather` sets and the renderer reads (or have `refresh` report it), and cover changes set it too.
+2. [minor] Ground at full night is 0.75, not the 0.8 the plan's step 4 and 6 tests name: `ground_light` rounds `1 - 0.2` to the nearest 1/8 as the plan itself specifies, and the demo (`docs/design/phase-1-block-2.html:140`) rounds the same way, so the build matches the demo the owner sees. The plan text is inconsistent, not the code; status.md already records it. No change needed unless the owner wants exactly 20 percent (then `LIGHT_LEVELS = 10`).
+3. [minor] Done when, device items not checked overnight: fullscreen CPU with sky and clouds, backlight falling to 40 and restored on Escape, tap-to-wake, `--sky-speed 720` day watch. Code paths verified: `make_dimmer` (main.py) enables the backlight only for live fullscreen runs with `enabled`; `live_loop` consumes the tap when `wake()` returns True; `restore()` runs in the `finally` before `pygame.quit()`; `/sys/class/backlight/10-0045/brightness` is `root:video` mode 664, so the `pi` user can write it. Listed in docs/owner-todo.md.
+
+Checks run: `python3 -m pyflakes main.py runner modules tests tools` clean; `python3 -m pytest -q` on the block's test files (sun, backlight, sky, render, recorder, telemetry, settings) 46 passed. Screenshots `.screenshots/phase-1-block-2/` noon, dawn, dusk, night are 800x480 and match the demo's style A clouds, keyframe colours, stars and darker night ground. Not run: full suite and soak (test-runner).
+
+Verdict: No blocking findings

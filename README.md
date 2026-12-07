@@ -4,3 +4,100 @@ Always-on display modules for a Raspberry Pi 4 with a 5 inch 800x480 DSI touchsc
 One runner hosts swappable modules that share a simple interface (start, update, draw, handle_touch).
 
 First module: **antfarm**, a pixel-art side-view ant colony.
+
+## Running
+
+```
+python3 main.py                      # fullscreen, new random terrain
+python3 main.py --windowed           # in a window
+python3 main.py --seed 42            # same terrain every time
+python3 main.py --speed 100          # sim runs 100x faster
+SDL_VIDEODRIVER=dummy python3 main.py --ticks 100000 --speed 1000   # headless fast-forward
+SDL_VIDEODRIVER=dummy python3 main.py --seed 42 --screenshot .screenshots/terrain.png
+python3 tools/stats.py data/antfarm/stats.jsonl                     # summary of tuning data
+```
+
+From a desktop session on the Pi, fullscreen needs:
+`WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 SDL_VIDEODRIVER=wayland python3 main.py`.
+Escape or closing the window exits. Other options: `--module`, `--tps`, `--fps`, `--ticks`, `--settings`, `--data-dir`, `--new-world`, `--persist`.
+
+Sky options: `--at 2026-12-07T16:00` fixes the sky's start time (naive times are local), and
+`--sky-speed 720` runs the day at 720 times real speed (a full day in 2 minutes). Both are for
+checks and screenshots; without them the sky follows the real sun.
+
+A new world starts with a winged queen flying in. She lands, rests, grooms and sheds her wings
+(they stay on the ground), then walks about looking for a spot to dig. She then digs a shaft and
+a founding chamber one cell at a time, carries every pellet of soil out and drops it beside the
+entrance where it settles into a mound, and finally packs the last cells into the top of the
+shaft to seal herself in. At normal speed that takes about 50 minutes (about 45 to 60 in the
+checks).
+`--test-workers 20` puts 20 walking workers on the surface, for looking at the sprites and for
+CPU checks (capped at 200).
+
+## Drawing the ant sprites
+
+The sprites are text grids in `modules/antfarm/sprites.py`, one character per pixel (`.` is empty,
+the letters are colours listed in `SpriteBank`). Draw the east-facing and north-east-facing grids,
+two leg frames each; the other directions are mirrored and turned from them. The preview reloads on
+every save and shows a mistake in red:
+
+```
+WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 SDL_VIDEODRIVER=wayland python3 tools/sprite_preview.py
+python3 tools/sprite_preview.py --png .screenshots/sprites/preview.png --watch   # a picture to keep open in VS Code
+python3 tools/sprite_preview.py --compare   # 2x worker next to the fine (real screen pixel) draft
+python3 tools/sprite_preview.py --views     # the farm's choice: side views on floors, walls, ceilings; top view on the back wall
+```
+
+The farm draws the fine grids, at the real screen pixels: `WORKER_E_FINE_TEXT` and
+`WORKER_NE_FINE_TEXT` (top view), `WORKER_SIDE_FINE_TEXT` (side profile), the `QUEEN_*_FINE_TEXT`
+grids, `QUEEN_WINGED_FINE_TEXT` and `WINGS_ITEM_FINE_TEXT`. The 2x grids are kept only for
+`--compare`. The view follows what the ant touches: on a floor or ceiling the side profile faces
+east or west, on a wall it faces up or down with the legs on the wall, and with nothing next to
+it (the back wall of a dug room) the top view shows its walking direction.
+
+## Saving
+
+The colony is saved to `data/antfarm/save.json` every 5 sim minutes and when the runner exits
+cleanly (Esc, Ctrl+C, SIGTERM). The previous save is kept as `save.prev.json`; a save that cannot
+be read is renamed `save.bad.json` and the farm falls back to the previous one, then to a new
+world. A live start resumes from the save (a save wins over `--seed`).
+`python3 main.py --new-world` starts a new world, and deleting the file does the same. Headless
+`--ticks` and `--screenshot` runs neither read nor write the save unless `--persist` is given.
+
+## Settings
+
+Local settings live in `settings.local.json` (git-ignored). Copy `settings.example.json` and
+fill in your location. Missing file means defaults. With no location, sunrise is near 06:00 and
+sunset near 18:00 local time.
+
+### Backlight
+
+In live fullscreen runs the runner dims the backlight after dark. Defaults:
+
+```json
+"backlight": {"enabled": true, "path": "/sys/class/backlight/10-0045/brightness",
+              "day": 255, "night": 40, "wake_seconds": 60}
+```
+
+It reaches `night` when the sun is below -6 degrees and `day` from +3 degrees. Turn it off with
+`"enabled": false`; set `"night": 0` for a dark screen. A tap while dimmed gives full brightness
+for `wake_seconds` and is not passed to the module. The original value is restored on exit. If
+the file is missing or not writable, one line goes to stderr and dimming stays off.
+
+## Tuning data
+
+Every run appends one JSON line per stats interval to `<data_dir>/<module>/stats.jsonl`
+(rotated at 5 MB, 3 old files kept). Module keys are prefixed `m_`: `m_ants`, `m_walking`,
+`m_queen` (the queen's phase) and `m_items` come from the colony, and since phase 2 block 2
+`m_dug` (cells dug), `m_spoil` (pellets settled in the mound), `m_nav_builds` and `m_nav_ms`
+(distance fields built, and the total time spent building them). Block 3 adds `objects`
+(Python object count, from the runner) and `m_grains`, `m_nav_cache`, `m_saves`, `m_save_ms`,
+`m_save_kb`. `python3 tools/soak.py data/antfarm/stats.jsonl` judges a long run: rss and
+object counts must stay flat (exit 0 pass, 1 fail, 2 too short).
+
+## Checks
+
+```
+python3 -m pytest -q tests
+python3 -m pyflakes main.py runner modules tests tools
+```

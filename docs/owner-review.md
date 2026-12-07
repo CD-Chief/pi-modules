@@ -1,0 +1,99 @@
+# Owner review
+
+## Plan phase 1 block 2, docs/plans/phase-1-block-2.md, 2026-12-07
+
+Demo for all four: `docs/design/phase-1-block-2.html` (open it in a browser; the live panel at the bottom has a sun slider).
+
+1. **Cloud style.** Options: A, flat stacked blocks as in the approved block 1 demo; B, rounder puffs with a shaded underside. Chose A: it matches the look already approved and is the simplest sprite. Depends: `modules/antfarm/sky.py` (cloud sprite function). Change later: small, one function.
+2. **Night backlight.** Options: dim to a low level, turn fully off, leave on. Chose dim to 40 of 255, full from sun +3 degrees, night level from -6, a tap wakes it for 60 s. Keeps the farm visible at night without lighting the room. Depends: `runner/settings.py` defaults, `runner/backlight.py`. Change later: none in code; set `"backlight": {"night": N, "wake_seconds": S}` (or `"enabled": false`) in `settings.local.json`.
+3. **Ground at night.** Options: none, slight (20 percent darker), strong (45 percent). Chose slight: the sky carries the night, the soil stays readable for watching ants under a dimmed backlight. Depends: `NIGHT_GROUND_DIM` in `modules/antfarm/config.py`. Change later: one constant.
+4. **Cloud drift and cover.** Options: the demo's fast drift (a cloud crosses in 1 to 2 minutes) or a slow drift. Chose slow, 0.2 to 0.6 cells per real second (11 to 33 minutes to cross), 40 percent cover by default. Calmer to watch and fewer screen redraws, which saves CPU. Depends: `CLOUD_SPEED`, `DEFAULT_CLOUD_COVER` in `modules/antfarm/config.py`. Change later: constants.
+
+## Plan phase 2 block 1, docs/plans/phase-2-block-1.md, 2026-12-07
+
+Demo for all three: `docs/design/phase-2-block-1.html` (open it in a browser; three panels side by side, each with walking workers and a queen landing; tap a panel for full width; sprite sheets at 8x zoom below).
+
+1. **Ant sprite shape.** Options: A, the slim shape from the size demo (legs on both sides, like a view from above, 7 cells with the head tip); B, a true side profile with legs below only; C, A with two antenna pixels (8 cells). Chose A: it is the shape you already saw and liked at this size, and because it is symmetric it reads the same on floors, walls and slopes without extra sprites. Depends: `modules/antfarm/sprites.py` (the grids). Change later: C is a grid swap (small); B is a grid swap plus a sprite variant per wall side (about half a build step).
+2. **Walking pace and rhythm.** Options: the size demo's pace (5 to 8 cells a second, short pauses) or slower. Chose workers at 6 cells a second (plus or minus 20 percent per ant), the queen at 3, walking bouts of about 4 s with pauses of 0.3 to 2 s, and small turns. Close to the demo you saw, calm enough to follow by eye. Depends: `WORKER_SPEED`, `QUEEN_SPEED`, `WALK_BOUT_S`, `PAUSE_S`, `TURN_WEIGHTS` in `modules/antfarm/config.py`. Change later: constants only.
+3. **The queen's landing.** Options: land straight away and dig, or a short visible founding scene. Chose the scene: she flies in from one side 1 to 4 s after start, lands, grooms and sheds her wings over 6 to 10 s (the wings stay on the ground as a pale mark), then walks 30 to 90 s looking for a flat topsoil spot (up to 60 s more) and waits there for the digging in block 2. Depends: `QUEEN_*` constants in `config.py`, `modules/antfarm/colony.py`. Change later: constants; removing the wings mark is one line.
+
+## Plan phase 2 block 2, docs/plans/phase-2-block-2.md, 2026-12-07
+
+Demo for all five: `docs/design/phase-2-block-2.html` (open it in a browser; three panels side by side, one per nest shape, each starting the moment the queen has picked her spot; buttons for speed 1x, 10x, 60x and for the spoil colour; close-ups at 8x below).
+
+1. **Nest shape.** Options: A, a straight shaft (6 cells wide, 14 deep) into a chamber 18 by 7 cells to one side, flat floor, rounded far end; B, the same with the shaft slanting one cell sideways every two rows; C, straight for half the depth, then bending. Chose A: the shaft's back wall runs straight down to the chamber floor, so the queen's way in and out is the simplest and clearest to watch, and it is the plainest base for the workers' tunnels in phase 3. Depends: `modules/antfarm/nest.py` (the plan's cell lists). Change later: B or C is one shift-per-row function in `nest.py` (small); the demo already runs both.
+2. **Spoil colour.** Options: by layer (each pellet a looser, lighter version of the soil it came from, so the mound shows the dig going deeper) or one colour for all spoil. Chose by layer: it tells the story of the dig and costs nothing. Depends: `palette.WORLD["spoil"]`, the spoil shade in `world.py`. Change later: one palette line.
+3. **Mound placement.** Options seen: both sides of the entrance (a ring-like crater, as real nests have) or one side. Chose one side, the side away from the chamber, 10 to 16 cells out, at most 6 rows above the old ground (then she walks further out, so it becomes a low ridge, not a cliff). Not really a free choice: ants here walk on floors and walls, not ceilings, and the demo showed that once the chamber opens under the shaft's front wall, the ground on the chamber's side is cut off from the nest. Both sides needs ceiling walking (and upside-down sprites). Depends: `MOUND_DIST`, `MOUND_MAX_H`, `KEEP_CLEAR` in `config.py`, `Colony.drop_x`. Change later: constants for the size; both sides is a phase-sized change (ceiling walking).
+4. **How long founding takes.** Options: fast (a few minutes) or slow enough to watch for a while. Chose about 50 minutes at normal speed: about 200 cells, 1 to 2 s to dig each, the queen walking at the worker pace (6 cells a second) while she works. Fits the colony clock (first workers about a day after landing) and gives a long, calm scene. Depends: `QUEEN_TASK_SPEED`, `DIG_CELL_S`, `SHAFT_DEPTH`, `CHAMBER_W`, `CHAMBER_H` in `config.py`. Change later: constants.
+5. **Where she seals herself in.** Options: a plug at the top of the shaft (the entrance visibly closes) or just above the chamber. Chose the top, 2 rows, made from the last 12 cells of the chamber. The spot above the chamber can only be reached from the ceiling, which ants here do not walk on. Depends: `PLUG_ROWS` in `config.py`, `nest.py`. Change later: the row count is a constant; moving the plug needs ceiling walking.
+
+## Plan phase 2 block 3, docs/plans/phase-2-block-3.md, 2026-12-07
+
+No demo: this block changes nothing on screen.
+
+1. **How often the colony is saved.** Options: every minute, every 5 minutes, every 15 minutes (sim time; at normal speed sim minutes are real minutes). Chose every 5 sim minutes plus on every clean exit (Esc, Ctrl+C, a service stop), keeping the previous save as a spare. A power cut loses at most 5 minutes; each save is about 35 KB and 15 to 30 ms, so one late frame every 5 minutes and about 10 MB written a day. Depends: `SAVE_INTERVAL` in `modules/antfarm/config.py`. Change later: one constant.
+2. **How to ask for a new world.** Options: a command-line option, a touch gesture (for example a long press), or both. Chose the option only: `python3 main.py --new-world` (deleting `data/antfarm/save.json` does the same). You decided touch does nothing in the farm, and a gesture is easy to trigger by accident on an always-on screen. Depends: `main.py` (`--new-world`), `modules/antfarm/__init__.py` (`start`). Change later: a gesture is a few lines in `handle_touch` plus a test.
+3. **What test and screenshot runs do with your colony.** Options: every run loads and saves the colony, or only live runs do. Chose: a live run (no `--ticks`, no `--screenshot`) loads and saves; headless and screenshot runs leave the save alone unless `--persist` is given; with a save present, `--seed` is ignored (it only seeds a new world). This keeps build and review runs from overwriting the colony you are watching. Depends: `main.py` (`save_settings`), `modules/antfarm/__init__.py`. Change later: small, one function.
+
+## Overnight run summary, 2026-12-07 02:31 to 03:47 (76 min)
+
+Phases up to 2 done (the -EndPhase limit); later phases not started. This run: docs/plans/phase-1-block-1.md (review round 1 clean); docs/plans/phase-1-block-2.md (review round 1 clean); phase 1 done (run the long tests, then merge dev into main); docs/plans/phase-2-block-1.md (review round 1 clean); docs/plans/phase-2-block-2.md (review round 1 clean); docs/plans/phase-2-block-3.md (review round 2 clean); phase 2 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- e1e64ba Review phase 2 block 3, round 2: no blocking findings
+- c78afa2 Fix round 1 notes for phase 2 block 3
+- 2b0aed3 Build the sky after the resume so it uses the saved seed; guard soak percent when objects is 0
+- da68651 Review phase 2 block 3, round 1: fix the findings
+- b2adad1 Phase 2 block 3: docs, status, owner todo
+- 02b7702 Soak judge tool
+- 4e170d4 Runner saves on interval and clean exit, object counts, --new-world and --persist
+- 9740f05 Ant farm saves and resumes from a save file
+- 102b2c2 Atomic save file helper
+- f940f00 World and colony state to plain data and back
+- 79f9ee7 Plan phase 2 block 3: save and resume, object counts, soak tool
+- 187a52a Review phase 2 block 2, round 1: no blocking findings
+- 5dfdcc7 Phase 2 block 2: docs, status, owner todo
+- dc327cf Pellet sprite and module stats
+- c948f5a Spoil grains and mound, the queen digs, carries and seals
+- 5215280 Nest plan, next dig cell, stand cells
+- 4e8b28a Distance fields, Nav cache, Ant.seek
+- 2b67f31 World: SPOIL material, walkability cache, change counter
+- e943cdc Plan phase 2 block 2: BFS fields, digging, the queen's founding chamber
+- 2d11bb9 Review phase 2 block 1, round 1: no blocking findings
+- 0bc3125 Phase 2 block 1: docs, status, owner todo
+- 652501f Wire the colony into the module, add --test-workers and stats
+- 6afb3d9 Draw ants over a cached scene
+- 6a3fea0 Add the colony and the queen's landing
+- f245888 Add walkable cells and the walking ant
+- 7ed35d6 Add ant sprite grids and sprite bank
+- 7e59206 Plan phase 2 block 1: ant sprites, walking and the queen's landing; sprite demo
+- 2c2f02b Name phase 2 in block 2 next steps
+- 66b9227 Review phase 1 block 2, round 1: no blocking findings
+- 4cd2558 Owner todo: block 2 device checks
+- 923decc Document sky options and backlight; update status and decisions
+- 04c4922 Wire sky, clouds and ground light into the renderer and module
+- ddca12f Add clouds and the weather hook
+- b399162 Add sky colours, stars and ground light
+- 47ae7c2 Skip flips for unchanged frames; exact stats times; flips and brightness in stats
+- 9c8dee3 Update settings tests for backlight defaults
+- fe0ae00 Add backlight dimming with tap to wake
+- 7461e54 Fix unused import in sun tests
+- 3b02b3c Fix unused imports
+- c0b31bb Add sun position, sky clock and --at, --sky-speed options
+- 40b0291 Plan phase 1 block 2: sky, day cycle, clouds and dimming; sky demo; owner review file
+- 7ce5851 Review phase 1 block 1, round 1: no blocking findings
+
+Logs: `.run-block/logs/overnight-20261207-0231` (git-ignored). Not run: the full test suite and soak runs. Nothing pushed, nothing merged into main.
+
+## Owner answers, 2026-12-07
+
+- Clouds: changed from A to B (rounded puffs, shaded underside).
+- Ground at night: changed from 20 to 45 percent darker.
+- Night backlight 40 of 255 with 60 s tap wake: confirmed.
+- Cloud drift and 40 percent cover: confirmed.
+- Ant shape A, walking pace, the queen's landing scene: confirmed.
+- Nest shape: changed from A to B (slanting shaft).
+- Spoil coloured by layer, founding about 50 minutes: confirmed.
+- One-sided mound and plug at the top of the shaft: kept for now; ceiling walking parked.
+- Phase 2 block 3 choices (save every 5 minutes, `--new-world` only, test runs leave the save alone): not yet asked.

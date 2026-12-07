@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phase 1 block 2: sky, clouds and night</title>
+<style>
+  body { background: #15171c; color: #d8dce4; font: 14px/1.45 system-ui, sans-serif; margin: 16px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 22px 0 6px; }
+  p { margin: 4px 0 8px; max-width: 900px; color: #aab0bb; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12px; color: #aab0bb; margin-top: 3px; }
+  figcaption b { color: #f0c674; }
+  canvas { image-rendering: pixelated; display: block; border: 1px solid #333; }
+  .small { width: 400px; height: 240px; }
+  .big { width: 800px; height: 480px; }
+  label { margin-right: 14px; }
+</style>
+</head>
+<body>
+<h1>Phase 1 block 2: sky, clouds and night</h1>
+<p>Each panel is the 400x240 grid. The live panel at the bottom is drawn at the real 2x screen size. Sky colours follow the sun's height above the horizon (elevation), not the clock, so they match the season at the owner's location. Colours come from the approved block 1 demo. <b>Built</b> marks what the plan builds; the rest are alternatives for the owner.</p>
+
+<h2>1. Times of day (cloud style A, slight ground dimming: what the plan builds)</h2>
+<div class="row" id="times"></div>
+
+<h2>2. Cloud style</h2>
+<p>A: flat stacked blocks, as in the approved demo. B: rounder puffs with a shaded underside.</p>
+<div class="row" id="clouds"></div>
+
+<h2>3. Ground at night</h2>
+<p>The backlight also dims at night (to 40 of 255 by default), so the whole screen gets darker on top of this.</p>
+<div class="row" id="ground"></div>
+
+<h2>4. Live: drag the sun</h2>
+<p>
+  <label>Sun elevation <input id="elev" type="range" min="-20" max="40" step="0.5" value="2"> <span id="ev"></span></label>
+  <label><input id="rising" type="checkbox" checked> morning (unchecked: evening)</label>
+  <label>Cloud cover <input id="cover" type="range" min="0" max="1" step="0.05" value="0.4"></label>
+</p>
+<canvas id="live" class="big" width="400" height="240"></canvas>
+
+<script>
+const W = 400, H = 240, SKY_H = 72;
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const css = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+// Palette (block 1 tokens).
+const P = { grass: ['#4f8f3a', '#5fa046'], topsoil: ['#3f2a1a', '#382416'],
+  dirt: ['#5e3f27', '#563922', '#664630'], clay: ['#6f4d33', '#68472f'], stone: ['#7d7872', '#6b665f'] };
+// Sky keyframes by elevation: [elev, top, low]. Sunrise and sunset differ at 0.
+const NIGHT = ['#0b1030', '#1a2350'], TWI = ['#1a2350', '#3a3d6a'],
+      RISE = ['#e3906a', '#f2c48a'], SET = ['#d9785a', '#f0b27a'], DAY = ['#6fa8dc', '#a9d0ef'];
+const CLOUD_DAY = hex('#ffffff'), STAR = hex('#e8ecff');
+
+function skyColors(elev, rising) {
+  const keys = [[-18, NIGHT], [-6, TWI], [0, rising ? RISE : SET], [8, DAY]];
+  if (elev <= keys[0][0]) return NIGHT.map(hex);
+  if (elev >= 8) return DAY.map(hex);
+  for (let i = 0; i < keys.length - 1; i++) {
+    const [e0, c0] = keys[i], [e1, c1] = keys[i + 1];
+    if (elev >= e0 && elev <= e1) {
+      const t = (elev - e0) / (e1 - e0);
+      return [mix(hex(c0[0]), hex(c1[0]), t), mix(hex(c0[1]), hex(c1[1]), t)];
+    }
+  }
+}
+const daylight = e => clamp((e + 6) / 14, 0, 1);
+const starAmt = e => clamp((-4 - e) / 8, 0, 1);
+
+function rngFrom(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+  let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// Terrain (simplified block 1 terrain, fixed seed).
+const rng = rngFrom(42);
+const ph = [rng() * 6, rng() * 6, rng() * 6];
+const surf = [];
+for (let x = 0; x < W; x++) {
+  const f = x / W;
+  surf.push(Math.round(H * 0.24 + H * (0.035 * Math.sin(f * 6.3 + ph[0]) + 0.02 * Math.sin(f * 17 + ph[1]) + 0.008 * Math.sin(f * 41 + ph[2]))));
+}
+const ground = [];  // [x, y, rgb]
+for (let x = 0; x < W; x++) for (let y = surf[x]; y < H; y++) {
+  const d = y - surf[x];
+  let set = d === 0 ? P.grass : d < 18 ? P.topsoil : y > H * 0.82 ? P.clay : P.dirt;
+  let c = set === P.dirt ? (rng() < 0.82 ? set[0] : set[Math.floor(rng() * 3)]) : set[Math.floor(rng() * set.length)];
+  ground.push([x, y, hex(c)]);
+}
+for (let i = 0; i < 70; i++) {
+  const cx = rng() * W, cy = H * 0.35 + rng() * H * 0.65, r = 1 + rng() * 3;
+  for (const g of ground) if ((g[0] - cx) ** 2 + (g[1] - cy) ** 2 <= r * r && g[1] - surf[g[0]] >= 18) g[2] = hex(P.stone[i % 2]);
+}
+const stars = [];
+for (let i = 0; i < 40; i++) stars.push([Math.floor(rng() * W), Math.floor(rng() * (SKY_H - 6)), rng() < 0.3 ? 1 : 0.6]);
+const cloudsAt = [];
+for (let i = 0; i < 8; i++) cloudsAt.push({ x: rng() * W, y: 3 + rng() * 26, w: 24 + rng() * 36 });
+
+function cloudA(ctx, c, col) {
+  const u = Math.max(2, Math.round(c.w / 8));
+  ctx.fillStyle = css(col);
+  ctx.fillRect(Math.round(c.x), Math.round(c.y + u), Math.round(c.w), u * 2);
+  ctx.fillRect(Math.round(c.x + c.w * 0.2), Math.round(c.y), Math.round(c.w * 0.45), u);
+}
+function cloudB(ctx, c, col, under) {
+  const u = Math.max(2, Math.round(c.w / 8));
+  const x = Math.round(c.x), y = Math.round(c.y), w = Math.round(c.w);
+  ctx.fillStyle = css(col);
+  ctx.fillRect(x + 2, y + u, w - 4, u * 2);
+  ctx.fillRect(x, y + u + 1, w, u * 2 - 2);
+  ctx.fillRect(x + Math.round(w * 0.15), y + 1, Math.round(w * 0.3), u);
+  ctx.fillRect(x + Math.round(w * 0.4), y, Math.round(w * 0.3), u + 1);
+  ctx.fillStyle = css(under);
+  ctx.fillRect(x + 2, y + u * 3 - 1, w - 4, 1);
+}
+
+function draw(canvas, elev, rising, opts) {
+  const ctx = canvas.getContext('2d');
+  const [top, low] = skyColors(elev, rising);
+  for (let y = 0; y < H; y++) {
+    ctx.fillStyle = css(mix(top, low, clamp(y / SKY_H, 0, 1)));
+    ctx.fillRect(0, y, W, 1);
+  }
+  const s = starAmt(elev);
+  if (s > 0) for (const [x, y, b] of stars) {
+    ctx.fillStyle = css(mix(mix(top, low, y / SKY_H), STAR, s * b));
+    ctx.fillRect(x, y, 1, 1);
+  }
+  const d = daylight(elev);
+  const col = mix(low, CLOUD_DAY, 0.35 + 0.5 * d);
+  const n = Math.round((opts.cover ?? 0.4) * cloudsAt.length);
+  for (let i = 0; i < n; i++) {
+    if (opts.cloud === 'B') cloudB(ctx, cloudsAt[i], col, mix(col, top, 0.35));
+    else cloudA(ctx, cloudsAt[i], col);
+  }
+  const dim = opts.dim ?? 0.2;
+  const light = Math.round((1 - dim * (1 - d)) * 8) / 8;
+  const img = ctx.getImageData(0, 0, W, H);
+  for (const [x, y, c] of ground) {
+    const i = (y * W + x) * 4;
+    img.data[i] = c[0] * light; img.data[i + 1] = c[1] * light; img.data[i + 2] = c[2] * light;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function panel(parent, caption, elev, rising, opts) {
+  const fig = document.createElement('figure');
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H; c.className = 'small';
+  fig.appendChild(c);
+  const cap = document.createElement('figcaption');
+  cap.innerHTML = caption;
+  fig.appendChild(cap);
+  document.getElementById(parent).appendChild(fig);
+  draw(c, elev, rising, opts);
+}
+
+panel('times', 'Night, sun at -20 deg (stars full)', -20, true, {});
+panel('times', 'Civil twilight, sun at -4 deg', -4, true, {});
+panel('times', 'Sunrise, sun at 0 deg', 0, true, {});
+panel('times', 'Morning, sun at 4 deg', 4, true, {});
+panel('times', 'Day, sun at 15 deg (December noon in London)', 15, true, {});
+panel('times', 'Sunset, sun at 0 deg', 0, false, {});
+
+panel('clouds', '<b>A (built)</b>: flat blocks, day', 15, true, { cloud: 'A', cover: 0.6 });
+panel('clouds', 'B: puffs with shaded underside, day', 15, true, { cloud: 'B', cover: 0.6 });
+panel('clouds', '<b>A (built)</b>: flat blocks, sunset', 1, false, { cloud: 'A', cover: 0.6 });
+panel('clouds', 'B: puffs, sunset', 1, false, { cloud: 'B', cover: 0.6 });
+
+panel('ground', 'None: ground as bright as day', -20, true, { dim: 0 });
+panel('ground', '<b>Slight (built)</b>: ground 20% darker', -20, true, { dim: 0.2 });
+panel('ground', 'Strong: ground 45% darker', -20, true, { dim: 0.45 });
+
+const live = document.getElementById('live');
+function redraw() {
+  const e = parseFloat(document.getElementById('elev').value);
+  document.getElementById('ev').textContent = e + ' deg';
+  draw(live, e, document.getElementById('rising').checked,
+       { cover: parseFloat(document.getElementById('cover').value) });
+}
+['elev', 'rising', 'cover'].forEach(id => document.getElementById(id).addEventListener('input', redraw));
+redraw();
+</script>
+</body>
+</html>

@@ -1,0 +1,197 @@
+import os
+
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+
+import numpy as np  # noqa: E402
+import pygame  # noqa: E402
+import pytest  # noqa: E402
+
+from modules.antfarm import config as C  # noqa: E402
+from modules.antfarm import palette  # noqa: E402
+from modules.antfarm import world as W  # noqa: E402
+from modules.antfarm.render import Renderer  # noqa: E402
+from modules.antfarm.sky import Sky  # noqa: E402
+from runner.sun import SkyClock  # noqa: E402
+
+
+@pytest.fixture
+def screen():
+    pygame.init()
+    s = pygame.display.set_mode((800, 480))
+    yield s
+    pygame.quit()
+
+
+def make(world, hour=12, colony=None):
+    from datetime import datetime, timezone
+    clock = SkyClock(at=datetime(2026, 12, 7, hour, 0, tzinfo=timezone.utc), speed=1e-9)
+    sky = Sky(1, (51.48, 0.0), clock, mono=lambda: 0.0)
+    sky.set_weather(0)
+    return Renderer(world, palette.WORLD, sky, colony)
+
+
+def px(screen, gx, gy):
+    return tuple(screen.get_at((gx * C.SCALE, gy * C.SCALE)))[:3]
+
+
+def test_size_and_blocks(screen):
+    r = make(W.World(1))
+    r.draw(screen)
+    assert screen.get_size() == (800, 480)
+    arr = pygame.surfarray.array3d(screen)
+    blocks = arr.reshape(C.GRID_W, 2, C.GRID_H, 2, 3)
+    assert (blocks == blocks[:, :1, :, :1, :]).all()
+
+
+def test_air_is_sky(screen):
+    w = W.World(1)
+    r = make(w)
+    r.draw(screen)
+    assert px(screen, 0, 0) == palette.SKY["day"][0]
+
+
+def test_dug_cell_is_tunnel(screen):
+    w = W.World(1)
+    r = make(w)
+    r.draw(screen)
+    ys, xs = np.where(w.cells == W.DIRT)
+    x, y = int(xs[0]), int(ys[0])
+    w.dig(x, y)
+    r.draw(screen)
+    assert px(screen, x, y) == palette.WORLD["tunnel"]
+    assert not w.dirty
+
+
+def test_unchanged_frame_returns_false(screen):
+    r = make(W.World(1))
+    assert r.draw(screen) is True
+    snap = pygame.image.tostring(screen, "RGB")
+    assert r.draw(screen) is False
+    assert pygame.image.tostring(screen, "RGB") == snap
+
+
+def test_dig_makes_next_draw_true(screen):
+    w = W.World(1)
+    r = make(w)
+    r.draw(screen)
+    ys, xs = np.where(w.cells == W.DIRT)
+    w.dig(int(xs[0]), int(ys[0]))
+    assert r.draw(screen) is True
+
+
+def test_night_ground_darker(screen):
+    w = W.World(1)
+    ys, xs = np.where(w.cells == W.CLAY)
+    x, y = int(xs[0]), int(ys[0])
+    day = make(w, 12)
+    day.draw(screen)
+    d = px(screen, x, y)
+    n = make(W.World(1), 0)
+    n.draw(screen)
+    night = px(screen, x, y)
+    k = round((1 - C.NIGHT_GROUND_DIM) * C.LIGHT_LEVELS) / C.LIGHT_LEVELS
+    for a, b in zip(d, night):
+        assert abs(b - a * k) <= 1.5
+
+
+def test_colony_ants(screen):
+    import random
+    from modules.antfarm.colony import Colony
+    w = W.World(1)
+    col = Colony(w, random.Random(1))
+    q = col.queen
+    for _ in range(2000):
+        col.update(0.1)
+        if q.phase == "landed":
+            break
+    assert q.phase == "landed"
+    r = make(w, colony=col)
+    assert r.draw(screen)
+    sp = palette.SPECIES[palette.ACTIVE_SPECIES]["queen"]
+    found = False
+    for dx in range(-8, 9):
+        for dy in range(-8, 3):
+            c = px(screen, q.lx + dx, q.ly + dy)
+            if c in (sp["body"], sp["dark"]):
+                found = True
+    assert found
+    assert not r.draw(screen)
+    builds = r.scene_builds
+    v = col.version
+    for _ in range(100):
+        col.update(0.1)
+    assert col.version != v
+    assert r.draw(screen)
+    assert r.scene_builds == builds
+
+
+def test_spoil_shade_colour(screen):
+    w = W.World(1)
+    w.set_cell(50, 10, W.SPOIL, 1)
+    r = make(w)
+    r.draw(screen)
+    assert px(screen, 50, 10) == palette.WORLD["spoil"][1]
+
+
+def test_queen_pellet_drawn(screen):
+    import random
+    from modules.antfarm.colony import Colony
+    from modules.antfarm.sprites import pellet_pos, place_fine
+    w = W.World(1)
+    col = Colony(w, random.Random(1))
+    q = col.queen
+    q.winged = False
+    q.x, q.y, q.dir, q.frame = 200, w.surface[200] - 1, 0, 0
+    q.normal = (0, -1)
+    q.carrying = 0
+    r = make(w, colony=col)
+    r.draw(screen)
+    s = r.bank.sprite_for(q)
+    pos = place_fine(s.get_width(), s.get_height(), q.x, q.y, q.normal)
+    px_, py_ = pellet_pos(s.get_width(), s.get_height(), pos[0], pos[1], q.dir)
+    for dx in range(3):
+        for dy in range(3):
+            assert tuple(screen.get_at((px_ + dx, py_ + dy)))[:3] == palette.WORLD["spoil"][0]
+
+
+def ant_pixels(screen, x, y, normal, dir=0):
+    """Screen pixels changed by drawing one worker at (x, y) in a dug room."""
+    import random
+    from modules.antfarm.ants import Ant
+    from modules.antfarm.colony import Colony
+    w = W.World(1)
+    for yy in range(100, 110):
+        for xx in range(100, 112):
+            w.dig(xx, yy)
+    col = Colony(w, random.Random(1))
+    col.queen.x, col.queen.y = 10, 10          # out of the way, winged in the sky
+    r = make(w, colony=col)
+    r.draw(screen)
+    before = pygame.surfarray.array3d(screen).copy()
+    a = Ant("worker", x, y, dir, C.WORKER_SPEED, random.Random(2), w)
+    assert a.normal == normal
+    a.dir = dir
+    col.workers.append(a)
+    col.version += 1
+    assert r.draw(screen)
+    diff = np.any(pygame.surfarray.array3d(screen) != before, axis=2)
+    xs, ys = np.nonzero(diff)
+    return xs, ys
+
+
+def test_floor_worker_feet_on_floor(screen):
+    xs, ys = ant_pixels(screen, 105, 109, (0, -1))
+    assert ys.max() == 2 * 109 + 1
+
+
+def test_wall_worker_legs_touch_wall(screen):
+    xs, ys = ant_pixels(screen, 111, 104, (-1, 0), dir=6)
+    assert xs.max() == 2 * 111 + 1
+    xs, ys = ant_pixels(screen, 100, 104, (1, 0), dir=6)
+    assert xs.min() == 2 * 100
+
+
+def test_back_wall_worker_centred(screen):
+    xs, ys = ant_pixels(screen, 105, 104, (0, 0), dir=0)
+    assert abs((xs.min() + xs.max()) / 2 - (2 * 105 + 1)) <= 1
+    assert abs((ys.min() + ys.max()) / 2 - (2 * 104 + 1)) <= 1

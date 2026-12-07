@@ -1,0 +1,94 @@
+"""Ant farm constants."""
+
+GRID_W = 400
+GRID_H = 240
+SCALE = 2
+COLORKEY = (255, 0, 255)   # transparent colour of sprites and the base surface
+
+# Terrain, as fractions of the grid height unless noted.
+SURFACE_MIN = 0.18
+SURFACE_MAX = 0.30
+SURFACE_MID = 0.24
+MAX_STEP = 1              # cells between neighbouring columns, so ants can walk it
+TOPSOIL_DEPTH = 17        # rows below the grass row
+TOPSOIL_WAVE = 2          # boundary wobble in rows
+CLAY_START = 0.82         # fraction of the height where clay begins
+CLAY_WAVE = 3
+STONE_COUNT = 70
+STONE_RADIUS = (1, 4)     # cells, inclusive range
+
+STATS_INTERVAL = 60.0     # sim seconds
+
+# Sky
+SKY_H = 72                # rows of gradient; rows below are always ground
+STAR_COUNT = 40
+NIGHT_GROUND_DIM = 0.45   # ground is this much darker at full night
+LIGHT_LEVELS = 8
+SKY_UPDATE_S = 1.0        # real seconds between sun recomputes
+
+# Clouds
+MAX_CLOUDS = 8
+CLOUD_W = (24, 60)          # cells
+CLOUD_Y = (3, 29)           # top row
+CLOUD_SPEED = (0.2, 0.6)    # cells per real second
+DEFAULT_CLOUD_COVER = 0.4
+
+# Ants
+WORKER_SPEED = 6.0          # cells per sim second
+QUEEN_SPEED = 3.0
+SPEED_JITTER = 0.2          # each ant gets a speed factor of 1 +- this
+TURN_WEIGHTS = (10.0, 4.0, 1.0, 0.2, 0.05)   # turns of 0, 45, 90, 135, 180 degrees
+WALK_BOUT_S = 4.0           # mean walking bout, exponential
+PAUSE_S = (0.3, 2.0)        # pause length, uniform
+DEAD_END_PAUSE_S = 0.5
+TASK_BOUT_S = 8.0           # mean walking bout while going somewhere
+TASK_PAUSE_S = (0.2, 0.8)
+DIR_HISTORY = 3             # steps averaged for the drawn direction
+
+# Queen founding
+QUEEN_FLY_SPEED = 12.0      # cells per sim second
+QUEEN_FLY_Y = (8, 24)       # start row
+QUEEN_ENTER_DELAY_S = (1.0, 4.0)
+QUEEN_LAND_MARGIN = 60      # landing x at least this far from both edges
+QUEEN_CLEARANCE = 6         # rows kept above the nearby ground in flight
+QUEEN_FINAL_CELLS = 8       # last stretch where she drops to the ground
+QUEEN_BOB_PERIOD_S = 0.8
+WING_FLAP_S = 0.1
+QUEEN_LANDED_S = (2.0, 4.0)
+QUEEN_SHED_S = (6.0, 10.0)
+QUEEN_GROOM_TURN_S = (1.0, 2.5)
+QUEEN_SEARCH_S = (30.0, 90.0)
+QUEEN_SEARCH_EXTRA_S = 60.0
+MAX_TEST_WORKERS = 200
+
+# Navigation
+NAV_MAX_DIST = 96
+NAV_REBUILD_S = 0.25
+NAV_CACHE = 6
+
+
+# Nest founding
+CHOSEN_S = 2.0
+SHAFT_W = 6
+SHAFT_DEPTH = 14            # rows from the highest ground to the chamber top
+CHAMBER_W = 18
+CHAMBER_H = 7
+SHAFT_SLANT = 2             # shaft rows per sideways step toward the chamber; 0 = straight
+PLUG_ROWS = 2
+NEST_SHIFTS = (0, -3, 3, -6, 6, -9, 9, -12, 12)
+NEST_MARGIN = 2
+KEEP_CLEAR = 2              # columns beside the shaft no grain may enter
+QUEEN_REACH = 5
+QUEEN_TASK_SPEED = 6.0
+DIG_CELL_S = (1.0, 2.0)
+DROP_S = 0.5
+SEALED_REST_S = (5.0, 20.0)
+
+# Spoil
+MOUND_DIST = (10, 16)       # cells from the shaft edge
+MOUND_MAX_H = 6             # rows above the old ground
+SETTLE_STEP_S = 0.04
+
+# Save
+SAVE_INTERVAL = 300.0       # sim seconds between saves
+SURFACE_PREF = 1.0   # weight multiplier for moves onto cells touching solid; 1.0 = no preference
