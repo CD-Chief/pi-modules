@@ -9,3 +9,9 @@ Verdict: fix the findings above
 ### Fixes
 1. Fixed, 1a1776f: alone days count without the reserve condition; `ended()` counts only pupae (and carried pupae) once no born worker is left. Test `test_workers_all_die_colony_ends` (reserve 0.9, all workers dead, ends within `QUEEN_ALONE_D` plus the stage times); `test_ended` updated; `test_alone_resets_with_reserve` removed (its rule is gone).
 2. Skipped: the wording matches the plan's summary definition and the approved demo; reword when the card is next touched.
+
+## Round 2, 2026-12-07, against main...HEAD (c94e397)
+Round 1 finding 1 is fixed in 1a1776f. `queen_check` now counts alone days whatever the queen's reserve is, and `ended()` waits only for pupae (loose or carried) once no born worker is left. The dead end from round 1 can no longer happen: a queen with no born worker dies within `QUEEN_ALONE_D`, and eggs or larvae nobody can feed no longer stop the end. `test_workers_all_die_colony_ends` covers it (reserve 0.9, no forced `next_lay`), `test_ended` checks the pupa case, and the decision is in `docs/decisions.md`. Finding 2 was skipped with a reason, which is acceptable. Pyflakes is clean, and the block's light tests pass (60 tests).
+1. [minor] README.md:76-79 and modules/antfarm/config.py:187 still describe the old rules: "30 colony days alone in an open nest with an empty reserve" and "When the last worker and brood are gone". The code no longer checks the reserve and ignores eggs and larvae that no one can raise. These are documentation only, so they can wait. Reword both when the files are next touched (block 6).
+
+Verdict: No blocking findings

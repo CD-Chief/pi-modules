@@ -97,7 +97,7 @@ Additive, save `FORMAT` stays 1.
 
 ## Next steps
 
-Review round 2:
+Review round 2: no blocking findings. Next, plan block 6:
 
 ```
 /clear
@@ -106,5 +106,5 @@ Review round 2:
 /model opus
 ```
 ```
-/review-block docs/plans/phase-3-block-5.md
+/plan-next phase 3
 ```
