@@ -10,8 +10,9 @@ As a picture that is rewritten on every save (open it in VS Code, it refreshes b
   python3 tools/sprite_preview.py --png .screenshots/sprites/preview.png --watch
 Add --compare to put the 2x worker next to the fine worker (real screen pixels), both zoomed to the
 same size and both walking at true size: 2x on the left, fine on the right.
-Add --views for the fine worker in a chamber: side profile on the floor, walls and ceiling, top view
-when it crosses the back wall.
+Add --views for the fine worker and queen in a chamber, drawn with the farm's own choice
+(SpriteBank.sprite_for and sprites.place_fine): side profile on the floor, walls and ceiling, top
+view when crossing the back wall.
 """
 import argparse
 import importlib
@@ -43,12 +44,13 @@ FINE_ZOOM = WORKER_ZOOM // 2       # fine pixels are half a cell, so this zoom m
 # --views: a chamber (cells, inclusive) and routes along it. Each point carries the contact for the
 # leg that starts there: the direction to the surface the ant stands on, or None on the back wall.
 ROOM = (30, 12, 370, 82)
-# Ant centres sit 2 cells from the surface, so the feet (4 screen px from the centre) touch it.
+# Ants stand in the cell next to the surface, as in the farm.
 ROUTES = [
-    [((40, 81), (0, 1)), ((369, 81), (1, 0)), ((369, 30), None)],
-    [((32, 76), (-1, 0)), ((32, 14), (0, -1)), ((200, 14), None)],
-    [((120, 81), (0, 1)), ((260, 81), None), ((190, 40), None)],
+    [((40, 82), (0, 1)), ((370, 82), (1, 0)), ((370, 30), None)],
+    [((30, 76), (-1, 0)), ((30, 12), (0, -1)), ((200, 12), None)],
+    [((120, 82), (0, 1)), ((260, 82), None), ((190, 40), None)],
 ]
+QUEEN_ROUTE = [((60, 82), (0, 1)), ((300, 82), None), ((180, 30), None)]
 DIR_NAMES = ("E", "SE", "S", "SW", "W", "NW", "N", "NE")
 
 _text_cache = {}
@@ -265,33 +267,34 @@ def route_at(route, dist):
     return b[0], b[1], 0, contact
 
 
-def view_sprite(bank, frame, d, contact):
-    """Side profile on a surface (by contact and travel), top view on the back wall."""
-    if contact is not None:
-        key = (contact, d)
-        if key not in bank.worker_side_fine[frame]:
-            # travel along the surface only: floors and ceilings E or W, walls N or S
-            if contact[1] != 0:
-                key = (contact, 0 if d in (0, 1, 7) else 4)
-            else:
-                key = (contact, 6 if d in (5, 6, 7) else 2)
-        return bank.worker_side_fine[frame][key]
-    return bank.worker_fine[frame][d]
+class StandIn:
+    """The few ant fields the farm's SpriteBank.sprite_for and sprites.place_fine read."""
+
+    def __init__(self, kind="worker"):
+        self.kind, self.x, self.y, self.dir, self.frame = kind, 0, 0, 0, 0
+        self.normal, self.winged = (0, -1), False
+
+    def set(self, x, y, d, contact, frame):
+        self.x, self.y, self.dir, self.frame = round(x), round(y), d, frame
+        self.normal = (0, 0) if contact is None else (-contact[0], -contact[1])
+        return self
+
+
+_stand_ins = {}
+
+
+def view_sprite(bank, frame, d, contact, kind="worker", key=None):
+    """The farm's choice: side profile on a surface, top view on the back wall."""
+    ant = _stand_ins.setdefault(key, StandIn(kind)) if key is not None else StandIn(kind)
+    ant.kind = kind
+    return bank.sprite_for(ant.set(0, 0, d, contact, frame))
 
 
 def place_fine(s, x, y, contact):
-    """Screen top left for a fine sprite whose ant centre is at cell (x, y); feet on the surface."""
-    w, h = s.get_width(), s.get_height()
-    px, py = round(x * 2) - w // 2, round(y * 2) - h // 2
-    if contact == (0, 1):
-        py = round(y * 2) + 4 - h          # feet on the floor below
-    elif contact == (0, -1):
-        py = round(y * 2) - 4
-    elif contact == (1, 0):
-        px = round(x * 2) + 4 - w
-    elif contact == (-1, 0):
-        px = round(x * 2) - 4
-    return px, py
+    """Screen top left from the farm's sprites.place_fine, for an ant in cell (x, y)."""
+    from modules.antfarm import sprites
+    normal = (0, 0) if contact is None else (-contact[0], -contact[1])
+    return sprites.place_fine(s.get_width(), s.get_height(), round(x), round(y), normal)
 
 
 def render_views(screen, bank, t, error, font, scene, stamp=""):
@@ -309,7 +312,11 @@ def render_views(screen, bank, t, error, font, scene, stamp=""):
             y += zoom_row(screen, row, 6, y, FINE_ZOOM, colours)
         screen.blit(text(font, "Top view on the back wall, zoomed 4x", grey), (6, y))
         y += 14
-        zoom_row(screen, bank.worker_fine[0], 6, y, FINE_ZOOM, colours)
+        y += zoom_row(screen, bank.worker_fine[0], 6, y, FINE_ZOOM, colours)
+        screen.blit(text(font, "Queen: side views, then top view E and NE, zoomed 2x", grey), (6, y))
+        side = bank.queen_side[0]
+        row = [side[k] for k in sorted(side)] + [bank.queen_top[0][0], bank.queen_top[0][7]]
+        zoom_row(screen, row, 6, y + 14, 2, colours)
     screen.blit(pygame.transform.scale(scene, (scene.get_width() * 2, scene.get_height() * 2)), (0, SCENE_TOP))
     if bank is not None:
         for i, route in enumerate(ROUTES):
@@ -320,9 +327,15 @@ def render_views(screen, bank, t, error, font, scene, stamp=""):
                             for k, (p, _) in enumerate(route))
                 x, y, d, contact = route_at(route, dist + j * total / 2)
                 frame = int(dist / speed / LEG_S) % 2 if moving else 0
-                s = view_sprite(bank, frame, d, contact)
+                s = view_sprite(bank, frame, d, contact, key=(i, j))
                 px, py = place_fine(s, x, y, contact)
                 screen.blit(s, (px, SCENE_TOP + py))
+        dist, moving = walked(t, QUEEN_SPEED, 0.7)
+        x, y, d, contact = route_at(QUEEN_ROUTE, dist)
+        frame = int(dist / QUEEN_SPEED / LEG_S) % 2 if moving else 0
+        s = view_sprite(bank, frame, d, contact, "queen", key="queen")
+        px, py = place_fine(s, x, y, contact)
+        screen.blit(s, (px, SCENE_TOP + py))
         screen.blit(text(font, "chamber: floor, walls, ceiling and the back wall", white), (64, SCENE_TOP + 2))
     status_line(screen, font, error, stamp)
 

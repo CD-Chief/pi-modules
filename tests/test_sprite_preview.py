@@ -132,8 +132,15 @@ def test_views_pick_side_profile_on_surfaces_and_top_view_on_the_back_wall():
 def test_fine_sprite_feet_touch_the_floor():
     bank, _ = sp.load_bank()
     s = bank.worker_side_fine[0][((0, 1), 0)]
-    px, py = sp.place_fine(s, 100, 81, (0, 1))
-    assert py + s.get_height() == 2 * 81 + 4 == 2 * (sp.ROOM[3] + 1)
+    px, py = sp.place_fine(s, 100, 82, (0, 1))
+    assert py + s.get_height() == 2 * 82 + 2 == 2 * (sp.ROOM[3] + 1)
+
+
+def test_views_use_the_farm_choice_for_the_queen():
+    bank, _ = sp.load_bank()
+    assert sp.view_sprite(bank, 0, 0, (0, 1), "queen") is bank.queen_side[0][((0, 1), 0)]
+    assert sp.view_sprite(bank, 1, 7, None, "queen") is bank.queen_top[1][7]
+    assert sp.view_sprite(bank, 0, 6, (1, 0)) is bank.worker_side[0][((1, 0), 6)]
 
 
 def test_views_mode_writes_a_picture(tmp_path):
