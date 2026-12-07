@@ -2,9 +2,11 @@
 import argparse
 import os
 import random
+import time
 
 from runner.loop import Clock
 from runner.settings import load_settings
+from runner.telemetry import StatsWriter, build_record
 
 SCREEN = (800, 480)
 
@@ -24,12 +26,57 @@ def parse_args(argv=None):
     return p.parse_args(argv)
 
 
-def run_ticks(module, n, dt):
-    for _ in range(n):
-        module.update(dt)
+class Recorder:
+    """Writes one stats record per module stats_interval of sim time."""
+
+    def __init__(self, module, path, speed, tps):
+        self.module = module
+        self.writer = StatsWriter(path)
+        self.speed = speed
+        self.tps = tps
+        self.interval = float(getattr(module, "stats_interval", 60.0))
+        self.sim_time = 0.0
+        self.next_at = self.interval
+        self.ticks = 0
+        self.tick_s = 0.0
+        self.draw_s = 0.0
+        self.draws = 0
+        self.frames_t0 = time.monotonic()
+        self.live = False
+
+    def add_draw(self, seconds):
+        self.draw_s += seconds
+        self.draws += 1
+
+    def run_ticks(self, n, dt):
+        for _ in range(n):
+            t0 = time.perf_counter()
+            self.module.update(dt)
+            self.tick_s += time.perf_counter() - t0
+            self.ticks += 1
+            self.sim_time += dt
+            if self.sim_time >= self.next_at:
+                self.flush()
+                self.next_at += self.interval
+
+    def flush(self):
+        now = time.monotonic()
+        fps = self.draws / (now - self.frames_t0) if self.live and now > self.frames_t0 else 0
+        rec = build_record(
+            time.strftime("%Y-%m-%dT%H:%M:%S"), self.sim_time, self.speed, self.tps,
+            self.ticks,
+            self.tick_s / self.ticks * 1000 if self.ticks else 0,
+            self.draw_s / self.draws * 1000 if self.draws else 0,
+            fps, self.module.stats())
+        self.writer.write(rec)
+        self.ticks = 0
+        self.tick_s = 0.0
+        self.draw_s = 0.0
+        self.draws = 0
+        self.frames_t0 = now
 
 
-def live_loop(pygame, module, screen, args):
+def live_loop(pygame, module, screen, args, rec):
     clock = Clock(tps=args.tps, speed=args.speed)
     dt = 1.0 / args.tps
     fps_clock = pygame.time.Clock()
@@ -43,8 +90,10 @@ def live_loop(pygame, module, screen, args):
             elif ev.type == pygame.MOUSEBUTTONDOWN:
                 module.handle_touch(*ev.pos)
         real_dt = fps_clock.get_time() / 1000.0
-        run_ticks(module, clock.ticks_due(real_dt), dt)
+        rec.run_ticks(clock.ticks_due(real_dt), dt)
+        t0 = time.perf_counter()
         module.draw(screen)
+        rec.add_draw(time.perf_counter() - t0)
         pygame.display.flip()
         fps_clock.tick(args.fps)
 
@@ -70,14 +119,17 @@ def main(argv=None):
         module = load_module(args.module, settings)
         module.start()
         dt = 1.0 / args.tps
+        path = os.path.join(settings["data_dir"], args.module, "stats.jsonl")
+        rec = Recorder(module, path, args.speed, args.tps)
+        rec.live = args.ticks is None and not args.screenshot
         if args.ticks is not None:
-            run_ticks(module, args.ticks, dt)
+            rec.run_ticks(args.ticks, dt)
         if args.screenshot:
             module.draw(screen)
             os.makedirs(os.path.dirname(os.path.abspath(args.screenshot)), exist_ok=True)
             pygame.image.save(screen, args.screenshot)
         elif args.ticks is None:
-            live_loop(pygame, module, screen, args)
+            live_loop(pygame, module, screen, args, rec)
     finally:
         if module is not None:
             module.stop()
