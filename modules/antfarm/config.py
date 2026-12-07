@@ -66,3 +66,24 @@ NAV_MAX_DIST = 96
 NAV_REBUILD_S = 0.25
 NAV_CACHE = 6
 
+
+# Nest founding
+CHOSEN_S = 2.0
+SHAFT_W = 6
+SHAFT_DEPTH = 14            # rows from the highest ground to the chamber top
+CHAMBER_W = 18
+CHAMBER_H = 7
+PLUG_ROWS = 2
+NEST_SHIFTS = (0, -3, 3, -6, 6, -9, 9, -12, 12)
+NEST_MARGIN = 2
+KEEP_CLEAR = 2              # columns beside the shaft no grain may enter
+QUEEN_REACH = 5
+QUEEN_TASK_SPEED = 6.0
+DIG_CELL_S = (1.0, 2.0)
+DROP_S = 0.5
+SEALED_REST_S = (5.0, 20.0)
+
+# Spoil
+MOUND_DIST = (10, 16)       # cells from the shaft edge
+MOUND_MAX_H = 6             # rows above the old ground
+SETTLE_STEP_S = 0.04
