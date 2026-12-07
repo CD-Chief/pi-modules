@@ -32,7 +32,7 @@ if ($Plan -and -not (Test-Path $Plan)) { throw "Plan file not found: $Plan" }
 # claude on PATH, else the newest binary inside the VS Code (or Cursor) extension.
 $ClaudeExe = (Get-Command claude -ErrorAction SilentlyContinue).Source
 if (-not $ClaudeExe) {
-    $extRoots = @("$HOME/.vscode/extensions", "$HOME/.cursor/extensions")
+    $extRoots = @("$HOME/.vscode/extensions", "$HOME/.vscode-server/extensions", "$HOME/.cursor/extensions")
     $ClaudeExe = $extRoots | ForEach-Object {
         Get-ChildItem "$_/anthropic.claude-code-*/resources/native-binary/*" -Include 'claude', 'claude.exe' -ErrorAction SilentlyContinue
     } | Sort-Object { [version](($_.FullName -split 'anthropic\.claude-code-')[1] -split '-')[0] } -Descending |
