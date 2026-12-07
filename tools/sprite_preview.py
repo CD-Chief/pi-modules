@@ -292,6 +292,9 @@ def main(argv=None):
             if not args.watch:
                 return 1 if error else 0
             while os.path.getmtime(path) == mtime:
+                # SDL turns Ctrl+C and kill into a quit event, so look for it while waiting
+                if any(ev.type == pygame.QUIT for ev in pygame.event.get()):
+                    return 0
                 time.sleep(CHECK_S)
             mtime = os.path.getmtime(path)
             bank, error = load_bank()

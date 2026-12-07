@@ -97,3 +97,23 @@ def test_half_loops_stay_in_their_half():
     for x, y in sp.HALF_LOOP:
         assert 0 <= x < sp.SCREEN[0] // 4 - sp.TUNNEL_W
         assert sp.TUNNEL_W <= y < sp.SCENE_ROWS - 8 - sp.TUNNEL_W
+
+
+def test_watch_mode_stops_on_kill(tmp_path):
+    import signal
+    import subprocess
+    import sys
+    import time
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    env = dict(os.environ, SDL_VIDEODRIVER="dummy")
+    p = subprocess.Popen([sys.executable, "tools/sprite_preview.py", "--png", str(tmp_path / "w.png"), "--watch"],
+                         cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        deadline = time.monotonic() + 20
+        while not (tmp_path / "w.png").exists() and time.monotonic() < deadline:
+            time.sleep(0.1)
+        p.send_signal(signal.SIGTERM)
+        assert p.wait(timeout=5) == 0
+    finally:
+        if p.poll() is None:
+            p.kill()
