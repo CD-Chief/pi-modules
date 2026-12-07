@@ -5,6 +5,7 @@ import pygame
 from . import config as C
 from . import world as W
 from .config import COLORKEY  # noqa: F401
+from .sprites import SpriteBank, place
 
 
 def build_lut(palette, light=1.0):
@@ -24,8 +25,14 @@ def build_lut(palette, light=1.0):
 
 
 class Renderer:
-    def __init__(self, world, palette, sky):
+    def __init__(self, world, palette, sky, colony=None):
         self.world = world
+        self.colony = colony
+        self.bank = SpriteBank() if colony is not None else None
+        self.drawn_version = None
+        self.blit_list = []
+        self.scene = None
+        self.scene_builds = 0
         self.palette = palette
         self.sky = sky
         sky.refresh(force=True)
@@ -69,13 +76,37 @@ class Renderer:
         if (self.frame is None or self.frame_size != size
                 or self.frame.get_bitsize() != screen.get_bitsize()):
             self.frame = pygame.Surface((C.GRID_W, C.GRID_H), 0, screen)
+            self.scene = pygame.Surface((C.GRID_W, C.GRID_H), 0, screen)
             self.frame_size = size
             changed = True
-        if not changed:
+        col = self.colony
+        ants_changed = col is not None and col.version != self.drawn_version
+        if not changed and not ants_changed:
             return False
-        self.frame.blit(self.sky.surface, (0, 0))
-        for c in self.sky.visible_clouds():
-            self.frame.blit(c.sprite, (c.ix, c.y))
-        self.frame.blit(self.base, (0, 0))
+        if changed:
+            sc = self.scene
+            sc.blit(self.sky.surface, (0, 0))
+            for c in self.sky.visible_clouds():
+                sc.blit(c.sprite, (c.ix, c.y))
+            sc.blit(self.base, (0, 0))
+            self.scene_builds += 1
+        if ants_changed or changed and col is not None and not self.blit_list:
+            self._build_blits()
+        self.frame.blit(self.scene, (0, 0))
+        if self.blit_list:
+            self.frame.blits(self.blit_list, False)
+        if col is not None:
+            self.drawn_version = col.version
         pygame.transform.scale(self.frame, size, screen)
         return True
+
+    def _build_blits(self):
+        col, bank = self.colony, self.bank
+        out = []
+        for it in col.items:
+            s = bank.wings_item
+            out.append((s, place(s.get_width(), s.get_height(), it["x"], it["y"], (0, -1))))
+        for a in col.workers + [col.queen]:
+            s = bank.sprite_for(a)
+            out.append((s, place(s.get_width(), s.get_height(), a.x, a.y, a.normal)))
+        self.blit_list = out

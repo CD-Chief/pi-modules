@@ -22,12 +22,12 @@ def screen():
     pygame.quit()
 
 
-def make(world, hour=12):
+def make(world, hour=12, colony=None):
     from datetime import datetime, timezone
     clock = SkyClock(at=datetime(2026, 12, 7, hour, 0, tzinfo=timezone.utc), speed=1e-9)
     sky = Sky(1, (51.48, 0.0), clock, mono=lambda: 0.0)
     sky.set_weather(0)
-    return Renderer(world, palette.WORLD, sky)
+    return Renderer(world, palette.WORLD, sky, colony)
 
 
 def px(screen, gx, gy):
@@ -91,3 +91,34 @@ def test_night_ground_darker(screen):
     night = px(screen, x, y)
     for a, b in zip(d, night):
         assert abs(b - a * 0.75) <= 1.5
+
+
+def test_colony_ants(screen):
+    import random
+    from modules.antfarm.colony import Colony
+    w = W.World(1)
+    col = Colony(w, random.Random(1))
+    q = col.queen
+    for _ in range(2000):
+        col.update(0.1)
+        if q.phase == "landed":
+            break
+    assert q.phase == "landed"
+    r = make(w, colony=col)
+    assert r.draw(screen)
+    sp = palette.SPECIES[palette.ACTIVE_SPECIES]["queen"]
+    found = False
+    for dx in range(-8, 9):
+        for dy in range(-8, 3):
+            c = px(screen, q.lx + dx, q.ly + dy)
+            if c in (sp["body"], sp["dark"]):
+                found = True
+    assert found
+    assert not r.draw(screen)
+    builds = r.scene_builds
+    v = col.version
+    for _ in range(100):
+        col.update(0.1)
+    assert col.version != v
+    assert r.draw(screen)
+    assert r.scene_builds == builds
