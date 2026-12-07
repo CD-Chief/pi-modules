@@ -77,3 +77,23 @@ def test_png_mode_writes_a_picture(tmp_path):
     out = tmp_path / "p.png"
     assert sp.main(["--png", str(out)]) == 0
     assert out.stat().st_size > 1000
+
+
+def test_fine_worker_is_built_for_all_directions_and_frames():
+    bank, _ = sp.load_bank()
+    assert len(bank.worker_fine) == 2
+    assert all(len(row) == 8 for row in bank.worker_fine)
+    e, n = bank.worker_fine[0][0], bank.worker_fine[0][6]
+    assert (e.get_width(), e.get_height()) == (n.get_height(), n.get_width())   # N is E turned
+
+
+def test_compare_mode_writes_a_picture(tmp_path):
+    out = tmp_path / "c.png"
+    assert sp.main(["--compare", "--png", str(out)]) == 0
+    assert out.stat().st_size > 1000
+
+
+def test_half_loops_stay_in_their_half():
+    for x, y in sp.HALF_LOOP:
+        assert 0 <= x < sp.SCREEN[0] // 4 - sp.TUNNEL_W
+        assert sp.TUNNEL_W <= y < sp.SCENE_ROWS - 8 - sp.TUNNEL_W

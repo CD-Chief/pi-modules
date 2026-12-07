@@ -8,6 +8,8 @@ On the Pi screen (Esc or a tap in the top right corner closes it):
   WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 SDL_VIDEODRIVER=wayland python3 tools/sprite_preview.py
 As a picture that is rewritten on every save (open it in VS Code, it refreshes by itself):
   python3 tools/sprite_preview.py --png .screenshots/sprites/preview.png --watch
+Add --compare to put the 2x worker next to the fine worker (real screen pixels), both zoomed to the
+same size and both walking at true size: 2x on the left, fine on the right.
 """
 import argparse
 import importlib
@@ -34,6 +36,8 @@ CLOSE_BOX = 60              # top right tap area that closes the window
 
 # Loop through the tunnel in scene cells. Walked forward and backward it uses all 8 directions.
 LOOP = [(30, 80), (30, 58), (52, 36), (300, 36), (300, 54), (326, 80)]
+HALF_LOOP = [(14, 80), (14, 58), (36, 36), (150, 36), (150, 54), (176, 80)]   # --compare, per half
+FINE_ZOOM = WORKER_ZOOM // 2       # fine pixels are half a cell, so this zoom matches the 2x row
 DIR_NAMES = ("E", "SE", "S", "SW", "W", "NW", "N", "NE")
 
 _text_cache = {}
@@ -76,8 +80,8 @@ def walked(t, speed, phase):
     return (n * WALK_S + min(rem, WALK_S)) * speed, moving
 
 
-def on_loop(segs, dist, backward):
-    """(x, y, dir) at a distance along the loop, either way round."""
+def on_loop(segs, dist, backward, exact=False):
+    """(x, y, dir) at a distance along the loop, either way round; exact keeps fractions."""
     total = sum(s[2] for s in segs)
     dist %= total
     if backward:
@@ -87,7 +91,9 @@ def on_loop(segs, dist, backward):
             f = dist / n
             x = a[0] + (b[0] - a[0]) * f
             y = a[1] + (b[1] - a[1]) * f
-            return round(x), round(y), (d + 4) % 8 if backward else d
+            if not exact:
+                x, y = round(x), round(y)
+            return x, y, (d + 4) % 8 if backward else d
         dist -= n
     a, b, n, d = segs[-1]
     return b[0], b[1], d
@@ -131,8 +137,8 @@ def zoom_row(screen, sprites, x0, y0, zoom, colours):
     return slot
 
 
-def build_scene():
-    """The true-size scene's background: dirt with a 4-cell tunnel loop and two sample strips."""
+def build_scene(loops=(LOOP,)):
+    """The true-size scene's background: dirt with 4-cell tunnel loops and two sample strips."""
     import pygame
     from modules.antfarm import palette
     g = pygame.Surface((SCREEN[0] // 2, SCENE_ROWS))
@@ -142,12 +148,74 @@ def build_scene():
             g.set_at((x, y), dirt[((x * 73856093) ^ (y * 19349663)) % len(dirt)])
     tunnel = palette.WORLD["tunnel"]
     g.fill(tunnel, (4, 2, 190, 13))          # sample strip on tunnel colour; dirt strip beside it
-    for a, b, n, _ in segments(LOOP):
+    for a, b, n, _ in [sg for lp in loops for sg in segments(lp)]:
         for k in range(n + 1):
             x = a[0] + (b[0] - a[0]) * k // n
             y = a[1] + (b[1] - a[1]) * k // n
             g.fill(tunnel, (x - TUNNEL_W // 2, y - TUNNEL_W // 2, TUNNEL_W, TUNNEL_W))
     return g
+
+
+def walk_scene(g, sprites, loop, t, half_cells=False, screen=None, top=0):
+    """Ants walking a loop. 2x sprites go on the cell surface g; fine ones on the screen in half cells."""
+    segs = segments(loop)
+    total = sum(sg[2] for sg in segs)
+    for kind, speed, phase, back, start in walkers():
+        if kind == "queen" and "queen" not in sprites:
+            continue
+        rows = sprites[kind]
+        dist, moving = walked(t, speed, phase)
+        cx, cy, d = on_loop(segs, dist + start * total, back, exact=half_cells)
+        frame = int(dist / speed / LEG_S) % 2 if moving else 0
+        s = rows[frame][d]
+        if half_cells:
+            screen.blit(s, (round(cx * 2) - s.get_width() // 2, top + round(cy * 2) - s.get_height() // 2))
+        else:
+            g.blit(s, (cx - s.get_width() // 2, cy - s.get_height() // 2))
+
+
+def status_line(screen, font, error, stamp):
+    white, red = (235, 235, 235), (255, 90, 80)
+    msg, col = (error, red) if error else (f"Edit and save modules/antfarm/sprites.py to reload  {stamp}", white)
+    screen.fill((0, 0, 0), (0, SCREEN[1] - 16, SCREEN[0], 16))
+    screen.blit(text(font, msg[:110], col), (4, SCREEN[1] - 15))
+    screen.blit(text(font, "X", white), (SCREEN[0] - 18, 4))
+
+
+def render_compare(screen, bank, t, error, font, scene, stamp=""):
+    """2x worker and fine worker side by side, zoomed to the same size and walking at true size."""
+    import pygame
+    from modules.antfarm import palette
+    colours = {"tunnel": palette.WORLD["tunnel"], "grid": palette.WORLD["tunnel_edge"]}
+    screen.fill((24, 20, 18))
+    white, grey = (235, 235, 235), (150, 150, 150)
+    if bank is not None:
+        screen.blit(text(font, "Now: 2x worker (each pixel is 2x2 screen px), zoomed 8x", grey), (6, 2))
+        y = 18
+        for f in (0, 1):
+            y += zoom_row(screen, bank.worker[f], 6, y, WORKER_ZOOM, colours)
+        screen.blit(text(font, "Fine: real screen pixels, zoomed 4x (same size on screen)", grey), (6, y))
+        y += 14
+        for f in (0, 1):
+            y += zoom_row(screen, bank.worker_fine[f], 6, y, FINE_ZOOM, colours)
+    g = scene.copy()
+    if bank is not None:
+        x = 6
+        for s in bank.worker[0]:
+            g.blit(s, (x, 4))
+            x += s.get_width() + 3
+        walk_scene(g, {"worker": bank.worker}, HALF_LOOP, t)
+    screen.blit(pygame.transform.scale(g, (g.get_width() * 2, g.get_height() * 2)), (0, SCENE_TOP))
+    if bank is not None:
+        x = 400 + 12
+        for s in bank.worker_fine[0]:
+            screen.blit(s, (x, SCENE_TOP + 8 + (14 - s.get_height()) // 2))
+            x += s.get_width() + 6
+        right = [(px + 200, py) for px, py in HALF_LOOP]
+        walk_scene(None, {"worker": bank.worker_fine}, right, t, half_cells=True, screen=screen, top=SCENE_TOP)
+        screen.blit(text(font, "2x", white), (6, SCENE_TOP + 34))
+        screen.blit(text(font, "fine", white), (406, SCENE_TOP + 34))
+    status_line(screen, font, error, stamp)
 
 
 def render(screen, bank, t, error, font, scene, stamp=""):
@@ -156,7 +224,7 @@ def render(screen, bank, t, error, font, scene, stamp=""):
     from modules.antfarm import palette
     colours = {"tunnel": palette.WORLD["tunnel"], "grid": palette.WORLD["tunnel_edge"]}
     screen.fill((24, 20, 18))
-    white, grey, red = (235, 235, 235), (150, 150, 150), (255, 90, 80)
+    grey = (150, 150, 150)
     if bank is not None:
         screen.blit(text(font, "Worker 8x: E SE S SW W NW N NE, leg frame 1 then 2", grey), (6, 2))
         y = 18
@@ -188,20 +256,9 @@ def render(screen, bank, t, error, font, scene, stamp=""):
         for s in bank.worker[0]:
             g.blit(s, (x, 4))
             x += s.get_width() + 3
-        segs = segments(LOOP)
-        total = sum(sg[2] for sg in segs)
-        for kind, speed, phase, back, start in walkers():
-            dist, moving = walked(t, speed, phase)
-            cx, cy, d = on_loop(segs, dist + start * total, back)
-            frame = int(dist / speed / LEG_S) % 2 if moving else 0
-            s = (bank.queen if kind == "queen" else bank.worker)[frame][d]
-            g.blit(s, (cx - s.get_width() // 2, cy - s.get_height() // 2))
+        walk_scene(g, {"worker": bank.worker, "queen": bank.queen}, LOOP, t)
     screen.blit(pygame.transform.scale(g, (g.get_width() * 2, g.get_height() * 2)), (0, SCENE_TOP))
-    # status line and close box
-    msg, col = (error, red) if error else (f"Edit and save modules/antfarm/sprites.py to reload  {stamp}", white)
-    screen.fill((0, 0, 0), (0, SCREEN[1] - 16, SCREEN[0], 16))
-    screen.blit(text(font, msg[:110], col), (4, SCREEN[1] - 15))
-    screen.blit(text(font, "X", white), (SCREEN[0] - 18, 4))
+    status_line(screen, font, error, stamp)
 
 
 def main(argv=None):
@@ -209,7 +266,10 @@ def main(argv=None):
     ap.add_argument("--png", help="write the preview to this picture instead of a window")
     ap.add_argument("--watch", action="store_true", help="with --png: rewrite the picture on every save")
     ap.add_argument("--fullscreen", action="store_true")
+    ap.add_argument("--compare", action="store_true", help="2x worker next to the fine worker")
     args = ap.parse_args(argv)
+    draw = render_compare if args.compare else render
+    loops = (HALF_LOOP, [(x + 200, y) for x, y in HALF_LOOP]) if args.compare else (LOOP,)
     if args.png:
         os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     import pygame
@@ -223,10 +283,10 @@ def main(argv=None):
 
     if args.png:
         out = pygame.Surface(SCREEN)
-        scene = build_scene()
+        scene = build_scene(loops)
         os.makedirs(os.path.dirname(os.path.abspath(args.png)), exist_ok=True)
         while True:
-            render(out, bank or last_good, 1.0, error, font, scene, stamp)
+            draw(out, bank or last_good, 1.0, error, font, scene, stamp)
             pygame.image.save(out, args.png)
             print(error or f"wrote {args.png}", flush=True)
             if not args.watch:
@@ -240,7 +300,7 @@ def main(argv=None):
 
     screen = pygame.display.set_mode(SCREEN, pygame.FULLSCREEN if args.fullscreen else 0)
     pygame.display.set_caption("Ant sprite preview")
-    scene = build_scene()
+    scene = build_scene(loops)
     clock = pygame.time.Clock()
     start = time.monotonic()
     next_check = start + CHECK_S
@@ -261,7 +321,7 @@ def main(argv=None):
                 bank, error = load_bank()
                 last_good = bank or last_good
                 stamp = time.strftime("reloaded %H:%M:%S")
-        render(screen, bank or last_good, now - start, error, font, scene, stamp)
+        draw(screen, bank or last_good, now - start, error, font, scene, stamp)
         pygame.display.flip()
         clock.tick(FPS)
 

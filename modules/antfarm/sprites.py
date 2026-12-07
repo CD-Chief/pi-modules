@@ -79,6 +79,61 @@ Q Q . . . . . .
 """,
 )
 
+# Fine worker, drawn at the real screen pixels (1 screen px per grid cell, half a world cell).
+# A draft for comparing with the 2x worker in tools/sprite_preview.py --compare; the farm does not use it yet.
+# Letters as in the worker grids: B body, T thorax, s sheen, L legs, antennae and mandibles.
+WORKER_E_FINE_TEXT = (
+    """
+. . . . L . . . . L . L . L
+. T T T . L . . L . L . L .
+B s s B B . L T T L B B . .
+B B B B B L T T T T B B B L
+B B B B B . L T T L B B . .
+. B B B . . L . L . L . L .
+. . . . . L . L . . L . . L
+""",
+    """
+. . . . . L . L . . L . . L
+. T T T . . L . L . L . L .
+B s s B B . L T T L B B . .
+B B B B B L T T T T B B B L
+B B B B B . L T T L B B . .
+. B B B . L . . L . L . L .
+. . . . L . . . . L . L . L
+""",
+)
+
+WORKER_NE_FINE_TEXT = (
+    """
+. . . . . . . . L . . .
+. . . . . . . . L . L .
+. . . . . . L . B B . .
+. . . . . L L B B B L L
+. . . . . L . B B . . .
+. . . L L T T . L . . .
+. . . . . T T L . L . .
+. T T B L L . L . . . .
+T s s B B . L . . . . .
+B B B B B . . . . . . .
+B B B B B . . . . . . .
+. B B B . . . . . . . .
+""",
+    """
+. . . . . . . . L . . .
+. . . . . . . . L . L .
+. . . . . . . L B B . .
+. . . . L . L B B B L L
+. . . L . L . B B . . .
+. . . . L T T . L L . .
+. . . . . T T L . . . .
+. T T B L L . . L . . .
+T s s B B L . . . . . .
+B B B B B . . . . . . .
+B B B B B . . . . . . .
+. B B B . . . . . . . .
+""",
+)
+
 WINGS_ITEM_TEXT = """
 W W W W . .
 . . W W W W
@@ -169,6 +224,9 @@ class SpriteBank:
                                 eight(parse(WORKER_E_TEXT[f]), parse(WORKER_NE_TEXT[f]))])
             self.queen.append([to_surface(g, qc) for g in
                                eight(parse(QUEEN_E_TEXT[f]), parse(QUEEN_NE_TEXT[f]))])
+        self.worker_fine = [[to_surface(g, wc) for g in
+                             eight(parse(WORKER_E_FINE_TEXT[f]), parse(WORKER_NE_FINE_TEXT[f]))]
+                            for f in (0, 1)]
         self.winged = []
         for side in (0, 1):
             row = []
