@@ -347,6 +347,10 @@ class Colony:
         self.room_fails = 0
         self.pupae_moved = 0
         self.room_acc = 0.0
+        self.number = 1           # colonies so far in this run
+        self.peak = 0             # most born workers at once
+        self.start_t = 0.0        # sim time the colony began
+        self.t = 0.0              # sim s since then
 
     def decide(self):
         return R.decide(self)
@@ -675,8 +679,26 @@ class Colony:
                 changed = True
         return changed
 
+    # The end of a colony
+
+    def ended(self):
+        """The queen is dead and no born worker, brood or carried pupa is left."""
+        return (self.queen.phase == "dead" and not self.brood
+                and not any(a.role != "test" or a.held is not None for a in self.workers))
+
+    def summary(self):
+        q = self.queen
+        return {"colony": self.number, "seed": self.world.seed, "start_t": self.start_t,
+                "end_t": round(self.start_t + self.t, 3), "queen_cause": q.cause,
+                "queen_life_y": round(q.age / C.LIFE_DAY_S / 365.0, 2),
+                "screen_days": round(self.t / 86400.0, 1), "born": self.born,
+                "peak": self.peak, "laid": q.laid, "rooms": len(self.finished()),
+                "finds": self.finds, "deaths_age": self.deaths_age,
+                "deaths_hunger": self.deaths_hunger}
+
     def update(self, dt):
         w, rng = self.world, self.rng
+        self.t += dt
         self.nav.tick(dt)
         q = self.queen
         before = (len(self.brood), q.laid, q.eaten)
@@ -700,6 +722,9 @@ class Colony:
                 changed = True
         if self.deaths():
             changed = True
+        born = sum(1 for a in self.workers if a.role != "test")
+        if born > self.peak:
+            self.peak = born
         if self.refuse_step(dt):
             changed = True
         if self.nest is not None and self.nest.opened:

@@ -78,3 +78,42 @@ def test_after_death(monkeypatch):
         assert q.laid == laid
     assert col.born >= born + 3
     assert sum(1 for it in col.items if it.get("queen")) == 1
+
+
+def test_ended(monkeypatch):
+    fast(monkeypatch)
+    w, col = opened_colony(1)
+    col.kill_queen("age")
+    assert not col.ended()           # workers left
+    workers = list(col.workers)
+    for a in workers:
+        col.kill(a, "age")
+    col.brood = [B.new_egg()]
+    assert not col.ended()           # brood left
+    col.brood = []
+    a = workers[0]
+    a.held = {"stage": "pupa", "age": 0.0, "fed": 0.0, "pile": 0, "small": False}
+    col.workers.append(a)
+    assert not col.ended()           # a pupa on its way
+    a.held = None
+    col.workers.remove(a)
+    assert col.ended()
+
+
+def test_summary_matches_counters(monkeypatch):
+    fast(monkeypatch)
+    w, col = opened_colony(3)
+    q = col.queen
+    peak = len(col.workers)
+    for _ in range(2000):
+        col.update(0.5)
+        peak = max(peak, len(col.workers))
+    col.kill_queen("age")
+    s = col.summary()
+    assert s["colony"] == 1 and s["seed"] == w.seed and s["queen_cause"] == "age"
+    assert s["born"] == col.born and s["laid"] == q.laid and s["finds"] == col.finds
+    assert s["deaths_age"] == col.deaths_age and s["deaths_hunger"] == col.deaths_hunger
+    assert s["rooms"] == len(col.finished()) and s["peak"] == col.peak == peak
+    assert s["start_t"] == 0.0 and abs(s["end_t"] - col.t) < 1e-6
+    assert s["queen_life_y"] == round(q.age / C.LIFE_DAY_S / 365, 2)
+    assert s["screen_days"] == round(col.t / 86400, 1)
