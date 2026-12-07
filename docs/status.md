@@ -10,7 +10,9 @@ Phase 1 block 1 built and reviewed (round 1, no blocking findings). Phase 1 bloc
 
 ## Next block
 
-Phase 1 block 2 reviewed, round 1: no blocking findings (3 minor: weather hook redraw signal for phase 6, night ground 0.75 matches the demo, device checks still by hand). Phase 1 is complete: do the block 2 device checks in docs/owner-todo.md, then merge `dev` into `main`.
+Phase 1 block 2 reviewed, round 1: no blocking findings (3 minor: weather hook redraw signal for phase 6, night ground 0.75 matches the demo, device checks still by hand). Phase 1 is complete on `dev`; the owner still does the block 2 device checks in docs/owner-todo.md and merges `dev` into `main`.
+
+Phase 2 block 1 planned: `docs/plans/phase-2-block-1.md` (ant sprites, stop-start walking, the queen's landing, `--test-workers`), demo `docs/design/phase-2-block-1.html`. Next: build it. Then block 2 (BFS, digging, the queen's chamber) and block 3 (save and resume, soak).
 
 ## Saved-data changes on dev, not on main
 
@@ -18,7 +20,8 @@ Additive settings key `backlight` (defaults built in) and new CLI options `--at`
 
 ## Open owner decisions
 
-- Ant sprite: size settled (slim, 6x2 cells, 4-cell tunnels; see decisions.md). The exact hand-drawn shape comes from the phase 2 sprite demo; an overnight run may pick it provisionally, logged in docs/owner-review.md.
+- Ant sprite: size settled (slim, 6x2 cells, 4-cell tunnels; see decisions.md). Phase 2 block 1, provisional (overnight): shape A (the size demo's shape) over B (side profile) and C (antennae); see `docs/design/phase-2-block-1.html`.
+- Phase 2 block 1, provisional (overnight): walking pace (workers 6 cells/s, queen 3, pauses 0.3 to 2 s) and the queen's landing scene (fly in, shed wings left on the ground, search 30 to 90 s). See `docs/owner-review.md`.
 - Majors: species switch or larger worker class (phase 7).
 - Phase 1 block 2, provisional (overnight): cloud style A, night backlight 40 of 255 with 60 s tap wake, ground 20 percent darker at night, slow cloud drift with 40 percent cover. See `docs/owner-review.md` and `docs/design/phase-1-block-2.html`.
 

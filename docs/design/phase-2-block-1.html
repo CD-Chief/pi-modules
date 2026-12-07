@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ant farm: phase 2 block 1, ant sprites and walking</title>
+<style>
+  html, body { margin: 0; background: #15171c; color: #d8dce4; font: 14px/1.45 system-ui, sans-serif; }
+  .wrap { margin: 16px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 22px 0 6px; }
+  p { margin: 4px 0; max-width: 800px; }
+  canvas { display: block; image-rendering: pixelated; cursor: pointer; }
+  #c { width: 800px; height: 480px; }
+  .sheet { display: flex; gap: 16px; flex-wrap: wrap; }
+  figure { margin: 0; }
+  figcaption { font-size: 12px; color: #aab0bb; margin-top: 3px; max-width: 250px; }
+  .built { color: #8fd18a; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Phase 2 block 1: ant sprites, walking and the queen's landing</h1>
+<p>Same grid as the farm: 400x240 cells at 2x, so the canvas below is true size on the 5 inch screen.
+Three sprite shapes, one per panel, all 6 cells of body (slim, as chosen in the size demo). Ants use the
+walking rules from the plan: they walk only on open cells touching ground or a wall, turn a little,
+and stop and start. The queen flies in, lands, sheds her wings (left lying on the ground) and walks
+off to look for a digging spot. Tap a panel to see it full width; tap again to go back.</p>
+<p><span class="built">Built: A, the shape from the size demo</span> (legs on both sides, so it looks right on floors,
+walls and slopes alike). B and C are alternatives for the owner to compare.</p>
+</div>
+<canvas id="c" width="800" height="480"></canvas>
+<div class="wrap">
+<h2>Sprite sheets, 8x zoom (8 directions, leg frames 0 and 1)</h2>
+<div class="sheet" id="sheets"></div>
+<h2>Notes</h2>
+<p>A: the slim shape the owner saw in the size demo. Gaster with a sheen, a pale waist pixel, thorax,
+head with a front pixel. 7 cells including the head tip. Hand-drawn east and north-east; the other
+six directions are mirrors and quarter turns, so nothing is blurred by rotation.</p>
+<p>B: a true side profile (legs below only). Most realistic for a side-view farm, but on walls and
+ceilings the legs must face the wall, which needs extra sprite variants per wall side. About half a
+build step more.</p>
+<p>C: A with two antenna pixels at the front (8 cells long). Reads more clearly as an ant up close,
+a little busier at arm's length.</p>
+<p>Queen: same layout as A, 11 cells long and 3 wide, with wings folded or beating while she flies.
+Shed wings stay on the ground as a small pale mark.</p>
+</div>
+<script>
+const W = 400, H = 240, S = 2;
+const P = {
+  sky: '#6fa8dc', skyLow: '#a9d0ef', grass: ['#4f8f3a', '#5fa046'], topsoil: ['#3f2a1a', '#382416'],
+  dirt: ['#5e3f27', '#563922', '#664630'], tunnel: '#b3916a',
+};
+const COL = { B: '#1a1310', T: '#2b211b', s: '#4e4038', L: '#3d2e25',
+              Q: '#2a1c14', D: '#1a110c', S: '#5a4436', W: '#d8e4ee' };
+
+// ---------- grids (rows top to bottom, '.' is transparent) ----------
+const g = s => s.trim().split('\n').map(r => r.trim().split(/\s+/));
+const A = {
+  E: [g(`. . . . L . .
+         T s T . . . B
+         B B B L B B B
+         . . . L . L .`),
+      g(`. . . L . L .
+         T s T . . . B
+         B B B L B B B
+         . . . . L . .`)],
+  NE: [g(`. . . . . B
+          . . L . B B
+          . . . B . L
+          . . L . . .
+          T s B L . .
+          B B . . . .`),
+       g(`. . . L . B
+          . . . . B B
+          . L . B . .
+          . . L . L .
+          T s B . . .
+          B B . . . .`)],
+};
+const C = {
+  E: [g(`. . . . L . . L
+         T s T . . . B .
+         B B B L B B B .
+         . . . L . L . L`),
+      g(`. . . L . L . L
+         T s T . . . B .
+         B B B L B B B .
+         . . . . L . . L`)],
+  NE: [g(`. . . . . . L
+          . . . . . B .
+          . . L . B B L
+          . . . B . L .
+          . . L . . . .
+          T s B L . . .
+          B B . . . . .`),
+       g(`. . . . . . L
+          . . . L . B .
+          . . . . B B L
+          . L . B . . .
+          . . L . L . .
+          T s B . . . .
+          B B . . . . .`)],
+};
+const B = {
+  E: [g(`. s s . T . B
+         B B B L T T B
+         . . L . L . .`),
+      g(`. s s . T . B
+         B B B L T T B
+         . . . L . L .`)],
+  NE: [g(`. . . . . B
+          . . . . T B
+          . . . T T .
+          . . L . . .
+          s s B . . .
+          B B L . . .`),
+       g(`. . . . . B
+          . . . . T B
+          . . . T T L
+          . . L . . .
+          s s B . L .
+          B B . . . .`)],
+};
+const QUEEN = {
+  E: [g(`. . . . . . L . L . .
+         . Q S S . . D D . D .
+         Q Q Q Q Q L D D L D D
+         . Q Q Q . . D D . D .
+         . . . . . . . L . . .`),
+      g(`. . . . . . . L . . .
+         . Q S S . . D D . D .
+         Q Q Q Q Q L D D L D D
+         . Q Q Q . . D D . D .
+         . . . . . . L . L . .`)],
+  NE: [g(`. . . . . . D D
+          . . . . L . L D
+          . . . . D D . L
+          . . . . D D . .
+          . . S L . L . .
+          . S Q Q . . . .
+          Q Q Q . . . . .
+          Q Q . . . . . .`),
+       g(`. . . . . L D D
+          . . . . . . L D
+          . . . L D D . .
+          . . . . D D L .
+          . . S L . . . .
+          . S Q Q . . . .
+          Q Q Q . . . . .
+          Q Q . . . . . .`)],
+};
+// Winged queen, east only (west is the mirror): queen E frame 0 with two rows added above and below.
+function winged(frame) {
+  const base = QUEEN.E[0].map(r => r.slice());
+  const pad = () => Array(base[0].length).fill('.');
+  const gr = [pad(), ...base, pad()];          // rows -3..3
+  const h = gr.length;
+  const set = (x, y) => { gr[y][x] = 'W'; };
+  if (frame === 0) { for (let x = 0; x <= 5; x++) { set(x, 1); set(x, h - 2); } }
+  else { for (let x = 3; x <= 6; x++) { set(x, 1); set(x, h - 2); } for (let x = 4; x <= 8; x++) { set(x, 0); set(x, h - 1); } }
+  return gr;
+}
+const WINGS_ITEM = g(`W W W W . .
+                      . . W W W W`);
+
+// ---------- transforms (lossless) ----------
+const flipX = gr => gr.map(r => r.slice().reverse());
+const flipY = gr => gr.slice().reverse().map(r => r.slice());
+const rotCW = gr => { const h = gr.length, w = gr[0].length, o = [];
+  for (let x = 0; x < w; x++) { const row = []; for (let y = h - 1; y >= 0; y--) row.push(gr[y][x]); o.push(row); } return o; };
+const rotCCW = gr => { const h = gr.length, w = gr[0].length, o = [];
+  for (let x = w - 1; x >= 0; x--) { const row = []; for (let y = 0; y < h; y++) row.push(gr[y][x]); o.push(row); } return o; };
+// directions 0..7: E, SE, S, SW, W, NW, N, NE (screen y down)
+function eight(E, NE) {
+  return [E, flipY(NE), rotCW(E), flipX(flipY(NE)), flipX(E), flipX(NE), rotCCW(E), NE];
+}
+function bank(set) { return [0, 1].map(f => eight(set.E[f], set.NE[f])); }   // [frame][dir]
+const OPTIONS = [
+  { name: 'A: size demo shape (built)', set: bank(A) },
+  { name: 'B: side profile', set: bank(B) },
+  { name: 'C: A with antennae', set: bank(C) },
+];
+const QBANK = bank(QUEEN);
+const QWING = [winged(0), winged(1)];
+
+// ---------- rng ----------
+let seed = 11;
+function rnd() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+const pick = a => a[Math.floor(rnd() * a.length)];
+
+// ---------- world ----------
+const OPEN = 0, SOIL = 1;
+let cells, surf, colours, panels, zoom = -1;
+function buildWorld() {
+  seed = 11;
+  cells = new Uint8Array(W * H).fill(OPEN); colours = new Array(W * H).fill(null); surf = [];
+  let y = 60;
+  for (let x = 0; x < W; x++) {
+    const target = 60 + Math.round(6 * Math.sin(x / 23) + 3 * Math.sin(x / 7));
+    y = Math.max(y - 1, Math.min(y + 1, target)); surf.push(y);
+    for (let yy = y; yy < H; yy++) {
+      cells[yy * W + x] = SOIL;
+      colours[yy * W + x] = yy === y ? pick(P.grass) : yy < y + 18 ? pick(P.topsoil) : pick(P.dirt);
+    }
+  }
+}
+function carve(x, y) { if (x >= 0 && x < W && y >= 0 && y < H) { cells[y * W + x] = OPEN; colours[y * W + x] = P.tunnel; } }
+function carveRect(x0, y0, w, h) { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) carve(x, y); }
+function buildPanel(px, pw, opt) {
+  // a shaft, a gallery and a chamber inside the panel, 4 cells wide
+  const sx = px + Math.floor(pw * 0.62), top = surf[sx];
+  carveRect(sx, top, 4, 70);
+  carveRect(px + 14, top + 40, sx - px - 14, 4);
+  carveRect(sx, top + 66, Math.min(pw - (sx - px) - 12, 34), 4);
+  for (let y = -5; y <= 5; y++) for (let x = -18; x <= 18; x++)
+    if ((x * x) / 324 + (y * y) / 25 <= 1) carve(px + 32 + x, top + 38 + y);
+  const ants = [];
+  for (let i = 0; i < 7; i++) {
+    let x, y;
+    if (i < 3) { x = px + 8 + Math.floor(rnd() * (pw - 16)); y = surf[x] - 1; }
+    else if (i < 5) { x = px + 20 + Math.floor(rnd() * 20); y = top + 43; }
+    else { x = sx + 1 + (i % 2) * 2; y = top + 69; }
+    if (!walkable(x, y, px, pw)) { x = px + 10 + i * 6; y = surf[x] - 1; }
+    ants.push(newAnt(x, y, 6, rnd() < 0.5 ? 0 : 4));
+  }
+  const queen = newQueen(px, pw);
+  return { px, pw, opt, ants, queen, items: [] };
+}
+function solid(x, y, px, pw) { return x >= px && x < px + pw && y >= 0 && y < H && cells[y * W + x] === SOIL; }
+function open(x, y, px, pw) { return x >= px && x < px + pw && y >= 0 && y < H && cells[y * W + x] === OPEN; }
+function walkable(x, y, px, pw) {
+  return open(x, y, px, pw) && (solid(x, y + 1, px, pw) || solid(x - 1, y, px, pw) || solid(x + 1, y, px, pw));
+}
+function normal(x, y, px, pw) {
+  if (solid(x, y + 1, px, pw)) return [0, -1];
+  if (solid(x - 1, y, px, pw)) return [1, 0];
+  if (solid(x + 1, y, px, pw)) return [-1, 0];
+  return [0, 0];
+}
+
+// ---------- walking: the plan's model ----------
+const DX = [1, 1, 0, -1, -1, -1, 0, 1], DY = [0, 1, 1, 1, 0, -1, -1, -1];
+const TURN_W = [10, 4, 1, 0.2, 0.05];
+const WALK_BOUT = 4, PAUSE = [0.3, 2.0];
+function newAnt(x, y, speed, heading) {
+  return { x, y, heading, speed: speed * (0.8 + 0.4 * rnd()), acc: 0, pause: rnd() * 2,
+           bout: -Math.log(1 - rnd()) * WALK_BOUT, frame: 0, hist: [], dir: heading };
+}
+function step(a, px, pw) {
+  const cand = [], wts = [];
+  for (let d = 0; d < 8; d++) {
+    const nx = a.x + DX[d], ny = a.y + DY[d];
+    if (!walkable(nx, ny, px, pw)) continue;
+    if (DX[d] && DY[d] && !open(a.x + DX[d], a.y, px, pw) && !open(a.x, a.y + DY[d], px, pw)) continue;
+    let t = Math.abs(d - a.heading) % 8; t = Math.min(t, 8 - t);
+    cand.push(d); wts.push(TURN_W[t]);
+  }
+  if (!cand.length) { a.heading = (a.heading + 4) % 8; a.pause = 0.5; return; }
+  let r = rnd() * wts.reduce((s, v) => s + v, 0), k = 0;
+  while (r > wts[k]) { r -= wts[k]; k++; }
+  const d = cand[k];
+  a.x += DX[d]; a.y += DY[d]; a.heading = d; a.frame ^= 1;
+  a.hist.push(d); if (a.hist.length > 3) a.hist.shift();
+  let sx = 0, sy = 0; for (const h of a.hist) { sx += DX[h]; sy += DY[h]; }
+  if (sx || sy) a.dir = ((Math.round(Math.atan2(sy, sx) / (Math.PI / 4)) % 8) + 8) % 8;
+}
+function walk(a, dt, px, pw) {
+  if (a.pause > 0) { a.pause -= dt; if (a.pause <= 0) a.bout = -Math.log(1 - rnd()) * WALK_BOUT; return; }
+  a.bout -= dt;
+  if (a.bout <= 0) { a.pause = PAUSE[0] + rnd() * (PAUSE[1] - PAUSE[0]); a.frame = 0; a.acc = 0; return; }
+  a.acc += a.speed * dt;
+  while (a.acc >= 1) { a.acc -= 1; step(a, px, pw); }
+}
+
+// ---------- queen: flight, landing, shedding, search ----------
+function newQueen(px, pw) {
+  const fromLeft = rnd() < 0.5;
+  const lx = px + 20 + Math.floor(rnd() * (pw - 40));
+  return { phase: 'flying', fx: fromLeft ? px - 14 : px + pw + 14, fy: 8 + rnd() * 16, sx: 0, sy: 0,
+           lx, ly: surf[lx] - 1, vx: fromLeft ? 12 : -12, t: 0, wing: 0, timer: 0, ant: null, delay: 1 + rnd() * 3 };
+}
+function queenStep(q, p, dt) {
+  q.t += dt;
+  if (q.phase === 'flying') {
+    if (q.delay > 0) { q.delay -= dt; return; }
+    if (!q.sx && !q.sy) { q.sx = q.fx; q.sy = q.fy; }
+    q.fx += q.vx * dt;
+    const done = q.vx > 0 ? q.fx >= q.lx : q.fx <= q.lx;
+    const prog = Math.min(1, Math.abs(q.fx - q.sx) / Math.abs(q.lx - q.sx));
+    let y = q.sy + (q.ly - q.sy) * prog;
+    if (Math.abs(q.fx - q.lx) > 8) {
+      let lo = H; for (let c = Math.round(q.fx) - 6; c <= Math.round(q.fx) + 6; c++) if (c >= 0 && c < W) lo = Math.min(lo, surf[c]);
+      y = Math.min(y, lo - 6) + (Math.abs(q.fx - q.lx) > 10 ? Math.round(Math.sin(q.t * 7.85)) : 0);
+    }
+    q.fy = y; q.wing = Math.floor(q.t / 0.1) % 2;
+    if (done) { q.phase = 'landed'; q.timer = 2 + rnd() * 2; q.fx = q.lx; q.fy = q.ly; q.wing = 0; }
+  } else if (q.phase === 'landed') {
+    q.timer -= dt; if (q.timer <= 0) { q.phase = 'shedding'; q.timer = 6 + rnd() * 4; q.turn = 1.5; }
+  } else if (q.phase === 'shedding') {
+    q.timer -= dt; q.turn -= dt;
+    if (q.turn <= 0) { q.turn = 1 + rnd() * 1.5; q.vx = -q.vx; }
+    if (q.timer <= 0) {
+      p.items.push({ x: q.lx, y: q.ly });
+      q.phase = 'searching'; q.timer = 30 + rnd() * 60;
+      q.ant = newAnt(q.lx, q.ly, 3, q.vx > 0 ? 0 : 4); q.ant.pause = 1;
+    }
+  } else if (q.phase === 'searching') {
+    walk(q.ant, dt, p.px, p.pw); q.timer -= dt;
+    if (q.timer <= 0) { q.phase = 'chosen'; q.ant.frame = 0; }
+  }
+}
+
+// ---------- drawing ----------
+const world = document.createElement('canvas'); world.width = W; world.height = H;
+const wctx = world.getContext('2d');
+const base = document.createElement('canvas'); base.width = W; base.height = H;
+const bctx = base.getContext('2d');
+const screen = document.getElementById('c').getContext('2d');
+function drawGrid(ctx, gr, x0, y0) {
+  for (let y = 0; y < gr.length; y++) for (let x = 0; x < gr[y].length; x++) {
+    const c = gr[y][x]; if (c === '.') continue;
+    ctx.fillStyle = COL[c]; ctx.fillRect(x0 + x, y0 + y, 1, 1);
+  }
+}
+// The plan's placement rule: the sprite box touches the anchor on the side facing the solid.
+function place(gr, x, y, n) {
+  const h = gr.length, w = gr[0].length;
+  if (n[1] === -1) return [x - (w >> 1), y - h + 1];        // floor: bottom row on the anchor
+  if (n[0] === 1) return [x, y - (h >> 1)];                 // wall on the left
+  if (n[0] === -1) return [x - w + 1, y - (h >> 1)];        // wall on the right
+  return [x - (w >> 1), y - (h >> 1)];                      // in the air: centred
+}
+function build() {
+  buildWorld();
+  panels = zoom < 0 ? OPTIONS.map((o, i) => buildPanel(Math.round(i * W / 3), Math.round(W / 3), o))
+                    : [buildPanel(0, W, OPTIONS[zoom])];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = colours[y * W + x];
+    if (c) { bctx.fillStyle = c; bctx.fillRect(x, y, 1, 1); }
+    else { const t = y / 72; bctx.fillStyle = t < 1 ? mixHex(P.sky, P.skyLow, t) : P.skyLow; bctx.fillRect(x, y, 1, 1); }
+  }
+}
+function mixHex(a, b, t) {
+  const pa = [1, 3, 5].map(i => parseInt(a.substr(i, 2), 16)), pb = [1, 3, 5].map(i => parseInt(b.substr(i, 2), 16));
+  return 'rgb(' + pa.map((v, i) => Math.round(v + (pb[i] - v) * t)).join(',') + ')';
+}
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  wctx.drawImage(base, 0, 0);
+  for (const p of panels) {
+    wctx.save(); wctx.beginPath(); wctx.rect(p.px, 0, p.pw, H); wctx.clip();
+    for (const it of p.items) { const [x, y] = place(WINGS_ITEM, it.x, it.y, [0, -1]); drawGrid(wctx, WINGS_ITEM, x, y); }
+    for (const a of p.ants) {
+      walk(a, dt, p.px, p.pw);
+      const gr = p.opt.set[a.pause > 0 ? 0 : a.frame][a.dir];
+      const [x, y] = place(gr, a.x, a.y, normal(a.x, a.y, p.px, p.pw));
+      drawGrid(wctx, gr, x, y);
+    }
+    const q = p.queen;
+    queenStep(q, p, dt);
+    if (q.phase === 'flying' || q.phase === 'landed' || q.phase === 'shedding') {
+      let gr = QWING[q.wing]; if (q.vx < 0) gr = flipX(gr);
+      const air = q.phase === 'flying';
+      const [x, y] = place(gr, Math.round(q.fx), Math.round(q.fy), air ? [0, 0] : [0, -1]);
+      drawGrid(wctx, gr, x, y);
+    } else {
+      const a = q.ant, gr = QBANK[a.pause > 0 || q.phase === 'chosen' ? 0 : a.frame][a.dir];
+      const [x, y] = place(gr, a.x, a.y, normal(a.x, a.y, p.px, p.pw));
+      drawGrid(wctx, gr, x, y);
+    }
+    wctx.restore();
+  }
+  screen.imageSmoothingEnabled = false;
+  screen.drawImage(world, 0, 0, W * S, H * S);
+  screen.font = 'bold 13px monospace'; screen.textBaseline = 'top';
+  for (const p of panels) {
+    const label = p.opt.name + '  queen: ' + p.queen.phase;
+    screen.fillStyle = 'rgba(0,0,0,.55)'; screen.fillRect(p.px * S + 4, 2, screen.measureText(label).width + 8, 18);
+    screen.fillStyle = '#fff'; screen.fillText(label, p.px * S + 8, 5);
+    if (zoom < 0 && p.px > 0) { screen.fillStyle = '#000'; screen.fillRect(p.px * S - 1, 0, 2, H * S); }
+  }
+  screen.fillStyle = 'rgba(0,0,0,.55)'; screen.fillRect(4, 480 - 22, 330, 18);
+  screen.fillStyle = '#fff';
+  screen.fillText(zoom < 0 ? 'Tap a panel to see it full width' : 'Tap to go back to all three', 8, 480 - 19);
+  requestAnimationFrame(frame);
+}
+document.getElementById('c').addEventListener('click', e => {
+  const r = e.target.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * W;
+  zoom = zoom < 0 ? Math.min(2, Math.floor(x / (W / 3))) : -1;
+  build();
+});
+
+// ---------- sprite sheets ----------
+function sheet(title, frames, extra) {
+  const Z = 8, pad = 2;
+  const cellsW = frames[0].reduce((s, gr) => s + gr[0].length + pad, pad) + (extra ? extra.reduce((s, gr) => s + gr[0].length + pad, 0) : 0);
+  const rowH = Math.max(...frames.flat().map(gr => gr.length), ...(extra || []).map(gr => gr.length)) + pad;
+  const cv = document.createElement('canvas'); cv.width = cellsW * Z; cv.height = (rowH * frames.length + pad) * Z;
+  cv.style.width = cv.width / 2 + 'px'; cv.style.height = cv.height / 2 + 'px';
+  const ctx = cv.getContext('2d'); ctx.fillStyle = P.tunnel; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.scale(Z, Z);
+  frames.forEach((row, fi) => {
+    let x = pad;
+    for (const gr of row) { drawGrid(ctx, gr, x, pad + fi * rowH); x += gr[0].length + pad; }
+    if (extra && fi === 0) for (const gr of extra) { drawGrid(ctx, gr, x, pad); x += gr[0].length + pad; }
+  });
+  const fig = document.createElement('figure'); fig.appendChild(cv);
+  const cap = document.createElement('figcaption'); cap.textContent = title; fig.appendChild(cap);
+  document.getElementById('sheets').appendChild(fig);
+}
+OPTIONS.forEach(o => sheet(o.name + ': E, SE, S, SW, W, NW, N, NE', o.set));
+sheet('Queen: 8 directions, frames 0 and 1; winged (folded, beating) and the shed wings', QBANK, [...QWING, WINGS_ITEM]);
+
+build();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
