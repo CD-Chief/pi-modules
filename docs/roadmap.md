@@ -2,6 +2,8 @@
 
 Phases in order. Each phase lists its goal and "Done when". Blocks are planned from here by /plan-next.
 
+Background reading for planning: `docs/research.md` (ant behaviour, open-source sims, drawing ants; unverified, so check a claim before a plan depends on it).
+
 Ground rules for every phase:
 - Pi 4 (2 GB), 800x480 DSI touchscreen, Bookworm, Python 3.11, system pygame 2.1.2 and numpy 1.24. Always on: low CPU, no growth in memory over days.
 - The world is a 400x240 cell grid rendered to a 400x240 surface and scaled 2x (nearest neighbour) to the screen. Only changed cells are redrawn.
