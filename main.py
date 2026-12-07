@@ -3,6 +3,7 @@ import argparse
 import os
 import random
 import time
+from datetime import datetime
 
 from runner.loop import Clock
 from runner.settings import load_settings
@@ -23,7 +24,15 @@ def parse_args(argv=None):
     p.add_argument("--screenshot", default=None)
     p.add_argument("--settings", default="settings.local.json")
     p.add_argument("--data-dir", default=None)
-    return p.parse_args(argv)
+    p.add_argument("--at", default=None, help="fixed start time for the sky, ISO format")
+    p.add_argument("--sky-speed", type=float, default=1.0)
+    args = p.parse_args(argv)
+    if args.at is not None:
+        try:
+            datetime.fromisoformat(args.at)
+        except ValueError:
+            p.error(f"--at: not an ISO date or time: {args.at!r}")
+    return args
 
 
 class Recorder:
@@ -103,6 +112,8 @@ def main(argv=None):
     settings = load_settings(args.settings)
     if args.data_dir:
         settings["data_dir"] = args.data_dir
+    settings["sky_at"] = args.at
+    settings["sky_speed"] = args.sky_speed
     settings["seed"] = args.seed if args.seed is not None else random.randrange(2**31)
 
     import pygame
