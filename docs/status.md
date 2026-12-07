@@ -6,7 +6,7 @@ Updated 2026-12-07.
 
 ## Where we are
 
-Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 4 are on `dev`, reviewed with no blocking findings. Phase 3 block 5 (queen death, colony end card, a new world, the history file, founding pile packing) is built on `dev` (`docs/plans/phase-3-block-5.md`), not yet reviewed.
+Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 4 are on `dev`, reviewed with no blocking findings. Phase 3 block 5 (queen death, colony end card, a new world, the history file, founding pile packing) is built on `dev` (`docs/plans/phase-3-block-5.md`); review round 1: fix the findings (1 blocking: a colony whose workers all die while the queen lives never ends, unfed larvae block `ended()` and the alone rule cannot fire; 1 minor), `docs/plans/phase-3-block-5-review.md`.
 
 - Queen: `life_d` from `QUEEN_LIFE_D` (365 to 730 days) at landing, `age` counted after the flight, `alone_t`, `cause`. `Colony.queen_check` kills her at her life or after `QUEEN_ALONE_D` (30) days alone with reserve at or below `FEED_MIN_RESERVE`; `kill_queen` sets phase `dead` and leaves a body item with `queen: True` that `refuse_inside` skips. No laying after; nurses still feed; workers live out their lives.
 - `Colony.ended()`, `summary()`; counters `number`, `peak`, `start_t`, `t`.
@@ -23,7 +23,7 @@ Draw time per frame (tick plus forced rebuild and draw, `--test-workers 50`, hea
 
 ## Next block
 
-Review phase 3 block 5 (`/review-block docs/plans/phase-3-block-5.md`). Then block 6 (levelling off without hard caps, lifecycle check, phase 3 done).
+Fix phase 3 block 5 round 1 (`/fix docs/plans/phase-3-block-5-review.md`), then review round 2. Then block 6 (levelling off without hard caps, lifecycle check, phase 3 done).
 
 ## Saved-data changes on dev, not on main
 
