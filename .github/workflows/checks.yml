@@ -1,0 +1,67 @@
+# Tests on every push, and the headless soak nightly, on push to main and on demand.
+# Runs in Debian Bookworm with the system packages, so Python 3.11, pygame 2.1.2 and numpy 1.24
+# match the Pi. The ARM runner has the Pi's processor type (free for public repositories).
+# Timings here are not the Pi's; the soak judges memory and object counts, which hold anywhere.
+name: checks
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * *"        # nightly soak at 03:17 UTC, on the latest dev
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch to soak"
+        default: dev
+
+env:
+  SDL_VIDEODRIVER: dummy
+  SDL_AUDIODRIVER: dummy
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  tests:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04-arm
+    container: debian:bookworm
+    timeout-minutes: 30
+    steps:
+      - name: Install system packages
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends git ca-certificates python3 python3-pygame python3-numpy python3-pytest python3-pyflakes > /dev/null
+      - uses: actions/checkout@v4
+      - name: Lint
+        run: python3 -m pyflakes main.py runner modules tools tests
+      - name: Full test suite
+        run: python3 -m pytest -q
+
+  soak:
+    if: >-
+      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04-arm
+    container: debian:bookworm
+    timeout-minutes: 90
+    steps:
+      - name: Install system packages
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends git ca-certificates python3 python3-pygame python3-numpy > /dev/null
+      - uses: actions/checkout@v4
+        with:
+          # nightly and manual runs soak dev (the latest work); a push to main soaks main
+          ref: ${{ github.event_name == 'schedule' && 'dev' || github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
+      - name: Soak, 1,000,000 ticks
+        run: python3 main.py --seed 42 --new-world --persist --ticks 1000000 --speed 1000 --test-workers 50 --data-dir soak-data
+      - name: Judge memory and object counts
+        run: python3 tools/soak.py soak-data/antfarm/stats.jsonl
+      - name: Keep the stats
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: soak-stats-${{ github.run_number }}
+          path: soak-data/antfarm/stats*.jsonl
+          retention-days: 14
