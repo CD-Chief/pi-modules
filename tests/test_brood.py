@@ -142,3 +142,76 @@ def test_whole_clutch_affordable():
     left = 1.0 - C.FIRST_CLUTCH * C.EGG_COST + C.EAT_EGGS * C.EGG_COST / 2
     left -= (C.FIRST_CLUTCH - C.EAT_EGGS) * C.LARVA_FEED_D * C.FEED_COST_D
     assert left > C.LAY_MIN_RESERVE
+
+
+def _brood_mix():
+    items = [{"stage": "pupa", "age": float(i), "fed": 0.0, "pile": 0} for i in range(3)]
+    items += [{"stage": "larva", "age": d * DAY, "fed": 0.5, "pile": 0} for d in (1, 8, 14, 3)]
+    items += [B.new_egg() for _ in range(5)]
+    return items
+
+
+def _nest(side):
+    import random
+    from modules.antfarm import world as W
+    from modules.antfarm.nest import plan_nest
+    w = W.World(1)
+    for s in range(20):
+        n = plan_nest(w, (200, w.surface[200] - 1), random.Random(s))
+        if n.side == side:
+            return n
+    raise AssertionError
+
+
+def test_sizes_match_sprites():
+    from modules.antfarm import sprites as S
+    def size(t):
+        g = S.parse(t)
+        return len(g[0]), len(g)
+    assert B.SIZES["egg"] == size(S.EGG_FINE_TEXT)
+    assert B.SIZES["pupa"] == size(S.COCOON_FINE_TEXT)
+    for i, t in enumerate(S.LARVA_FINE_TEXT):
+        assert B.SIZES[("larva", i)] == size(t)
+
+
+@pytest.mark.parametrize("side", [1, -1])
+def test_pile_layout(side):
+    n = _nest(side)
+    items = _brood_mix()
+    pos = B.pile_layout(items, n)
+    assert len(pos) == len(items)
+    xs = [x for x, _ in n.chamber]
+    ys = [y for _, y in n.chamber]
+    box = (2 * min(xs), 2 * min(ys), 2 * max(xs) + 1, 2 * max(ys) + 1)
+    ax, ay = max(n.floor, key=lambda c: c[0] * side)
+    for b, left, top in pos:
+        w, h = B.SIZES[B.size_key(b)]
+        assert box[0] <= left and left + w - 1 <= box[2]
+        assert box[1] <= top and top + h - 1 <= box[3]
+    # First item (a pupa) sits on the floor's bottom pixel row, at the far edge.
+    b, left, top = pos[0]
+    w, h = B.SIZES["pupa"]
+    assert top + h - 1 == 2 * ay + 1
+    if side > 0:
+        assert left + w - 1 == 2 * ax + 1
+    else:
+        assert left == 2 * ax
+    # Drawing order: pupae, larvae oldest first, eggs last; eggs no lower than the pile top.
+    stages = [b["stage"] for b, _, _ in pos]
+    assert stages == ["pupa"] * 3 + ["larva"] * 4 + ["egg"] * 5
+    ages = [b["age"] for b, _, _ in pos if b["stage"] == "larva"]
+    assert ages == sorted(ages, reverse=True)
+    assert B.pile_layout(items, n) == pos
+
+
+def test_pile_layout_mirrors():
+    a, b = _nest(1), _nest(-1)
+    items = _brood_mix()
+    pa, pb = B.pile_layout(items, a), B.pile_layout(items, b)
+    fa = 2 * max(x for x, _ in a.floor) + 1
+    fb = 2 * min(x for x, _ in b.floor)
+    for (i1, l1, t1), (i2, l2, t2) in zip(pa, pb):
+        w = B.SIZES[B.size_key(i1)][0]
+        assert fa - (l1 + w - 1) == l2 - fb
+        assert t1 - 2 * a.floor[0][1] == t2 - 2 * b.floor[0][1]
+    assert B.pile_layout([], a) == []

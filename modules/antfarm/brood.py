@@ -107,3 +107,67 @@ def step(colony, dt):
 def first_nanitic_s():
     """Sim seconds from sealing to the first nanitic at the current pace."""
     return (C.LAY_START_D + C.EGG_D + C.LARVA_D + C.PUPA_D) * C.LIFE_DAY_S
+
+
+# Pile layout (screen pixels), ported from the approved demo, layout A.
+SIZES = {"egg": (2, 2), ("larva", 0): (3, 2), ("larva", 1): (5, 3), ("larva", 2): (7, 4),
+         "pupa": (9, 4)}
+STEP = {"egg": (2, 1), "larva": (-2, -2), "pupa": (-2, -2)}   # x step and row step
+EGG_W = 6          # width of the egg clump
+EGG_IN = 3         # egg clump starts this many pixels in from the far edge
+ROW_SHIFT = 2      # odd rows shift in by this much
+
+
+def size_key(item):
+    st = item["stage"]
+    return ("larva", larva_size(item)) if st == "larva" else st
+
+
+def _pack(items, right, width, bottom):
+    out = []
+    x, row, row_top, y = right, 0, bottom, bottom
+    for b in items:
+        w, h = SIZES[size_key(b)]
+        sx, sy = STEP[b["stage"]]
+        egg = b["stage"] == "egg"
+        dx = sx if egg else w + sx
+        if x != right and right - (x - w) > width:
+            row += 1
+            y = y - sy if egg else row_top + h + sy - 1
+            x = right - (row % 2) * ROW_SHIFT
+        top = y - h
+        out.append((b, x - w + 1, top))
+        row_top = min(row_top, top)
+        x -= dx
+    return out
+
+
+def _top_at(pos, x0, x1, floor):
+    t = floor
+    for _, x, y in pos:
+        if x <= x1 and x + 4 >= x0:
+            t = min(t, y + 1)
+    return t
+
+
+def pile_layout(brood, nest):
+    """[(item, left, top)] in screen pixels, in drawing order: the pile of pupae and larvae
+    (oldest first) packed from the far end of the floor, the egg clump on top near the end."""
+    if not brood:
+        return []
+    side = nest.side
+    ax, ay = max(nest.floor, key=lambda c: c[0] * side)
+    bottom = 2 * ay + 2
+    pupae = [b for b in brood if b["stage"] == "pupa"]
+    larvae = sorted((b for b in brood if b["stage"] == "larva"), key=lambda b: -b["age"])
+    eggs = [b for b in brood if b["stage"] == "egg"]
+    pile = _pack(pupae + larvae, 0, C.PILE_W, bottom)
+    egg_pos = _pack(eggs, -EGG_IN, EGG_W, _top_at(pile, -EGG_IN - 6, -EGG_IN, bottom))
+    out = []
+    for b, left, top in pile + egg_pos:
+        w = SIZES[size_key(b)][0]
+        if side > 0:
+            out.append((b, 2 * ax + 1 + left, top))
+        else:
+            out.append((b, 2 * ax - (left + w - 1), top))
+    return out

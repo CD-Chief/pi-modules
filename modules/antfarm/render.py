@@ -5,6 +5,7 @@ import pygame
 from . import config as C
 from . import world as W
 from .config import COLORKEY  # noqa: F401
+from .brood import pile_layout
 from .sprites import SpriteBank, pellet_pos, place_fine
 
 
@@ -32,6 +33,9 @@ class Renderer:
         self.bank = SpriteBank() if colony is not None else None
         self.drawn_version = None
         self.blit_list = []
+        self.blits_light = None
+        self.pile_key = None
+        self.pile_blits = []
         self.scene = None
         self.scene_builds = 0
         self.palette = palette
@@ -92,7 +96,8 @@ class Renderer:
             sc.blit(self.base, (0, 0))
             pygame.transform.scale(sc, size, self.big)
             self.scene_builds += 1
-        if ants_changed or changed and col is not None and not self.blit_list:
+        if col is not None and (ants_changed or not self.blit_list
+                                or self.blits_light != self.light):
             self._build_blits()
         screen.blit(self.big, (0, 0))
         if self.blit_list:
@@ -108,6 +113,13 @@ class Renderer:
         for it in col.items:
             s = bank.wings_item
             out.append((s, place_fine(s.get_width(), s.get_height(), it["x"], it["y"], (0, -1))))
+        key = (col.brood_rev, len(col.brood), self.light)
+        if key != self.pile_key:
+            self.pile_key = key
+            self.pile_blits = [(bank.brood_sprite(b, self.light), (left, top))
+                               for b, left, top in pile_layout(col.brood, col.nest)] \
+                if col.brood and col.nest is not None else []
+        out.extend(self.pile_blits)
         for a in col.workers + [col.queen]:
             s = bank.sprite_for(a)
             normal = (0, -1) if a.kind == "queen" and a.winged else a.normal
@@ -115,5 +127,7 @@ class Renderer:
             out.append((s, pos))
             if a.kind == "queen" and a.carrying is not None:
                 out.append((bank.pellet[a.carrying],
-                            pellet_pos(s.get_width(), s.get_height(), pos[0], pos[1], a.dir)))
+                            pellet_pos(s.get_width(), s.get_height(), pos[0], pos[1],
+                                       bank.facing(a))))
         self.blit_list = out
+        self.blits_light = self.light

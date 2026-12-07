@@ -195,3 +195,51 @@ def test_back_wall_worker_centred(screen):
     xs, ys = ant_pixels(screen, 105, 104, (0, 0), dir=0)
     assert abs((xs.min() + xs.max()) / 2 - (2 * 105 + 1)) <= 1
     assert abs((ys.min() + ys.max()) / 2 - (2 * 104 + 1)) <= 1
+
+
+def _sealed_with_brood():
+    import random
+    from modules.antfarm import brood as B
+    from modules.antfarm.colony import Colony
+    w = W.World(1)
+    col = Colony(w, random.Random(1 ^ 0x5A17))
+    while col.queen.phase != "sealed":
+        col.update(0.5)
+    col.brood = [B.new_egg(), {"stage": "pupa", "age": 0.0, "fed": 0.0, "pile": 0}]
+    col.version += 1
+    return w, col
+
+
+def test_brood_under_queen(screen):
+    w, col = _sealed_with_brood()
+    r = make(w, colony=col)
+    assert r.draw(screen)
+    surfs = [s for s, _ in r.blit_list]
+    brood = [r.bank.brood_sprite(b, r.light) for b in col.brood]
+    qi = surfs.index(r.bank.sprite_for(col.queen))
+    assert all(surfs.index(s) < qi for s in brood)
+    br = palette.SPECIES[palette.ACTIVE_SPECIES]["brood"]
+    (_, (left, top)) = r.blit_list[surfs.index(brood[1])]
+    assert tuple(screen.get_at((left + 2, top + 1)))[:3] == br["cocoon"]
+    assert not r.draw(screen)
+
+
+def test_pellet_on_drawn_head(screen):
+    import random
+    from modules.antfarm.colony import Colony
+    w = W.World(1)
+    col = Colony(w, random.Random(1))
+    q = col.queen
+    q.winged = False
+    q.x, q.y, q.frame = 200, w.surface[200] - 1, 0
+    q.normal = (0, -1)
+    q.hface = -1
+    q.dir = 2                      # straight down: the sprite keeps facing west
+    q.carrying = 0
+    r = make(w, colony=col)
+    r.draw(screen)
+    s = r.bank.sprite_for(q)
+    pos = [p for sp, p in r.blit_list if sp is s][0]
+    pel = [p for sp, p in r.blit_list if sp is r.bank.pellet[0]][0]
+    assert pel[0] + 1 < pos[0] + s.get_width() // 2
+    assert not r.draw(screen)

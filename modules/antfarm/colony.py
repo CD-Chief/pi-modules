@@ -316,6 +316,7 @@ class Colony:
         self.brood = []
         self.born = 0
         self.brood_acc = 0.0
+        self.brood_rev = 0        # bumped on every drawn brood change (not saved)
 
     # Brood
 
@@ -430,6 +431,7 @@ class Colony:
         changed = self.queen.update(dt, w, rng, self)
         if (len(self.brood), q.laid, q.eaten) != before:
             changed = True
+            self.brood_rev += 1
         for a in self.workers:
             if a.update(dt, w, rng):
                 changed = True
@@ -441,6 +443,7 @@ class Colony:
         out, ch = B.step(self, dt)
         if ch:
             changed = True
+            self.brood_rev += 1
         if out:
             self.hatch(len(out))
         if q.shed_at is not None:

@@ -100,6 +100,7 @@ def colony_from_dict(d, world):
     c.brood = [dict(b) for b in d.get("brood", [])]
     c.born = d.get("born", 0)
     c.brood_acc = d.get("brood_acc", 0.0)
+    c.brood_rev = 0
     s = d["rng"]
     c.rng = random.Random()
     c.rng.setstate((s[0], tuple(s[1]), s[2]))
