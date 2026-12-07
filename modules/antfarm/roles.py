@@ -29,7 +29,8 @@ def refuse_inside(col):
     w, n = col.world, col.nest
     opened = n is not None and n.opened
     return [it for it in col.items
-            if it["kind"] in C.REFUSE and it["y"] >= w.surface[it["x"]]
+            if it["kind"] in C.REFUSE and not it.get("queen", False)
+            and it["y"] >= w.surface[it["x"]]
             and (opened or not it.get("dumped", False))]
 
 
@@ -38,7 +39,7 @@ def decide(colony):
     q, n = colony.queen, colony.nest
     workers = [a for a in colony.workers if a.role != "test"]
     dig = 0.0
-    if n is not None and q.phase in ("sealed", "colony"):
+    if n is not None and q.phase in ("sealed", "colony", "dead"):
         share = plug_solid_share(colony)
         if share > 0:
             if any(age_days(a) >= C.OPEN_AGE_D for a in workers):

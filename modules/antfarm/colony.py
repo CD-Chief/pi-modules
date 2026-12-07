@@ -28,7 +28,7 @@ class Queen(Ant):
     __slots__ = ("phase", "fx", "fy", "sx", "sy", "lx", "ly", "side", "winged",
                  "wing_frame", "extra", "delay", "t", "site", "shed_at",
                  "dx", "task_speed",
-                 "reserve", "laid", "eaten", "next_lay", "sealed_t")
+                 "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause")
 
     @classmethod
     def arrive(cls, world, rng):
@@ -64,6 +64,10 @@ class Queen(Ant):
         q.eaten = 0
         q.next_lay = 0.0
         q.sealed_t = 0.0
+        q.life_d = rng.uniform(*C.QUEEN_LIFE_D)
+        q.age = 0.0
+        q.alone_t = 0.0
+        q.cause = ""
         return q
 
     def _snap(self):
@@ -231,6 +235,9 @@ class Queen(Ant):
                 self._seal_done()
             else:
                 self.task = "go"
+
+    def _dead(self, dt, world, rng, col):
+        pass
 
     def _colony(self, dt, world, rng, col):
         self._sealed(dt, world, rng, col)
@@ -451,6 +458,34 @@ class Colony:
             self.add_refuse(kind, x, y, outside, **extra)
         self.add_refuse("body", x, y, outside, dir=0 if a.hface > 0 else 4, small=a.small)
 
+    def kill_queen(self, cause):
+        """The queen dies where she stands and leaves her body (cleaners never carry it)."""
+        q, w = self.queen, self.world
+        q.phase = "dead"
+        q.cause = cause
+        q.task = ""
+        q.carrying = None
+        x, y = fall(w, q.x, q.y)
+        self.add_refuse("body", x, y, False, dir=0 if q.hface > 0 else 4, queen=True)
+
+    def queen_check(self, dt):
+        """Age the queen after her flight; she dies at her life, or after QUEEN_ALONE_D
+        days alone in an open nest with an empty reserve. True when she died."""
+        q = self.queen
+        if q.phase in ("flying", "dead"):
+            return False
+        q.age += dt
+        if q.phase == "colony":
+            alone = not any(a.role != "test" for a in self.workers)
+            q.alone_t = q.alone_t + dt if alone and q.reserve <= C.FEED_MIN_RESERVE else 0.0
+        if q.age / C.LIFE_DAY_S >= q.life_d:
+            self.kill_queen("age")
+            return True
+        if q.alone_t >= C.QUEEN_ALONE_D * C.LIFE_DAY_S:
+            self.kill_queen("alone")
+            return True
+        return False
+
     def add_husk(self):
         cells = self.pile_stand() or [(self.queen.x, self.queen.y, 0)]
         x, y, _ = self.rng.choice(cells)
@@ -646,6 +681,8 @@ class Colony:
         q = self.queen
         before = (len(self.brood), q.laid, q.eaten)
         changed = self.queen.update(dt, w, rng, self)
+        if self.queen_check(dt):
+            changed = True
         if (len(self.brood), q.laid, q.eaten) != before:
             changed = True
             self.brood_rev += 1

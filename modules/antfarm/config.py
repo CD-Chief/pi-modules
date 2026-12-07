@@ -181,3 +181,9 @@ ROOM_PATH_MAX = 140         # estimated walk from the entrance to a far end
 DIG_ROOM_STIM = 0.6
 DIG_FACES = 3
 PILE_CAP = 12               # brood items per pile before nurses use the next chamber
+
+# Queen death and the end of a colony (phase 3 block 5).
+QUEEN_LIFE_D = (365.0, 730.0)   # owner: raise later when more is going on
+QUEEN_ALONE_D = 30.0        # days alone with an empty reserve before the queen dies
+END_S = 3600.0              # sim s the end card shows
+HISTORY_MAX = 100           # colonies kept in colonies.jsonl

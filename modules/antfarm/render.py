@@ -120,7 +120,8 @@ class Renderer:
                                for b, left, top in pile_layout(col.brood, col.nest)] \
                 if col.brood and col.nest is not None else []
         out.extend(self.pile_blits)
-        for a in col.workers + [col.queen]:
+        ants = col.workers if col.queen.phase == "dead" else col.workers + [col.queen]
+        for a in ants:
             s = bank.sprite_for(a)
             normal = (0, -1) if a.kind == "queen" and a.winged else a.normal
             pos = place_fine(s.get_width(), s.get_height(), a.x, a.y, normal)
