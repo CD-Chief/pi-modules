@@ -47,3 +47,11 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-07 | Spoil coloured by layer and founding about 50 minutes: confirmed | Owner |
 | 2026-12-07 | One-sided mound and plug at the top of the shaft kept; ceiling walking parked on the roadmap | Owner |
 | 2026-12-07 | Plug cells limited to the straight shaft columns x0..x1 so slanted cells near uneven ground never count as plug | Build of phase 2 block 4 |
+| 2026-12-07 | Ants drawn at the real screen pixels; the world stays 400x240 at 2x | Owner |
+| 2026-12-07 | Side profile on floors, walls and ceilings, top view on the back wall | Owner |
+| 2026-12-07 | Underground ants walk anywhere in dug space; above ground they still need ground or a wall; no surface preference (`SURFACE_PREF = 1.0`) | Owner |
+| 2026-12-07 | Top and side sprite drafts approved as a start; the owner may refine the grids | Owner |
+| 2026-12-07 | Ants keep their last left/right and up/down facing in `hface`, `vface` (drawing only, not saved) | Build of phase 2 block 5 |
+| 2026-12-07 | Fine queen top view NE drafted by turning the E grid 45 degrees, then kept as text to refine by hand | Build of phase 2 block 5 |
+| 2026-12-07 | A winged queen is always placed with the floor rule (feet on the row below her cell) | Build of phase 2 block 5 |
+| 2026-12-07 | Fine sprite placement assumes the 2x screen (800x480); other window sizes scale the scene but not the ants | Build of phase 2 block 5 |

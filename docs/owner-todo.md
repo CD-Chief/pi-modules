@@ -28,3 +28,9 @@ Things the owner does by hand.
 - Pull the power once while she digs; on restart it should resume and lose at most 5 minutes.
 - `python3 main.py --new-world` gives a fresh world.
 - Long soak, for the test-runner when you name the time (15 to 25 minutes): `SDL_VIDEODRIVER=dummy python3 main.py --seed 42 --new-world --persist --ticks 1000000 --speed 1000 --test-workers 50 --data-dir <scratch dir>` then `python3 tools/soak.py <scratch dir>/antfarm/stats.jsonl`.
+
+## Phase 2 block 5: device checks (not run overnight)
+
+- Look at the farm on the Pi screen at arm's length: fine ants, side views on floors and walls, top view on the back wall of the chamber.
+- Refine the grids if you like with `tools/sprite_preview.py --views` (the queen drafts especially).
+- Fullscreen with `--test-workers 20`, browser closed, watch `top` for 30 s (target under 10 percent CPU); write the number here.

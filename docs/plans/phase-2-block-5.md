@@ -69,8 +69,8 @@ Owner, 2026-12-07, after the `--compare` and `--views` previews on the Pi screen
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-2-block-5.md
+/review-block docs/plans/phase-2-block-5.md
 ```

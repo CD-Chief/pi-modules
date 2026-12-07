@@ -45,8 +45,15 @@ every save and shows a mistake in red:
 WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 SDL_VIDEODRIVER=wayland python3 tools/sprite_preview.py
 python3 tools/sprite_preview.py --png .screenshots/sprites/preview.png --watch   # a picture to keep open in VS Code
 python3 tools/sprite_preview.py --compare   # 2x worker next to the fine (real screen pixel) draft
-python3 tools/sprite_preview.py --views     # fine worker: side views on floors, walls, ceilings; top view on the back wall
+python3 tools/sprite_preview.py --views     # the farm's choice: side views on floors, walls, ceilings; top view on the back wall
 ```
+
+The farm draws the fine grids, at the real screen pixels: `WORKER_E_FINE_TEXT` and
+`WORKER_NE_FINE_TEXT` (top view), `WORKER_SIDE_FINE_TEXT` (side profile), the `QUEEN_*_FINE_TEXT`
+grids, `QUEEN_WINGED_FINE_TEXT` and `WINGS_ITEM_FINE_TEXT`. The 2x grids are kept only for
+`--compare`. The view follows what the ant touches: on a floor or ceiling the side profile faces
+east or west, on a wall it faces up or down with the legs on the wall, and with nothing next to
+it (the back wall of a dug room) the top view shows its walking direction.
 
 ## Saving
 
