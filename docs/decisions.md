@@ -9,3 +9,12 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-07 | Block workflow: plan, build, review, fix on `dev`; `main` gets `git merge --no-ff dev` at the end of a phase | Pasted workflow note |
 | 2026-12-07 | Checks: pyflakes for lint, pytest for tests, py_compile for syntax (all from apt) | Light tools available on the Pi |
 | 2026-12-07 | No attribution in commits, PRs, code or docs | Owner rule; wins over any harness instruction |
+| 2026-12-07 | Grid 400x240 cells at 2x scale (was 160x96 at 5x) | Owner chose it on the touchscreen demo: smaller ants with room for detail; redraw 4 ms, scale under 1 ms on the Pi |
+| 2026-12-07 | Lasius niger palette; tunnels paler than soil; sprites turn with direction | Owner wants realistic colours; dark ants need pale tunnels to read |
+| 2026-12-07 | Ant sprite design open until a sprite demo before phase 2 | The thin dash was hard to recognise; static legs looked wrong. Shape with waists, moving legs and stop-start motion to be compared on screen |
+| 2026-12-07 | Day cycle and dimming from real sunrise and sunset at the owner's location; location only in git-ignored settings.local.json | Owner choice; keeps location out of the repo |
+| 2026-12-07 | Colony resumes after a restart; new world (terrain and landed queen) when the colony dies or on request | Owner choice; power cuts must not wipe the colony |
+| 2026-12-07 | Tuning data from the start: module stats() plus runner timing and memory, JSON Lines, bounded, live and headless | Owner wants to tune as we go; JSON Lines tolerates new keys |
+| 2026-12-07 | Weather follows real local weather loosely (Open-Meteo, no key, rounded coordinates), simulated fallback offline | Owner choice, phase 6 |
+| 2026-12-07 | Pathfinding (BFS) on flat Python lists, not per-element numpy | Measured on the Pi: 17 ms versus 187 ms for the same field |
+| 2026-12-07 | Lasius niger has no true majors; majors decided in phase 7 (species switch or larger worker class) | Realism; owner to choose at phase 7 planning |

@@ -3,87 +3,103 @@
 Phases in order. Each phase lists its goal and "Done when". Blocks are planned from here by /plan-next.
 
 Ground rules for every phase:
-- Pi 4 (2 GB), 800x480 DSI touchscreen, Bookworm, Python 3.11, system pygame 2.1.2. Always on: low CPU, no growth in memory over days.
-- The world is a 160x96 cell grid rendered to a 160x96 surface and scaled 5x (nearest neighbour) to the screen.
+- Pi 4 (2 GB), 800x480 DSI touchscreen, Bookworm, Python 3.11, system pygame 2.1.2 and numpy 1.24. Always on: low CPU, no growth in memory over days.
+- The world is a 400x240 cell grid rendered to a 400x240 surface and scaled 2x (nearest neighbour) to the screen. Only changed cells are redrawn.
+- Species: Lasius niger for now. All species colours and sizes live in one palette/species table so a species switch can come later.
+- Ants are small directional sprites, dark on pale tunnels. Recognisable shape (head, thorax and gaster with thin waists), legs only if they visibly move, and stop-start motion. The exact sprite is chosen from an on-screen sprite demo before phase 2.
 - Simulation runs on fixed ticks, separate from drawing. A speed multiplier runs more ticks per frame for fast-forward testing.
-- Ants never run per-ant A*. They step downhill on BFS distance fields that are precomputed per target and rebuilt only when tunnels change.
+- Navigation inside the nest uses BFS distance fields per target, rebuilt only when tunnels change. No per-ant A*. Outside the nest, foragers explore and follow pheromones; they do not know where food is.
+- Ants are realistic: they sense only what is next to them, and every ant makes its own choice (follow a trail or not, keep working or rest), weighted by its state.
 - Modules share one interface: `start()`, `update(dt)`, `draw(surface)`, `handle_touch(x, y)`. The runner knows nothing about ants.
 - No LLM or "queen brain". Colony decisions go through one plain `decide()` hook so a brain can be swapped in later.
+- A new world (fresh random terrain, a newly landed queen) starts when the colony dies or on request. Otherwise the colony is saved every few minutes and resumes after a restart.
+- Tuning data from day one: every module reports a `stats()` dict; the runner appends it, with its own timing and memory numbers, to a bounded JSON Lines file at a fixed sim interval, in live and headless fast-forward runs alike. Every phase adds the numbers it needs for tuning (population by role, brood, food, trail strength, alarms).
 
-## Phase 1: Runner and static nest
+## Phase 1: World and sky
 
-Goal: a fullscreen runner that hosts a module, and the ant farm module drawing a fixed nest.
+Goal: the runner, a fresh random world, and a living sky that follows the real day.
 
-- `main.py` runner: opens the window (fullscreen on the DSI screen, windowed with `--windowed`), loads a module by name, fixed tick loop, frame cap (about 15 fps), CLI options `--module`, `--speed`, `--tps`, `--screenshot PATH`, `--ticks N` (run headless for N ticks, then exit).
+- `main.py` runner: fullscreen on the DSI screen (`--windowed` for testing), loads a module by name, fixed tick loop, frame cap (about 15 fps), CLI options `--module`, `--speed`, `--tps`, `--seed`, `--screenshot PATH`, `--ticks N` (headless run, then exit).
 - `modules/base.py`: the Module interface.
-- `modules/antfarm/`: `config.py` (all tunables), `palette.py` (the colours; this is the design tokens file), `world.py` (grid of cell types: sky, surface, dirt, tunnel, chamber; named rooms: entrance shaft, queen chamber, nursery, food store, trash), `render.py` (world to 160x96 surface, cached base layer redrawn only when the grid changes).
-- Nest layout is generated from a seed, so it is the same every run unless the seed changes.
+- Terrain from a seed: uneven surface, soil layers (topsoil, dirt, clay), stones. A new seed for every new world.
+- Species palette (Lasius niger) as the design tokens file.
+- Sky: real-time day and night from the owner's location (sunrise and sunset computed locally, location in a git-ignored local settings file), drifting clouds, stars at night.
+- Backlight dimming on the same cycle through `/sys/class/backlight/10-0045/brightness` (0 to 255, writable without sudo).
 
-Done when: `python3 main.py` shows the nest fullscreen on the touchscreen; `--screenshot` writes an 800x480 PNG headless; unit tests cover the grid and room layout; CPU at idle is under 10 percent.
+Done when: `python3 main.py` shows a new random world fullscreen, the sky matches the time of day outside, clouds drift, the backlight dims after sunset; `--screenshot` works headless; CPU under 10 percent.
 
-## Phase 2: Ants that move
+## Phase 2: Ants that move and dig
 
-Goal: ants walk the tunnels using distance fields.
+Goal: ant sprites move through the world, and digging changes it.
 
-- Distance fields: BFS from each target (each room, the entrance, the surface), stored as flat arrays, rebuilt only when the grid changes.
-- Ant entity with position, role, state; wandering inside the nest and stepping toward targets.
-- Ants drawn as 1 cell; colours from the palette (orange foragers, blue nurses).
-- Headless soak: `--ticks` with a high `--speed` runs a long simulation, and a test checks memory and object counts do not grow.
+- Ant entity, directional sprites as chosen in the sprite demo, stop-start walking with small turns and pauses. Ants walk on any open cell that touches solid ground or a wall.
+- Distance fields (BFS) per target, rebuilt after digging at most a few times a second.
+- Digging: an ant takes one cell of soil, carries it to the entrance and drops it on a spoil mound beside the entrance.
+- Founding: a winged queen lands on the surface, sheds her wings, picks a spot, digs a shaft and a founding chamber, and seals herself in.
+- Save and resume: colony and world saved every few minutes; restored on start.
+- Headless soak: long `--ticks` run with high `--speed`, memory and object counts stable.
 
-Done when: ants move through tunnels only (never through dirt), reach any room they are sent to, and a 1,000,000 tick soak run finishes with stable memory.
+Done when: each new world opens with the queen landing and digging her chamber cell by cell; a restart resumes where it left off; a 1,000,000 tick soak has flat memory.
 
-## Phase 3: Foraging loop
+## Phase 3: Brood and lifecycle
 
-Goal: food comes in from the surface and the colony eats it.
+Goal: the founding queen raises a colony that grows and shrinks on its own.
 
-- Food spawns on the surface on a timer, with a cap on how much lies around.
-- Foragers leave by the entrance shaft, walk the surface to the nearest food, carry one unit back to the food store, drop it, repeat.
-- Stored food is drawn in the food store chamber (green pixels that fill the room).
-- The colony eats stored food each tick in proportion to its size.
+- Claustral founding: the sealed queen lays the first eggs and raises the first small workers (nanitics) on her own reserves, then they open the nest.
+- Brood: egg, larva, pupa, worker. The queen lays while stored food allows. Nurses move brood and feed larvae.
+- Roles from colony needs through `decide()`: nurse, digger, forager. Workers start as nurses and move outward with age, as real ants do.
+- Death from age and hunger. Bodies and waste carried to a refuse chamber (midden).
+- Workers dig new chambers when the colony needs room.
+- Pace: real timings roughly halved; exact values set at planning.
 
-Done when: with no other changes, stored food rises and falls in a visible cycle and never goes negative; tests cover pick up, carry, drop and consumption.
+Done when: from a landed queen, a fast-forward run reaches a stable colony with no extinction spiral and no unbounded growth; tests cover each lifecycle step.
 
-## Phase 4: Queen, brood and lifecycle
+## Phase 4: Foraging and pheromones
 
-Goal: the colony grows and shrinks on its own.
+Goal: realistic food finding.
 
-- Queen (3x2 cells, red) in the queen chamber lays eggs while stored food is above a threshold.
-- Brood: egg, larva, pupa, then a new worker. Nurses carry eggs to the nursery and feed larvae from the food store.
-- Roles: new workers become nurses or foragers based on colony needs, decided in `decide()`.
-- Ants age and die; hunger kills ants when food runs out. Bodies are carried to the trash chamber.
-- Pace: real-life timings roughly halved, tuned so growth is visible within a day of watching but never stalls. Exact timings are an owner decision at planning time.
+- Food appears on the surface (seeds, small insects, honeydew spots) on a timer, with a cap.
+- Foragers leave the nest and explore with a meandering walk. They find food only by touching it.
+- A forager with food heads home and lays a trail pheromone. Pheromones are a grid that fades and spreads (numpy).
+- An ant that meets a trail chooses whether to follow, from its role, hunger state and the trail's strength. No instant rush.
+- Food carried into a food store; the colony eats from it in proportion to its size.
+- Touch: tapping the surface drops a food item there. Ants find it the normal way.
 
-Done when: from a starting colony the population grows, levels off, and recovers after food is cut; a fast-forward run shows no extinction spiral and no unbounded growth.
+Done when: food is found by chance, a trail builds up and fades after the food is gone, some ants ignore the trail, and stored food rises and falls without going negative.
 
-## Phase 5: Touch, autostart and dimming
+## Phase 5: Appliance
 
-Goal: an appliance you can leave running.
+Goal: run for days with no attention.
 
-- Tapping the surface strip drops a food pellet where you tapped (touch mapped from 800x480 to cells).
-- Autostart on boot, fullscreen, restarted automatically if it crashes (systemd user service or labwc autostart; decided at planning).
-- Dimming on a day/night cycle through the real backlight (`/sys/class/backlight/10-0045/brightness`, 0 to 255, writable without sudo); the sky colour follows the same cycle. Schedule and levels in config.
-- Logs go to a small rotating file or the journal, never growing without bound.
+- Autostart on boot, fullscreen, restarted automatically on a crash.
+- Logs bounded (journal or a small rotating file).
+- Soak test over days on the device; CPU and memory checked.
 
-Done when: after a reboot the farm is on screen within a minute, a tap drops food, the screen dims at night and brightens in the morning, and killing the process brings it back.
+Done when: after a reboot the farm is on screen within a minute, killing the process brings it back, and a 3 day run shows flat memory.
 
-## Phase 6: Digging
+## Phase 6: Weather
 
-Goal: the nest grows.
+Goal: the sky and the ants react to weather.
 
-- Workers dig new tunnels and chambers when the colony needs room (a `decide()` call), carrying each dirt cell out through the entrance and dropping it on a spoil pile at the surface.
-- Distance fields rebuilt when the grid changes, at most a few times a second.
+- Weather states: clear, cloudy, rain, wind. More and darker clouds before rain, rain drops, wet soil darkens.
+- Ants stay inside in rain, may plug the entrance, and foraging pauses.
+- Follows the real local weather (free Open-Meteo forecast, no key, rounded coordinates from the local settings), loosely: the state and timing match, the visuals are stylised. Falls back to simulated weather when offline.
 
-Done when: you can watch an ant remove dirt cell by cell and carry it up; a growing colony ends up with more chamber space.
+Done when: the sky roughly matches the weather outside, the colony visibly changes behaviour in rain, and pulling the network cable switches to simulated weather without errors.
 
-## Phase 7: Majors and visitors
+## Phase 7: Threats, alarm and defence
 
-- Majors: larger workers (2x2 cells) that defend and help with heavy digging.
-- Rare spider (or similar) raids from the surface; majors and workers fight back; losses are real.
+Goal: rare attacks, panic and defence.
 
-Done when: over a long fast-forward run, raids happen rarely, the colony survives most of them, and every dead ant ends in the trash chamber.
+- Attackers with different behaviour: a hunting spider on the surface, a ground beetle digging in, a raid by rival ants.
+- Alarm pheromone released when an ant is attacked; it spreads and fades fast. Ants that sense it switch to alarm mode: fast erratic running, some rush to the attacker, nurses carry brood deeper.
+- Fights and losses; bodies go to the midden.
+- Larger workers for defence: Lasius niger has no true majors (workers vary only a little in size), so this comes with the species switch or as a slightly larger worker class. Owner decision at planning.
+
+Done when: in a long fast-forward run, raids are rare, alarm spreads and calms down, and the colony survives most attacks.
 
 ## Later and parked
 
-- Module switcher: more modules and a way to switch between them (touch gesture or schedule).
-- Queen brain: an optional smarter `decide()` behind the same hook. Not now.
-- Save and restore colony state across restarts.
+- Species switch (for example a species with real majors, such as Camponotus or Pheidole).
+- Module switcher: more modules and a way to switch between them.
+- Queen brain: an optional smarter `decide()` behind the same hook.

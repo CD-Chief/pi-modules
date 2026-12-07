@@ -3,3 +3,5 @@ __pycache__/
 .venv/
 .run-block/
 .screenshots/
+settings.local.json
+data/
