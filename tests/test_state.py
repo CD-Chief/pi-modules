@@ -245,3 +245,74 @@ def test_block2_save_loads(monkeypatch):
     assert c2.deaths_age == 0 and c2.deaths_hunger == 0
     for _ in range(200):
         c2.update(0.5)
+
+
+# Phase 3 block 4: rooms, work, carried pupae.
+
+BLOCK4_ANT_KEYS = ("held", "room")
+
+
+def _mid_dig(monkeypatch):
+    from modules.antfarm import rooms as RM
+    from modules.antfarm import workers as WK
+    from tests.test_brood_rooms import add_room
+    from tests.test_opening import fast, opened_colony
+    fast(monkeypatch)
+    w, col = opened_colony(2)
+    i = add_room(w, col, 2)
+    n = col.nest
+    site = RM.plan_room(w, n, random.Random(9))
+    assert site is not None
+    n.rooms.append(site)
+    n.work = RM.work_cells(w, site)
+    p = {"stage": "pupa", "age": 1.0, "fed": 0.0, "pile": 0, "small": False}
+    col.brood += [p, {"stage": "pupa", "age": 2.0, "fed": 0.0, "pile": i, "small": False}]
+    a = col.workers[0]
+    a.role = "nurse"
+    assert WK._take_pupa(a, col)
+    assert a.held is p
+    col.pupae_moved, col.room_fails, col.room_acc = 2, 1, 7.5
+    return w, col
+
+
+def test_roundtrip_mid_dig(monkeypatch):
+    w, col = _mid_dig(monkeypatch)
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    w2, c2, _ = state.restore(snap)
+    assert state.snapshot(w2, c2, 1.0) == snap
+    assert c2.nest.rooms == col.nest.rooms and c2.nest.work == col.nest.work
+    assert isinstance(c2.nest.work[0], tuple) and isinstance(c2.nest.rooms[0]["cells"][0], tuple)
+    assert c2.workers[0].held == col.workers[0].held and c2.workers[0].target == (1, -1)
+    assert {b["pile"] for b in c2.brood} >= {1}
+    assert (c2.pupae_moved, c2.room_fails, c2.room_acc) == (2, 1, 7.5)
+    for _ in range(600):
+        col.update(0.5)
+        c2.update(0.5)
+    a, b = col.stats(), c2.stats()
+    for k in ("nav_builds", "nav_ms"):
+        del a[k], b[k]
+    assert a == b
+    assert a["room_work"] < len(snap["colony"]["nest"]["work"]) or a["rooms"] >= 2
+
+
+def test_block3_save_loads(monkeypatch):
+    w, col = _mid_dig(monkeypatch)
+    col.workers[0].held = None
+    col.workers[0].carrying = None
+    col.workers[0].task = ""
+    for b in col.brood:
+        b["pile"] = 0
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    c = snap["colony"]
+    for k in ("room_fails", "pupae_moved", "room_acc"):
+        del c[k]
+    del c["nest"]["rooms"], c["nest"]["work"]
+    for a in c["workers"] + [c["queen"]]:
+        for k in BLOCK4_ANT_KEYS:
+            a.pop(k, None)
+    w2, c2, _ = state.restore(snap)
+    assert c2.nest.rooms == [] and c2.nest.work == []
+    assert all(a.held is None and a.room == 0 for a in c2.workers)
+    assert c2.room_fails == 0 and c2.pupae_moved == 0
+    for _ in range(200):
+        c2.update(0.5)

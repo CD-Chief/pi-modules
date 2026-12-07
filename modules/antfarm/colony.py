@@ -703,7 +703,18 @@ class Colony:
                 **self.role_counts(),
                 "food": round(self.food, 2), "finds": self.finds,
                 "opened": 1 if self.nest is not None and self.nest.opened else 0,
-                **self.refuse_stats()}
+                **self.refuse_stats(), **self.room_stats()}
+
+    def room_stats(self):
+        n = self.nest
+        if n is None:
+            return {"rooms": 0, "room_cells": 0, "room_need": RM.room_need(self),
+                    "room_work": 0, "room_fails": self.room_fails,
+                    "pupae_moved": self.pupae_moved}
+        return {"rooms": sum(1 for r in n.rooms if r["done"]),
+                "room_cells": RM.room_cells(n, self.world), "room_need": RM.room_need(self),
+                "room_work": len(n.work), "room_fails": self.room_fails,
+                "pupae_moved": self.pupae_moved}
 
     def refuse_stats(self):
         born = [a for a in self.workers if a.role != "test"]

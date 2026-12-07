@@ -14,7 +14,8 @@ TUPLE_FIELDS = {"normal", "site", "shed_at", "target"}
 ANT_DEFAULTS = {"age": 0.0, "small": False, "reserve": 1.0, "laid": 0, "eaten": 0,
                 "next_lay": 0.0, "sealed_t": 0.0,
                 "task": "", "timer": 0.0, "target": None, "carrying": None,
-                "role": None, "role_t": 0.0, "hunger": 0.0, "life_d": None}
+                "role": None, "role_t": 0.0, "hunger": 0.0, "life_d": None,
+                "held": None, "room": 0}
 
 
 def _slots(cls):
@@ -28,7 +29,8 @@ def ant_to_dict(a):
     d = {"cls": "queen" if isinstance(a, Queen) else "ant"}
     for name in _slots(type(a)):
         v = getattr(a, name)
-        d[name] = list(v) if isinstance(v, (list, tuple)) else v
+        d[name] = list(v) if isinstance(v, (list, tuple)) else \
+            dict(v) if isinstance(v, dict) else v
     return d
 
 
@@ -46,6 +48,8 @@ def ant_from_dict(d):
             v = tuple(v)
         elif name == "hist":
             v = list(v)
+        elif name == "held" and v is not None:
+            v = dict(v)
         setattr(a, name, v)
     if cls is Ant and a.role is None:
         a.role = "idle" if a.small else "test"     # a block 1 nanitic, or a test worker
@@ -64,7 +68,23 @@ def nest_to_dict(n):
         d[k] = [list(c) for c in d[k]]
     d["keep"] = list(d["keep"])
     d["ground"] = list(d["ground"])
+    d["rooms"] = [_room_to_dict(r) for r in n.rooms]
+    d["work"] = [list(c) for c in n.work]
     return d
+
+
+def _room_to_dict(r):
+    d = dict(r)
+    d["cells"] = [list(c) for c in r["cells"]]
+    d["floor"] = [list(c) for c in r["floor"]]
+    return d
+
+
+def _room_from_dict(d):
+    r = dict(d)
+    r["cells"] = [tuple(c) for c in d["cells"]]
+    r["floor"] = [tuple(c) for c in d["floor"]]
+    return r
 
 
 def nest_from_dict(d):
@@ -79,6 +99,10 @@ def nest_from_dict(d):
             v = tuple(v)
         elif k == "ground":
             v = list(v)
+        elif k == "rooms":
+            v = [_room_from_dict(r) for r in v]
+        elif k == "work":
+            v = [tuple(c) for c in v]
         setattr(n, k, v)
     return n
 
@@ -95,6 +119,7 @@ def colony_to_dict(c):
             "food": c.food, "supply": c.supply, "finds": c.finds,
             "deaths_age": c.deaths_age, "deaths_hunger": c.deaths_hunger,
             "refuse_acc": c.refuse_acc,
+            "room_fails": c.room_fails, "pupae_moved": c.pupae_moved, "room_acc": c.room_acc,
             "rng": [s[0], list(s[1]), s[2]]}
 
 
@@ -121,6 +146,9 @@ def colony_from_dict(d, world):
     c.deaths_hunger = d.get("deaths_hunger", 0)
     c.refuse_acc = d.get("refuse_acc", 0.0)
     c.refuse_rev = 0
+    c.room_fails = d.get("room_fails", 0)
+    c.pupae_moved = d.get("pupae_moved", 0)
+    c.room_acc = d.get("room_acc", 0.0)
     s = d["rng"]
     c.rng = random.Random()
     c.rng.setstate((s[0], tuple(s[1]), s[2]))
