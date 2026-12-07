@@ -57,15 +57,19 @@ class Cloud:
         self.ix = int(self.x)
         self.sprite = None
 
-    def build(self, color):
-        """Style A: flat body with a top bump, opaque on a colorkey."""
+    def build(self, color, under):
+        """Style B: rounded body with two top puffs and a shaded underside
+        line in `under`, opaque on a colorkey."""
         w = self.w
         u = max(2, round(w / 8))
         spr = pygame.Surface((w, u * 3))
         spr.fill(CLOUDKEY)
         spr.set_colorkey(CLOUDKEY)
-        spr.fill(color, (0, u, w, 2 * u))
-        spr.fill(color, (round(0.2 * w), 0, round(0.45 * w), u))
+        spr.fill(color, (2, u, w - 4, 2 * u))
+        spr.fill(color, (0, u + 1, w, 2 * u - 2))
+        spr.fill(color, (round(0.15 * w), 1, round(0.3 * w), u))
+        spr.fill(color, (round(0.4 * w), 0, round(0.3 * w), u + 1))
+        spr.fill(under, (2, 3 * u - 1, w - 4, 1))
         self.sprite = spr
 
 
@@ -80,6 +84,7 @@ class Sky:
         self.clouds = [Cloud(rng) for _ in range(C.MAX_CLOUDS)]
         self.cloud_count = round(C.DEFAULT_CLOUD_COVER * C.MAX_CLOUDS)
         self.cloud_color = None
+        self.cloud_under = None
         self._last_move = mono()
         self.surface = pygame.Surface((C.GRID_W, C.SKY_H))
         self.elev = 0.0
@@ -113,10 +118,11 @@ class Sky:
             top, low = mix(top, SKY["gloom"], g), mix(low, SKY["gloom"], g)
         self.top, self.low = top, low
         color = mix(low, SKY["cloud"], 0.35 + 0.5 * daylight(self.elev))
-        if color != self.cloud_color:
-            self.cloud_color = color
+        under = mix(color, top, 0.35)
+        if (color, under) != (self.cloud_color, self.cloud_under):
+            self.cloud_color, self.cloud_under = color, under
             for c in self.clouds:
-                c.build(color)
+                c.build(color, under)
         surf = self.surface
         rows = []
         for y in range(C.SKY_H):

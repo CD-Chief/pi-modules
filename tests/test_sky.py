@@ -130,3 +130,25 @@ def test_weather_clamps():
     s, _ = make(12)
     s.set_weather(2, -1)
     assert len(s.visible_clouds()) == C.MAX_CLOUDS and s.gloom == 0.0
+
+
+def test_cloud_style_b_shape():
+    s, _ = make(12)
+    s.refresh()
+    c = max(s.clouds, key=lambda c: c.w)
+    spr, w = c.sprite, c.w
+    u = max(2, round(w / 8))
+    key = spr.get_colorkey()[:3]
+    for x, y in ((0, 0), (w - 1, 0), (0, 3 * u - 1), (w - 1, 3 * u - 1)):
+        assert spr.get_at((x, y))[:3] == key
+    assert tuple(spr.get_at((w // 2, 3 * u - 1))[:3]) == s.cloud_under
+    assert s.cloud_under == S.mix(s.cloud_color, s.top, 0.35)
+    assert tuple(spr.get_at((round(0.4 * w), 0))[:3]) == s.cloud_color
+
+
+def test_cloud_sprites_not_rebuilt_when_colours_same():
+    s, _ = make(12)
+    s.refresh()
+    sprites = [c.sprite for c in s.clouds]
+    s._build(s.top, s.low, 0.0)
+    assert [c.sprite for c in s.clouds] == sprites
