@@ -97,6 +97,12 @@ object counts must stay flat (exit 0 pass, 1 fail, 2 too short).
 
 ## Checks
 
+GitHub Actions (`.github/workflows/checks.yml`) runs lint and the full test suite on every push
+to `dev` and `main`, and the 1,000,000 tick soak every night at 03:17 UTC on `dev`, on every push
+to `main`, and on demand from the Actions tab ("Run workflow"). It uses Debian Bookworm's own
+packages on an ARM runner, so the Python, pygame and numpy versions match the Pi. Each soak keeps
+its stats file for 14 days as a download.
+
 ```
 python3 -m pytest -q tests
 python3 -m pyflakes main.py runner modules tests tools
