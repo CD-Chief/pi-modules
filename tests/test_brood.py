@@ -297,3 +297,44 @@ def test_want_lay_open():
     assert B.want_lay_open(q, [B.new_egg()] * (C.BROOD_MAX - 1))
     q.reserve = C.LAY_MIN_RESERVE
     assert not B.want_lay_open(q, [])
+
+
+def _old_layout(items, n):
+    """The block 4 layout (fixed widths), for small piles."""
+    side = n.side
+    ax, ay = max(n.floor, key=lambda c: c[0] * side)
+    bottom = 2 * ay + 2
+    pupae = [b for b in items if b["stage"] == "pupa"]
+    larvae = sorted((b for b in items if b["stage"] == "larva"), key=lambda b: -b["age"])
+    eggs = [b for b in items if b["stage"] == "egg"]
+    pile = B._pack(pupae + larvae, 0, C.PILE_W, bottom)
+    egg_pos = B._pack(eggs, -B.EGG_IN, B.EGG_W,
+                      B._top_at(pile, -B.EGG_IN - 6, -B.EGG_IN, bottom))
+    out = []
+    for b, left, top in pile + egg_pos:
+        w = B.SIZES[B.size_key(b)][0]
+        out.append((b, 2 * ax + 1 + left if side > 0 else 2 * ax - (left + w - 1), top))
+    return out
+
+
+@pytest.mark.parametrize("side", [1, -1])
+def test_big_pile_stays_below_chamber_top(side):
+    n = _nest(side)
+    items = []
+    for i in range(30):
+        if i % 2:
+            items.append({"stage": "egg", "age": 0.0, "fed": 0.0, "pile": 0})
+        else:
+            items.append({"stage": "larva", "age": i * C.LIFE_DAY_S, "fed": 0.0, "pile": 0})
+    pos = B.pile_layout(items, n)
+    assert len(pos) == 30
+    for b, left, top in pos:
+        assert top >= 2 * (n.ctop + 1), (b["stage"], top)
+
+
+@pytest.mark.parametrize("side", [1, -1])
+@pytest.mark.parametrize("k", range(1, 9))
+def test_small_piles_keep_layout(side, k):
+    n = _nest(side)
+    items = _brood_mix()[:k]
+    assert B.pile_layout(items, n) == _old_layout(items, n)

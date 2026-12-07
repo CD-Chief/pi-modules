@@ -149,6 +149,7 @@ STEP = {"egg": (2, 1), "larva": (-2, -2), "pupa": (-2, -2)}   # x step and row s
 EGG_W = 6          # width of the egg clump
 EGG_IN = 3         # egg clump starts this many pixels in from the far edge
 ROW_SHIFT = 2      # odd rows shift in by this much
+WIDEN = 4          # a pile too tall for its chamber widens by this much at a time
 
 
 def size_key(item):
@@ -204,15 +205,46 @@ def pile_of(item, nest):
     return i if 0 < i <= len(getattr(nest, "rooms", [])) else 0
 
 
+def chamber_top(nest, i=0):
+    """The top row of pile i's chamber: ctop for the founding chamber, else the room's
+    highest chamber row (its tunnel left out)."""
+    rooms = getattr(nest, "rooms", [])
+    if 0 < i <= len(rooms):
+        r = rooms[i - 1]
+        return min(c[1] for c in r["cells"][r.get("tunnel", 0):])
+    return nest.ctop
+
+
+def _fit(pupae, larvae, eggs, bottom, limit, max_w):
+    """Pack the pile from PILE_W wide and the egg clump from EGG_W, widening in WIDEN px
+    steps until every top is at or below limit (pixels) or the floor's width is used."""
+    w = C.PILE_W
+    while True:
+        pile = _pack(pupae + larvae, 0, w, bottom)
+        ew = EGG_W
+        while True:
+            egg_pos = _pack(eggs, -EGG_IN, ew,
+                            _top_at(pile, -EGG_IN - ew, -EGG_IN, bottom))
+            if all(t >= limit for _, _, t in egg_pos) or ew + EGG_IN + WIDEN > max_w:
+                break
+            ew += WIDEN
+        ok = all(t >= limit for _, _, t in pile + egg_pos)
+        if ok or w + WIDEN > max_w:
+            return pile, egg_pos
+        w += WIDEN
+
+
 def _layout_one(brood, nest, i):
-    _, side = pile_floor(nest, i)
+    floor, side = pile_floor(nest, i)
     ax, ay = pile_anchor(nest, i)
     bottom = 2 * ay + 2
+    xs = [c[0] for c in floor]
+    max_w = 2 * (max(xs) - min(xs) + 1)
+    limit = 2 * (chamber_top(nest, i) + 1)
     pupae = [b for b in brood if b["stage"] == "pupa"]
     larvae = sorted((b for b in brood if b["stage"] == "larva"), key=lambda b: -b["age"])
     eggs = [b for b in brood if b["stage"] == "egg"]
-    pile = _pack(pupae + larvae, 0, C.PILE_W, bottom)
-    egg_pos = _pack(eggs, -EGG_IN, EGG_W, _top_at(pile, -EGG_IN - 6, -EGG_IN, bottom))
+    pile, egg_pos = _fit(pupae, larvae, eggs, bottom, limit, max_w)
     out = []
     for b, left, top in pile + egg_pos:
         w = SIZES[size_key(b)][0]

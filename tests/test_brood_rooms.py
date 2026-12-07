@@ -124,3 +124,19 @@ def test_two_piles_do_not_overlap(monkeypatch):
         for q, *b in boxes:
             if p != q:
                 assert a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]
+
+
+def test_room_pile_stays_inside(monkeypatch):
+    fast(monkeypatch)
+    w, col = opened_colony(1)
+    i = add_room(w, col, 1)
+    r = col.nest.rooms[i - 1]
+    cells = r["cells"][r["tunnel"]:]
+    top = min(c[1] for c in cells)
+    xs = [c[0] for c in r["floor"]]
+    brood = [pupa(pile=i) for _ in range(C.PILE_CAP)]
+    for b, left, t in B.pile_layout(brood, col.nest):
+        w_, h = B.SIZES["pupa"]
+        assert t >= 2 * top               # inside the chamber's top row at worst
+        assert 2 * min(xs) <= left and left + w_ - 1 <= 2 * max(xs) + 1
+        assert t + h - 1 <= 2 * r["floor_y"] + 1
