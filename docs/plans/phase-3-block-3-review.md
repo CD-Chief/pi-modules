@@ -9,3 +9,9 @@ Verdict: fix the findings above
 
 ### Fixes
 1. Fixed in 253d9b0: `fetch` calls `done` when `refuse_inside` is empty; test `test_cleaners_leave_fetch_when_refuse_gone` (fails before the fix).
+
+## Round 2, 2026-12-07, against main...HEAD (761aa1b)
+
+Round 1 finding 1: fixed in 253d9b0. `_run_clean` in task `fetch` now calls `done` before seeking when `refuse_inside(col)` is empty, so a cleaner whose target was taken by another leaves `fetch`, re-picks a role (clean stimulus 0) and can eat again. While sealed, refuse already at the corner is not in `refuse_inside`, so cleaners do not wait on it. The new test `test_cleaners_leave_fetch_when_refuse_gone` covers more cleaners than refuse. Pyflakes clean on modules/antfarm and the test; 43 tests in test_midden, test_roles, test_refuse, test_nav, test_death and test_hunger pass.
+
+Verdict: No blocking findings

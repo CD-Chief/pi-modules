@@ -123,7 +123,7 @@ Planner:
 
 ## Next steps
 
-Review round 2:
+Review round 2: no blocking findings. Next, plan phase 3 block 4:
 
 ```
 /clear
@@ -132,5 +132,5 @@ Review round 2:
 /model opus
 ```
 ```
-/review-block docs/plans/phase-3-block-3.md
+/plan-next phase 3
 ```
