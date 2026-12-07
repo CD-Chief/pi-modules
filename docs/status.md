@@ -12,7 +12,7 @@ Restart check (seed 42, 20000 ticks, then `--ticks 0`): ground rows y >= 144 ide
 
 ## Next block
 
-Phase 2 block 3 review round 1 fixed (both findings). Next: round 2 review, `/review-block docs/plans/phase-2-block-3.md`. Then phase 2 is merged into `main` and phase 3 is planned.
+Phase 2 block 3 review round 2: no blocking findings (both round 1 findings fixed). Phase 2 is done: merge `dev` into `main`, then plan phase 3 (`/plan-next phase 3`). Still open: the 1,000,000 tick soak (test-runner) and the device checks.
 
 ## Saved-data changes on dev, not on main
 

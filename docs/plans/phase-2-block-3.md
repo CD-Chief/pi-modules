@@ -159,20 +159,17 @@ Save file `data/antfarm/save.json` (git-ignored folder), previous one `save.prev
 
 ## Next steps
 
-Review round 1: fix the findings in `docs/plans/phase-2-block-3-review.md`.
+Review round 2: no blocking findings. Phase 2 is done: merge `dev` into `main`, then plan phase 3. The 1,000,000 tick soak (test-runner) and the device checks in `docs/owner-todo.md` are still open.
 
 ```
-/clear
+git checkout main
 ```
 ```
-/model sonnet
+git merge --no-ff dev -m "Merge dev into main"
 ```
 ```
-/fix docs/plans/phase-2-block-3-review.md
+git checkout dev
 ```
-
-## Next steps
-
 ```
 /clear
 ```
@@ -180,5 +177,5 @@ Review round 1: fix the findings in `docs/plans/phase-2-block-3-review.md`.
 /model opus
 ```
 ```
-/review-block docs/plans/phase-2-block-3.md
+/plan-next phase 3
 ```

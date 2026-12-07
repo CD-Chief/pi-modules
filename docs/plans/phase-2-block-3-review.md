@@ -9,3 +9,8 @@ Verdict: fix the findings above
 ### Fixes
 1. fixed, 2b0aed3 (Sky built after _build_world; test_resume checks the stars match with a different settings seed)
 2. fixed, 2b0aed3 (message guards an ob0 of 0)
+
+## Round 2, 2026-12-07, against main...HEAD (c78afa2)
+Round 1 findings: 1 fixed in 2b0aed3 (`Sky` is built after `_build_world()`, so a resumed farm uses the saved seed; `tests/test_resume.py` checks the stars match when module B starts with settings seed 99). 2 fixed in 2b0aed3 (the FAIL message only shows a percent when `ob0` is not 0). Checked: pyflakes clean on `main.py runner modules tests tools`; `tests/test_resume.py`, `test_soak.py`, `test_state.py`, `test_savefile.py`, `test_recorder.py` pass (27). No new findings.
+
+Verdict: No blocking findings
