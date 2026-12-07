@@ -90,3 +90,7 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-07 | `refuse_acc` (the decay step timer) is saved, read with `.get`, so a restored colony decays on the same ticks | Build, phase 3 block 3 |
 | 2026-12-07 | A carried case or husk draws at `pellet_pos`; a carried body via `carry_pos` (E, W as the demo; N, S above or below the head on walls) | Build, phase 3 block 3 |
 | 2026-12-07 | A worker carrying spoil that dies inside loses the grain when no air cell is beside it (`spawn_grain` needs air) | Build, phase 3 block 3 |
+| 2026-12-07 | New chamber sites mixed: each time the colony needs room it picks a valid site at random from chain, branch and beside candidates, random size 18 to 28 by 4 to 6 and slant; 3 solid cells between chambers | Owner ("Can they choose? I don't want things to always look the same"), phase 3 block 4 planning, from `.screenshots/phase-3-block-4/demo-mixed.png` |
+| 2026-12-07 | Brood sorted by stage: pupae carried to the nearest finished new chamber with room (12 per pile), eggs and larvae stay with the queen | Owner, phase 3 block 4 planning |
+| 2026-12-07 | Resting and eating workers spread over all finished chambers; food still delivered to the founding chamber | Owner, phase 3 block 4 planning |
+| 2026-12-07 | Room need 6 cells per worker, 2 per brood item, 20 for the queen; plan at 0.8 of the room; at most 8 new chambers; nav reach 160, 24 fields kept | Planner, phase 3 block 4 |

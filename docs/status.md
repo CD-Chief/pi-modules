@@ -21,7 +21,7 @@ Screenshots: `.screenshots/phase-3-block-3/build-{body,carry,midden-day,midden-n
 
 ## Next block
 
-Phase 3 block 4 (chambers): plan it with `/plan-next`. Then block 5 (stability, tuning, queen death).
+Phase 3 block 4 (new chambers, brood sorted by stage, workers spread over chambers) is planned: `docs/plans/phase-3-block-4.md`, design `docs/design/phase-3-block-4.html` and the prototype `docs/design/phase-3-block-4-sites.py` (owner chose mixed sites). Build it next. Then block 5 (stability, tuning, queen death).
 
 ## Saved-data changes on dev, not on main
 
