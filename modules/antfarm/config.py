@@ -92,3 +92,30 @@ SETTLE_STEP_S = 0.04
 # Save
 SAVE_INTERVAL = 300.0       # sim seconds between saves
 SURFACE_PREF = 1.0   # weight multiplier for moves onto cells touching solid; 1.0 = no preference
+
+# Brood and lifecycle (phase 3). Stage lengths in colony days.
+LIFE_DAY_S = 864.0          # sim seconds per colony day (50x clock, real timings halved)
+BROOD_STEP_S = 1.0          # sim seconds between brood steps
+LAY_START_D = 2.0           # rest after sealing before the first egg
+FIRST_CLUTCH = 8
+LAY_EVERY_D = (0.6, 1.0)
+EAT_EGGS = 2
+EAT_DAYS = (9.0, 15.0)
+EAT_MIN_EGGS = 7
+EGG_D = 15.0
+LARVA_D = 18.0
+LARVA_FEED_D = 12.0         # days of feeding to reach fed = 1
+PUPA_D = 14.0
+SECOND_BATCH_D = 34.0
+SECOND_BATCH = 4
+CALLOW_D = 3.0
+CALLOW_LEVELS = 4
+LARVA_SIZE_D = (6.0, 12.0)
+EGG_COST = 0.02
+FEED_COST_D = 0.005         # reserve per larva per colony day (the plan's 0.02 ran out, see decisions)
+LAY_MIN_RESERVE = 0.3
+FEED_MIN_RESERVE = 0.05
+PILE_STAND = (3, 6)         # cells in from the pile anchor where the queen stands
+PILE_W = 20                 # screen pixels
+LAY_S = (6.0, 10.0)
+TEND_S = (8.0, 20.0)
