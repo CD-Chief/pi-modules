@@ -71,6 +71,18 @@ Diggers dig the planned tunnel and chamber cell by cell and carry each pellet ou
 mound. Brood is sorted by stage: nurses carry pupae (12 per chamber) to the nearest finished
 new chamber, where the workers come out; eggs and larvae stay with the queen. Resting and
 eating workers spread over all finished chambers; food is still brought to the first one.
+A pile too tall for its chamber widens so it stays below the chamber's ceiling.
+
+A colony ends. The queen lives 1 to 2 colony years (`QUEEN_LIFE_D`); she also dies after 30
+colony days alone in an open nest with an empty reserve. She leaves her body in the chamber
+(the cleaners leave it there) and no more eggs are laid; the brood left is raised and the
+workers live out their lives. When the last worker and brood are gone the simulation stops
+and a card shows the colony's numbers (the queen's cause and life, workers raised, most
+workers at once, eggs laid, chambers dug, food brought in, deaths of old age and of hunger)
+for an hour of sim time, with a countdown in minutes; the sky goes on. Then a new world starts
+with a new seed and a new queen flying in, and the colony number goes up. Each ended colony's
+numbers are appended as one JSON line to `colonies.jsonl` beside the save file (the last 100
+are kept; runs without a save write none).
 
 `--test-workers 20` puts 20 walking workers on the surface, for looking at the sprites and for
 CPU checks (capped at 200).
@@ -104,6 +116,7 @@ be read is renamed `save.bad.json` and the farm falls back to the previous one, 
 world. A live start resumes from the save (a save wins over `--seed`).
 `python3 main.py --new-world` starts a new world, and deleting the file does the same. Headless
 `--ticks` and `--screenshot` runs neither read nor write the save unless `--persist` is given.
+A save during the end card resumes the card with its time left; a new world is saved at once.
 
 ## Settings
 
@@ -139,7 +152,9 @@ Every run appends one JSON line per stats interval to `<data_dir>/<module>/stats
 `m_deaths_hunger`, `m_cleaners`, `m_refuse_in` (refuse waiting inside), `m_midden` (refuse
 dropped outside) and `m_hunger` (mean of born workers), then `m_rooms` (finished new
 chambers), `m_room_cells` (open cells of all chambers), `m_room_need`, `m_room_work`
-(cells left to dig), `m_room_fails` (checks with no valid site) and `m_pupae_moved`. `python3 tools/soak.py data/antfarm/stats.jsonl` judges a long run: rss and
+(cells left to dig), `m_room_fails` (checks with no valid site) and `m_pupae_moved`, then
+`m_colony_n` (colony number), `m_queen_age_d`, `m_queen_life_d`, `m_peak` (most born workers
+at once), `m_ended` (0 or 1, the end card shows) and `m_end_left` (sim s of the card left). `python3 tools/soak.py data/antfarm/stats.jsonl` judges a long run: rss and
 object counts must stay flat (exit 0 pass, 1 fail, 2 too short).
 
 ## Checks

@@ -56,3 +56,8 @@ Things the owner does by hand.
 
 - Watch a new chamber dug and pupae carried into it on the Pi screen: `python3 main.py --new-world --brood-speed 20 --speed 10 --data-dir /tmp/rooms` (a scratch folder, so the real save is left alone). At fast brood speeds workers may starve or die of age before a chamber is finished (block 5 tunes), so it may take a few tries or seeds.
 - Check how the nest shape reads at arm's length on a few seeds (`--seed 7`, `--seed 19`, ...). Headless views: `.screenshots/phase-3-block-4/build-rooms.png`, `build-dig-zoom.png`, `build-carry-zoom.png`, `build-pupae-zoom.png`, `build-night-zoom.png`.
+
+## Phase 3 block 5: device checks
+
+- Read the end card at arm's length on the Pi screen, by day and at night. Headless views: `.screenshots/phase-3-block-5/build-end-day.png`, `build-end-night.png`; the queen's body: `build-queen-body-zoom.png`.
+- Watch one full cycle (queen death, decline, card, new world): set `QUEEN_LIFE_D = (2.0, 3.0)` in `modules/antfarm/config.py` for the run only (no setting for it), then `python3 main.py --new-world --brood-speed 20 --speed 10 --data-dir /tmp/cycle` (a scratch folder, so the real save is left alone). Put the value back after.

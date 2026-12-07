@@ -104,6 +104,7 @@ Done when: in a long fast-forward run, raids are rare, alarm spreads and calms d
 
 ## Later and parked
 
+- Owner's camera ideas (phase 3 block 5 planning): a wider world with sideways scrolling, maybe up for trees; an action camera that follows something interesting or goes where an event is about to happen; moving the camera with a finger.
 - Species switch (for example a species with real majors, such as Camponotus or Pheidole).
 - Module switcher: more modules and a way to switch between them.
 - Queen brain: an optional smarter `decide()` behind the same hook.
