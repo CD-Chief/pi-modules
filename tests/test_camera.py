@@ -122,3 +122,42 @@ def test_touch_counted_once_per_press():
     c.pan(5, 0)
     assert c.touches == 2
     assert C.CAM_ZOOM_MAX == 4
+
+
+def ticks(c, clk, n):
+    for _ in range(n):
+        clk.t += 1 / 15
+        c.tick()
+
+
+def test_auto_eases_to_target():
+    c, clk = cam()
+    c.tick()
+    c.set_target(2, 300, 180)
+    ticks(c, clk, 45)
+    assert c.zoom == 2 and c.view() == (100, 60, 400, 240)
+
+
+def test_target_clamped_for_its_zoom():
+    c, clk = cam()
+    c.tick()
+    c.set_target(9, 0, 0)
+    assert c.target[0] == C.CAM_ZOOM_MAX
+    ticks(c, clk, 60)
+    assert c.view() == (0, 0, 200, 120)
+
+
+def test_manual_ignores_target_then_auto_heads_for_it():
+    c, clk = cam()
+    c.tick()
+    c.pan(1, 1)
+    c.release()
+    view = c.view()
+    c.set_target(3, 600, 300)
+    ticks(c, clk, 30)
+    assert c.mode == "manual" and c.view() == view
+    clk.t += C.CAM_IDLE_S
+    c.tick()
+    assert c.mode == "auto"
+    ticks(c, clk, 60)
+    assert c.zoom == 3 and (c.cx, c.cy) == (600, 300)

@@ -13,6 +13,7 @@ from . import palette
 from . import state
 from .camera import Camera
 from .colony import Colony
+from .director import Director
 from .sky import Sky
 from .render import Renderer, build_badge
 from .world import World
@@ -42,6 +43,8 @@ class AntFarm(Module):
         self.camera = None       # in memory only; a restart starts on auto
         self.badges = {}         # zoom step -> manual badge surface
         self.cam_seen = (0, 0)   # camera touches and backs at the last stats record
+        self.director = None     # in memory only; a restart starts on a wide shot
+        self.shots_seen = 0      # director shots at the last stats record
         if "brood_speed" in settings:      # checks and screenshots only; not saved
             C.LIFE_DAY_S = C.LIFE_DAY_BASE / float(settings["brood_speed"] or 1.0)
 
@@ -53,6 +56,7 @@ class AntFarm(Module):
             location = sun.default_location(sun.local_offset_hours())
         clock = sun.SkyClock(self.settings.get("sky_at"), self.settings.get("sky_speed", 1.0))
         self.camera = Camera()
+        self.director = Director()
         self._build_world()
         at = self.settings.get("camera_at")
         if at:
@@ -89,6 +93,8 @@ class AntFarm(Module):
         self.summary = None
         if self.camera is not None:
             self.camera.to_auto()
+        if self.director is not None:
+            self.director.reset()
         if self.sky is not None:
             self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony)
 
@@ -117,6 +123,7 @@ class AntFarm(Module):
 
     def end_colony(self):
         self.summary = self.colony.summary()
+        self.colony.events.emit("end", C.GRID_W // 2, C.GRID_H // 2)
         self.write_history(self.summary)
         self.end_left = C.END_S
 
@@ -141,11 +148,22 @@ class AntFarm(Module):
             if self.end_left <= 0:
                 self.new_world(self.colony.rng.randrange(2 ** 31), self.colony.number + 1)
                 self.save()
+            self._direct()
             return
         if self.colony:
             self.colony.update(dt)
             if self.colony.ended():
                 self.end_colony()
+            self._direct()
+
+    def _direct(self):
+        if self.director is None or self.colony is None:
+            return
+        col = self.colony
+        target = self.director.step(self.sim_time, col.events,
+                                    lambda a: a is col.queen or a in col.workers)
+        if self.camera is not None:
+            self.camera.set_target(*target)
 
     def draw(self, surface):
         self.renderer.set_end(self.summary, self.end_left)
@@ -178,9 +196,15 @@ class AntFarm(Module):
 
     def _cam_stats(self):
         cam, r = self.camera, self.renderer
+        d = self.director
+        shots = 0
+        if d is not None:
+            shots, self.shots_seen = d.shots - self.shots_seen, d.shots
+        director = {"cam_kind": d.kind if d is not None else "wide", "cam_shots": shots,
+                    "cam_events": len(self.colony.events.items) if self.colony else 0}
         if cam is None:
             return {"cam_mode": "auto", "cam_zoom": 1, "cam_touches": 0, "cam_back": 0,
-                    "cam_zoom_ms": 0.0}
+                    "cam_zoom_ms": 0.0, **director}
         t0, b0 = self.cam_seen
         self.cam_seen = (cam.touches, cam.backs)
         ms = 0.0
@@ -188,7 +212,7 @@ class AntFarm(Module):
             ms = round(r.zoom_ms / r.zoom_draws, 2) if r.zoom_draws else 0.0
             r.zoom_ms, r.zoom_draws = 0.0, 0
         return {"cam_mode": cam.mode, "cam_zoom": cam.zoom, "cam_touches": cam.touches - t0,
-                "cam_back": cam.backs - b0, "cam_zoom_ms": ms}
+                "cam_back": cam.backs - b0, "cam_zoom_ms": ms, **director}
 
     def stats(self):
         c = self.colony.stats() if self.colony else {}

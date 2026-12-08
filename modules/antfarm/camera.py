@@ -28,6 +28,10 @@ class Camera:
         self.last_tick = None
         self.step_acc = 0.0
         self.last_view = self.view()
+        self.target = AUTO_TARGET
+
+    def set_target(self, zoom, cx, cy):
+        self.target = (min(max(int(zoom), 1), C.CAM_ZOOM_MAX), float(cx), float(cy))
 
     def view(self):
         w, h = view_size(self.zoom)
@@ -115,7 +119,10 @@ class Camera:
                 self.to_auto()
                 self.backs += 1
         else:
-            tz, tx, ty = AUTO_TARGET
+            tz, tx, ty = self.target
+            w, h = view_size(tz)
+            tx = min(max(tx, w / 2), FRAME_W - w / 2)
+            ty = min(max(ty, h / 2), FRAME_H - h / 2)
             if self.zoom != tz:
                 self.step_acc += dt
                 if self.step_acc >= C.CAM_STEP_S:
