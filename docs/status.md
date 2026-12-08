@@ -2,13 +2,11 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-08 (phase 4 block 1 built).
+Updated 2026-12-08 (phase 4 block 2 planned).
 
 ## Where we are
 
-Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 6 are on `dev`, reviewed with no blocking findings. Block 7 (`docs/plans/phase-3-block-7.md`) is built on `dev`, not pushed. Review round 1 (`docs/plans/phase-3-block-7-review.md`): no blocking findings; one minor (no test that a save with brood over the old cap loads whole) can wait. Left: push `dev` and a passing lifecycle run, then merge into `main`.
-
-What block 7 changed is in `docs/decisions.md` (no hard caps; the colony levels off through food and nurses).
+Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 7 are on `dev`, reviewed with no blocking findings (block 7 review: one minor, a test that a save with brood over the old cap loads whole, can wait). Left for phase 3: push `dev`, a passing lifecycle run, then merge into `main`.
 
 ## Lifecycle run
 
@@ -16,7 +14,7 @@ Not yet run for block 7. After the push: `git push origin dev`, then `gh workflo
 
 ## Next block
 
-Phase 4 block 1 (`docs/plans/phase-4-block-1.md`) is built on `dev`, not pushed; review round 1 (`docs/plans/phase-4-block-1-review.md`): no blocking findings. It adds a touch probe tool, gestures in the runner (tap, double tap, drag, pinch; taps now reach modules on release), the `touch.gestures` setting (fallback by default), a camera with whole-step zoom 1x to 4x, zoomed drawing, manual badge B, back to auto after 30 s, `--camera Z,X,Y`, stats `cam_mode`, `cam_zoom`, `cam_touches`, `cam_back`, `cam_zoom_ms`. Next: plan block 2 (auto director), block 3 (smoother look). Later, parked by the owner: faster tests.
+Phase 4 block 1 (`docs/plans/phase-4-block-1.md`) is built on `dev`, not pushed; review round 1 (`docs/plans/phase-4-block-1-review.md`): no blocking findings. It adds the touch probe, runner gestures (taps reach modules on release), `touch.gestures` (fallback by default), a camera zooming 1x to 4x, manual badge B, back to auto after 30 s, `--camera Z,X,Y`, `cam_*` stats. Block 2, the auto director (`docs/plans/phase-4-block-2.md`), is planned, not built: simulation events with a place, weight and decay, a director holding shots 20 s with wide shots now and then, stats `cam_kind`, `cam_shots`, `cam_events`. Then block 3 (smoother look). Later, parked by the owner: faster tests.
 
 ## Saved-data changes on dev, not on main
 
@@ -30,6 +28,7 @@ Phase 2 and phase 3 block 1 to 6 saves load; a save with brood over the old cap 
 
 ## Open owner decisions
 
+- Phase 4 block 2 (provisional, overnight, `docs/owner-review.md`): director pacing (close-ups 20 s, wide 30 s after every 3 close-ups, zoom 2 moving and 3 still, no caption).
 - Phase 4 block 1 (provisional, overnight, `docs/owner-review.md`): gesture mode fallback by default until the touch probe runs; manual badge B. Settings gain `touch.gestures` (additive, not on main).
 - `FEED_COST_D = 0.005` (provisional). Phase 2 block 3 save rules (provisional, `docs/owner-review.md`). Majors: species switch or larger worker class (phase 7).
 

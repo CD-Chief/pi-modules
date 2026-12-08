@@ -134,3 +134,12 @@ Logs: `.run-block/logs/overnight-20261207-1623` (git-ignored). Not run: the full
    - Depends on it: `modules/antfarm/render.py` (badge surface), its render test.
    - Change later: small (one function; A is deleting it).
    - Demo: `docs/design/phase-4-block-1.html`, section 2 (A, B, C side by side, B outlined).
+
+## Plan phase 4 block 2, docs/plans/phase-4-block-2.md, 2026-12-08
+
+- Question: how the auto director paces shots and how close it goes.
+- Options seen: (a) close-ups held 20 s, a wide shot of 30 s after every 3 close-ups or when nothing is happening, zoom 2 for moving subjects and 3 for still ones, no caption; (b) longer close-ups (45 to 60 s) with rarer wide shots; (c) mostly wide with short close-ups; with or without a caption naming the shot.
+- Chosen: (a), provisional (overnight). It matches the roadmap ("at least about 20 s", "now and then") and keeps the farm lively; every number is one config value (`CAM_HOLD_S`, `CAM_WIDE_S`, `CAM_WIDE_EVERY`, `CAM_EVENTS` zooms), and a caption can be added later.
+- Files that depend on it: `modules/antfarm/config.py`, `modules/antfarm/director.py`, `tests/test_director.py`.
+- Work to change later: small (config values and the tests that pin them).
+- Demo: none (no new screen element). Check on the device: the "Phase 4 block 2: device check" in `docs/owner-todo.md`.
