@@ -11,7 +11,7 @@ A high safety limit (120 workers plus brood) stops her laying but never throws a
 
 ## Done when
 
-- **Feeding order.** `brood.feed_order` puts larvae with hunger at or above `LARVA_DANGER` (0.5, where a death chance starts) first, hungriest first. All other larvae follow, oldest first. With 30 fresh larvae, 1 nurse and food kept at 1 (20 s days, 40 days), at least 4 larvae pupate and fewer than 12 starve. Block 6 gave 0 pupated and 12 starved.
+- **Feeding order.** `brood.feed_order` puts larvae with hunger at or above `LARVA_DANGER` (0.5, where a death chance starts) first, hungriest first. All other larvae follow, oldest first. With 1 nurse and food kept at 1 (20 s days, 40 days, seeds 1 to 5): 8 larvae (`BROOD_PER_NURSE`) all pupate and none starve; 30 larvae, at least 1 pupates (block 6: none). Owner, 2026-12-08, after the build found the first bar (4 of 30) out of reach for one nurse feeding 4 at a time.
 - **Hunger on the base day.** Worker hunger (`STARVE_D`) and the queen's upkeep (`QUEEN_UPKEEP_D`) count days of `C.LIFE_DAY_BASE`, not `C.LIFE_DAY_S`. With `--brood-speed 50`, a worker still takes 8 base days to starve. Brood stages, lifespans, laying, larval hunger and food supply keep `LIFE_DAY_S`.
 - **Levelling off.**
   - `MEAL_FOOD` 0.01 becomes 0.05, so a worker costs about 0.006 food a colony day.

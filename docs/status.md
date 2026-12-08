@@ -6,13 +6,9 @@ Updated 2026-12-08.
 
 ## Where we are
 
-Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 6 are on `dev`, reviewed with no blocking findings. Block 7 (`docs/plans/phase-3-block-7.md`) is built on `dev`, not pushed, with one open owner question (below). Next, after the answer: `/review-block docs/plans/phase-3-block-7.md`.
+Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 6 are on `dev`, reviewed with no blocking findings. Block 7 (`docs/plans/phase-3-block-7.md`) is built on `dev`, not pushed. The owner answered the build's question (feeding-order test at the colony's own limit, see decisions); the test is in. Next: `/review-block docs/plans/phase-3-block-7.md`.
 
 What block 7 changed: no hard caps; the colony levels off through food (meal 0.05, the queen fed only above 0.2 food) and nurses (8 brood per nurse); safety limit 120 workers plus brood. Danger-first larva feeding; hunger and upkeep on base days; the mound wears one grain per 120 sim s; stats `workers`, `born`, `worn`, `laying_ok`; `tools/lifecycle.py` judges the 6,000,000-tick CI lifecycle job.
-
-## Open owner question (block 7, step 1)
-
-The plan's check "30 fresh larvae, 1 nurse: at least 4 pupate and fewer than 12 starve" is not met by the planned order (seeds 1 to 5: pupated 4, 4, 1, 3, 3; starved 12, 11, 8, 10, 12). One nurse feeds 4 larvae at a time, too few for 30. At the colony's own limit (8 larvae per nurse) all 8 pupate and none starve on every seed. That test is not committed; the question is in the build's reply.
 
 ## Lifecycle run
 

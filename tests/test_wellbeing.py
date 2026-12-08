@@ -189,3 +189,31 @@ def test_outside_danger_oldest_first():
     b["hunger"] = 0.1
     assert B.feed_order([a, b]) == [b, a]
 
+
+
+def _raise(n_larvae, seed, days=40):
+    """n fresh larvae, 1 nurse, food kept at 1. Returns (pupated, starved)."""
+    col = colony([larva() for _ in range(n_larvae)], seed=seed, phase="colony",
+                 nurses=1, food=1.0, born=1)
+    came_out = 0
+    for _ in range(int(days * C.LIFE_DAY_S / C.BROOD_STEP_S)):
+        col.food = 1.0
+        out, _ = B.step(col, C.BROOD_STEP_S)
+        came_out += len(out)
+    pupae = sum(1 for b in col.brood if b["stage"] == "pupa")
+    return came_out + pupae, col.dead_larvae
+
+
+@pytest.mark.parametrize("seed", range(1, 6))
+def test_one_nurse_raises_a_brood_at_the_colony_limit(seed):
+    """At the colony's own limit (BROOD_PER_NURSE per nurse) every larva grows up."""
+    pupated, starved = _raise(C.BROOD_PER_NURSE, seed)
+    assert (pupated, starved) == (C.BROOD_PER_NURSE, 0)
+
+
+@pytest.mark.parametrize("seed", range(1, 6))
+def test_one_nurse_with_30_larvae_still_raises_some(seed):
+    """Far past the limit, danger-first then oldest still brings larvae through
+    (block 6's hungriest-first brought none)."""
+    pupated, _ = _raise(30, seed)
+    assert pupated >= 1

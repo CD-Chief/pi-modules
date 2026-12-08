@@ -134,3 +134,4 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-08 | The `test_nursing` pin is gone; it passes on seeds 1 and 2 without it | Build, phase 3 block 7 |
 | 2026-12-08 | Mound wear: the top cell is the first non-air cell of a column above `nest.ground`; `surface[x]` moves to the next solid cell; a timer more than one period behind drops the extra periods | Build, phase 3 block 7 |
 | 2026-12-08 | Lifecycle judge: window rows are colony 1 rows from day 250 while the queen lives; the halves differ relative to the larger mean; it reads rotated parts (`stats.N.jsonl`) before `stats.jsonl`, since 6,000,000 ticks write about 16 MB | Build, phase 3 block 7 |
+| 2026-12-08 | Feeding-order test at the colony's own limit: 1 nurse raises 8 larvae with none starving; with 30 larvae at least 1 pupates (the plan's 4 of 30 is out of reach at 4 larvae per nurse); `NURSE_LARVAE` stays 4 | Owner, phase 3 block 7 build question |
