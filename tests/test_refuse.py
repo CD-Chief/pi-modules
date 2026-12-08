@@ -30,6 +30,9 @@ def test_case_per_hatch(opened):
 def test_husk_per_prey(opened, monkeypatch):
     w, col = opened
     monkeypatch.setattr(C, "WORKER_LIFE_D", (1e6, 1e6))
+    monkeypatch.setattr(C, "FOOD_EVERY_S", 10.0)    # enough insects on the surface
+    monkeypatch.setattr(C, "DECAY_D", {**C.DECAY_D, "husk": 1e9})   # more finds: none decay
+    col.food_next = 0.0
     col.items = []
     finds = col.finds
     prey = 0
@@ -43,7 +46,8 @@ def test_husk_per_prey(opened, monkeypatch):
                 prey += 1
             held[id(a)] = a.carrying
     assert col.finds > finds and prey > 0
-    assert len(kinds(col, "husk")) == prey
+    carried = sum(1 for a in col.workers if a.carrying == "husk")
+    assert len(kinds(col, "husk")) + carried == prey
 
 
 def drop(col, kind, x, t=0.0):
