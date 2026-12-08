@@ -144,7 +144,7 @@ MAX_WORKERS = 80
 
 # Hunger, death and the midden (phase 3 block 3). Days are colony days.
 WORKER_LIFE_D = (90.0, 150.0)   # nanitics half
-STARVE_D = 8.0              # days from full to starved
+STARVE_D = 8.0              # base days (LIFE_DAY_BASE) from full to starved
 EAT_AT = 0.3                # hunger at which a worker goes to eat
 MEAL_FOOD = 0.01            # food (or reserve) per full meal
 CLEAN_N = 4                 # refuse items inside that make the clean stimulus 1
@@ -196,7 +196,7 @@ LARVA_DANGER = 0.5          # larval hunger from which a death chance starts; fe
 LARVA_FOOD_BACK = 0.004     # food (or reserve) back from a starved larva
 BROOD_NEGLECT_D = 4.0       # days untended to full neglect, eggs and pupae
 BROOD_ROT_D = 0.5           # egg or pupa death rate at full neglect
-QUEEN_UPKEEP_D = 0.002      # the queen's reserve cost per day
+QUEEN_UPKEEP_D = 0.002      # the queen's reserve cost per base day (LIFE_DAY_BASE)
 QUEEN_LOW = 0.1             # reserve below which the queen may starve
 QUEEN_DIE_D = 0.2           # queen death rate at reserve 0
 WORKER_HUNGRY = 0.7         # worker hunger from which death is possible

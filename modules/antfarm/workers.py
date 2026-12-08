@@ -41,13 +41,18 @@ def room_field(col, i):
         (x, y, 0) for x, y in floor if world.walk[y * C.GRID_W + x]])
 
 
+def hunger_step(a, dt):
+    """Hunger rises over STARVE_D base days: --brood-speed does not make workers hungrier."""
+    a.hunger = min(1.0, a.hunger + dt / (C.STARVE_D * C.LIFE_DAY_BASE))
+
+
 def update(a, dt, col):
     """Run one worker's task. True when anything drawn changed."""
     before = _snap(a)
     a.role_t -= dt
     if a.held is not None:
         a.held["age"] += dt             # a carried pupa keeps ageing
-    a.hunger = min(1.0, a.hunger + dt / (C.STARVE_D * C.LIFE_DAY_S))
+    hunger_step(a, dt)
     if col.nest is None:
         return False
     if a.task == "" and a.hunger >= C.EAT_AT and can_eat(col):

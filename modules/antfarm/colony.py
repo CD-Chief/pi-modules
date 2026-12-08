@@ -485,7 +485,8 @@ class Colony:
             return False
         q.age += dt
         days = dt / C.LIFE_DAY_S
-        q.reserve = max(0.0, q.reserve - C.QUEEN_UPKEEP_D * days)
+        # Upkeep counts base days: --brood-speed does not make her hungrier.
+        q.reserve = max(0.0, q.reserve - C.QUEEN_UPKEEP_D * dt / C.LIFE_DAY_BASE)
         if q.age / C.LIFE_DAY_S >= q.life_d:
             self.kill_queen("age")
             return True

@@ -1,4 +1,5 @@
 import random
+import types
 
 import pytest
 
@@ -23,7 +24,7 @@ def test_hunger_rises_at_rate(opened, monkeypatch):
     a.task, a.role = "rest", "idle"
     a.timer = 1e9
     col.food = 0.0
-    WK.update(a, C.LIFE_DAY_S, col)
+    WK.update(a, C.LIFE_DAY_BASE, col)
     assert a.hunger == pytest.approx(1 / C.STARVE_D)
 
 
@@ -71,7 +72,8 @@ def test_sealed_eat_from_reserve(opened):
 
 def test_starve_without_food(opened, monkeypatch):
     w, col = opened
-    monkeypatch.setattr(C, "STARVE_D", 8.0)
+    # 8 days of the 20 s pace (hunger counts base days).
+    monkeypatch.setattr(C, "STARVE_D", 8.0 * C.LIFE_DAY_S / C.LIFE_DAY_BASE)
     monkeypatch.setattr(C, "LARVA_FOOD_BACK", 0.0)   # starved larvae would feed them
     n = sum(1 for a in col.workers if a.role != "test")
     assert n > 0
@@ -80,7 +82,7 @@ def test_starve_without_food(opened, monkeypatch):
         C.FINDS_PER_DAY = 0
         col.supply = 0.0
         col.food = 0.0
-        for _ in range(int((C.STARVE_D + 0.5) * C.LIFE_DAY_S / 0.5)):
+        for _ in range(int(8.5 * C.LIFE_DAY_S / 0.5)):
             col.update(0.5)
             assert col.food >= 0.0 and col.queen.reserve >= 0.0
     finally:
@@ -93,8 +95,8 @@ def test_supply_keeps_workers_fed(monkeypatch, seed):
     fast(monkeypatch)
     w, col = opened_colony(seed)
     # Real hunger against days long enough for the tasks (200 s days).
-    monkeypatch.setattr(C, "STARVE_D", 8.0)
     monkeypatch.setattr(C, "LIFE_DAY_S", 200.0)
+    monkeypatch.setattr(C, "STARVE_D", 8.0 * C.LIFE_DAY_S / C.LIFE_DAY_BASE)
     col.food = 0.5
     for _ in range(int(20 * C.LIFE_DAY_S / 0.5)):
         col.update(0.5)
@@ -119,3 +121,12 @@ def test_hungry_ants_pick_forage(opened):
         counts[hunger] = n
     assert counts[0.9] > counts[0.0] + 500
     assert R.decide(col)["forage"] == 0.0
+
+
+@pytest.mark.parametrize("speed", [1, 50])
+def test_hunger_ignores_brood_speed(monkeypatch, speed):
+    """Hunger rises the same per sim second whatever --brood-speed does to LIFE_DAY_S."""
+    monkeypatch.setattr(C, "LIFE_DAY_S", 864.0 / speed)
+    a = types.SimpleNamespace(hunger=0.0)
+    WK.hunger_step(a, 100.0)
+    assert a.hunger == pytest.approx(100.0 / (C.STARVE_D * 864.0))

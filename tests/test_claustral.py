@@ -27,8 +27,7 @@ def test_first_brood(monkeypatch, seed):
     monkeypatch.setattr(C, "LAY_S", (0.5, 1.0))
     monkeypatch.setattr(C, "TEND_S", (0.5, 1.5))
     monkeypatch.setattr(C, "OPEN_AGE_D", 1e9)    # block 2 opens the nest; not here
-    # The queen's upkeep in proportion, as in test_opening.fast (digging takes sim seconds).
-    monkeypatch.setattr(C, "QUEEN_UPKEEP_D", C.QUEEN_UPKEEP_D * 20.0 / 864.0)
+    # The queen's upkeep counts base days, so it keeps the real pace without scaling.
     w, col = sealed_colony(seed)
     q, n = col.queen, col.nest
     ax, ay = col.pile_anchor()

@@ -81,7 +81,6 @@ def _mid_brood(monkeypatch, seed=2):
     monkeypatch.setattr(C, "SEALED_REST_S", (0.5, 2.0))
     monkeypatch.setattr(C, "LAY_S", (0.5, 1.0))
     monkeypatch.setattr(C, "TEND_S", (0.5, 1.5))
-    monkeypatch.setattr(C, "QUEEN_UPKEEP_D", C.QUEEN_UPKEEP_D * 20.0 / 864.0)  # as fast()
     w, col = sealed_colony(seed)
     while col.born < 3:
         assert col.queen.phase != "dead"

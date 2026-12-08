@@ -40,7 +40,8 @@ def test_upkeep_takes_from_the_reserve(monkeypatch):
     days = 5.0
     for _ in range(int(days * C.LIFE_DAY_S / 0.5)):
         col.update(0.5)
-    assert abs(q.reserve - (0.8 - C.QUEEN_UPKEEP_D * days)) < 1e-6
+    base_days = days * C.LIFE_DAY_S / C.LIFE_DAY_BASE   # upkeep counts base days
+    assert abs(q.reserve - (0.8 - C.QUEEN_UPKEEP_D * base_days)) < 1e-6
 
 
 @pytest.mark.parametrize("seed", range(1, 21))
@@ -63,7 +64,8 @@ def test_fed_queen_never_starves(monkeypatch):
     fast(monkeypatch)
     monkeypatch.setattr(C, "WORKER_LIFE_D", (1e6, 1e6))
     w, col = opened_colony(2)
-    monkeypatch.setattr(C, "QUEEN_UPKEEP_D", UPKEEP_D)
+    # The real upkeep per 20 s day (upkeep counts base days).
+    monkeypatch.setattr(C, "QUEEN_UPKEEP_D", UPKEEP_D * C.LIFE_DAY_BASE / C.LIFE_DAY_S)
     q = col.queen
     q.life_d = 1e6
     q.next_lay = 1e9                # no growth, so the run stays short
@@ -82,7 +84,8 @@ def test_workers_all_die_colony_ends(monkeypatch):
     """Workers all die, the queen's reserve left as it is: the colony ends by itself."""
     fast(monkeypatch)
     w, col = opened_colony(1)
-    monkeypatch.setattr(C, "QUEEN_UPKEEP_D", UPKEEP_D)
+    # The real upkeep per 20 s day (upkeep counts base days).
+    monkeypatch.setattr(C, "QUEEN_UPKEEP_D", UPKEEP_D * C.LIFE_DAY_BASE / C.LIFE_DAY_S)
     q = col.queen
     for a in list(col.workers):
         col.kill(a, "age")

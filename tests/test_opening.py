@@ -15,10 +15,8 @@ def fast(monkeypatch):
     monkeypatch.setattr(C, "TEND_S", (0.5, 1.5))
     monkeypatch.setattr(C, "IDLE_S", (1.0, 3.0))
     monkeypatch.setattr(C, "ROLE_CHECK_S", (5.0, 15.0))
-    # Hunger in proportion to task times as at the real pace (864 s days): 8 * 864 / 20.
-    monkeypatch.setattr(C, "STARVE_D", 350.0)
-    # The queen's upkeep likewise: digging takes sim seconds, about 180 days at this pace.
-    monkeypatch.setattr(C, "QUEEN_UPKEEP_D", UPKEEP_D * 20.0 / 864.0)
+    # Worker hunger and the queen's upkeep count base days (LIFE_DAY_BASE), so they keep
+    # the real pace against task times without scaling.
 
 
 UPKEEP_D = C.QUEEN_UPKEEP_D
