@@ -78,10 +78,18 @@ def want_lay(queen, brood):
     return d >= C.SECOND_BATCH_D and queen.laid < C.FIRST_CLUTCH + C.SECOND_BATCH
 
 
-def want_lay_open(queen, brood):
-    """After opening: lay while the reserve allows, on schedule, under the brood cap."""
+def brood_ok(brood, nurses, workers):
+    """The brood and safety rules for laying: brood under BROOD_PER_NURSE per nurse (at
+    least one), workers plus brood under COLONY_MAX."""
+    return (len(brood) < C.BROOD_PER_NURSE * max(1, nurses)
+            and workers + len(brood) < C.COLONY_MAX)
+
+
+def want_lay_open(queen, brood, nurses, workers):
+    """After opening: lay while the reserve allows, on schedule, while the nurses can care
+    for the brood and under the safety limit."""
     return (queen.reserve > C.LAY_MIN_RESERVE and day(queen) >= queen.next_lay
-            and len(brood) < C.BROOD_MAX)
+            and brood_ok(brood, nurses, workers))
 
 
 def want_eat(queen, brood):
@@ -152,7 +160,7 @@ def _sub(brood, queen, dt, feeding, rng=None, cared=True, dead=None):
 
 def feed_open(colony, dt, nurses):
     """Open nest: nurses feed larvae (danger first, then oldest, NURSE_LARVAE each) and refill the
-    queen's reserve, all from colony.food, which stays within 0 to FOOD_MAX."""
+    queen's reserve while food is above FOOD_SPARE, all from colony.food, which stays within 0 to FOOD_MAX."""
     days = dt / C.LIFE_DAY_S
     q = colony.queen
     food = min(C.FOOD_MAX, max(0.0, colony.food))
@@ -162,8 +170,8 @@ def feed_open(colony, dt, nurses):
                 break
             share = feed_one(b, days)
             food = max(0.0, food - C.FEED_COST_D * days * share)
-        if food > 0 and q.reserve < 1.0:
-            g = min(C.QUEEN_FEED_D * days, food, 1.0 - q.reserve)
+        if food > C.FOOD_SPARE and q.reserve < 1.0:
+            g = min(C.QUEEN_FEED_D * days, food - C.FOOD_SPARE, 1.0 - q.reserve)
             q.reserve += g
             food -= g
     colony.food = min(C.FOOD_MAX, max(0.0, food))

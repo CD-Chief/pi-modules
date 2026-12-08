@@ -37,7 +37,7 @@ def test_eating_takes_food(opened):
     assert col.food == pytest.approx(1.0 - 0.5 * C.MEAL_FOOD)
     assert a.hunger == pytest.approx(0.0)
     a.hunger = 0.8
-    col.food = 0.002
+    col.food = 0.2 * C.MEAL_FOOD
     WK.eat(a, col)
     assert col.food == 0.0
     assert a.hunger == pytest.approx(0.8 - 0.2)
@@ -58,7 +58,7 @@ def test_sealed_eat_from_reserve(opened):
     w, col = opened
     col.nest.opened = False
     q = col.queen
-    q.reserve = C.FEED_MIN_RESERVE + 0.004
+    q.reserve = C.FEED_MIN_RESERVE + 0.4 * C.MEAL_FOOD
     a = born(col, 0, 0)
     a.hunger = 1.0
     assert WK.can_eat(col)
@@ -82,6 +82,8 @@ def test_starve_without_food(opened, monkeypatch):
         C.FINDS_PER_DAY = 0
         col.supply = 0.0
         col.food = 0.0
+        for a in col.workers:
+            a.carrying = None        # no find on its way in
         for _ in range(int(8.5 * C.LIFE_DAY_S / 0.5)):
             col.update(0.5)
             assert col.food >= 0.0 and col.queen.reserve >= 0.0

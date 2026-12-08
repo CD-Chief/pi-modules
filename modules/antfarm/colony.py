@@ -258,7 +258,7 @@ class Queen(Ant):
             if self.timer > 0:
                 return
             if self.phase == "colony":
-                if B.want_lay_open(self, col.brood):
+                if B.want_lay_open(self, col.brood, *col.lay_counts()):
                     self._visit("lay")
                 else:
                     self.dir = 4 if self.dir == 0 else 0
@@ -408,12 +408,19 @@ class Colony:
         ok = [i for i in self.finished() if count.get(i, 0) < C.PILE_CAP]
         return min(ok, key=lambda i: (n.rooms[i - 1]["path"], i)) if ok else None
 
+    def lay_counts(self):
+        """(nurses, born workers) for the laying rules; test workers left out."""
+        nurses = workers = 0
+        for a in self.workers:
+            if a.role != "test":
+                workers += 1
+                nurses += a.role == "nurse"
+        return nurses, workers
+
     def hatch(self, out):
         """Turn pupae that came out into workers on the pile stand cells (small when laid
-        while sealed). None past MAX_WORKERS."""
+        while sealed). Every pupa becomes a worker."""
         for b in out:
-            if sum(1 for a in self.workers if a.role != "test") >= C.MAX_WORKERS:
-                return
             i = B.pile_of(b, self.nest)
             cells = self.pile_stand(i) or [(self.queen.x, self.queen.y, 0)]
             away = 4 if B.pile_floor(self.nest, i)[1] > 0 else 0

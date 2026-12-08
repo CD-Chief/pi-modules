@@ -294,14 +294,29 @@ def test_food_bounds():
 
 def test_want_lay_open():
     q = queen(phase="colony", sealed_t=50 * DAY, next_lay=49.0)
-    assert B.want_lay_open(q, [])
+    assert B.want_lay_open(q, [], 1, 5)
     q.next_lay = 51.0
-    assert not B.want_lay_open(q, [])
+    assert not B.want_lay_open(q, [], 1, 5)
     q.next_lay = 0.0
-    assert not B.want_lay_open(q, [B.new_egg()] * C.BROOD_MAX)
-    assert B.want_lay_open(q, [B.new_egg()] * (C.BROOD_MAX - 1))
     q.reserve = C.LAY_MIN_RESERVE
-    assert not B.want_lay_open(q, [])
+    assert not B.want_lay_open(q, [], 1, 5)
+
+
+def test_lay_per_nurse_at_the_edge():
+    q = queen(phase="colony", sealed_t=50 * DAY, next_lay=0.0)
+    n = C.BROOD_PER_NURSE
+    assert B.want_lay_open(q, [B.new_egg()] * (2 * n - 1), 2, 10)
+    assert not B.want_lay_open(q, [B.new_egg()] * (2 * n), 2, 10)
+    # No nurse yet counts as one.
+    assert B.want_lay_open(q, [B.new_egg()] * (n - 1), 0, 10)
+    assert not B.want_lay_open(q, [B.new_egg()] * n, 0, 10)
+
+
+def test_lay_safety_limit_at_the_edge():
+    q = queen(phase="colony", sealed_t=50 * DAY, next_lay=0.0)
+    brood = [B.new_egg()] * 10
+    assert B.want_lay_open(q, brood, 20, C.COLONY_MAX - 11)
+    assert not B.want_lay_open(q, brood, 20, C.COLONY_MAX - 10)
 
 
 def _old_layout(items, n):

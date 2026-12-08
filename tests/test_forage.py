@@ -24,7 +24,8 @@ def run(w, col, seconds, log):
         assert 0 <= col.food <= C.FOOD_MAX
         for a in col.workers:
             assert abs(a.x - cx) <= C.FORAGE_RANGE + 6
-            if a.carrying is not None and held[id(a)] is None:
+            # Food finds only: new workers may clean and carry refuse inside.
+            if a.carrying in ("crop", "prey") and held.get(id(a)) is None:
                 assert a.y < w.surface[a.x]
                 log.append(a.carrying)
             held[id(a)] = a.carrying

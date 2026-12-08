@@ -14,11 +14,6 @@ def test_open_colony_raises_full_size_workers(monkeypatch, seed):
     q = col.queen
     laid0, born0 = q.laid, col.born
     pupated = False
-    # Hungriest-first feeding spreads the nurses thin; with the first few nanitics only
-    # (and their short lives at this pace) no larva finished growing on seed 2 (block 6),
-    # so the nanitics are kept alive and nursing here. Block 7 tunes the balance.
-    for a in col.workers:
-        a.role, a.role_t, a.task, a.life_d = "nurse", 1e9, "", 1e6
     for _ in range(int(60 * C.LIFE_DAY_S / 0.5)):
         col.food = max(col.food, 0.3)      # foragers come in step 4; keep food here
         col.update(0.5)
