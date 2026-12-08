@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-08 (phase 4 block 3 planned).
+Updated 2026-12-08 (phase 4 block 3 built).
 
 ## Where we are
 
@@ -14,7 +14,7 @@ Not yet run for block 7. After the push: `git push origin dev`, then `gh workflo
 
 ## Next block
 
-Phase 4 blocks 1 (touch, camera zoom 1x to 4x, manual badge, `--camera`, `cam_*` stats) and 2 (auto director: `events.py`, `director.py`, stats `cam_kind`, `cam_shots`, `cam_events`) are built on `dev`, not pushed; review round 1 of each: no blocking findings. Block 2's one minor (`test_rooms.py::test_no_face_rests_keeps_role` fails, from before) is step 1 of block 3. Block 3, rounded edges (`docs/plans/phase-4-block-3.md`), is planned, not built: an edge layer at 2 px per cell (smoothed quarters, wall line on the tunnel side, option D of `docs/design/phase-4-block-3.html`), cached in 16-cell tiles, stats `edge_ms`, `edge_tiles`. It is the last block of phase 4. Later, parked by the owner: faster tests.
+Phase 4 is built on `dev`, not pushed. Blocks 1 (touch, camera zoom, `--camera`, `cam_*` stats) and 2 (auto director, `cam_kind`, `cam_shots`, `cam_events`): review round 1 of each, no blocking findings. Block 3, rounded edges (`docs/plans/phase-4-block-3.md`), built, not reviewed: the rooms test fixed, `modules/antfarm/edges.py` (2 px per cell, smoothed quarters, wall line on the tunnel side, 16-cell tiles), the renderer draws the ground from it, stats `edge_ms`, `edge_tiles`. A dug cell costs about 9 ms a frame on the Pi against 2 ms before; the device check decides. Next: review block 3, then close phase 4 (push `dev`, CI green, lifecycle run, merge). Later, parked by the owner: faster tests.
 
 ## Saved-data changes on dev, not on main
 
@@ -28,11 +28,11 @@ Older saves load.
 
 ## Open owner decisions
 
-- Phase 4 block 3 (provisional, overnight, `docs/owner-review.md`): edge look D (smoothed edge with the wall line); C is `EDGE_LINE = False`. Demo `docs/design/phase-4-block-3.html`.
+- Phase 4 block 3 (provisional, overnight, `docs/owner-review.md`): edge look D (smoothed edge with the wall line); C is `EDGE_LINE = False`. Demo `docs/design/phase-4-block-3.html`. Device check in `docs/owner-todo.md`.
 - Phase 4 block 2 (provisional, overnight, `docs/owner-review.md`): director pacing (close-ups 20 s, wide 30 s after every 3 close-ups, zoom 2 moving and 3 still, no caption).
 - Phase 4 block 1 (provisional, overnight, `docs/owner-review.md`): gesture mode fallback by default until the touch probe runs; manual badge B. Settings gain `touch.gestures` (additive, not on main).
 - `FEED_COST_D = 0.005` (provisional). Phase 2 block 3 save rules (provisional, `docs/owner-review.md`). Majors: species switch or larger worker class (phase 7).
 
 ## Not yet run (long checks, screens)
 
-Full suite and soak not run on the Pi (CI runs them on push). Block 1 and block 2 light checks passed (block 2 screenshot `.screenshots/phase-4-block-2/auto.png` shows the whole farm, as planned). `tests/test_rooms.py::test_no_face_rests_keeps_role` fails on `dev` before and after block 2 (seen in the block 2 build; not looked into). Device checks in docs/owner-todo.md (block 1: probe, gestures, CPU at 4x; block 2: an hour of shots) not run.
+Full suite and soak not run on the Pi (CI runs them on push). Block 3 light checks passed (edges, render, camera, modules, rooms tests; pyflakes). Screenshots `.screenshots/phase-4-block-3/1x.png` and `4x.png` show the rounded tunnel, chamber end and mound; the wall line is faint at 1x. Device checks in docs/owner-todo.md (blocks 1, 2, 3) not run.

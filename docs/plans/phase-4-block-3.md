@@ -121,6 +121,9 @@ New stats keys (additive): `edge_ms` (float), `edge_tiles` (int).
 - Ground drawn at 2 px per cell (the frame's resolution): planner, so the block 1 zoom path stays as it is.
 - The demo is rendered by a prototype from a real world (seed 42) with a test tunnel, a test chamber, a half-dug face and four spoil grains carved in; the prototype's timing (full build about 160 ms on the Pi) is the planning estimate.
 - The failing rooms test is fixed in the test (step 1), as the phase 4 block 2 review asked for before the phase merge.
+- Build: three flipped quarters (a convex corner cell) flip only the outer corner quarter; four draw square. The plain guard left every convex corner square.
+- Build: a changed cell dirties tiles within 3 cells, not 2 (the guard and the wall line reach one ring further); the incremental equals full test checks it.
+- Build: a dug cell frame costs about 9 ms on the Pi against 2 ms before (full rebuild 110 ms against 7 ms); over the 1 ms margin, kept, written in decisions; the device check decides.
 
 ## Next blocks
 
@@ -132,10 +135,10 @@ None in phase 4: this is its last block. After its review, the phase closes (pus
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-4-block-3.md
+/review-block docs/plans/phase-4-block-3.md
 ```
 
 Or run it unattended, in the terminal:

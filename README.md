@@ -128,6 +128,8 @@ grids, `QUEEN_WINGED_FINE_TEXT` and `WINGS_ITEM_FINE_TEXT`. The 2x grids are kep
 `--compare`. The view follows what the ant touches: on a floor or ceiling the side profile faces
 east or west, on a wall it faces up or down with the legs on the wall, and with nothing next to
 it (the back wall of a dug room) the top view shows its walking direction.
+The ground is drawn at 2 screen pixels per cell, with rounded edges between open and solid
+cells and a darker wall line on the tunnel side (`modules/antfarm/edges.py`).
 
 ## Saving
 

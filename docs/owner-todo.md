@@ -87,3 +87,8 @@ Things the owner does by hand.
 - Leave the farm alone for an hour with an opened colony, then count the shots in `stats.jsonl`:
   `grep -o '"cam_kind":"[a-z]*"' /home/pi/farm-data/antfarm/stats.jsonl | sort | uniq -c`
   and read `cam_shots`. Watch a few shots for pace and say if close-ups should be longer, shorter or more often wide.
+
+## Phase 4 block 3: device check
+
+- Look at the farm at 1x and pinch (or double tap) to 4x on the nest. Say C or D: wall line off or on (`EDGE_LINE` in `modules/antfarm/config.py`; D is built). Demo `docs/design/phase-4-block-3.html`.
+- With the farm busy (diggers at work), watch `top -d 5` for the farm's process at 1x and at 4x (target under 10 percent CPU), and read `edge_ms` and `edge_tiles` in `/home/pi/farm-data/antfarm/stats.jsonl`. A dug cell now costs about 9 ms a frame against 2 ms before.
