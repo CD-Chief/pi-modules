@@ -131,24 +131,20 @@ None in phase 4: this is its last block. After its review, the phase closes (pus
 
 ## Next steps
 
-```
-/clear
-```
-```
-/model opus
-```
-```
-/review-block docs/plans/phase-4-block-3.md
-```
-
-Or run it unattended, in the terminal:
+Review round 1: no blocking findings. Phase 4 is done; close it (phase 3 is still unmerged too, so this merge carries both). Push `dev`:
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-4-block-3.md -OpusEffort medium
+git push origin dev
 ```
 
-Or detached, stopping instead of asking:
+Wait for the checks run on the push to pass, then start the lifecycle run (about 3 hours):
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-4-block-3.md -NoQuestions -OpusEffort medium > .run-block/phase-4-block-3.log 2>&1 &
+gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle
+```
+
+When it is green, merge into `main`:
+
+```
+git checkout main && git merge --no-ff dev -m "Merge dev into main" && git push origin main && git checkout dev
 ```

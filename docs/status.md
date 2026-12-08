@@ -14,7 +14,7 @@ Not yet run for block 7. After the push: `git push origin dev`, then `gh workflo
 
 ## Next block
 
-Phase 4 is built on `dev`, not pushed. Blocks 1 (touch, camera zoom, `--camera`, `cam_*` stats) and 2 (auto director, `cam_kind`, `cam_shots`, `cam_events`): review round 1 of each, no blocking findings. Block 3, rounded edges (`docs/plans/phase-4-block-3.md`), built, not reviewed: the rooms test fixed, `modules/antfarm/edges.py` (2 px per cell, smoothed quarters, wall line on the tunnel side, 16-cell tiles), the renderer draws the ground from it, stats `edge_ms`, `edge_tiles`. A dug cell costs about 9 ms a frame on the Pi against 2 ms before; the device check decides. Next: review block 3, then close phase 4 (push `dev`, CI green, lifecycle run, merge). Later, parked by the owner: faster tests.
+Phase 4 is built on `dev`, not pushed. Blocks 1 (touch, camera zoom, `--camera`, `cam_*` stats) and 2 (auto director, `cam_kind`, `cam_shots`, `cam_events`): review round 1 of each, no blocking findings. Block 3, rounded edges (`docs/plans/phase-4-block-3.md`), review round 1: no blocking findings: the rooms test fixed, `modules/antfarm/edges.py` (2 px per cell, smoothed quarters, wall line on the tunnel side, 16-cell tiles), the renderer draws the ground from it, stats `edge_ms`, `edge_tiles`. A dug cell costs about 9 ms a frame on the Pi against 2 ms before; the device check decides. Next: close phase 4 (push `dev`, CI green, lifecycle run, merge). Later, parked by the owner: faster tests.
 
 ## Saved-data changes on dev, not on main
 
