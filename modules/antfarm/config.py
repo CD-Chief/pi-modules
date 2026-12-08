@@ -234,3 +234,9 @@ CAM_REPEAT_S = 300.0     # a kind shot this recently scores CAM_REPEAT_K times a
 CAM_REPEAT_K = 0.25
 CAM_DIRECT_S = 0.5       # sim s between director steps
 CAM_FOLLOW_BOX = 0.5     # middle part of the view a followed ant may move in
+
+# Rounded edges (phase 4 block 3): the ground is drawn at 2 px per cell from an edge layer.
+EDGE_LINE = True         # option D: a darker wall line on the tunnel side; False gives option C
+EDGE_TILE = 16           # tile side in cells (400x240 is 25 by 15 tiles)
+EDGE_PAD = 3             # cells of context read around a tile
+EDGE_FULL = 60           # more tiles than this at once: one full build instead
