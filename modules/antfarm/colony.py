@@ -7,6 +7,7 @@ from . import roles as R
 from . import rooms as RM
 from . import workers as WK
 from . import world as W
+from .events import Events
 from .ants import Ant, quantise, surface_normal
 from .nav import arrived, Nav
 from .roles import on_midden, refuse_inside
@@ -83,6 +84,8 @@ class Queen(Ant):
         if self.delay > 0:
             self.delay -= dt
             return
+        if self.t == 0.0 and col is not None:
+            col.events.emit("arrive", self.lx, self.ly, self)
         self.fx += self.side * C.QUEEN_FLY_SPEED * dt
         self.t += dt
         span = abs(self.lx - self.sx)
@@ -194,6 +197,8 @@ class Queen(Ant):
             if old is None:
                 self.task = "go"
                 return
+            if self.phase == "digging":
+                col.events.emit("dig", c[0], c[1])
             nest.dug += 1
             self.carrying = W.spoil_shade(old)
             if self.phase == "digging":
@@ -319,6 +324,7 @@ class Colony:
     def __init__(self, world, rng, test_workers=0):
         self.world = world
         self.rng = rng
+        self.events = Events()
         self.queen = Queen.arrive(world, rng)
         self.workers = []
         for _ in range(min(test_workers, C.MAX_TEST_WORKERS)):
@@ -436,6 +442,7 @@ class Colony:
             a.role_t = 0.0
             self.workers.append(a)
             self.born += 1
+            self.events.emit("hatch", x, y)
             self.add_refuse("case", x, y, False)
 
     # Death and refuse
@@ -765,10 +772,13 @@ class Colony:
     def update(self, dt):
         w, rng = self.world, self.rng
         self.t += dt
+        self.events.t = self.start_t + self.t
         self.nav.tick(dt)
         q = self.queen
         before = (len(self.brood), q.laid, q.eaten)
         changed = self.queen.update(dt, w, rng, self)
+        if q.laid > before[1]:
+            self.events.emit("lay", q.x, q.y, q)
         if self.queen_check(dt):
             changed = True
         if (len(self.brood), q.laid, q.eaten) != before:

@@ -4,6 +4,7 @@ import random
 from . import config as C
 from .ants import Ant
 from .colony import Colony, Queen
+from .events import Events
 from .nav import Nav
 from .nest import Nest
 from .world import World
@@ -133,6 +134,7 @@ def colony_to_dict(c):
 def colony_from_dict(d, world):
     c = Colony.__new__(Colony)
     c.world = world
+    c.events = Events()
     c.queen = ant_from_dict(d["queen"])
     c.workers = [ant_from_dict(a) for a in d["workers"]]
     c.items = [dict(i) for i in d["items"]]

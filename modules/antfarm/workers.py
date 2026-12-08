@@ -206,6 +206,7 @@ def _run_dig(a, dt, col):
             if old is None:
                 done(a, col)
                 return
+            col.events.emit("dig", x, y)
             nest.dug += 1
             a.carrying = W.spoil_shade(old)
             a.target = (col.drop_x(nest), -1)
@@ -336,6 +337,8 @@ def _run_forage(a, dt, col):
                 and rng.random() < min(1.0, C.FIND_P * dt)):
             col.supply -= 1
             a.carrying = "prey" if rng.random() < C.PREY_P else "crop"
+            if a.carrying == "prey":
+                col.events.emit("prey", a.x, a.y, a)
             go_home(a, col)
             return
         a.timer -= dt
@@ -431,6 +434,8 @@ def _run_clean(a, dt, col):
             k = it["kind"]
             a.carrying = ("body_s" if it.get("small", False) else "body") if k == "body" else k
             a.task = "out" if nest.opened else "corner"
+            if a.task == "out":
+                col.events.emit("refuse", a.x, a.y, a)
         else:
             a.seek(dt, world, rng, f.dist, a.speed)
     elif a.task == "out":
