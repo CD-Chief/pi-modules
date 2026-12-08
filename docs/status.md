@@ -6,7 +6,7 @@ Updated 2026-12-08.
 
 ## Where we are
 
-Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 6 are on `dev`, reviewed with no blocking findings. Block 7 (`docs/plans/phase-3-block-7.md`) is built on `dev`, not pushed. The owner answered the build's question (feeding-order test at the colony's own limit, see decisions); the test is in. Next: `/review-block docs/plans/phase-3-block-7.md`.
+Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 6 are on `dev`, reviewed with no blocking findings. Block 7 (`docs/plans/phase-3-block-7.md`) is built on `dev`, not pushed. Review round 1 (`docs/plans/phase-3-block-7-review.md`): no blocking findings; one minor (no test that a save with brood over the old cap loads whole) can wait. Left: push `dev` and a passing lifecycle run, then merge into `main`.
 
 What block 7 changed: no hard caps; the colony levels off through food (meal 0.05, the queen fed only above 0.2 food) and nurses (8 brood per nurse); safety limit 120 workers plus brood. Danger-first larva feeding; hunger and upkeep on base days; the mound wears one grain per 120 sim s; stats `workers`, `born`, `worn`, `laying_ok`; `tools/lifecycle.py` judges the 6,000,000-tick CI lifecycle job.
 

@@ -185,7 +185,34 @@ Additive; the save `FORMAT` stays 1.
 
 ## Next steps
 
-Built, with one open owner question on the step 1 check (see `docs/status.md`). After the answer and its fix, review block 7:
+Reviewed, round 1: no blocking findings (one minor can wait, see `docs/plans/phase-3-block-7-review.md`). Phase 3 is done once the lifecycle run passes. Push `dev` and start the run (about 3 hours):
+
+```
+git push origin dev
+```
+```
+gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle
+```
+```
+gh run watch $(gh run list --workflow checks.yml --branch dev --limit 1 --json databaseId -q '.[0].databaseId')
+```
+
+If the judge fails a check, tune as the plan's Numbers say (`MEAL_FOOD` first, then `FOOD_SPARE`) before merging. When it passes and the push checks are green, merge `dev` into `main`:
+
+```
+git checkout main
+```
+```
+git merge --no-ff dev -m "Merge dev into main"
+```
+```
+git push origin main
+```
+```
+git checkout dev
+```
+
+Then plan the action camera, next after phase 3 (roadmap, owner 2026-12-08):
 
 ```
 /clear
@@ -194,17 +221,17 @@ Built, with one open owner question on the step 1 check (see `docs/status.md`). 
 /model opus
 ```
 ```
-/review-block docs/plans/phase-3-block-7.md
+/plan-next action camera
 ```
 
-Or run review and fix unattended, in the terminal:
+Or plan, build, review and fix it unattended, in the terminal:
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-3-block-7.md
+pwsh scripts/run-block.ps1 -Phase "action camera" -MaxBlocks 1
 ```
 
 Or detached, stopping instead of asking:
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-3-block-7.md -NoQuestions > .run-block/phase-3-block-7.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "action camera" -MaxBlocks 1 -NoQuestions > .run-block/action-camera.log 2>&1 &
 ```
