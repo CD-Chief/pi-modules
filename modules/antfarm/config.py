@@ -203,3 +203,10 @@ COLONY_MAX = 120            # safety limit, workers plus brood: laying stops, no
 QUEEN_DIE_D = 0.2           # queen death rate at reserve 0
 WORKER_HUNGRY = 0.7         # worker hunger from which death is possible
 WORKER_DIE_D = 1.0          # worker death rate at hunger 1 (then certain)
+
+# Camera (phase 4 block 1). Frame pixels; whole zoom steps.
+CAM_ZOOM_MAX = 4
+CAM_IDLE_S = 30.0        # back to auto after this long without a touch
+CAM_EASE_S = 0.5         # time constant of the ease toward the target
+CAM_STEP_S = 0.3         # while easing back, the zoom moves one step this often
+CAM_PINCH_STEP = 1.4     # pinch growth for one zoom step up (1/1.4 for one down)
