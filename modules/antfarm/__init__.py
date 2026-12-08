@@ -214,6 +214,16 @@ class AntFarm(Module):
         return {"cam_mode": cam.mode, "cam_zoom": cam.zoom, "cam_touches": cam.touches - t0,
                 "cam_back": cam.backs - b0, "cam_zoom_ms": ms, **director}
 
+    def _edge_stats(self):
+        """Edge layer cost since the last record: mean ms per drawn frame, tiles rebuilt."""
+        r = self.renderer
+        if r is None:
+            return {"edge_ms": 0.0, "edge_tiles": 0}
+        ms = round(r.edge_ms / r.frames, 2) if r.frames else 0.0
+        out = {"edge_ms": ms, "edge_tiles": r.edge_tiles}
+        r.edge_ms, r.edge_tiles, r.frames = 0.0, 0, 0
+        return out
+
     def stats(self):
         c = self.colony.stats() if self.colony else {}
         return {
@@ -277,6 +287,7 @@ class AntFarm(Module):
             "save_ms": self.save_ms,
             "save_kb": self.save_kb,
             **self._cam_stats(),
+            **self._edge_stats(),
         }
 
 

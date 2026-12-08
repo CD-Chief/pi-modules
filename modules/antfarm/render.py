@@ -125,6 +125,7 @@ class Renderer:
         self.edge_builds = 0
         self.edge_ms = 0.0
         self.edge_tiles = 0
+        self.frames = 0                  # frames drawn, for edge_ms per frame
         self.base.set_colorkey(COLORKEY)
         self.big = None              # the scene scaled to the screen, rebuilt only on change
         self.big_size = None
@@ -269,6 +270,7 @@ class Renderer:
             screen.blit(badge, (size[0] - BADGE_IN - badge.get_width(), BADGE_IN))
         if col is not None:
             self.drawn_version = col.version
+        self.frames += 1
         return True
 
     def _build_blits(self):

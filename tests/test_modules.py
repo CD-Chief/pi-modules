@@ -59,3 +59,26 @@ def test_camera_arg():
     assert parse_args(["--camera", "2,400,300"]).camera_at == (2, 400.0, 300.0)
     with pytest.raises(SystemExit):
         parse_args(["--camera", "5,1,1"])
+
+
+def test_edge_stats():
+    import os
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    import pygame
+    pygame.init()
+    try:
+        screen = pygame.display.set_mode((800, 480))
+        mod = load_module("antfarm", {"seed": 4})
+        mod.start()
+        mod.draw(screen)
+        mod.stats()
+        s = mod.stats()
+        assert s["edge_ms"] == 0.0 and s["edge_tiles"] == 0
+        w = mod.world
+        w.dig(200, 200)
+        mod.draw(screen)
+        s = mod.stats()
+        assert s["edge_tiles"] >= 1 and s["edge_ms"] > 0
+        assert mod.stats()["edge_tiles"] == 0
+    finally:
+        pygame.quit()
