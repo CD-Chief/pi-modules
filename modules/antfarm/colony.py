@@ -333,6 +333,8 @@ class Colony:
         self.spoil = 0            # grains come to rest
         self.lost = 0
         self.settle_acc = 0.0
+        self.worn = 0             # spoil grains worn away
+        self.wear_acc = 0.0
         self.brood = []
         self.born = 0
         self.brood_acc = 0.0
@@ -682,6 +684,48 @@ class Colony:
             changed = True
         return changed
 
+    def wear_step(self, dt):
+        """Every SPOIL_WEAR_S one settled spoil grain wears away: the top cell of the
+        highest column (ties by rng) that is SPOIL above the old ground, outside the keep,
+        with no ant or item in its column, while no grain falls. True when a cell changed."""
+        nest = self.nest
+        if nest is None:
+            return False
+        self.wear_acc += dt
+        if self.wear_acc < C.SPOIL_WEAR_S:
+            return False
+        self.wear_acc -= C.SPOIL_WEAR_S
+        if self.wear_acc >= C.SPOIL_WEAR_S:
+            self.wear_acc = self.wear_acc % C.SPOIL_WEAR_S     # at most one per step
+        if self.grains:
+            return False
+        w = self.world
+        busy = {a.x for a in [self.queen] + self.workers}
+        busy.update(it["x"] for it in self.items)
+        best, cols = None, []
+        for x in range(C.GRID_W):
+            if nest.keep[0] <= x <= nest.keep[1] or x in busy:
+                continue
+            y = 0
+            while y < nest.ground[x] and w.material(x, y) == W.AIR:
+                y += 1
+            if y >= nest.ground[x] or w.material(x, y) != W.SPOIL:
+                continue
+            if best is None or y < best:
+                best, cols = y, [x]
+            elif y == best:
+                cols.append(x)
+        if not cols:
+            return False
+        x = cols[0] if len(cols) == 1 else self.rng.choice(cols)
+        w.set_cell(x, best, W.AIR)
+        y = best + 1
+        while y < C.GRID_H and not w.is_solid(x, y):
+            y += 1
+        w.surface[x] = y
+        self.worn += 1
+        return True
+
     def lift(self):
         """Move ants and items out of solid cells, one row up at a time."""
         w = self.world
@@ -765,6 +809,8 @@ class Colony:
             q.shed_at = None
             changed = True
         if self.settle(dt):
+            changed = True
+        if self.wear_step(dt):
             changed = True
         if self.lift():
             changed = True

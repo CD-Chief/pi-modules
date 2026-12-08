@@ -196,6 +196,7 @@ BROOD_NEGLECT_D = 4.0       # days untended to full neglect, eggs and pupae
 BROOD_ROT_D = 0.5           # egg or pupa death rate at full neglect
 QUEEN_UPKEEP_D = 0.002      # the queen's reserve cost per base day (LIFE_DAY_BASE)
 QUEEN_LOW = 0.1             # reserve below which the queen may starve
+SPOIL_WEAR_S = 120.0        # sim s per worn spoil grain, highest column first
 FOOD_SPARE = 0.2            # colony food kept back before the queen is fed (block 7)
 BROOD_PER_NURSE = 8         # brood items per nurse before the queen pauses laying
 COLONY_MAX = 120            # safety limit, workers plus brood: laying stops, nothing is lost

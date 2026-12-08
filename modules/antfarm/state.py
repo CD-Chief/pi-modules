@@ -118,6 +118,7 @@ def colony_to_dict(c):
             "nest": nest_to_dict(c.nest) if c.nest else None,
             "grains": [list(g) for g in c.grains], "spoil": c.spoil, "lost": c.lost,
             "settle_acc": c.settle_acc, "version": c.version,
+            "worn": c.worn, "wear_acc": c.wear_acc,
             "brood": [dict(b) for b in c.brood], "born": c.born, "brood_acc": c.brood_acc,
             "food": c.food, "supply": c.supply, "finds": c.finds,
             "deaths_age": c.deaths_age, "deaths_hunger": c.deaths_hunger,
@@ -140,6 +141,8 @@ def colony_from_dict(d, world):
     c.spoil = d["spoil"]
     c.lost = d["lost"]
     c.settle_acc = d["settle_acc"]
+    c.worn = d.get("worn", 0)
+    c.wear_acc = d.get("wear_acc", 0.0)
     c.version = d["version"]
     c.brood = [dict(b) for b in d.get("brood", [])]
     for b in c.brood:
