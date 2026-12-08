@@ -16,7 +16,9 @@ Not yet run for block 7. After the push: `git push origin dev`, then `gh workflo
 
 ## Next block
 
-After block 7's review and a passing lifecycle run, phase 3 is done and `dev` is merged into `main`. Later, parked by the owner: faster tests.
+Phase 3: after a passing lifecycle run, phase 3 is done and `dev` is merged into `main`.
+
+Phase 4 block 1 (`docs/plans/phase-4-block-1.md`) is planned, not built: touch gestures in the runner (tap, double tap, drag, pinch), a touch probe tool, a camera with whole-step zoom 1x to 4x, zoomed drawing, a manual badge, back to auto after 30 s. Demo `docs/design/phase-4-block-1.html`. Next: block 2 (auto director), block 3 (smoother look). Later, parked by the owner: faster tests.
 
 ## Saved-data changes on dev, not on main
 
@@ -30,6 +32,7 @@ Phase 2 and phase 3 block 1 to 6 saves load; a save with brood over the old cap 
 
 ## Open owner decisions
 
+- Phase 4 block 1 (provisional, overnight, `docs/owner-review.md`): gesture mode fallback by default until the touch probe runs; manual badge B.
 - `FEED_COST_D = 0.005` (provisional). Phase 2 block 3 save rules (provisional, `docs/owner-review.md`). Majors: species switch or larger worker class (phase 7).
 
 ## Not yet run (long checks, screens)

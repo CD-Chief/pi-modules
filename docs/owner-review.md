@@ -117,3 +117,20 @@ Commits:
 - 4666672 Workers have a lifespan and die, leaving a body that falls to the floor
 
 Logs: `.run-block/logs/overnight-20261207-1623` (git-ignored). Not run: the full test suite and soak runs. Nothing pushed, nothing merged into main.
+
+## Plan phase 4 block 1, docs/plans/phase-4-block-1.md, 2026-12-08
+
+1. Gesture mode by default.
+   - Question: until the touch probe has been run on the Pi, should the farm expect pinch (two fingers) or use the fallback (one-finger drag pans, double tap steps the zoom 1x to 4x and then back to auto)?
+   - Options: pinch by default; fallback by default; detect at run time from the first two-finger touch.
+   - Chosen: fallback by default, switched with `"touch": {"gestures": "pinch"}` in `settings.local.json` once the probe says `pinch: yes`. Fallback works with the mouse events SDL already sends for one finger, so it cannot break touch; run-time detection would change what a double tap means halfway through a day.
+   - Depends on it: `runner/settings.py` (default), `runner/gestures.py`, `modules/antfarm/camera.py` (`double_tap`), README.
+   - Change later: one settings line; no code.
+   - Demo: `docs/design/phase-4-block-1.html`, section 3.
+2. Badge while the camera is held by touch (manual).
+   - Question: show anything on screen while the camera is in manual?
+   - Options: A no badge; B a small pill at the top right with the zoom step and "manual"; C corner brackets.
+   - Chosen: B. It tells why the camera is not following events and how far it is zoomed; it uses the end card's panel colours and hides while the end card shows.
+   - Depends on it: `modules/antfarm/render.py` (badge surface), its render test.
+   - Change later: small (one function; A is deleting it).
+   - Demo: `docs/design/phase-4-block-1.html`, section 2 (A, B, C side by side, B outlined).
