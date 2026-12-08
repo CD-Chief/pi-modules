@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-08.
+Updated 2026-12-08 (phase 4 block 1 built).
 
 ## Where we are
 
@@ -16,9 +16,7 @@ Not yet run for block 7. After the push: `git push origin dev`, then `gh workflo
 
 ## Next block
 
-Phase 3: after a passing lifecycle run, phase 3 is done and `dev` is merged into `main`.
-
-Phase 4 block 1 (`docs/plans/phase-4-block-1.md`) is planned, not built: touch gestures in the runner (tap, double tap, drag, pinch), a touch probe tool, a camera with whole-step zoom 1x to 4x, zoomed drawing, a manual badge, back to auto after 30 s. Demo `docs/design/phase-4-block-1.html`. Next: block 2 (auto director), block 3 (smoother look). Later, parked by the owner: faster tests.
+Phase 4 block 1 (`docs/plans/phase-4-block-1.md`) is built on `dev`, not reviewed, not pushed: a touch probe tool, gestures in the runner (tap, double tap, drag, pinch; taps now reach modules on release), the `touch.gestures` setting (fallback by default), a camera with whole-step zoom 1x to 4x, zoomed drawing, manual badge B, back to auto after 30 s, `--camera Z,X,Y`, stats `cam_mode`, `cam_zoom`, `cam_touches`, `cam_back`, `cam_zoom_ms`. Next: review of block 1, then block 2 (auto director), block 3 (smoother look). Later, parked by the owner: faster tests.
 
 ## Saved-data changes on dev, not on main
 
@@ -32,9 +30,9 @@ Phase 2 and phase 3 block 1 to 6 saves load; a save with brood over the old cap 
 
 ## Open owner decisions
 
-- Phase 4 block 1 (provisional, overnight, `docs/owner-review.md`): gesture mode fallback by default until the touch probe runs; manual badge B.
+- Phase 4 block 1 (provisional, overnight, `docs/owner-review.md`): gesture mode fallback by default until the touch probe runs; manual badge B. Settings gain `touch.gestures` (additive, not on main).
 - `FEED_COST_D = 0.005` (provisional). Phase 2 block 3 save rules (provisional, `docs/owner-review.md`). Majors: species switch or larger worker class (phase 7).
 
 ## Not yet run (long checks, screens)
 
-Full suite and soak not run on the Pi (CI runs them on push). Light checks of each step passed. No screens changed (nothing new is drawn), so no screenshots. Device checks in docs/owner-todo.md not run.
+Full suite and soak not run on the Pi (CI runs them on push). Light checks of each step passed. Screenshots of 1x, 2x and 4x in `.screenshots/phase-4-block-1/` match the demo (crisp pixels, badge B top right); the chosen point 440,260 is underground with no ants in view, so ant placement under zoom is covered by the pixel tests only. Device checks in docs/owner-todo.md (probe, gestures, CPU at 4x) not run.

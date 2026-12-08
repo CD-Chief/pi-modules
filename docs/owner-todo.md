@@ -73,3 +73,11 @@ Things the owner does by hand.
 - Watch the spoil mound shrink on the Pi screen over a few hours (one grain every 2 minutes at speed 1).
 - Update the live farm: back up `/home/pi/farm-data` first, then update `/home/pi/farm-live`. A resumed colony starts paying the new meal cost; its food is at the cap, so it has room.
 - Once a grown colony exists, watch `top` on the Pi (up to about 60 workers against 25 before).
+
+## Phase 4 block 1: device checks
+
+- Stop the live farm (`docs/live-farm.md`), then run the touch probe for 30 s: touch with one finger, then pinch with two:
+  `cd /home/pi/modules && WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 SDL_VIDEODRIVER=wayland python3 tools/touch_probe.py --seconds 30 --out /home/pi/farm-data/touch-probe.jsonl`
+- If it prints `pinch: yes`, set `"touch": {"gestures": "pinch"}` in `settings.local.json`.
+- Start the farm again and try swipe, pinch (or the fallback double tap steps), double tap and the 30 s return on the real screen.
+- At 4x with the farm busy, watch `top` for 30 s (target under 10 percent CPU) and read `cam_zoom_ms` in `stats.jsonl`.

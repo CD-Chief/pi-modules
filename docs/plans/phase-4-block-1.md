@@ -165,13 +165,13 @@ New stats keys (additive): `cam_mode` (str), `cam_zoom` (int), `cam_touches` (in
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-4-block-1.md
+/review-block docs/plans/phase-4-block-1.md
 ```
 
-Or build, review and fix it unattended, in the terminal:
+Or review and fix it unattended, in the terminal:
 
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-4-block-1.md -OpusEffort medium

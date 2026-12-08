@@ -35,6 +35,7 @@ Use a reviewed commit, not one in the middle of a block. Newer code loads older 
 - `runner/savefile.py` writes `save.json.tmp`, forces it to disk, moves the old save to `save.prev.json`, then renames the new file into place. A power cut mid-write never leaves a half-written save; at most 5 minutes are lost.
 - On start it loads `save.json`; if that fails it is renamed `save.bad.json` and `save.prev.json` is tried; if both fail, a new world starts. `--new-world` starts fresh on purpose.
 - `stats.jsonl` rotates at 5 MB and keeps 3 older files (about 20 MB at most).
+- The camera (zoom and view) is not saved; a restart starts on auto.
 - A colony that ends writes one line to `colonies.jsonl` (the last 100 are kept) and a new world starts after the end card.
 
 ## Memory on the Pi (2 GB)

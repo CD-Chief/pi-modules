@@ -159,6 +159,19 @@ It reaches `night` when the sun is below -6 degrees and `day` from +3 degrees. T
 for `wake_seconds` and is not passed to the module. The original value is restored on exit. If
 the file is missing or not writable, one line goes to stderr and dimming stays off.
 
+## Touch and camera
+
+The runner turns touch into gestures (`runner/gestures.py`) and hands them to the module. Mode
+is set in `settings.local.json` with `"touch": {"gestures": "fallback"}` (default) or `"pinch"`.
+
+- Fallback (any screen): drag pans, double tap steps the zoom 1x, 2x, 3x, 4x, then back to auto.
+- Pinch: drag (one or two fingers) pans, pinch zooms in whole steps, double tap goes back to auto.
+- In both, a tap that wakes the dimmed screen does nothing else, and the camera goes back to
+  auto 30 s after the last touch. A small "2x manual" badge shows while the camera is held.
+- `--camera Z,X,Y` holds the camera at zoom Z on frame point X,Y (for screenshots and checks).
+- `python3 tools/touch_probe.py --seconds 30 --out probe.jsonl` records raw touch events and
+  prints `pinch: yes` when two fingers arrive on this screen.
+
 ## Tuning data
 
 Every run appends one JSON line per stats interval to `<data_dir>/<module>/stats.jsonl`
