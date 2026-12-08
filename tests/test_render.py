@@ -390,3 +390,67 @@ def test_queen_body_draws(screen):
     r.draw(screen)
     dry = r.bank.refuse[round(r.light * C.LIGHT_LEVELS)][("dry_queen", it["dir"])]
     assert any(s is dry for s, _ in r.blit_list)
+
+
+def test_zoom1_same_as_no_view(screen):
+    r1 = make(W.World(3))
+    r1.draw(screen)
+    a = pygame.image.tostring(screen, "RGB")
+    screen.fill((0, 0, 0))
+    r2 = make(W.World(3))
+    r2.draw(screen, (0, 0, 800, 480, 1), None)
+    assert pygame.image.tostring(screen, "RGB") == a
+
+
+def test_zoom2_cell_is_4px(screen):
+    r = make(W.World(3))
+    r.draw(screen)
+    ref = tuple(screen.get_at((0, 0)))
+    r.draw(screen, (0, 0, 400, 240, 2))
+    assert {tuple(screen.get_at((x, y))) for x in range(4) for y in range(4)} == {ref}
+    cell = tuple(screen.get_at((200 * 2, 120 * 2)))
+    r.draw(screen)
+    assert cell == tuple(screen.get_at((200, 120)))
+
+
+def test_card_not_zoomed_and_hides_badge(screen):
+    from modules.antfarm.render import CARD_X, CARD_Y, build_badge
+    summary = {"colony": 1, "queen_cause": "age", "queen_life_y": 1.0, "screen_days": 2.0,
+               "born": 1, "peak": 1, "laid": 1, "rooms": 1, "finds": 1, "deaths_age": 1,
+               "deaths_hunger": 0}
+    r = make(W.World(3))
+    r.set_end(summary, 100)
+    badge = build_badge(2)
+    r.draw(screen, (100, 100, 400, 240, 2), badge)
+    want = tuple(r.card.get_at((2, 2)))[:3]
+    got = tuple(screen.get_at((CARD_X + 2, CARD_Y + 2)))[:3]
+    r.set_end(None, 0)
+    r.draw(screen, (100, 100, 400, 240, 2), None)
+    plain = tuple(screen.get_at((CARD_X + 2, CARD_Y + 2)))[:3]
+    assert got != plain and all(abs(a - b) <= 40 for a, b in zip(got, want))
+
+
+def test_badge_only_when_given(screen):
+    from modules.antfarm.render import BADGE_IN, build_badge
+    r = make(W.World(3))
+    r.draw(screen, (0, 0, 400, 240, 2), None)
+    bare = pygame.image.tostring(screen, "RGB")
+    b = build_badge(2)
+    r.draw(screen, (0, 0, 400, 240, 2), b)
+    assert pygame.image.tostring(screen, "RGB") != bare
+    r2 = make(W.World(3))
+    r2.draw(screen, (0, 0, 400, 240, 2), None)
+    at = (800 - BADGE_IN - b.get_width() // 2, BADGE_IN + b.get_height() // 2)
+    plain = tuple(screen.get_at(at))
+    r.draw(screen, (0, 0, 400, 240, 2), b)
+    r.draw(screen, (0, 0, 400, 240, 2), None)
+    r.draw(screen, (0, 0, 400, 240, 2), b)
+    assert tuple(screen.get_at(at)) != plain
+
+
+def test_unchanged_view_returns_false(screen):
+    r = make(W.World(3))
+    v = (50, 40, 400, 240, 2)
+    assert r.draw(screen, v) is True
+    assert r.draw(screen, v) is False
+    assert r.draw(screen, (60, 40, 400, 240, 2)) is True

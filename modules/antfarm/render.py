@@ -1,5 +1,6 @@
 """Draws the world: a 400x240 scene scaled once per change, then fine ants at screen pixels."""
 import math
+import time
 
 import numpy as np
 import pygame
@@ -36,6 +37,23 @@ CARD_PAD = 16
 CARD_COLS = 3
 CARD_ROW_H = 18
 PANEL_ALPHA = 215
+BADGE_IN = 12             # the manual badge's margin from the top right
+
+
+def build_badge(zoom):
+    """Option B from the demo: a pill with the zoom step (accent) and "manual" (text)."""
+    if not pygame.font.get_init():
+        pygame.font.init()
+    font = pygame.font.Font(None, 20)
+    a = font.render(f"{zoom}x", True, UI["accent"])
+    b = font.render("manual", True, UI["text"])
+    gap, padx, h = 6, 9, max(a.get_height(), b.get_height()) + 8
+    w = padx * 2 + a.get_width() + gap + b.get_width()
+    s = pygame.Surface((w, h), pygame.SRCALPHA)
+    pygame.draw.rect(s, UI["panel"] + (PANEL_ALPHA,), s.get_rect(), border_radius=h // 2)
+    s.blit(a, (padx, (h - a.get_height()) // 2))
+    s.blit(b, (padx + a.get_width() + gap, (h - b.get_height()) // 2))
+    return s
 
 
 def end_minutes(left):
@@ -107,6 +125,12 @@ class Renderer:
         self.card_key = None
         self.card_dirty = False
         self.card_builds = 0
+        self.frame = None            # off-screen compose while zoomed
+        self.zoomed = None           # the scaled view, rebuilt only when its size changes
+        self.drawn_view = None
+        self.drawn_badge = None
+        self.zoom_ms = 0.0
+        self.zoom_draws = 0
         self.full_redraw()
 
     def set_end(self, summary, left):
@@ -141,8 +165,12 @@ class Renderer:
         self.full_redraw()
         return True
 
-    def draw(self, screen):
-        """Returns False when nothing changed and the screen was left alone."""
+    def draw(self, screen, view=None, badge=None):
+        """view: (x, y, w, h, zoom) of the frame to show, or None for the whole frame; badge:
+        a surface for the top right, or None. Returns False when nothing changed and the
+        screen was left alone."""
+        if view is not None and view[4] <= 1:
+            view = None
         w = self.world
         changed = self.sky.refresh()
         if self.sky.move():
@@ -166,6 +194,10 @@ class Renderer:
         if self.card_dirty:
             self.card_dirty = False
             changed = True
+        if view != self.drawn_view or badge is not self.drawn_badge:
+            self.drawn_view = view
+            self.drawn_badge = badge
+            changed = True
         if not changed and not ants_changed:
             return False
         if changed:
@@ -179,11 +211,31 @@ class Renderer:
         if col is not None and (ants_changed or not self.blit_list
                                 or self.blits_light != self.light):
             self._build_blits()
-        screen.blit(self.big, (0, 0))
+        t0 = time.perf_counter() if view is not None else 0.0
+        if view is None:
+            target = screen
+        else:
+            if self.frame is None or self.frame.get_size() != size \
+                    or self.frame.get_bitsize() != screen.get_bitsize():
+                self.frame = pygame.Surface(size, 0, screen)
+            target = self.frame
+        target.blit(self.big, (0, 0))
         if self.blit_list:
-            screen.blits(self.blit_list, False)
+            target.blits(self.blit_list, False)
+        if view is not None:
+            x, y, vw, vh, z = view
+            zsize = (vw * z, vh * z)
+            if self.zoomed is None or self.zoomed.get_size() != zsize \
+                    or self.zoomed.get_bitsize() != screen.get_bitsize():
+                self.zoomed = pygame.Surface(zsize, 0, screen)
+            pygame.transform.scale(self.frame.subsurface((x, y, vw, vh)), zsize, self.zoomed)
+            screen.blit(self.zoomed, (0, 0))
+            self.zoom_ms += (time.perf_counter() - t0) * 1000
+            self.zoom_draws += 1
         if self.card is not None:
             screen.blit(self.card, (CARD_X, CARD_Y))
+        elif badge is not None:
+            screen.blit(badge, (size[0] - BADGE_IN - badge.get_width(), BADGE_IN))
         if col is not None:
             self.drawn_version = col.version
         return True

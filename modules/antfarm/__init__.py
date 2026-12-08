@@ -11,9 +11,10 @@ from runner import savefile, sun
 from . import config as C
 from . import palette
 from . import state
+from .camera import Camera
 from .colony import Colony
 from .sky import Sky
-from .render import Renderer
+from .render import Renderer, build_badge
 from .world import World
 
 
@@ -38,6 +39,9 @@ class AntFarm(Module):
         self.resumed = False
         self.end_left = 0.0      # sim s of the end card left
         self.summary = None      # the ended colony's numbers while the card shows
+        self.camera = None       # in memory only; a restart starts on auto
+        self.badges = {}         # zoom step -> manual badge surface
+        self.cam_seen = (0, 0)   # camera touches and backs at the last stats record
         if "brood_speed" in settings:      # checks and screenshots only; not saved
             C.LIFE_DAY_S = C.LIFE_DAY_BASE / float(settings["brood_speed"] or 1.0)
 
@@ -48,7 +52,11 @@ class AntFarm(Module):
         else:
             location = sun.default_location(sun.local_offset_hours())
         clock = sun.SkyClock(self.settings.get("sky_at"), self.settings.get("sky_speed", 1.0))
+        self.camera = Camera()
         self._build_world()
+        at = self.settings.get("camera_at")
+        if at:
+            self.camera.set_view(*at)
         self.sky = Sky(self.seed, location, clock)
         self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony)
 
@@ -79,6 +87,8 @@ class AntFarm(Module):
         self.rng = self.colony.rng
         self.end_left = 0.0
         self.summary = None
+        if self.camera is not None:
+            self.camera.to_auto()
         if self.sky is not None:
             self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony)
 
@@ -139,10 +149,46 @@ class AntFarm(Module):
 
     def draw(self, surface):
         self.renderer.set_end(self.summary, self.end_left)
-        return self.renderer.draw(surface)
+        cam = self.camera
+        cam.tick()
+        view = cam.view() + (cam.zoom,)
+        badge = None
+        if cam.mode == "manual" and self.summary is None:
+            badge = self.badges.get(cam.zoom)
+            if badge is None:
+                badge = self.badges[cam.zoom] = build_badge(cam.zoom)
+        return self.renderer.draw(surface, view, badge)
 
     def handle_touch(self, x, y):
         self.last_tap = (x // C.SCALE, y // C.SCALE)
+
+    def handle_gesture(self, kind, *args):
+        cam = self.camera
+        if cam is None:
+            return
+        if kind == "drag":
+            cam.pan(*args)
+        elif kind == "pinch":
+            cam.pinch(*args)
+        elif kind == "double_tap":
+            mode = (self.settings.get("touch") or {}).get("gestures", "fallback")
+            cam.double_tap(args[0], args[1], mode)
+        elif kind == "release":
+            cam.release()
+
+    def _cam_stats(self):
+        cam, r = self.camera, self.renderer
+        if cam is None:
+            return {"cam_mode": "auto", "cam_zoom": 1, "cam_touches": 0, "cam_back": 0,
+                    "cam_zoom_ms": 0.0}
+        t0, b0 = self.cam_seen
+        self.cam_seen = (cam.touches, cam.backs)
+        ms = 0.0
+        if r is not None:
+            ms = round(r.zoom_ms / r.zoom_draws, 2) if r.zoom_draws else 0.0
+            r.zoom_ms, r.zoom_draws = 0.0, 0
+        return {"cam_mode": cam.mode, "cam_zoom": cam.zoom, "cam_touches": cam.touches - t0,
+                "cam_back": cam.backs - b0, "cam_zoom_ms": ms}
 
     def stats(self):
         c = self.colony.stats() if self.colony else {}
@@ -206,6 +252,7 @@ class AntFarm(Module):
             "saves": self.saves,
             "save_ms": self.save_ms,
             "save_kb": self.save_kb,
+            **self._cam_stats(),
         }
 
 

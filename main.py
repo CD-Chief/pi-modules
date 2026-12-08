@@ -38,7 +38,18 @@ def parse_args(argv=None):
                    help="headless --ticks or --screenshot runs load and write the save")
     p.add_argument("--brood-speed", type=float, default=1.0,
                    help="brood grows this many times faster, for checks and screenshots")
+    p.add_argument("--camera", default=None,
+                   help="Z,X,Y: hold the camera at zoom Z on frame point X,Y (screenshots, checks)")
     args = p.parse_args(argv)
+    args.camera_at = None
+    if args.camera is not None:
+        try:
+            z, x, y = (float(v) for v in args.camera.split(","))
+        except ValueError:
+            p.error(f"--camera: expected Z,X,Y, got {args.camera!r}")
+        if z != int(z) or not 1 <= z <= 4:
+            p.error("--camera: zoom must be a whole number 1 to 4")
+        args.camera_at = (int(z), x, y)
     if args.at is not None:
         try:
             datetime.fromisoformat(args.at)
@@ -210,6 +221,7 @@ def main(argv=None):
     settings["sky_speed"] = args.sky_speed
     settings["test_workers"] = args.test_workers
     settings["brood_speed"] = args.brood_speed
+    settings["camera_at"] = args.camera_at
     settings["seed"] = args.seed if args.seed is not None else random.randrange(2**31)
     settings["save_path"] = save_settings(args, settings["data_dir"], args.module)
     persist = settings["save_path"] is not None

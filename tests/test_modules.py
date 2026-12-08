@@ -30,3 +30,32 @@ def test_brood_speed_setting():
         assert C.LIFE_DAY_S == C.LIFE_DAY_BASE / 50
     finally:
         C.LIFE_DAY_S = C.LIFE_DAY_BASE
+
+
+def test_drag_makes_camera_manual():
+    import os
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    import pygame
+    pygame.init()
+    try:
+        screen = pygame.display.set_mode((800, 480))
+        mod = load_module("antfarm", {"seed": 4, "touch": {"gestures": "fallback"}})
+        mod.start()
+        assert mod.stats()["cam_mode"] == "auto"
+        mod.handle_gesture("double_tap", 400, 240)
+        mod.handle_gesture("drag", 30, 10)
+        mod.handle_gesture("release")
+        mod.draw(screen)
+        s = mod.stats()
+        assert s["cam_mode"] == "manual" and s["cam_zoom"] == 2 and s["cam_touches"] == 2
+        assert s["cam_back"] == 0 and s["cam_zoom_ms"] > 0
+        assert mod.stats()["cam_touches"] == 0
+    finally:
+        pygame.quit()
+
+
+def test_camera_arg():
+    from main import parse_args
+    assert parse_args(["--camera", "2,400,300"]).camera_at == (2, 400.0, 300.0)
+    with pytest.raises(SystemExit):
+        parse_args(["--camera", "5,1,1"])
