@@ -35,12 +35,32 @@ def px(screen, gx, gy):
 
 
 def test_size_and_blocks(screen):
-    r = make(W.World(1))
+    w = W.World(1)
+    r = make(w)
     r.draw(screen)
     assert screen.get_size() == (800, 480)
-    arr = pygame.surfarray.array3d(screen)
-    blocks = arr.reshape(C.GRID_W, 2, C.GRID_H, 2, 3)
-    assert (blocks == blocks[:, :1, :, :1, :]).all()
+    assert r.base.get_size() == (800, 480)
+    arr = pygame.surfarray.array3d(screen).transpose(1, 0, 2)
+    blocks = arr.reshape(C.GRID_H, 2, C.GRID_W, 2, 3)
+    same = (blocks == blocks[:, :1, :, :1, :]).all(axis=(1, 3, 4))
+    openm = np.pad((w.cells == W.AIR) | (w.cells == W.TUNNEL), 1, mode="edge")
+    n = sum(openm[1 + dy:1 + dy + C.GRID_H, 1 + dx:1 + dx + C.GRID_W].astype(int)
+            for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+    flat = (n == 0) | (n == 9)
+    assert same[flat].all()
+    assert not same[~flat].all()            # rounding is really on
+
+
+def dig_square(w, x, y, n=4):
+    for yy in range(y, y + n):
+        for xx in range(x, x + n):
+            w.dig(xx, yy)
+
+
+def deep_dirt(w):
+    ys, xs = np.where(w.cells == W.DIRT)
+    i = int(np.argmax(ys < C.GRID_H - 60))
+    return int(xs[i]) + 20, int(ys[i]) + 30
 
 
 def test_air_is_sky(screen):
@@ -54,12 +74,57 @@ def test_dug_cell_is_tunnel(screen):
     w = W.World(1)
     r = make(w)
     r.draw(screen)
-    ys, xs = np.where(w.cells == W.DIRT)
-    x, y = int(xs[0]), int(ys[0])
+    x, y = deep_dirt(w)
+    dig_square(w, x, y)
+    r.draw(screen)
+    assert px(screen, x + 2, y + 2) == palette.WORLD["tunnel"]
+    assert not w.dirty
+
+
+def test_single_dug_cell_shows(screen):
+    w = W.World(1)
+    r = make(w)
+    r.draw(screen)
+    x, y = deep_dirt(w)
     w.dig(x, y)
     r.draw(screen)
-    assert px(screen, x, y) == palette.WORLD["tunnel"]
-    assert not w.dirty
+    cols = {tuple(screen.get_at((2 * x + i, 2 * y + j)))[:3] for i in (0, 1) for j in (0, 1)}
+    assert cols & {palette.WORLD["tunnel"], palette.WORLD["tunnel_edge"]}
+
+
+def test_dig_touches_only_its_tiles(screen):
+    from modules.antfarm import edges as E
+    w = W.World(1)
+    r = make(w)
+    r.draw(screen)
+    builds, tiles = r.edge_builds, r.edge_tiles
+    x, y = deep_dirt(w)
+    w.dig(x, y)
+    n = len(E.tiles_for({(x, y)}))
+    r.draw(screen)
+    assert r.edge_builds == builds and r.edge_tiles == tiles + n
+    assert r.edge_ms > 0
+
+
+def line_px(r):
+    from modules.antfarm import edges as E
+    ys, xs = np.nonzero(r.mat2 == E.LINE)
+    return int(xs[0]), int(ys[0])
+
+
+def test_wall_line_colour_and_light(screen):
+    w = W.World(1)
+    r = make(w)
+    x, y = deep_dirt(w)
+    dig_square(w, x, y, 6)
+    r.draw(screen)
+    lx, ly = line_px(r)
+    assert tuple(r.base.get_at((lx, ly)))[:3] == palette.WORLD["tunnel_edge"]
+    builds = r.edge_builds
+    assert r.set_light(0.5)
+    assert r.edge_builds == builds
+    dark = tuple(r.base.get_at((lx, ly)))[:3]
+    assert all(d < c for d, c in zip(dark, palette.WORLD["tunnel_edge"]))
 
 
 def test_unchanged_frame_returns_false(screen):

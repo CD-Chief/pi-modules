@@ -1,4 +1,5 @@
-"""Draws the world: a 400x240 scene scaled once per change, then fine ants at screen pixels."""
+"""Draws the world: a 400x240 sky scaled once per change, the ground from the 800x480 edge
+layer on top, then fine ants at screen pixels."""
 import math
 import time
 
@@ -8,13 +9,14 @@ import pygame
 from . import config as C
 from .palette import UI
 from . import world as W
+from . import edges as E
 from .config import COLORKEY  # noqa: F401
 from .brood import pile_layout
 from .sprites import SpriteBank, carry_pos, pellet_pos, place_fine
 
 
 def build_lut(palette, light=1.0):
-    lut = np.zeros((8, 3, 3), dtype=np.uint8)
+    lut = np.zeros((9, 3, 3), dtype=np.uint8)
     lut[:] = COLORKEY
     for mat, key in ((W.GRASS, "grass"), (W.TOPSOIL, "topsoil"),
                      (W.DIRT, "dirt"), (W.CLAY, "clay"), (W.STONE, "stone"),
@@ -23,6 +25,7 @@ def build_lut(palette, light=1.0):
         for i in range(3):
             lut[mat, i] = colors[i % len(colors)]
     lut[W.TUNNEL, :] = palette["tunnel"]
+    lut[E.LINE, :] = palette["tunnel_edge"]
     if light != 1.0:
         keep = lut[W.AIR].copy()
         lut = np.rint(lut * light).astype(np.uint8)
@@ -117,7 +120,11 @@ class Renderer:
         sky.refresh(force=True)
         self.light = sky.light
         self.lut = build_lut(palette, self.light)
-        self.base = pygame.Surface((C.GRID_W, C.GRID_H))
+        self.base = pygame.Surface((C.GRID_W * C.SCALE, C.GRID_H * C.SCALE))
+        self.mat2 = self.shade2 = None   # the cached edge layer (2 px per cell)
+        self.edge_builds = 0
+        self.edge_ms = 0.0
+        self.edge_tiles = 0
         self.base.set_colorkey(COLORKEY)
         self.big = None              # the scene scaled to the screen, rebuilt only on change
         self.big_size = None
@@ -152,8 +159,34 @@ class Renderer:
 
     def full_redraw(self):
         w = self.world
-        rgb = self.lut[w.cells, w.shade]            # (h, w, 3)
+        self.mat2, self.shade2 = E.build(w.cells, w.shade)
+        self.edge_builds += 1
+        self.recolour()
+        w.dirty.clear()
+
+    def recolour(self):
+        """Colour the cached edge layer into base; no geometry rebuild."""
+        rgb = self.lut[self.mat2, self.shade2]      # (480, 800, 3)
         pygame.surfarray.blit_array(self.base, rgb.transpose(1, 0, 2))
+
+    def _redraw_tiles(self):
+        w = self.world
+        t0 = time.perf_counter()
+        tiles = E.tiles_for(w.dirty)
+        if len(tiles) > C.EDGE_FULL:
+            self.full_redraw()
+        else:
+            for tx, ty in tiles:
+                x0, y0, x1, y1 = E.tile_box(tx, ty)
+                m, s = E.build(w.cells, w.shade, x0, y0, x1, y1)
+                sl = (slice(2 * y0, 2 * y1), slice(2 * x0, 2 * x1))
+                self.mat2[sl] = m
+                self.shade2[sl] = s
+                rect = (2 * x0, 2 * y0, 2 * (x1 - x0), 2 * (y1 - y0))
+                pygame.surfarray.blit_array(self.base.subsurface(rect),
+                                            self.lut[m, s].transpose(1, 0, 2))
+        self.edge_tiles += len(tiles)
+        self.edge_ms += (time.perf_counter() - t0) * 1000
         w.dirty.clear()
 
     def set_light(self, light):
@@ -162,7 +195,7 @@ class Renderer:
             return False
         self.light = light
         self.lut = build_lut(self.palette, light)
-        self.full_redraw()
+        self.recolour()
         return True
 
     def draw(self, screen, view=None, badge=None):
@@ -178,9 +211,7 @@ class Renderer:
         if self.set_light(self.sky.light):
             changed = True
         if w.dirty:
-            for x, y in w.dirty:
-                self.base.set_at((x, y), tuple(self.lut[w.cells[y, x], w.shade[y, x]]))
-            w.dirty.clear()
+            self._redraw_tiles()
             changed = True
         size = screen.get_size()
         if (self.big is None or self.big_size != size
@@ -205,8 +236,8 @@ class Renderer:
             sc.blit(self.sky.surface, (0, 0))
             for c in self.sky.visible_clouds():
                 sc.blit(c.sprite, (c.ix, c.y))
-            sc.blit(self.base, (0, 0))
             pygame.transform.scale(sc, size, self.big)
+            self.big.blit(self.base, (0, 0))
             self.scene_builds += 1
         if col is not None and (ants_changed or not self.blit_list
                                 or self.blits_light != self.light):
