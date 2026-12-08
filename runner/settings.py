@@ -1,6 +1,7 @@
 """Load local settings with defaults merged underneath."""
 import json
 import os
+import sys
 
 DEFAULTS = {
     "location": None,
@@ -12,7 +13,20 @@ DEFAULTS = {
         "night": 40,
         "wake_seconds": 60,
     },
+    "touch": {"gestures": "fallback"},
 }
+GESTURE_MODES = ("fallback", "pinch")
+
+
+def _check(settings):
+    touch = settings.get("touch")
+    if not isinstance(touch, dict):
+        touch = settings["touch"] = dict(DEFAULTS["touch"])
+    if touch.get("gestures") not in GESTURE_MODES:
+        print(f"touch.gestures: unknown value {touch.get('gestures')!r}, using fallback",
+              file=sys.stderr)
+        touch["gestures"] = "fallback"
+    return settings
 
 
 def _merge(base, over):
@@ -27,7 +41,7 @@ def _merge(base, over):
 
 def load_settings(path="settings.local.json"):
     if not os.path.exists(path):
-        return _merge(DEFAULTS, {})
+        return _check(_merge(DEFAULTS, {}))
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
@@ -35,4 +49,4 @@ def load_settings(path="settings.local.json"):
         raise ValueError(f"Invalid JSON in settings file {path}: {exc.msg}") from None
     if not isinstance(data, dict):
         raise ValueError(f"Settings file {path} must contain a JSON object")
-    return _merge(DEFAULTS, data)
+    return _check(_merge(DEFAULTS, data))

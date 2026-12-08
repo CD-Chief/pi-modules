@@ -36,3 +36,14 @@ def test_bad_json_names_file(tmp_path):
     p.write_text("{nope")
     with pytest.raises(ValueError, match="bad.json"):
         load_settings(str(p))
+
+
+def test_touch_default_and_bad_value(tmp_path, capsys):
+    s = load_settings(str(tmp_path / "none.json"))
+    assert s["touch"]["gestures"] == "fallback"
+    p = tmp_path / "s.json"
+    p.write_text(json.dumps({"touch": {"gestures": "pinch"}}))
+    assert load_settings(str(p))["touch"]["gestures"] == "pinch"
+    p.write_text(json.dumps({"touch": {"gestures": "wild"}}))
+    assert load_settings(str(p))["touch"]["gestures"] == "fallback"
+    assert "touch.gestures" in capsys.readouterr().err

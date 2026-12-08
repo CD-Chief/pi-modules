@@ -6,5 +6,6 @@
     "day": 255,
     "night": 40,
     "wake_seconds": 60
-  }
+  },
+  "touch": {"gestures": "fallback"}
 }

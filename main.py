@@ -8,6 +8,7 @@ from datetime import datetime
 
 from runner import sun
 from runner.backlight import Backlight
+from runner.gestures import Gestures
 from runner.loop import Clock
 from runner.settings import load_settings
 from runner.telemetry import StatsWriter, build_record
@@ -144,10 +145,29 @@ def make_dimmer(settings, args, headless):
     return Dimmer(settings, bl)
 
 
-def live_loop(pygame, module, screen, args, rec, dimmer=None):
+def dispatch(ev, gestures, module, dimmer):
+    """One input event: a press that wakes the dimmed screen is used up whole; every other
+    event goes through the gesture recognizer to the module."""
+    import pygame
+    start = ((ev.type == pygame.MOUSEBUTTONDOWN and getattr(ev, "button", 0) == 1)
+             or (ev.type == pygame.FINGERDOWN and not gestures.raw))
+    if start and dimmer is not None and dimmer.backlight.wake():
+        if ev.type == pygame.FINGERDOWN:
+            gestures.raw.add(ev.finger_id)
+        gestures.cancel()
+        return
+    for g in gestures.feed(ev):
+        module.handle_gesture(*g)
+        if g[0] == "tap":
+            module.handle_touch(g[1], g[2])
+
+
+def live_loop(pygame, module, screen, args, rec, dimmer=None, gestures=None):
     clock = Clock(tps=args.tps, speed=args.speed)
     dt = 1.0 / args.tps
     fps_clock = pygame.time.Clock()
+    if gestures is None:
+        gestures = Gestures(size=SCREEN)
     running = True
     while running:
         for ev in pygame.event.get():
@@ -155,10 +175,8 @@ def live_loop(pygame, module, screen, args, rec, dimmer=None):
                 running = False
             elif ev.type == pygame.KEYDOWN and ev.key == pygame.K_ESCAPE:
                 running = False
-            elif ev.type == pygame.MOUSEBUTTONDOWN:
-                if dimmer is not None and dimmer.backlight.wake():
-                    continue
-                module.handle_touch(*ev.pos)
+            else:
+                dispatch(ev, gestures, module, dimmer)
         if dimmer is not None:
             dimmer.tick()
         real_dt = fps_clock.get_time() / 1000.0
@@ -228,7 +246,8 @@ def main(argv=None):
             os.makedirs(os.path.dirname(os.path.abspath(args.screenshot)), exist_ok=True)
             pygame.image.save(screen, args.screenshot)
         elif args.ticks is None:
-            live_loop(pygame, module, screen, args, rec, dimmer)
+            live_loop(pygame, module, screen, args, rec, dimmer,
+                      Gestures(settings["touch"]["gestures"], SCREEN))
     except (KeyboardInterrupt, SystemExit):
         raise
     except BaseException:

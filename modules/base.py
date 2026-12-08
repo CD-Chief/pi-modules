@@ -20,7 +20,12 @@ class Module:
         """
 
     def handle_touch(self, x, y):
-        """Tap at screen pixels."""
+        """Tap at screen pixels (called on release, for every tap gesture)."""
+
+    def handle_gesture(self, kind, *args):
+        """A gesture from the runner, in screen pixels. kind and args:
+        "tap" x, y; "double_tap" x, y; "drag" dx, dy; "pinch" factor, cx, cy (pinch mode
+        only); "release" (no args) when a press that dragged or pinched ends."""
 
     def stats(self):
         return {}
