@@ -54,7 +54,7 @@ Goal: the founding queen raises a colony that grows and shrinks on its own.
 - Roles from colony needs through `decide()`: nurse, digger, forager. Workers start as nurses and move outward with age, as real ants do.
 - Death from age and hunger. Bodies and waste carried to a refuse chamber (midden).
 - Workers dig new chambers when the colony needs room.
-- The spoil mound wears down: old grains on top crumble away slowly, oldest first, so the mound shrinks back toward the old ground over many hours while fresh digging stays visible (owner, 2026-12-08; for block 7). Phase 6 rain replaces it.
+- The spoil mound wears down: grains crumble away slowly from its highest point, so the mound shrinks back toward the old ground over many hours while fresh digging stays visible (owner, 2026-12-08; for block 7). Phase 6 rain replaces it.
 - Pace: real timings roughly halved; exact values set at planning.
 
 Done when: from a landed queen, a fast-forward run reaches a stable colony with no extinction spiral and no unbounded growth; tests cover each lifecycle step.

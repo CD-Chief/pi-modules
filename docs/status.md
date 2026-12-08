@@ -2,11 +2,11 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-07.
+Updated 2026-12-08.
 
 ## Where we are
 
-Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 5 are on `dev`, reviewed with no blocking findings. Phase 3 block 6 (deaths from each individual's state, with chances) is built on `dev` (`docs/plans/phase-3-block-6.md`), reviewed in round 1 with no blocking findings (`docs/plans/phase-3-block-6-review.md`; minor ones for block 7: hungriest-first feeding shares nurses too thinly, the `test_nursing` pin). `dev` pushed and the lifecycle job run (below). Next: `/plan-next` for block 7.
+Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 5 are on `dev`, reviewed with no blocking findings. Phase 3 block 6 (deaths from each individual's state, with chances) is built on `dev` (`docs/plans/phase-3-block-6.md`), reviewed in round 1 with no blocking findings (`docs/plans/phase-3-block-6-review.md`; minor ones for block 7: hungriest-first feeding shares nurses too thinly, the `test_nursing` pin). `dev` pushed and the lifecycle job run (below). Block 7 planned: `docs/plans/phase-3-block-7.md` (levelling off at about 60 workers through food and nurses, no hard caps; safety limit 120; feeding danger first then oldest; mound wears down; `tools/lifecycle.py` judges a whole-life run on CI). Next: `/build docs/plans/phase-3-block-7.md`.
 
 What it does (plan's Done when, README): larval hunger and starvation, care for eggs and pupae, the queen's upkeep and starvation (the alone rule is gone), workers starving by chance, `ended()` when nothing is alive, "Brood lost" on the card, five new stats, and a manual `lifecycle` job on CI (`workflow_dispatch` inputs `job`, `ticks`).
 
@@ -22,7 +22,7 @@ Run 47932350426 on `dev` (4749d30), 2026-12-07: 1,300,000 ticks, day 150.4, not 
 
 ## Next block
 
-Block 6 reviewed (round 1, no blocking findings). Block 7 (levelling off without hard caps, lifecycle judge on CI, phase 3 done). Later, parked by the owner: faster tests.
+Block 7 planned, not built (`docs/plans/phase-3-block-7.md`). After its review and a passing lifecycle run, phase 3 is done and `dev` is merged into `main`. Later, parked by the owner: faster tests.
 
 ## Saved-data changes on dev, not on main
 
