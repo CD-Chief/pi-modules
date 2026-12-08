@@ -2,6 +2,8 @@
 
 Phases in order. Each phase lists its goal and "Done when". Blocks are planned from here by /plan-next.
 
+Renumbered 2026-12-08 (owner): the action camera became phase 4, so foraging is 5, appliance 6, weather 7, threats 8. Decisions and plans written before that date use the old numbers (4 foraging, 5 appliance, 6 weather, 7 threats).
+
 Background reading for planning: `docs/research.md` (ant behaviour, open-source sims, drawing ants; unverified, so check a claim before a plan depends on it).
 
 Ground rules for every phase:
@@ -10,7 +12,7 @@ Ground rules for every phase:
 - Species: Lasius niger for now. All species colours and sizes live in one palette/species table so a species switch can come later.
 - Ants are small directional sprites, dark on pale tunnels. Recognisable shape (head, thorax and gaster with thin waists), legs only if they visibly move, and stop-start motion. Size settled by the owner: slim, 6 cells long and 2 wide, in 4-cell tunnels (`docs/design/ant-sizes.html`); the exact hand-drawn shape is chosen from a sprite demo in phase 2.
 - Colony time runs about 50x real time (first workers about a day after the queen lands); the day cycle follows the real sun.
-- Touch does nothing in the farm for now, apart from waking a dimmed screen.
+- Touch: a tap wakes a dimmed screen. From phase 4, swipe pans, pinch zooms and a double tap returns the camera to auto.
 - Simulation runs on fixed ticks, separate from drawing. A speed multiplier runs more ticks per frame for fast-forward testing.
 - Navigation inside the nest uses BFS distance fields per target, rebuilt only when tunnels change. No per-ant A*. Outside the nest, foragers explore and follow pheromones; they do not know where food is.
 - Ants are realistic: they sense only what is next to them, and every ant makes its own choice (follow a trail or not, keep working or rest), weighted by its state.
@@ -54,12 +56,25 @@ Goal: the founding queen raises a colony that grows and shrinks on its own.
 - Roles from colony needs through `decide()`: nurse, digger, forager. Workers start as nurses and move outward with age, as real ants do.
 - Death from age and hunger. Bodies and waste carried to a refuse chamber (midden).
 - Workers dig new chambers when the colony needs room.
-- The spoil mound wears down: grains crumble away slowly from its highest point, so the mound shrinks back toward the old ground over many hours while fresh digging stays visible (owner, 2026-12-08; for block 7). Phase 6 rain replaces it.
+- The spoil mound wears down: grains crumble away slowly from its highest point, so the mound shrinks back toward the old ground over many hours while fresh digging stays visible (owner, 2026-12-08; for block 7). Phase 7 rain replaces it.
 - Pace: real timings roughly halved; exact values set at planning.
 
 Done when: from a landed queen, a fast-forward run reaches a stable colony with no extinction spiral and no unbounded growth; tests cover each lifecycle step.
 
-## Phase 4: Foraging and pheromones
+## Phase 4: Action camera and smoother look
+
+Goal: the farm is watched like a nature film: the camera follows what is happening, the owner can look around by touch, and close-ups look good.
+
+- Owner, 2026-12-08. Always on: an auto director follows events from the simulation (a new queen landing, the queen laying, pupae coming out, a forager bringing prey, diggers at a new chamber face, refuse carried out, the end card), holds each shot at least about 20 s, eases between shots, and returns to the whole farm now and then. Events carry a place, a weight and a decay, so any later phase can add its own.
+- Touch: a swipe pans and a pinch zooms in whole steps from 1x to 4x (the pixel art stays crisp); a double tap returns to auto at once; after 30 s without a touch the camera eases back to auto. A single tap still wakes the dimmed screen.
+- Multi-touch on the ft5x06 under labwc and SDL 2.26 is unproven: the first block starts with a touch probe on the Pi and keeps a fallback (one-finger drag to pan, double tap to step the zoom) if pinch does not arrive.
+- Zoomed drawing: the 800x480 frame is scaled up from the view rectangle (nearest neighbour), only while zoomed. Sharper close-ups drawn at zoom can come later.
+- Smoother look, as in Terraria (owner): tunnel, chamber and surface edges use tiles chosen by their neighbours (auto-tiling) so walls and corners read rounded instead of square; settled spoil and the mound edge too. Cached per cell, redrawn only with changed cells. Chosen from a demo.
+- Stats: camera mode, shots per hour, current target kind; draw time with zoom.
+
+Done when: left alone, the camera visits several kinds of event within an hour and returns to the whole view now and then; swipe, pinch (or the fallback) and double tap work on the Pi screen; 30 s after the last touch it is back on auto; tunnel and surface edges look rounded at 1x and 4x; CPU on the Pi stays under the 10 percent target while zoomed.
+
+## Phase 5: Foraging and pheromones
 
 Goal: realistic food finding.
 
@@ -72,7 +87,7 @@ Goal: realistic food finding.
 
 Done when: food is found by chance, a trail builds up and fades after the food is gone, some ants ignore the trail, and stored food rises and falls without going negative.
 
-## Phase 5: Appliance
+## Phase 6: Appliance
 
 Goal: run for days with no attention.
 
@@ -82,18 +97,19 @@ Goal: run for days with no attention.
 
 Done when: after a reboot the farm is on screen within a minute, killing the process brings it back, and a 3 day run shows flat memory.
 
-## Phase 6: Weather
+## Phase 7: Weather
 
 Goal: the sky and the ants react to weather.
 
 - Weather states: clear, cloudy, rain, wind. More and darker clouds before rain, rain drops, wet soil darkens.
 - Ants stay inside in rain, may plug the entrance, and foraging pauses.
 - Rain washes the spoil mound down; this replaces the phase 3 wear, which is then removed.
+- Weather also drives the action camera (owner, 2026-12-08): rain starting, a storm, strong wind and ants plugging the entrance are events for the auto director, so the camera goes to the surface or the entrance when the weather changes.
 - Follows the real local weather (free Open-Meteo forecast, no key, rounded coordinates from the local settings), loosely: the state and timing match, the visuals are stylised. Falls back to simulated weather when offline.
 
 Done when: the sky roughly matches the weather outside, the colony visibly changes behaviour in rain, and pulling the network cable switches to simulated weather without errors.
 
-## Phase 7: Threats, alarm and defence
+## Phase 8: Threats, alarm and defence
 
 Goal: rare attacks, panic and defence.
 
@@ -106,12 +122,11 @@ Done when: in a long fast-forward run, raids are rare, alarm spreads and calms d
 
 ## Later and parked
 
-- **Action camera, next after phase 3 (owner, 2026-12-08); placed as its own phase when planned, before foraging.** Always on: an auto director follows what is happening (a new queen landing, the queen laying, pupae coming out, a forager bringing prey, diggers at a new chamber face, refuse carried out, the end card), holds each shot at least about 20 s, eases between shots, and returns to the whole farm now and then. A swipe pans and a pinch zooms (whole steps 1x to 4x, so the pixel art stays crisp); a double tap returns to auto at once; after 30 s without a touch it eases back to auto (owner). A tap still wakes the dimmed screen. First block: the camera, zoomed drawing (scale the 800x480 frame up from the view rectangle, nearest neighbour) and the gestures, with a touch probe on the Pi first (multi-touch on the ft5x06 under labwc and SDL 2.26 is unproven); second block: the director (events with place, weight and decay from the colony) and the Pi CPU check. Later: tap an ant to follow it; sharper close-ups drawn at zoom instead of scaled.
-- Owner's camera ideas (phase 3 block 5 planning): a wider world with sideways scrolling, maybe up for trees; an action camera that follows something interesting or goes where an event is about to happen; moving the camera with a finger.
+- Owner's camera ideas (phase 3 block 5 planning; the action camera is now phase 4): a wider world with sideways scrolling, maybe up for trees; an action camera that follows something interesting or goes where an event is about to happen; moving the camera with a finger.
 - Species switch (for example a species with real majors, such as Camponotus or Pheidole).
 - Module switcher: more modules and a way to switch between them.
 - Queen brain: an optional smarter `decide()` behind the same hook.
 - Founding chamber variety: small random changes per world (chamber width and depth, shaft lean, a lumpy floor). Workers' digging in phase 3 brings the real variety: local digging rules, so each nest grows differently (owner, 2026-12-07).
-- Ideas from Terraria (owner, 2026-12-07): tunnel edge tiles chosen by their neighbours (auto-tiling) for rounded walls; a darker back wall in dug space; light fading with depth; water as cells that flow and settle (rain soaking in, flooded tunnels, fits phase 6); trees and plants on the surface with roots in the soil.
+- Ideas from Terraria (owner, 2026-12-07; rounded edges by auto-tiling moved to phase 4): a darker back wall in dug space; light fading with depth; water as cells that flow and settle (rain soaking in, flooded tunnels, fits phase 7); trees and plants on the surface with roots in the soil.
 - Ceiling walking: ants walk on tunnel ceilings, with upside-down sprites; allows a ring-shaped mound on both sides of the entrance and a plug just above the chamber (owner, 2026-12-07).
-- A busier surface (owner, 2026-12-07; foragers from phase 3 block 2 are the first step): aphid clusters on grass stems that ants tend and milk for honeydew (phase 4); other small creatures crossing now and then, such as beetles, springtails, a ladybird or a woodlouse, some becoming prey (phase 4) or threats (phase 7); grass that sways with the wind and leaves and seeds blowing across (phase 6).
+- A busier surface (owner, 2026-12-07; foragers from phase 3 block 2 are the first step): aphid clusters on grass stems that ants tend and milk for honeydew (phase 5); other small creatures crossing now and then, such as beetles, springtails, a ladybird or a woodlouse, some becoming prey (phase 5) or threats (phase 8); grass that sways with the wind and leaves and seeds blowing across (phase 6).
