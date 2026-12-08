@@ -34,4 +34,4 @@ Phase 2 and phase 3 block 1 to 6 saves load; a save with brood over the old cap 
 
 ## Not yet run (long checks, screens)
 
-Full suite and soak not run on the Pi (CI runs them on push). Light checks of each step passed. Screenshots of 1x, 2x and 4x in `.screenshots/phase-4-block-1/` match the demo (crisp pixels, badge B top right); the chosen point 440,260 is underground with no ants in view, so ant placement under zoom is covered by the pixel tests only. Device checks in docs/owner-todo.md (probe, gestures, CPU at 4x) not run.
+Full suite and soak not run on the Pi (CI runs them on push). Block 1 light checks passed; its 1x, 2x and 4x screenshots match the demo (ant placement under zoom covered by pixel tests only). Device checks in docs/owner-todo.md (probe, gestures, CPU at 4x) not run.
