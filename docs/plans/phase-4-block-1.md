@@ -161,6 +161,8 @@ New stats keys (additive): `cam_mode` (str), `cam_zoom` (int), `cam_touches` (in
 
 ## Next steps
 
+Review round 1: no blocking findings. Next, plan phase 4 block 2 (the auto director):
+
 ```
 /clear
 ```
@@ -168,17 +170,17 @@ New stats keys (additive): `cam_mode` (str), `cam_zoom` (int), `cam_touches` (in
 /model opus
 ```
 ```
-/review-block docs/plans/phase-4-block-1.md
+/plan-next phase 4
 ```
 
-Or review and fix it unattended, in the terminal:
+Or plan and run it unattended, in the terminal:
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-4-block-1.md -OpusEffort medium
+pwsh scripts/run-block.ps1 -Phase "phase 4" -MaxBlocks 1 -OpusEffort medium
 ```
 
 Or detached, stopping instead of asking:
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-4-block-1.md -NoQuestions -OpusEffort medium > .run-block/phase-4-block-1.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 4" -MaxBlocks 1 -NoQuestions -OpusEffort medium > .run-block/phase-4-block-2.log 2>&1 &
 ```

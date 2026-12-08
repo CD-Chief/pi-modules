@@ -16,7 +16,7 @@ Not yet run for block 7. After the push: `git push origin dev`, then `gh workflo
 
 ## Next block
 
-Phase 4 block 1 (`docs/plans/phase-4-block-1.md`) is built on `dev`, not reviewed, not pushed: a touch probe tool, gestures in the runner (tap, double tap, drag, pinch; taps now reach modules on release), the `touch.gestures` setting (fallback by default), a camera with whole-step zoom 1x to 4x, zoomed drawing, manual badge B, back to auto after 30 s, `--camera Z,X,Y`, stats `cam_mode`, `cam_zoom`, `cam_touches`, `cam_back`, `cam_zoom_ms`. Next: review of block 1, then block 2 (auto director), block 3 (smoother look). Later, parked by the owner: faster tests.
+Phase 4 block 1 (`docs/plans/phase-4-block-1.md`) is built on `dev`, not pushed; review round 1 (`docs/plans/phase-4-block-1-review.md`): no blocking findings. It adds a touch probe tool, gestures in the runner (tap, double tap, drag, pinch; taps now reach modules on release), the `touch.gestures` setting (fallback by default), a camera with whole-step zoom 1x to 4x, zoomed drawing, manual badge B, back to auto after 30 s, `--camera Z,X,Y`, stats `cam_mode`, `cam_zoom`, `cam_touches`, `cam_back`, `cam_zoom_ms`. Next: plan block 2 (auto director), block 3 (smoother look). Later, parked by the owner: faster tests.
 
 ## Saved-data changes on dev, not on main
 
