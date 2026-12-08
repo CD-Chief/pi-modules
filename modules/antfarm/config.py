@@ -210,3 +210,17 @@ CAM_IDLE_S = 30.0        # back to auto after this long without a touch
 CAM_EASE_S = 0.5         # time constant of the ease toward the target
 CAM_STEP_S = 0.3         # while easing back, the zoom moves one step this often
 CAM_PINCH_STEP = 1.4     # pinch growth for one zoom step up (1/1.4 for one down)
+
+# Auto director events: kind -> (weight, decay in sim s, zoom). Later phases add kinds here.
+CAM_EVENTS = {
+    "arrive": (10.0, 120.0, 2),
+    "lay": (4.0, 60.0, 3),
+    "hatch": (6.0, 90.0, 3),
+    "prey": (7.0, 60.0, 2),
+    "dig": (2.0, 60.0, 3),
+    "refuse": (3.0, 60.0, 2),
+    "end": (100.0, 3600.0, 1),
+}
+CAM_EVENTS_MAX = 24
+CAM_MERGE_CELLS = 24     # same kind this close in cells, on both axes, is one event
+CAM_PREEMPT = ("end", "arrive")   # cut in without waiting for the hold
