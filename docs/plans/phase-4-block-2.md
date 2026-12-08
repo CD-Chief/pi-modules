@@ -140,19 +140,19 @@ New stats keys (additive): `cam_kind` (str), `cam_shots` (int), `cam_events` (in
 
 ## Next steps
 
-Build this block with Sonnet:
+Review this block with Opus:
 
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-4-block-2.md
+/review-block docs/plans/phase-4-block-2.md
 ```
 
-Or run build, review and fix unattended, in the terminal:
+Or run review and fix unattended, in the terminal:
 
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-4-block-2.md -OpusEffort medium

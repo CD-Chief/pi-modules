@@ -81,3 +81,9 @@ Things the owner does by hand.
 - If it prints `pinch: yes`, set `"touch": {"gestures": "pinch"}` in `settings.local.json`.
 - Start the farm again and try swipe, pinch (or the fallback double tap steps), double tap and the 30 s return on the real screen.
 - At 4x with the farm busy, watch `top` for 30 s (target under 10 percent CPU) and read `cam_zoom_ms` in `stats.jsonl`.
+
+## Phase 4 block 2: device check
+
+- Leave the farm alone for an hour with an opened colony, then count the shots in `stats.jsonl`:
+  `grep -o '"cam_kind":"[a-z]*"' /home/pi/farm-data/antfarm/stats.jsonl | sort | uniq -c`
+  and read `cam_shots`. Watch a few shots for pace and say if close-ups should be longer, shorter or more often wide.

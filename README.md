@@ -172,6 +172,13 @@ is set in `settings.local.json` with `"touch": {"gestures": "fallback"}` (defaul
 - `python3 tools/touch_probe.py --seconds 30 --out probe.jsonl` records raw touch events and
   prints `pinch: yes` when two fingers arrive on this screen.
 
+Left alone, the camera follows an auto director (`modules/antfarm/director.py`): the
+simulation emits events (the queen flying in or laying, a pupa coming out, prey carried home,
+digging at a chamber face, refuse carried out, the end card) and the director films the
+strongest for at least 20 s, eases to the next, follows a moving ant, and shows the whole farm
+for 30 s after every three close-ups or when nothing is happening. A later phase adds an event
+kind with one row in `CAM_EVENTS` (`config.py`) and one `col.events.emit(kind, x, y, ant)` call.
+
 ## Tuning data
 
 Every run appends one JSON line per stats interval to `<data_dir>/<module>/stats.jsonl`
