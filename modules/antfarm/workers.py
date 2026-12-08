@@ -1,6 +1,7 @@
 """Born workers: tasks by role (no pygame). Test workers keep their random walk."""
 from . import brood as B
 from . import config as C
+from . import food as FD
 from . import world as W
 from .ants import DX, Ant, quantise, walkable
 from .nav import arrived
@@ -281,7 +282,7 @@ def _run_nurse(a, dt, col):
         done(a, col)
 
 
-# Forage (a stopgap until phase 4): go out, wander near the entrance, find food by chance.
+# Forage: go out, wander near the entrance, find food only by touching an item.
 
 def entrance_x(nest):
     return (nest.x0 + nest.x1) // 2
@@ -333,10 +334,10 @@ def _run_forage(a, dt, col):
             a.seek(dt, world, rng, out_field(col).dist, a.speed)
         else:
             Ant.update(a, dt, world, rng)
-        if (above_ground(world, a) and col.supply >= 1
-                and rng.random() < min(1.0, C.FIND_P * dt)):
-            col.supply -= 1
-            a.carrying = "prey" if rng.random() < C.PREY_P else "crop"
+        item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
+        if item is not None:
+            a.carrying = FD.take(col, item)
+            col.version += 1
             if a.carrying == "prey":
                 col.events.emit("prey", a.x, a.y, a)
             go_home(a, col)

@@ -1,34 +1,50 @@
+import pytest
+
 from modules.antfarm import config as C
+from modules.antfarm import workers as WK
 
 from test_opening import fast, opened_colony
 
 
-def foragers(monkeypatch, seed=1):
+def foragers(monkeypatch, seed=1, every=20.0):
     fast(monkeypatch)
     w, col = opened_colony(seed)
     # Long runs at 20 s days: no deaths of age, or the finds stop.
     monkeypatch.setattr(C, "WORKER_LIFE_D", (1e6, 1e6))
+    monkeypatch.setattr(C, "FOOD_EVERY_S", every)
     col.food = 0.0
     col.finds = 0
+    col.food_next = 0.0
     for a in col.workers:
         a.role, a.role_t, a.task, a.carrying = "forage", 1e9, "", None
         a.life_d = 1e6
     return w, col
 
 
-def run(w, col, seconds, log):
+def run(w, col, seconds, log, kinds=None):
+    """Run; each new food carry must start next to an item that lost a load this update."""
     cx = (col.nest.x0 + col.nest.x1) // 2
     held = {id(a): a.carrying for a in col.workers}
     for _ in range(int(seconds / 0.5)):
+        before = {id(it): (dict(it), it) for it in col.foods}
         col.update(0.5)
         assert 0 <= col.food <= C.FOOD_MAX
         for a in col.workers:
             assert abs(a.x - cx) <= C.FORAGE_RANGE + 6
             # Food finds only: new workers may clean and carry refuse inside.
-            if a.carrying in ("crop", "prey") and held.get(id(a)) is None:
+            if a.carrying in ("crop", "prey", "seed") and held.get(id(a)) is None:
                 assert a.y < w.surface[a.x]
+                hit = [old for old, it in before.values()
+                       if abs(old["x"] - a.x) <= C.FOOD_TOUCH
+                       and abs(old["y"] - a.y) <= C.FOOD_TOUCH
+                       and (it not in col.foods or it["left"] < old["left"])]
+                assert hit
+                assert any(C.FOOD_KINDS[o["kind"]][2] == a.carrying for o in hit)
+                if kinds is not None:
+                    kinds.append((hit[0]["kind"], a.carrying))
                 log.append(a.carrying)
             held[id(a)] = a.carrying
+        assert all(it["left"] > 0 for it in col.foods)
 
 
 def test_foragers_bring_food(monkeypatch):
@@ -40,24 +56,52 @@ def test_foragers_bring_food(monkeypatch):
     assert len(log) >= col.finds
 
 
-def test_supply_caps_finds(monkeypatch):
-    monkeypatch.setattr(C, "FINDS_PER_DAY", 2)
-    w, col = foragers(monkeypatch)
-    col.supply = 0.0
+def test_no_items_no_finds(monkeypatch):
+    w, col = foragers(monkeypatch, every=1e12)
+    col.foods = []
+    col.food_next = 1e12
     log = []
-    days = 20
-    run(w, col, days * C.LIFE_DAY_S, log)
-    assert 0 < len(log) <= C.FINDS_PER_DAY * days + C.FINDS_PER_DAY
+    run(w, col, 10 * C.LIFE_DAY_S, log)
+    assert log == [] and col.finds == 0
 
 
-def test_prey_share(monkeypatch):
-    w, col = foragers(monkeypatch, seed=2)
+def test_items_capped(monkeypatch):
+    w, col = foragers(monkeypatch, every=2.0)
+    for _ in range(400):
+        col.update(0.5)
+        assert len(col.foods) <= C.FOOD_ITEMS_MAX
+
+
+def test_kinds_and_prey_events(monkeypatch):
+    w, col = foragers(monkeypatch, seed=2, every=10.0)
+    prey = []
+    emit = col.events.emit
+
+    def spy(kind, x, y, ant=None):
+        if kind == "prey":
+            prey.append(ant)
+        emit(kind, x, y, ant)
+    col.events.emit = spy
     log = []
+    kinds = []
     while len(log) < 200:
-        run(w, col, 200, log)
-    share = log[:200].count("prey") / 200
-    assert 0.1 <= share <= 0.4
-    assert set(log) <= {"prey", "crop"}
+        run(w, col, 200, log, kinds)
+    assert set(log) <= {"seed", "prey", "crop"}
+    assert {"seed", "prey", "crop"} <= set(log)
+    assert all(C.FOOD_KINDS[k][2] == c for k, c in kinds)
+    assert prey and len(prey) >= log.count("prey")
+
+
+@pytest.mark.parametrize("seed", [1, 2])
+def test_far_surface_has_path_home(monkeypatch, seed):
+    fast(monkeypatch)
+    w, col = opened_colony(seed)
+    f = WK.chamber_field(col)
+    cx = WK.entrance_x(col.nest)
+    for x in (cx - C.FORAGE_RANGE, cx + C.FORAGE_RANGE):
+        x = min(C.GRID_W - 1, max(0, x))
+        y = w.surface[x] - 1
+        assert f.dist[y * C.GRID_W + x] >= 0
 
 
 def test_full_store_lowers_forage(monkeypatch):

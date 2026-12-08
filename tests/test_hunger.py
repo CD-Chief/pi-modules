@@ -77,28 +77,28 @@ def test_starve_without_food(opened, monkeypatch):
     monkeypatch.setattr(C, "LARVA_FOOD_BACK", 0.0)   # starved larvae would feed them
     n = sum(1 for a in col.workers if a.role != "test")
     assert n > 0
-    monkey_supply = C.FINDS_PER_DAY
-    try:
-        C.FINDS_PER_DAY = 0
-        col.supply = 0.0
-        col.food = 0.0
-        for a in col.workers:
-            a.carrying = None        # no find on its way in
-        for _ in range(int(8.5 * C.LIFE_DAY_S / 0.5)):
-            col.update(0.5)
-            assert col.food >= 0.0 and col.queen.reserve >= 0.0
-    finally:
-        C.FINDS_PER_DAY = monkey_supply
+    monkeypatch.setattr(C, "FOOD_EVERY_S", 1e12)
+    col.foods = []
+    col.food_next = 1e12
+    col.food = 0.0
+    for a in col.workers:
+        a.carrying = None        # no find on its way in
+    for _ in range(int(8.5 * C.LIFE_DAY_S / 0.5)):
+        col.update(0.5)
+        assert col.food >= 0.0 and col.queen.reserve >= 0.0
     assert col.deaths_hunger >= n
 
 
 @pytest.mark.parametrize("seed", [1, 2, 3])
-def test_supply_keeps_workers_fed(monkeypatch, seed):
+def test_food_keeps_workers_fed(monkeypatch, seed):
     fast(monkeypatch)
     w, col = opened_colony(seed)
-    # Real hunger against days long enough for the tasks (200 s days).
+    # Real hunger against days long enough for the tasks (200 s days); food and
+    # spoiling on the same pace, as the old supply was.
     monkeypatch.setattr(C, "LIFE_DAY_S", 200.0)
     monkeypatch.setattr(C, "STARVE_D", 8.0 * C.LIFE_DAY_S / C.LIFE_DAY_BASE)
+    monkeypatch.setattr(C, "FOOD_EVERY_S", 200.0 * C.LIFE_DAY_S / C.LIFE_DAY_BASE)
+    monkeypatch.setattr(C, "FOOD_LIFE_D", 3.0 * C.LIFE_DAY_S / C.LIFE_DAY_BASE)
     col.food = 0.5
     for _ in range(int(20 * C.LIFE_DAY_S / 0.5)):
         col.update(0.5)
