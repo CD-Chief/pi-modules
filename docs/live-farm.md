@@ -1,0 +1,45 @@
+# The live farm on the Pi
+
+How the farm on the screen runs, saves and gets updated. Phase 5 (appliance) replaces the manual start with autostart and crash restarts.
+
+## Where it runs
+
+- Code: `/home/pi/farm-live`, a git worktree of `/home/pi/modules` checked out at a fixed commit (detached), so work on `dev` never changes the running farm.
+- Data: `/home/pi/farm-data/antfarm/` (`save.json`, `save.prev.json`, `stats.jsonl`). Output goes to `/home/pi/farm-data/live.log`.
+- Settings: `/home/pi/modules/settings.local.json` (location only).
+- Started by hand, detached. Nothing restarts it after a reboot or crash yet (phase 5).
+
+| Date | Commit | Build |
+| --- | --- | --- |
+| 2026-12-07 | ee77a09 | phase 3 block 4 |
+| 2026-12-08 | 152a423 | phase 3 block 6 (reviewed); the colony resumed (34 ants, queen life 547 days) |
+
+## Update it
+
+1. Back up the data: `cp -a /home/pi/farm-data /home/pi/farm-data.backup-$(date +%F)`
+2. Stop it cleanly (it saves on SIGTERM): `pkill -f "python3 main.py --settings"`
+3. Check out the new commit: `cd /home/pi/farm-live && git checkout -q --detach COMMIT`
+4. Start it:
+
+```
+cd /home/pi/farm-live && WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 SDL_VIDEODRIVER=wayland setsid nohup python3 main.py --settings /home/pi/modules/settings.local.json --data-dir /home/pi/farm-data > /home/pi/farm-data/live.log 2>&1 < /dev/null &
+```
+
+5. Check that it resumed: the newest line of `stats.jsonl` shows the same `m_ants` as before, not 1.
+
+Use a reviewed commit, not one in the middle of a block. Newer code loads older saves (every saved field is additive and read with a default; tests load block 4, 5 and 6 saves).
+
+## How it saves
+
+- Every 300 sim seconds (5 minutes at speed 1) and once more on a clean stop (Esc or SIGTERM).
+- `runner/savefile.py` writes `save.json.tmp`, forces it to disk, moves the old save to `save.prev.json`, then renames the new file into place. A power cut mid-write never leaves a half-written save; at most 5 minutes are lost.
+- On start it loads `save.json`; if that fails it is renamed `save.bad.json` and `save.prev.json` is tried; if both fail, a new world starts. `--new-world` starts fresh on purpose.
+- `stats.jsonl` rotates at 5 MB and keeps 3 older files (about 20 MB at most).
+- A colony that ends writes one line to `colonies.jsonl` (the last 100 are kept) and a new world starts after the end card.
+
+## Memory on the Pi (2 GB)
+
+- The farm itself uses about 40 to 130 MB. VS Code's server (about 750 MB), each Claude session (200 to 260 MB) and an unattended `run-block.ps1` (about 160 MB) are the big users.
+- zram swap (about 900 MB) plus a 512 MB swap file; earlyoom kills Chromium first.
+- Ollama is stopped and disabled at boot (2026-12-08). Start it by hand when needed: `sudo systemctl start ollama`.
+- Before opening Chromium demos: `free -m`, one demo at a time, `pkill -x chromium` after.
