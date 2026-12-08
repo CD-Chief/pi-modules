@@ -185,19 +185,19 @@ Additive; the save `FORMAT` stays 1.
 
 ## Next steps
 
-Build block 7:
+Built, with one open owner question on the step 1 check (see `docs/status.md`). After the answer and its fix, review block 7:
 
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-3-block-7.md
+/review-block docs/plans/phase-3-block-7.md
 ```
 
-Or run build, review and fix unattended, in the terminal:
+Or run review and fix unattended, in the terminal:
 
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-3-block-7.md
