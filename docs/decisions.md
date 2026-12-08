@@ -127,3 +127,10 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-08 | Lifecycle check runs the whole life of seed 42 (6,000,000 ticks, about 690 colony days) and `tools/lifecycle.py` judges it | Owner, phase 3 block 7 |
 | 2026-12-08 | Mound wear one grain every 120 sim s | Owner, phase 3 block 7 |
 | 2026-12-08 | Larvae fed danger first (hunger 0.5 and up, hungriest), then oldest; worker hunger and queen upkeep count base days so `--brood-speed` does not shorten them | Planner, phase 3 block 7 |
+| 2026-12-08 | Larvae outside danger: oldest first, ties to the most fed (not the hungriest), so the same larvae keep being fed instead of taking turns | Build, phase 3 block 7 |
+| 2026-12-08 | Test pace: worker hunger and the queen's upkeep count `LIFE_DAY_BASE`, so `test_opening.fast` and the claustral and state helpers drop their `STARVE_D` and `QUEEN_UPKEEP_D` scaling (the base day gives the same pace); tests that want the real rate per 20 s day scale it explicitly (`* LIFE_DAY_BASE / LIFE_DAY_S`) | Build, phase 3 block 7 |
+| 2026-12-08 | Only the queen's upkeep moved to the base day; her starvation chance per day and the worker death chance keep `LIFE_DAY_S` | Build, phase 3 block 7 |
+| 2026-12-08 | Tests changed by the meal cost 0.05: `test_hunger` eat amounts follow `MEAL_FOOD`; `test_starve_without_food` clears finds being carried; `test_forage` checks only food carries (new workers now clean); `test_nurse_cap_oldest_first` checks the others are fed once in danger | Build, phase 3 block 7 |
+| 2026-12-08 | The `test_nursing` pin is gone; it passes on seeds 1 and 2 without it | Build, phase 3 block 7 |
+| 2026-12-08 | Mound wear: the top cell is the first non-air cell of a column above `nest.ground`; `surface[x]` moves to the next solid cell; a timer more than one period behind drops the extra periods | Build, phase 3 block 7 |
+| 2026-12-08 | Lifecycle judge: window rows are colony 1 rows from day 250 while the queen lives; the halves differ relative to the larger mean; it reads rotated parts (`stats.N.jsonl`) before `stats.jsonl`, since 6,000,000 ticks write about 16 MB | Build, phase 3 block 7 |

@@ -66,3 +66,10 @@ Things the owner does by hand.
 
 - After `dev` is pushed, start the 150-day run of seed 42: `gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle` (watch with `gh run watch`). The stats file is kept as an artifact for 14 days; compare day 150 with the planning baseline (39 workers, food at its cap, no hunger deaths).
 - Watch brood die on the Pi screen if you like: `python3 main.py --new-world --brood-speed 20 --speed 10 --data-dir /tmp/wellbeing` (a scratch folder). At fast brood speeds larvae starve often (block 7 tunes).
+
+## Phase 3 block 7: the whole-life run and the Pi
+
+- After `dev` is pushed, start the whole-life run of seed 42: `gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle` (about 3 hours; watch with `gh run watch`). The job fails if `tools/lifecycle.py` fails a check; its log shows one PASS or FAIL line per check.
+- Watch the spoil mound shrink on the Pi screen over a few hours (one grain every 2 minutes at speed 1).
+- Update the live farm: back up `/home/pi/farm-data` first, then update `/home/pi/farm-live`. A resumed colony starts paying the new meal cost; its food is at the cap, so it has room.
+- Once a grown colony exists, watch `top` on the Pi (up to about 60 workers against 25 before).

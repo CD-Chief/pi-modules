@@ -50,7 +50,8 @@ the surface within 40 cells of the entrance (at most 20 finds a colony day) and 
 about 1 in 4 comes back with a small rust prey bit in its jaws, the rest with a full crop.
 Brood laid after opening becomes full-size workers (at most 80 for now).
 
-Workers get hungry and die. Each born worker's hunger rises over 8 colony days from fed to
+Workers get hungry and die. Each born worker's hunger rises over 8 colony days (of 864 sim
+seconds; `--brood-speed` does not shorten them) from fed to
 starved; at 0.3 it walks to the chamber and eats from the colony's food (from the queen's
 reserve while the nest is sealed), and hungry workers lean to forage. A worker dies of old
 age after 90 to 150 colony days (nanitics half) or of hunger, and leaves a body on its back,
@@ -75,13 +76,24 @@ A pile too tall for its chamber widens so it stays below the chamber's ceiling.
 
 Everything lives or dies by its own state, by chance, so two neglected larvae do not die
 on the same tick. Each larva has its own hunger, rising over 6 colony days unfed; nurses
-(or the sealed queen) feed the hungriest first, then the oldest. A larva past half hunger
+(or the sealed queen) feed larvae in danger (hunger 0.5 and up) first, hungriest first,
+then the rest oldest first, so a short-handed brood finishes growing. A larva past half hunger
 may starve, more likely the hungrier it is; the nurses or the queen eat it and get a little
 food back. Eggs and pupae need care (the living queen or any born worker): left untended
 they grow neglected over 4 days and may rot; a rotten pupa leaves a cocoon case the
 cleaners carry out, and a pupa due to come out waits for a carer. The queen's reserve
-costs 0.002 a colony day; below 0.1 she may starve. A worker above hunger 0.7 may starve,
-and at hunger 1 it does.
+costs 0.002 a colony day (of 864 sim seconds, as worker hunger); below 0.1 she may starve.
+A worker above hunger 0.7 may starve, and at hunger 1 it does.
+
+The colony levels off by itself, with no cap on brood or workers. A full meal costs 0.05
+food, so each worker costs about 0.006 food a colony day, against at most 0.4 a day of
+finds. Nurses refill the queen's reserve only while the colony has more than 0.2 food, so
+she lays less when food runs short, and she lays only while the brood is under 8 items per
+nurse. Growth should stall at about 60 workers. A safety limit of 120 workers plus brood
+stops her laying (nothing is ever thrown away); a run that reaches it fails the lifecycle
+check. The spoil mound wears down: every 120 sim seconds one settled grain above the old
+ground goes from the highest column (not in the entrance's keep, nor under an ant or item,
+nor while grains fall), so a big mound clears over many hours.
 
 A colony ends. The queen lives 1 to 2 colony years (`QUEEN_LIFE_D`) unless she starves
 first. She leaves her body in the chamber (the cleaners leave it there) and no more eggs
@@ -165,7 +177,9 @@ chambers), `m_room_cells` (open cells of all chambers), `m_room_need`, `m_room_w
 `m_colony_n` (colony number), `m_queen_age_d`, `m_queen_life_d`, `m_peak` (most born workers
 at once), `m_ended` (0 or 1, the end card shows) and `m_end_left` (sim s of the card left),
 then `m_dead_eggs`, `m_dead_larvae`, `m_dead_pupae`, `m_food_back` (food or reserve back
-from starved larvae) and `m_larva_hunger` (mean over larvae). `python3 tools/soak.py data/antfarm/stats.jsonl` judges a long run: rss and
+from starved larvae) and `m_larva_hunger` (mean over larvae), then `m_workers` (born workers), `m_born`,
+`m_worn` (mound grains worn away) and `m_laying_ok` (1 while the brood and safety rules let
+the queen lay). `python3 tools/soak.py data/antfarm/stats.jsonl` judges a long run: rss and
 object counts must stay flat (exit 0 pass, 1 fail, 2 too short).
 
 ## Checks
@@ -175,6 +189,15 @@ to `dev` and `main`, and the 1,000,000 tick soak every night at 03:17 UTC on `de
 to `main`, and on demand from the Actions tab ("Run workflow"). It uses Debian Bookworm's own
 packages on an ARM runner, so the Python, pygame and numpy versions match the Pi. Each soak keeps
 its stats file for 14 days as a download.
+
+The lifecycle check runs on demand only: `gh workflow run checks.yml --ref dev -f ref=dev -f
+job=lifecycle` runs the whole life of seed 42 at the real pace (6,000,000 ticks, about 690
+colony days, up to 3 hours), then `python3 tools/lifecycle.py life-data/antfarm/stats.jsonl`
+judges it and the job fails if any check fails: the first colony grows (peak 40 or more),
+levels off (mean 45 to 75 workers from day 250 to the queen's death, halves within 15
+percent, a window of 60 days at least), has no hunger spiral, stays under the safety limit,
+its queen dies of age, it ends and a new world starts. The tool reads rotated stats parts
+too and prints one PASS or FAIL line per check.
 
 ```
 python3 -m pytest -q tests
