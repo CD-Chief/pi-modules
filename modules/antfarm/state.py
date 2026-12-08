@@ -7,6 +7,7 @@ from .colony import Colony, Queen
 from .events import Events
 from .nav import Nav
 from .nest import Nest
+from .trails import Trails
 from .world import World
 
 FORMAT = 1
@@ -180,6 +181,7 @@ def colony_from_dict(d, world):
     c.rng = random.Random()
     c.rng.setstate((s[0], tuple(s[1]), s[2]))
     c.nav = Nav(world)
+    c.trails = Trails(world)
     return c
 
 

@@ -146,6 +146,23 @@ FOOD_GAP = 4                # cells between items
 FOOD_TOUCH = 1              # cells, both axes, between an ant and an item
 FOOD_LIFE_D = 3.0           # base colony days before an untouched item spoils
 FOOD_TRIES = 12
+
+# Trails (phase 5 block 2). Sim s, cells, or strength units.
+PHER_MAX = 4.0
+PHER_LAY = 1.0              # laid per cell at the food
+PHER_LAY_HALF_S = 60.0      # laid amount halves for each 60 s of the trip home
+PHER_HALF_S = 200.0         # grid half-life
+PHER_SPREAD = 0.08          # share passed to the four neighbours per step
+PHER_STEP_S = 2.0           # sim s between grid steps
+PHER_FLOOR = 0.01
+PHER_SENSE = 0.05
+PHER_K = 0.3                # Deneubourg: c**n / (c**n + k**n)
+PHER_N = 2
+PHER_HUNGER_MIN = 0.6       # follow factor at hunger 0; 1.0 at hunger 1
+PHER_LIBERTY_MAX = 0.6
+PHER_RECHECK_S = 30.0
+PHER_LEAVE_S = 600.0        # mean sim s before a follower of liberty 1 drifts off
+PHER_FOLLOW_S = 120.0       # search time a follower is given at least
 IDLE_S = (10.0, 40.0)
 
 # Hunger, death and the midden (phase 3 block 3). Days are colony days.

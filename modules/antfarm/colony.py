@@ -11,6 +11,7 @@ from . import world as W
 from .events import Events
 from .ants import Ant, quantise, surface_normal
 from .nav import arrived, Nav
+from .trails import Trails
 from .roles import on_midden, refuse_inside
 from .nest import fall, next_cell, plan_nest, plug_open_column, stand_cells
 
@@ -336,6 +337,7 @@ class Colony:
         self.version = 0
         self.nest = None
         self.nav = Nav(world)
+        self.trails = Trails(world)
         self.grains = []          # [x, y, shade]
         self.spoil = 0            # grains come to rest
         self.lost = 0
@@ -802,6 +804,7 @@ class Colony:
             a.age += dt
             if a.small and B.callow_level(a.age) != lv:
                 changed = True
+        self.trails.step(dt)
         if self.deaths(dt):
             changed = True
         born = sum(1 for a in self.workers if a.role != "test")
