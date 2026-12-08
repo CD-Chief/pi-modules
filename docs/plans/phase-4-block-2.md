@@ -140,7 +140,7 @@ New stats keys (additive): `cam_kind` (str), `cam_shots` (int), `cam_events` (in
 
 ## Next steps
 
-Review this block with Opus:
+Review round 1: no blocking findings (one minor, from before this block: `tests/test_rooms.py::test_no_face_rests_keeps_role` fails; fix before the phase 4 merge). Next, plan phase 4 block 3 (the smoother look):
 
 ```
 /clear
@@ -149,17 +149,17 @@ Review this block with Opus:
 /model opus
 ```
 ```
-/review-block docs/plans/phase-4-block-2.md
+/plan-next phase 4
 ```
 
-Or run review and fix unattended, in the terminal:
+Or plan and run it unattended, in the terminal:
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-4-block-2.md -OpusEffort medium
+pwsh scripts/run-block.ps1 -Phase "phase 4" -MaxBlocks 1 -OpusEffort medium
 ```
 
 Or detached, stopping instead of asking:
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-4-block-2.md -NoQuestions -OpusEffort medium > .run-block/phase-4-block-2.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 4" -MaxBlocks 1 -NoQuestions -OpusEffort medium > .run-block/phase-4-block-3.log 2>&1 &
 ```
