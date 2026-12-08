@@ -10,11 +10,7 @@ Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 5 are on `dev`, revi
 
 What it does (plan's Done when, README): larval hunger and starvation, care for eggs and pupae, the queen's upkeep and starvation (the alone rule is gone), workers starving by chance, `ended()` when nothing is alive, "Brood lost" on the card, five new stats, and a manual `lifecycle` job on CI (`workflow_dispatch` inputs `job`, `ticks`).
 
-Test changes: see decisions.md (test pace scales `QUEEN_UPKEEP_D`; four nursing and food tests adjusted).
 
-Balance finding for block 7: hungriest-first feeding spreads a single nurse over up to 30 larvae; at the test pace no larva finished growing before the nanitics died, and the whole brood starved (seed 2).
-
-Screenshot: `.screenshots/phase-3-block-6/build-end-card.png` (card with the new row and cause "starved"; layout B kept).
 
 ## Lifecycle run (seed 42, real pace)
 
