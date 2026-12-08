@@ -152,3 +152,21 @@ Logs: `.run-block/logs/overnight-20261207-1623` (git-ignored). Not run: the full
 - Files that depend on it: `modules/antfarm/edges.py`, `modules/antfarm/render.py`, `modules/antfarm/config.py` (`EDGE_LINE`), `tests/test_edges.py`, `tests/test_render.py`.
 - Work to change later: C is one config value; going back to square cells (A) means dropping the edge layer (a small revert of steps 2 and 3).
 - Demo: `docs/design/phase-4-block-3.html` (not opened overnight; prototype renders of a real seed 42 world with a test chamber carved in). Check on the device: "Phase 4 block 3: device check" in `docs/owner-todo.md` (added by the build).
+
+## Plan phase 5 block 1, docs/plans/phase-5-block-1.md, 2026-12-08
+
+- Question: how food on the surface should look (screen work, chosen from a demo).
+- Options seen, side by side in the demo by day and at night, true size and 6 times: (A) flat colours; (B) shaded with a highlight: tan seed, pale grub as the insect, amber honeydew drop; (C) a dark fly with pale wings and a clear bluish drop.
+- Chosen: B, provisional (overnight). It reads against both the sky and the dark ants; C's fly is close to the ants' colour at true size, A looks flat next to the shaded ants.
+- Files that depend on it: `modules/antfarm/palette.py` (food colours), `modules/antfarm/sprites.py` (food grids), `tests/test_render.py`.
+- Work to change later: small (colours and three pixel grids).
+- Demo: `docs/design/phase-5-block-1.html` (not opened overnight; less than 800 MB free).
+
+## Plan phase 5 block 1, docs/plans/phase-5-block-1.md, 2026-12-08 (amounts)
+
+- Question: food kinds, amounts and how often food appears.
+- Options seen: keep today's intake (about 20 loads a colony day) or make food scarcer or richer than today.
+- Chosen: today's intake, provisional (overnight): seed 1 load, insect 6, honeydew 8 (weights 0.40, 0.25, 0.35), one item per 200 sim s on average, at most 8 on the surface, within 80 cells of the entrance, spoiled after 3 colony days. Safest: the grown colony (about 60 workers) and the lifecycle check were tuned on this intake. The build's step 6 compares a 60 day run with the same run before the block.
+- Files that depend on it: `modules/antfarm/config.py` (`FOOD_*`), `modules/antfarm/food.py`, `tests/test_food.py`, `tests/test_forage.py`.
+- Work to change later: config values only.
+- Demo: none.
