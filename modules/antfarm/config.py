@@ -192,6 +192,7 @@ HISTORY_MAX = 100           # colonies kept in colonies.jsonl
 LARVA_STARVE_D = 6.0        # days from fed to fully hungry, a larva
 LARVA_SATED_D = 1.0         # days of feeding that take a larva's hunger from 1 to 0
 LARVA_DIE_D = 1.0           # larva death rate at hunger 1
+LARVA_DANGER = 0.5          # larval hunger from which a death chance starts; fed first
 LARVA_FOOD_BACK = 0.004     # food (or reserve) back from a starved larva
 BROOD_NEGLECT_D = 4.0       # days untended to full neglect, eggs and pupae
 BROOD_ROT_D = 0.5           # egg or pupa death rate at full neglect

@@ -19,10 +19,13 @@ def chance(rng, rate_d, days):
 
 
 def feed_order(brood):
-    """Larvae that want food, hungriest first, then oldest."""
+    """Larvae that want food: those in danger (hunger at or above LARVA_DANGER) first,
+    hungriest first; then the rest, oldest first (ties: the most fed)."""
+    def key(b):
+        h = b.get("hunger", 0.0)
+        return (0, -h, -b["age"]) if h >= C.LARVA_DANGER else (1, -b["age"], -b["fed"])
     return sorted((b for b in brood if b["stage"] == "larva"
-                   and (b["fed"] < 1.0 or b.get("hunger", 0.0) > 0.0)),
-                  key=lambda b: (-b.get("hunger", 0.0), -b["age"]))
+                   and (b["fed"] < 1.0 or b.get("hunger", 0.0) > 0.0)), key=key)
 
 
 def feed_one(b, days):
@@ -112,7 +115,7 @@ def _sub(brood, queen, dt, feeding, rng=None, cared=True, dead=None):
         if st == "larva":
             h = min(1.0, b.get("hunger", 0.0) + days / C.LARVA_STARVE_D)
             b["hunger"] = h
-            x = max(0.0, (h - 0.5) / 0.5)
+            x = max(0.0, (h - C.LARVA_DANGER) / (1.0 - C.LARVA_DANGER))
             if x > 0 and chance(rng, C.LARVA_DIE_D * x * x, days):
                 if dead is not None:
                     dead.append(b)
@@ -148,7 +151,7 @@ def _sub(brood, queen, dt, feeding, rng=None, cared=True, dead=None):
 
 
 def feed_open(colony, dt, nurses):
-    """Open nest: nurses feed larvae (hungriest, then oldest first, NURSE_LARVAE each) and refill the
+    """Open nest: nurses feed larvae (danger first, then oldest, NURSE_LARVAE each) and refill the
     queen's reserve, all from colony.food, which stays within 0 to FOOD_MAX."""
     days = dt / C.LIFE_DAY_S
     q = colony.queen

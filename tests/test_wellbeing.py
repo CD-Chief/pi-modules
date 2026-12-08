@@ -171,3 +171,21 @@ def test_dead_pupa_leaves_a_case_cleaners_fetch(monkeypatch):
             break
     assert not refuse_inside(col)
     assert not any(it is cases[0] for it in col.items)     # picked up and carried out
+
+
+# Feeding order (phase 3 block 7): danger first, then oldest.
+
+def test_danger_is_fed_before_an_older_larva():
+    old = larva(10.0)
+    young = larva(1.0)
+    young["hunger"] = C.LARVA_DANGER
+    old["hunger"] = C.LARVA_DANGER - 0.1
+    assert B.feed_order([old, young]) == [young, old]
+
+
+def test_outside_danger_oldest_first():
+    a, b = larva(1.0), larva(5.0)
+    a["hunger"] = 0.4
+    b["hunger"] = 0.1
+    assert B.feed_order([a, b]) == [b, a]
+

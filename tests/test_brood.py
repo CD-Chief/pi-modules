@@ -248,13 +248,15 @@ def test_open_feeds_from_food_not_reserve():
 
 
 def test_nurse_cap_oldest_first():
-    """Equal hunger: the oldest are fed first; over a day the hungriest take turns."""
+    """The oldest are fed first; the others are fed once their hunger reaches danger."""
     col = open_colony(larvae(C.NURSE_LARVAE + 3), nurses=1)
     run(col, C.BROOD_STEP_S)
     fed = sorted(col.brood, key=lambda b: -b["age"])
     assert all(b["fed"] > 0 for b in fed[:C.NURSE_LARVAE])
     assert all(b["fed"] == 0 for b in fed[C.NURSE_LARVAE:])
     run(col, DAY)
+    assert all(b["fed"] == 0 for b in fed[C.NURSE_LARVAE:])
+    run(col, 3 * DAY)
     assert all(b["fed"] > 0 for b in col.brood)
     col = open_colony(larvae(C.NURSE_LARVAE + 3), nurses=2)
     run(col, DAY)
