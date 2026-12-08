@@ -121,7 +121,9 @@ def colony_to_dict(c):
             "settle_acc": c.settle_acc, "version": c.version,
             "worn": c.worn, "wear_acc": c.wear_acc,
             "brood": [dict(b) for b in c.brood], "born": c.born, "brood_acc": c.brood_acc,
-            "food": c.food, "supply": c.supply, "finds": c.finds,
+            "food": c.food, "finds": c.finds,
+            "foods": [dict(f) for f in c.foods], "food_next": c.food_next,
+            "food_spawned": c.food_spawned, "food_expired": c.food_expired,
             "deaths_age": c.deaths_age, "deaths_hunger": c.deaths_hunger,
             "refuse_acc": c.refuse_acc,
             "dead_eggs": c.dead_eggs, "dead_larvae": c.dead_larvae,
@@ -154,7 +156,10 @@ def colony_from_dict(d, world):
     c.brood_acc = d.get("brood_acc", 0.0)
     c.brood_rev = 0
     c.food = d.get("food", 0.0)
-    c.supply = d.get("supply", 0.0)
+    c.foods = [dict(f) for f in d.get("foods", [])]
+    c.food_next = d.get("food_next", C.FOOD_EVERY_S)
+    c.food_spawned = d.get("food_spawned", 0)
+    c.food_expired = d.get("food_expired", 0)
     c.finds = d.get("finds", 0)
     c.deaths_age = d.get("deaths_age", 0)
     c.deaths_hunger = d.get("deaths_hunger", 0)

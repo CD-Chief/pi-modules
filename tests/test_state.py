@@ -148,7 +148,10 @@ def test_roundtrip_after_opening(monkeypatch):
     w2, c2, _ = state.restore(snap)
     assert state.snapshot(w2, c2, 1.0) == snap
     assert c2.nest.opened and c2.queen.phase == "colony"
-    assert (c2.food, c2.supply, c2.finds) == (col.food, col.supply, col.finds)
+    assert (c2.food, c2.finds) == (col.food, col.finds)
+    assert (c2.foods, c2.food_next, c2.food_spawned, c2.food_expired) == (
+        col.foods, col.food_next, col.food_spawned, col.food_expired)
+    assert "supply" not in snap["colony"]
     key = [(a.role, a.role_t, a.task, a.timer, a.target, a.carrying) for a in col.workers]
     assert [(a.role, a.role_t, a.task, a.timer, a.target, a.carrying)
             for a in c2.workers] == key
@@ -168,7 +171,7 @@ def test_block1_save_loads(monkeypatch):
                                                 6.0, col.rng, w))
     snap = roundtrip(state.snapshot(w, col, 1.0))
     c = snap["colony"]
-    for k in ("food", "supply", "finds"):
+    for k in ("food", "finds", "foods", "food_next", "food_spawned", "food_expired"):
         del c[k]
     del c["nest"]["opened"]
     for a in c["workers"]:

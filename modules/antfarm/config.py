@@ -62,7 +62,7 @@ QUEEN_SEARCH_EXTRA_S = 60.0
 MAX_TEST_WORKERS = 200
 
 # Navigation
-NAV_MAX_DIST = 160
+NAV_MAX_DIST = 240
 NAV_REBUILD_S = 0.25
 NAV_CACHE = 24
 
@@ -133,11 +133,19 @@ QUEEN_FEED_D = 0.05
 LAY_OPEN_D = (0.5, 1.0)
 FOOD_MAX = 1.0
 FOOD_LOAD = 0.02
-FINDS_PER_DAY = 20
-FIND_P = 0.02
-SEARCH_S = (60.0, 180.0)
-FORAGE_RANGE = 40
-PREY_P = 0.25
+SEARCH_S = (120.0, 300.0)
+FORAGE_RANGE = 90
+
+# Food on the surface (phase 5 block 1). Kind: (loads, spawn weight, what a forager carries).
+FOOD_KINDS = {"seed": (1, 0.40, "seed"), "insect": (6, 0.25, "prey"),
+              "honeydew": (8, 0.35, "crop")}
+FOOD_EVERY_S = 200.0        # mean sim s between spawns (sim clock, not --brood-speed)
+FOOD_ITEMS_MAX = 8
+FOOD_RANGE = 80             # cells from the entrance
+FOOD_GAP = 4                # cells between items
+FOOD_TOUCH = 1              # cells, both axes, between an ant and an item
+FOOD_LIFE_D = 3.0           # base colony days before an untouched item spoils
+FOOD_TRIES = 12
 IDLE_S = (10.0, 40.0)
 
 # Hunger, death and the midden (phase 3 block 3). Days are colony days.

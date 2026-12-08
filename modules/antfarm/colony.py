@@ -3,6 +3,7 @@ import math
 
 from . import brood as B
 from . import config as C
+from . import food as FD
 from . import roles as R
 from . import rooms as RM
 from . import workers as WK
@@ -346,7 +347,10 @@ class Colony:
         self.brood_acc = 0.0
         self.brood_rev = 0        # bumped on every drawn brood change (not saved)
         self.food = 0.0
-        self.supply = 0.0
+        self.foods = []
+        self.food_next = C.FOOD_EVERY_S
+        self.food_spawned = 0
+        self.food_expired = 0
         self.finds = 0
         self.deaths_age = 0
         self.deaths_hunger = 0
@@ -748,6 +752,8 @@ class Colony:
                 while it["y"] > 0 and w.is_solid(it["x"], it["y"]):
                     it["y"] -= 1
                 changed = True
+        if FD.lift(self):
+            changed = True
         return changed
 
     # The end of a colony
@@ -803,9 +809,8 @@ class Colony:
             self.peak = born
         if self.refuse_step(dt):
             changed = True
-        if self.nest is not None and self.nest.opened:
-            self.supply = min(float(C.FINDS_PER_DAY),
-                              self.supply + C.FINDS_PER_DAY * dt / C.LIFE_DAY_S)
+        if FD.step(self, dt):
+            changed = True
         if self.room_check(dt):
             changed = True
         out, ch = B.step(self, dt)
