@@ -8,7 +8,7 @@ Updated 2026-12-08.
 
 Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 6 are on `dev`, reviewed with no blocking findings. Block 7 (`docs/plans/phase-3-block-7.md`) is built on `dev`, not pushed, with one open owner question (below). Next, after the answer: `/review-block docs/plans/phase-3-block-7.md`.
 
-What block 7 changed: the hard caps are gone (`BROOD_MAX`, the `MAX_WORKERS` pupa drop). The colony levels off through food and nurses: a meal costs 0.05 food, nurses refill the queen only above 0.2 food, she lays only under 8 brood per nurse, and a safety limit of 120 workers plus brood stops laying without throwing anything away. Larvae in danger (hunger 0.5 and up) are fed first, then the oldest. Worker hunger and the queen's upkeep count base days. The spoil mound wears down, one grain every 120 sim s. New stats `workers`, `born`, `worn`, `laying_ok`. `tools/lifecycle.py` judges a whole-life run; the CI lifecycle job runs 6,000,000 ticks and fails if the judge fails.
+What block 7 changed: no hard caps; the colony levels off through food (meal 0.05, the queen fed only above 0.2 food) and nurses (8 brood per nurse); safety limit 120 workers plus brood. Danger-first larva feeding; hunger and upkeep on base days; the mound wears one grain per 120 sim s; stats `workers`, `born`, `worn`, `laying_ok`; `tools/lifecycle.py` judges the 6,000,000-tick CI lifecycle job.
 
 ## Open owner question (block 7, step 1)
 
@@ -16,7 +16,7 @@ The plan's check "30 fresh larvae, 1 nurse: at least 4 pupate and fewer than 12 
 
 ## Lifecycle run
 
-Not yet run for block 7. After the push: `git push origin dev`, then `gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle` (about 3 hours). Block 6 run (day 150): 33 workers, food at its cap, no hunger deaths.
+Not yet run for block 7. After the push: `git push origin dev`, then `gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle` (about 3 hours).
 
 ## Next block
 
