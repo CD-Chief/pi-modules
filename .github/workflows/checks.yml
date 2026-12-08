@@ -23,7 +23,7 @@ on:
         options: [soak, lifecycle]
       ticks:
         description: "Ticks for the lifecycle run"
-        default: "1300000"
+        default: "6000000"
 
 env:
   SDL_VIDEODRIVER: dummy
@@ -93,6 +93,8 @@ jobs:
         run: python3 main.py --seed 42 --new-world --persist --ticks ${{ inputs.ticks }} --speed 1000 --data-dir life-data
       - name: Stats summary
         run: python3 tools/stats.py life-data/antfarm/stats.jsonl
+      - name: Lifecycle judge
+        run: python3 tools/lifecycle.py life-data/antfarm/stats.jsonl
       - name: Keep the stats
         if: always()
         uses: actions/upload-artifact@v4
