@@ -3,6 +3,7 @@ import pygame
 
 from . import palette
 from . import config as C
+from . import food as FD
 from .ants import DX, DY
 from .brood import callow_level, larva_size
 from .config import COLORKEY
@@ -428,6 +429,56 @@ W W W W . .
 . . W W W W
 """
 
+# Food on the surface (phase 5 block 1, option B), facing E, bottom row on the ground.
+SEED_FINE_TEXT = """
+. h S S
+s S S s
+"""
+
+INSECT_FINE_TEXT = (
+    """
+. G g G g G k .
+G G g G g G G k
+g G g G g G g g
+. k . k . k . .
+""",
+    """
+. G g G k .
+G g G g G k
+g G g G g g
+. k . k . .
+""",
+    """
+. G k .
+G g G k
+g g g g
+""",
+)
+
+HONEYDEW_FINE_TEXT = (
+    """
+. w H .
+w H H H
+H H H d
+. d d .
+""",
+    """
+. w .
+w H d
+. d .
+""",
+    """
+w H
+H d
+""",
+)
+
+
+def food_size(item):
+    """0 full, 1 middle, 2 small, from the loads left."""
+    f = item["left"] / FD.loads(item["kind"])
+    return 0 if f > 2 / 3 else 1 if f > 1 / 3 else 2
+
 
 def parse(text):
     return [line.split() for line in text.strip().splitlines()]
@@ -620,6 +671,24 @@ class SpriteBank:
             p.fill(dim(palette.WORLD["prey"], lv / C.LIGHT_LEVELS))
             self.prey.append(p)
 
+        # Food on the surface and a carried seed, per light level.
+        W_ = palette.WORLD
+        fc = {"S": W_["seed"], "s": W_["seed_shade"], "h": W_["seed_hi"],
+              "G": W_["grub"], "g": W_["grub_shade"], "k": W_["grub_dark"],
+              "H": W_["honeydew"], "d": W_["honeydew_shade"], "w": W_["honeydew_hi"]}
+        fgrids = {("seed", 0): parse(SEED_FINE_TEXT)}
+        for i in range(3):
+            fgrids[("insect", i)] = parse(INSECT_FINE_TEXT[i])
+            fgrids[("honeydew", i)] = parse(HONEYDEW_FINE_TEXT[i])
+        self.food = []
+        self.seed_pellet = []
+        for lv in range(C.LIGHT_LEVELS + 1):
+            lfc = {k: dim(v, lv / C.LIGHT_LEVELS) for k, v in fc.items()}
+            self.food.append({k: to_surface(g, lfc) for k, g in fgrids.items()})
+            p = pygame.Surface((3, 2))
+            p.fill(lfc["S"])
+            self.seed_pellet.append(p)
+
         # Refuse: fresh bodies in the ant colours (not dimmed, like ants), E and W, worker and
         # nanitic; dried bodies, cases and husks per light level like the brood.
         dead, cs, hk = sp["dead"], sp["case"], sp["husk"]
@@ -661,6 +730,11 @@ class SpriteBank:
             return self.refuse[lv][("dry",) + key]
         return self.refuse[lv][k]
 
+    def food_sprite(self, item, light=1.0):
+        lv = max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))
+        k = item["kind"]
+        return self.food[lv][(k, 0 if k == "seed" else food_size(item))]
+
     @staticmethod
     def brood_key(item):
         st = item["stage"]
@@ -675,12 +749,14 @@ class SpriteBank:
 
     def carried(self, ant, light=1.0):
         """The 3x3 pellet an ant carries, or None: an int is a spoil shade, "prey" the
-        prey bit, "crop" (food in the crop) nothing."""
+        prey bit, "seed" a 3x2 seed pellet, "crop" (food in the crop) nothing."""
         c = ant.carrying
         if c is None or c == "crop" or c in ("body", "body_s", "pupa"):
             return None
         if c == "prey":
             return self.prey_sprite(light)
+        if c == "seed":
+            return self.seed_pellet[max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))]
         if c in ("case", "husk"):
             return self.refuse_sprite({"kind": c}, light)
         return self.pellet[c]

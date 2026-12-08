@@ -20,7 +20,11 @@ WORLD = {
     "spoil": _rgbs("#4d3524", "#6e4b31", "#80603f"),   # from topsoil, dirt, clay
     "tunnel": _rgb("#b3916a"),
     "tunnel_edge": _rgb("#987552"),
-    "food": _rgb("#5ecb4a"),
+    # Food on the surface (phase 5 block 1, option B).
+    "seed": _rgb("#c9a66b"), "seed_shade": _rgb("#8f6d3e"), "seed_hi": _rgb("#ecd6a2"),
+    "grub": _rgb("#e6d7a8"), "grub_shade": _rgb("#bfae80"), "grub_dark": _rgb("#7a6a4a"),
+    "honeydew": _rgb("#e8c45a"), "honeydew_shade": _rgb("#b98f2a"),
+    "honeydew_hi": _rgb("#fff3c0"),
     "prey": _rgb("#8a3b22"),     # a forager's prey bit (phase 3 block 2, option B)
 }
 

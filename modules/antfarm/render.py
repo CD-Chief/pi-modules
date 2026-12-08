@@ -280,6 +280,9 @@ class Renderer:
         for it in col.items:
             s = bank.wings_item if it["kind"] == "wings" else bank.refuse_sprite(it, self.light)
             out.append((s, place_fine(s.get_width(), s.get_height(), it["x"], it["y"], (0, -1))))
+        for it in col.foods:
+            s = bank.food_sprite(it, self.light)
+            out.append((s, place_fine(s.get_width(), s.get_height(), it["x"], it["y"], (0, -1))))
         key = (col.brood_rev, len(col.brood), self.light)
         if key != self.pile_key:
             self.pile_key = key

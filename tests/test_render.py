@@ -519,3 +519,39 @@ def test_unchanged_view_returns_false(screen):
     assert r.draw(screen, v) is True
     assert r.draw(screen, v) is False
     assert r.draw(screen, (60, 40, 400, 240, 2)) is True
+
+
+def test_food_item_drawn_and_gone_after_take(screen):
+    import random
+    from modules.antfarm import food as FD
+    from modules.antfarm.colony import Colony
+    from modules.antfarm.sprites import place_fine
+    w = W.World(1)
+    col = Colony(w, random.Random(1))
+    col.queen.x, col.queen.y = 10, 10
+    x = 200
+    it = {"kind": "seed", "x": x, "y": w.surface[x] - 1, "left": 1, "t": 0.0}
+    col.foods = [it]
+    r = make(w, colony=col)
+    r.draw(screen)
+    s = r.bank.food_sprite(it, r.light)
+    left, top = place_fine(s.get_width(), s.get_height(), it["x"], it["y"], (0, -1))
+    # Seed grid row 1, column 1 is "S".
+    want = tuple(s.get_at((1, 1)))[:3]
+    assert tuple(screen.get_at((left + 1, top + 1)))[:3] == want
+    assert top + s.get_height() == 2 * it["y"] + 2
+    FD.take(col, it)
+    col.version += 1
+    r.draw(screen)
+    assert not any(sp is s for sp, _ in r.blit_list)
+    assert tuple(screen.get_at((left + 1, top + 1)))[:3] != want
+
+
+def test_carried_seed_pellet(screen):
+    w, col, a = _forager("seed")
+    r = make(w, colony=col)
+    r.draw(screen)
+    p = r.bank.carried(a, r.light)
+    assert p.get_size() == (3, 2)
+    px_, py_ = _pellet_box(r, a)
+    assert tuple(screen.get_at((px_ + 1, py_ + 1)))[:3] == tuple(p.get_at((0, 0)))[:3]

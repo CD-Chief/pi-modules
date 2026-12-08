@@ -301,3 +301,16 @@ def test_queen_body_sprite(pg):
     assert dry is b.refuse[C.LIGHT_LEVELS][("dry_queen", 4)]
     dc = {tuple(dry.get_at((x, y)))[:3] for x in range(w) for y in range(h)} - {COLORKEY}
     assert dc == {dead["body"], dead["thorax"], dead["sheen"], dead["leg"]}
+
+
+def test_food_sprites_sizes_and_light(pg):
+    bank = S.SpriteBank()
+    for kind, loads in (("insect", 6), ("honeydew", 8)):
+        widths = [bank.food_sprite({"kind": kind, "left": n}).get_width()
+                  for n in (loads, loads // 2, 1)]
+        assert widths[0] > widths[1] > widths[2]
+    seed = bank.food_sprite({"kind": "seed", "left": 1})
+    assert seed.get_size() == (4, 2)
+    assert tuple(seed.get_at((1, 1)))[:3] == palette.WORLD["seed"]
+    dark = bank.food_sprite({"kind": "seed", "left": 1}, 0.5)
+    assert sum(dark.get_at((1, 1))[:3]) < sum(seed.get_at((1, 1))[:3])
