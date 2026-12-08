@@ -224,3 +224,13 @@ CAM_EVENTS = {
 CAM_EVENTS_MAX = 24
 CAM_MERGE_CELLS = 24     # same kind this close in cells, on both axes, is one event
 CAM_PREEMPT = ("end", "arrive")   # cut in without waiting for the hold
+
+# The auto director (sim s unless noted)
+CAM_HOLD_S = 20.0        # a shot lasts at least this
+CAM_WIDE_S = 30.0        # a wide shot lasts at least this
+CAM_WIDE_EVERY = 3       # close-ups between wide shots
+CAM_MIN_SCORE = 1.0
+CAM_REPEAT_S = 300.0     # a kind shot this recently scores CAM_REPEAT_K times as much
+CAM_REPEAT_K = 0.25
+CAM_DIRECT_S = 0.5       # sim s between director steps
+CAM_FOLLOW_BOX = 0.5     # middle part of the view a followed ant may move in
