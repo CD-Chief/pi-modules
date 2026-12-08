@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-08 (phase 4 block 2 built).
+Updated 2026-12-08 (phase 4 block 3 planned).
 
 ## Where we are
 
@@ -14,7 +14,7 @@ Not yet run for block 7. After the push: `git push origin dev`, then `gh workflo
 
 ## Next block
 
-Phase 4 block 1 (`docs/plans/phase-4-block-1.md`) is built on `dev`, not pushed; review round 1: no blocking findings (touch probe, gestures, camera zoom 1x to 4x, manual badge, back to auto after 30 s, `--camera`, `cam_*` stats). Block 2, the auto director (`docs/plans/phase-4-block-2.md`), is built on `dev`, not pushed; review round 1: no blocking findings (one minor: `test_rooms.py::test_no_face_rests_keeps_role` fails, from before this block, to fix before the phase merge): `events.py` (events with place, weight, decay, optional ant; in memory only), hooks for arrive, lay, hatch, prey, dig, refuse and end, `director.py` (close-ups held 20 s, wide 30 s after every 3 or when nothing scores, cut-in for end and arrive, follow box), camera eases to the director's target in auto, stats `cam_kind`, `cam_shots`, `cam_events`. Then block 3 (smoother look). Later, parked by the owner: faster tests.
+Phase 4 block 1 (`docs/plans/phase-4-block-1.md`) is built on `dev`, not pushed; review round 1: no blocking findings (touch probe, gestures, camera zoom 1x to 4x, manual badge, back to auto after 30 s, `--camera`, `cam_*` stats). Block 2, the auto director (`docs/plans/phase-4-block-2.md`), is built on `dev`, not pushed; review round 1: no blocking findings (one minor: `test_rooms.py::test_no_face_rests_keeps_role` fails, from before this block, to fix before the phase merge): `events.py` (events with place, weight, decay, optional ant; in memory only), hooks for arrive, lay, hatch, prey, dig, refuse and end, `director.py` (close-ups held 20 s, wide 30 s after every 3 or when nothing scores, cut-in for end and arrive, follow box), camera eases to the director's target in auto, stats `cam_kind`, `cam_shots`, `cam_events`. Block 3, rounded edges (`docs/plans/phase-4-block-3.md`), is planned, not built: step 1 fixes the failing rooms test, then an edge layer at 2 px per cell (smoothed quarters, wall line on the tunnel side, option D of `docs/design/phase-4-block-3.html`), cached in 16-cell tiles, stats `edge_ms`, `edge_tiles`. It is the last block of phase 4. Later, parked by the owner: faster tests.
 
 ## Saved-data changes on dev, not on main
 
@@ -28,6 +28,7 @@ Older saves load.
 
 ## Open owner decisions
 
+- Phase 4 block 3 (provisional, overnight, `docs/owner-review.md`): edge look D (smoothed edge with the wall line); C is `EDGE_LINE = False`. Demo `docs/design/phase-4-block-3.html`.
 - Phase 4 block 2 (provisional, overnight, `docs/owner-review.md`): director pacing (close-ups 20 s, wide 30 s after every 3 close-ups, zoom 2 moving and 3 still, no caption).
 - Phase 4 block 1 (provisional, overnight, `docs/owner-review.md`): gesture mode fallback by default until the touch probe runs; manual badge B. Settings gain `touch.gestures` (additive, not on main).
 - `FEED_COST_D = 0.005` (provisional). Phase 2 block 3 save rules (provisional, `docs/owner-review.md`). Majors: species switch or larger worker class (phase 7).

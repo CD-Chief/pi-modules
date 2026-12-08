@@ -143,3 +143,12 @@ Logs: `.run-block/logs/overnight-20261207-1623` (git-ignored). Not run: the full
 - Files that depend on it: `modules/antfarm/config.py`, `modules/antfarm/director.py`, `tests/test_director.py`.
 - Work to change later: small (config values and the tests that pin them).
 - Demo: none (no new screen element). Check on the device: the "Phase 4 block 2: device check" in `docs/owner-todo.md`.
+
+## Plan phase 4 block 3, docs/plans/phase-4-block-3.md, 2026-12-08
+
+- Question: how rounded edges should look (the roadmap says "chosen from a demo").
+- Options seen, side by side in the demo at 1x, at 4x on a chamber and at 4x on the surface: (A) today's square cells; (B) quarter tiles, chamfered corners only; (C) a smoothed edge, quarters from a 3x3 average of open cells; (D) C plus a one pixel darker wall line (`tunnel_edge`) on the tunnel side of walls.
+- Chosen: D, provisional (overnight). It reads most like Terraria and the roadmap asks for that look; C is the same code with `EDGE_LINE = False`, so switching is one line. B was left out: slopes stay stepped.
+- Files that depend on it: `modules/antfarm/edges.py`, `modules/antfarm/render.py`, `modules/antfarm/config.py` (`EDGE_LINE`), `tests/test_edges.py`, `tests/test_render.py`.
+- Work to change later: C is one config value; going back to square cells (A) means dropping the edge layer (a small revert of steps 2 and 3).
+- Demo: `docs/design/phase-4-block-3.html` (not opened overnight; prototype renders of a real seed 42 world with a test chamber carved in). Check on the device: "Phase 4 block 3: device check" in `docs/owner-todo.md` (added by the build).
