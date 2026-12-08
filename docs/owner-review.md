@@ -170,3 +170,21 @@ Logs: `.run-block/logs/overnight-20261207-1623` (git-ignored). Not run: the full
 - Files that depend on it: `modules/antfarm/config.py` (`FOOD_*`), `modules/antfarm/food.py`, `tests/test_food.py`, `tests/test_forage.py`.
 - Work to change later: config values only.
 - Demo: none.
+
+## Plan phase 5 block 2, docs/plans/phase-5-block-2.md, 2026-12-08
+
+- Question: how strong and how lasting trails are, and how readily ants follow them.
+- Options seen: short trails (half-life about 60 sim s, gone within minutes of the food) or long ones (half-life 600 s or more, lasting days); everyone follows or few follow.
+- Chosen, provisional (overnight): half-life 200 sim s (a trail fades below sensing about 1.5 colony days after its food is gone, about half the 3 day food life); Deneubourg weight with k 0.3 and n 2, times a hunger factor (0.6 to 1) and times (1 - liberty), liberty spread evenly 0 to 0.6 over workers; a refusal holds 30 sim s before the ant may choose again. It gives a visible trail while food lasts and visible refusals, as the roadmap asks; every value is one config line.
+- Files that depend on it: `modules/antfarm/config.py` (`PHER_*`), `modules/antfarm/trails.py`, `modules/antfarm/workers.py`, `tests/test_trails.py`.
+- Work to change later: config values and the tests that pin them.
+- Demo: none (nothing new drawn by default; `main.py --trails` shows the grid for checks).
+
+## Plan phase 5 block 2, docs/plans/phase-5-block-2.md, 2026-12-08 (saving trails)
+
+- Question: whether the trail grid is saved across restarts.
+- Options seen: save it (96k numbers in the save, or a separate file), or keep it in memory only.
+- Chosen: memory only, provisional (overnight). Trails fade in about 1.5 colony days anyway, a restart only costs the current trail, and adding a save later is additive.
+- Files that depend on it: `modules/antfarm/colony.py`, `modules/antfarm/state.py`.
+- Work to change later: small (one saved key, read with `.get`).
+- Demo: none.
