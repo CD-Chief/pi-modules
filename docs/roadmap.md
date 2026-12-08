@@ -106,6 +106,7 @@ Done when: in a long fast-forward run, raids are rare, alarm spreads and calms d
 
 ## Later and parked
 
+- **Action camera, next after phase 3 (owner, 2026-12-08); placed as its own phase when planned, before foraging.** Always on: an auto director follows what is happening (a new queen landing, the queen laying, pupae coming out, a forager bringing prey, diggers at a new chamber face, refuse carried out, the end card), holds each shot at least about 20 s, eases between shots, and returns to the whole farm now and then. A swipe pans and a pinch zooms (whole steps 1x to 4x, so the pixel art stays crisp); a double tap returns to auto at once; after 30 s without a touch it eases back to auto (owner). A tap still wakes the dimmed screen. First block: the camera, zoomed drawing (scale the 800x480 frame up from the view rectangle, nearest neighbour) and the gestures, with a touch probe on the Pi first (multi-touch on the ft5x06 under labwc and SDL 2.26 is unproven); second block: the director (events with place, weight and decay from the colony) and the Pi CPU check. Later: tap an ant to follow it; sharper close-ups drawn at zoom instead of scaled.
 - Owner's camera ideas (phase 3 block 5 planning): a wider world with sideways scrolling, maybe up for trees; an action camera that follows something interesting or goes where an event is about to happen; moving the camera with a finger.
 - Species switch (for example a species with real majors, such as Camponotus or Pheidole).
 - Module switcher: more modules and a way to switch between them.
