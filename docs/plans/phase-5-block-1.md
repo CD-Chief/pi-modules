@@ -133,6 +133,8 @@ Additive, save format stays 1.
 
 ## Next steps
 
+Review round 1: no blocking findings. Next: plan phase 5 block 2 (pheromones).
+
 ```
 /clear
 ```
@@ -140,11 +142,11 @@ Additive, save format stays 1.
 /model opus
 ```
 ```
-/review-block docs/plans/phase-5-block-1.md
+/plan-next phase 5
 ```
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-5-block-1.md -OpusEffort medium
+pwsh scripts/run-block.ps1 -Phase "phase 5" -MaxBlocks 1 -OpusEffort medium
 ```
 ```
-setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-5-block-1.md -NoQuestions -OpusEffort medium > .run-block/phase-5-block-1.log 2>&1 &
+setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 5" -MaxBlocks 1 -NoQuestions -OpusEffort medium > .run-block/phase-5-block-2.log 2>&1 &
 ```
