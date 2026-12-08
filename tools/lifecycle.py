@@ -4,8 +4,10 @@ new world starts. Prints one PASS or FAIL line per check; exits 1 if any fails.
 Standard library only.
 
 Usage: python3 tools/lifecycle.py STATS
+(rotated parts beside it, STATS.1 and up with the same extension, are read first)
 """
 import json
+import os
 import sys
 
 WINDOW_START_D = 250.0      # colony day the levelling window starts
@@ -20,13 +22,25 @@ SPAN_HUNGER = 5             # ... more than this many worker hunger deaths
 COLONY_MAX = 120            # the safety limit, as config.COLONY_MAX
 
 
+def parts(path):
+    """The rotated files (stats.N.jsonl, oldest first) then path itself."""
+    base, ext = os.path.splitext(path)
+    old = []
+    i = 1
+    while os.path.exists(f"{base}.{i}{ext}"):
+        old.append(f"{base}.{i}{ext}")
+        i += 1
+    return old[::-1] + [path]
+
+
 def load(path):
     rows = []
-    with open(path, encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if line:
-                rows.append(json.loads(line))
+    for p in parts(path):
+        with open(p, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if line:
+                    rows.append(json.loads(line))
     return rows
 
 

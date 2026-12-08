@@ -92,3 +92,13 @@ def test_no_second_colony(tmp_path):
 def test_window_under_60_days(tmp_path):
     res = fails_only(run_rows(life=300), tmp_path, "window")
     assert res["the queen dies of age"]
+
+
+def test_rotated_parts_are_read_oldest_first(tmp_path):
+    rows = run_rows()
+    third = len(rows) // 3
+    chunks = [rows[:third], rows[third:2 * third], rows[2 * third:]]
+    for name, chunk in zip(("stats.2.jsonl", "stats.1.jsonl", "stats.jsonl"), chunks):
+        (tmp_path / name).write_text("".join(json.dumps(r) + "\n" for r in chunk))
+    assert L.load(str(tmp_path / "stats.jsonl")) == rows
+    assert L.main(["lifecycle.py", str(tmp_path / "stats.jsonl")]) == 0
