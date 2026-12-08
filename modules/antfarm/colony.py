@@ -836,7 +836,13 @@ class Colony:
                 **self.refuse_stats(), **self.room_stats(),
                 "colony_n": self.number, "queen_age_d": round(q.age / C.LIFE_DAY_S, 1),
                 "queen_life_d": round(q.life_d, 1), "peak": self.peak,
-                "ended": 1 if self.ended() else 0, **self.brood_deaths()}
+                "ended": 1 if self.ended() else 0, **self.brood_deaths(),
+                **self.level_stats()}
+
+    def level_stats(self):
+        nurses, workers = self.lay_counts()
+        return {"workers": workers, "born": self.born, "worn": self.worn,
+                "laying_ok": 1 if B.brood_ok(self.brood, nurses, workers) else 0}
 
     def brood_deaths(self):
         larvae = [b.get("hunger", 0.0) for b in self.brood if b["stage"] == "larva"]
