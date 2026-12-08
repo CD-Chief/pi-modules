@@ -18,11 +18,11 @@ def _order(dy, dx):
 QUARTERS = ((-1, -1), (-1, 1), (1, -1), (1, 1))
 
 
-def _shift(a, dy, dx):
-    """b[y, x] = a[y + dy, x + dx], edge clamped."""
+def _shifter(a):
+    """f(dy, dx)[y, x] = a[y + dy, x + dx], edge clamped; pads once."""
     p = np.pad(a, 1, mode="edge")
     h, w = a.shape
-    return p[1 + dy:1 + dy + h, 1 + dx:1 + dx + w]
+    return lambda dy, dx: p[1 + dy:1 + dy + h, 1 + dx:1 + dx + w]
 
 
 def build(cells, shade, x0=0, y0=0, x1=None, y1=None):
@@ -38,14 +38,13 @@ def build(cells, shade, x0=0, y0=0, x1=None, y1=None):
     sha = shade[np.ix_(ys, xs)]
     openm = (cel == AIR) | (cel == TUNNEL)
     of = openm.astype(np.float32)
-    p = np.pad(of, 1, mode="edge")
     h, w = of.shape
-    blur = sum(p[1 + dy:1 + dy + h, 1 + dx:1 + dx + w]
-               for dy in (-1, 0, 1) for dx in (-1, 0, 1)) / 9.0
+    sh = _shifter(of)
+    blur = sum(sh(dy, dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1)) / 9.0
+    sb = _shifter(blur)
     qs = {}
     for dy, dx in QUARTERS:
-        s = (9 * blur + 3 * _shift(blur, dy, 0) + 3 * _shift(blur, 0, dx)
-             + _shift(blur, dy, dx)) / 16.0
+        s = (9 * blur + 3 * sb(dy, 0) + 3 * sb(0, dx) + sb(dy, dx)) / 16.0
         qs[(dy, dx)] = s > 0.5
     flips = sum((q != openm).astype(np.uint8) for q in qs.values())
     # Four flips: drawn square. Three (a convex corner cell): only the outer corner
@@ -56,7 +55,7 @@ def build(cells, shade, x0=0, y0=0, x1=None, y1=None):
         ok = (flips <= 2) | ((flips == 3) & opp_stays)
         new[(dy, dx)] = np.where(ok, q, openm)
     qs = new
-    nb = {}
+    so, sc, ss = _shifter(openm), _shifter(cel), _shifter(sha)
     mat2 = np.empty((2 * h, 2 * w), np.uint8)
     shade2 = np.empty((2 * h, 2 * w), np.uint8)
     open2 = np.empty((2 * h, 2 * w), bool)
@@ -65,10 +64,7 @@ def build(cells, shade, x0=0, y0=0, x1=None, y1=None):
         s = sha.copy()
         todo = q != openm
         for ny, nx in _order(dy, dx):
-            k = (ny, nx)
-            if k not in nb:
-                nb[k] = (_shift(openm, ny, nx), _shift(cel, ny, nx), _shift(sha, ny, nx))
-            no, nm, ns = nb[k]
+            no, nm, ns = so(ny, nx), sc(ny, nx), ss(ny, nx)
             hit = todo & (no == q)
             m[hit] = nm[hit]
             s[hit] = ns[hit]
@@ -78,9 +74,8 @@ def build(cells, shade, x0=0, y0=0, x1=None, y1=None):
         shade2[r::2, c::2] = s
         open2[r::2, c::2] = q
     if C.EDGE_LINE:
-        solid = ~open2
-        near = (_shift(solid, -1, 0) | _shift(solid, 1, 0)
-                | _shift(solid, 0, -1) | _shift(solid, 0, 1))
+        sq = _shifter(~open2)
+        near = sq(-1, 0) | sq(1, 0) | sq(0, -1) | sq(0, 1)
         line = open2 & (mat2 == TUNNEL) & near
         mat2[line] = LINE
         shade2[line] = 0
