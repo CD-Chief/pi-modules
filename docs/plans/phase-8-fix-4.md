@@ -79,10 +79,10 @@ None saved. Config `STEP_MAX`, `RELAX_MAX`. Stat `pose_flips`.
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-8-fix-4.md
+/review-block docs/plans/phase-8-fix-4.md
 ```
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-8-fix-4.md -OpusEffort medium
