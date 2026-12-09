@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-09 (phase 8 fix 2 planned).
+Updated 2026-12-09 (phase 8 fix 2 built).
 
 ## Where we are
 
@@ -47,13 +47,13 @@ True-scale grass on a back layer: `modules/antfarm/plants.py` (seeded clumps, tu
 - Screenshots: `.screenshots/phase-8-block-2/` (noon with nest, mound, night, rain, zoom3 with ants at the blade bases), all read.
 - Review: `docs/plans/phase-8-block-2-review.md`, round 2, no blocking findings; one minor waits (rain draw1 and the 42 ms repaint, for the device check).
 
-## Phase 8 fix 2 (planned)
+## Phase 8 fix 2 (built, not reviewed)
 
-Ants reach their room but rest on the first floor cell, at the doorway (live save: room 6's 8 ants on one cell, floor empty to x 403). They will walk to the least crowded of a few floor cells first. Plan: `docs/plans/phase-8-fix-2.md`. Owner: before block 3.
+Ants rested on the first floor cell of their room, at the doorway. Now they settle on the least crowded of 6 sampled floor cells first (task `settle`, `Ant.walk_to`, `workers.rest_spot`; config `SETTLE_*`; stat `rest_stack`). Plan: `docs/plans/phase-8-fix-2.md`. On a copy of the live save, 1200 sim s: peak stack 5 to 1, room 6 rested on 3 of 28 floor cells before, 27 after. Save format unchanged (`settle` joins `state.CELL_TASKS`). Light checks pass. The live farm needs this deployed after review (`docs/live-farm.md`, "Update it").
 
 ## Next
 
-1. Build phase 8 fix 2, then plan phase 8 block 3 (climbing; `/plan-next`). Order after phase 8: nest digging (research done: `docs/research-digging.md`), phase 9, zoom 0.5 last.
+1. Review phase 8 fix 2, then plan phase 8 block 3 (climbing; `/plan-next`). Order after phase 8: nest digging (research done: `docs/research-digging.md`), phase 9, zoom 0.5 last.
 2. Owner device checks in `docs/owner-todo.md`: phase 8 block 2 (grass at arm's length, night, rain, CPU), then phase 8 block 1, then install the phase 6 service and the touch checks.
 3. Read `docs/owner-review.md`: choices the overnight run made for the owner.
 4. Phase 9 (threats) follows phase 8; do not start it until the owner asks.
