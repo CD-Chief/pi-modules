@@ -270,3 +270,13 @@ Logs: `.run-block/logs/overnight-20261207-1623` (git-ignored). Not run: the full
 - Files that depend on it: `modules/antfarm/config.py` (`WASH_RAIN`, `WASH_S`, `SLIDE_STEP`), `modules/antfarm/colony.py` (`wash_step`), `modules/antfarm/state.py`, `modules/antfarm/__init__.py`, `tests/test_wash.py`.
 - Work to change later: numbers are one line each in config; A is the slide branch switched off (a few lines); keeping a dry wear would bring back a small timer.
 - Demo: `docs/design/phase-7-block-3.html` (A, B, C side by side, B marked built).
+
+## Plan phase 7 block 4, docs/plans/phase-7-block-4.md, 2026-12-09 (live weather from Open-Meteo)
+
+- Question: how the farm follows the real weather: how often it asks Open-Meteo, how its reply maps onto clear, cloudy, rain and wind, how precise the location sent is, when it gives up and goes back to the simulated weather, and in which runs it is used at all.
+- Options seen: fetch in the frame loop (simple, can freeze the display on a network stall) or in a daemon thread (chosen); fall back to simulated at once on a failed fetch (flips on every blip) or after a stale time (chosen, 40 min); keep using the cached hourly forecast while offline (hides the switch the roadmap asks for) or not (chosen); coordinates at 2 decimals (about 1 km) or 1 decimal (about 11 km, chosen); wind threshold 25, 30 (chosen) or 40 km/h.
+- Chosen, provisional (overnight): fetch every 15 min, retry 5 min after a failure, 10 s timeout, simulated after 40 min without a good sample; WMO rain codes give rain (drizzle 0.3, thunder 1.0 so a thunderstorm plugs the entrance, else 0.3 + mm/4 up to 1.0); wind from 30 km/h mean or 45 km/h gusts; cloudy from 60 percent cloud cover or cloudy, fog and snow codes; live only when the sky runs on the real clock and the run is not headless; `--weather sim` and `"weather": {"live": false}` turn it off. Coordinates never logged.
+- Files that depend on it: `runner/openmeteo.py`, `modules/antfarm/weather.py`, `modules/antfarm/config.py`, `modules/antfarm/__init__.py`, `runner/settings.py`, `main.py`, `settings.example.json`, `tests/test_openmeteo.py`, `tests/test_weather.py`.
+- Work to change later: numbers small (constants); turning it off is one setting.
+- Demo: none (no new look).
+- Owner action: set the real location in `settings.local.json` if it is still the placeholder; device check "Phase 7 block 4" in `docs/owner-todo.md` (added by the build).
