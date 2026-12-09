@@ -22,7 +22,7 @@ Full suite, lifecycle and soak on `main` passed on CI (phase 7 merge); soak RSS 
 
 ## Live farm
 
-Updated 2026-12-09 to 729a826 on `dev` (`docs/live-farm.md`): phase 8 blocks 1 and 2, fix 1, and the evening backlight (160 after sunset, down to 40 by 22:00). The save is now 1200x360; the 400x240 save is in `/home/pi/farm-data.backup-2026-12-09-phase8`. Resumed with 69 ants. Still started by hand (no service yet), so a reboot stops it.
+Updated 2026-12-09 to 1dd923d on `dev` (`ROOM_ANT` 10, after 729a826) (`docs/live-farm.md`): phase 8 blocks 1 and 2, fix 1, and the evening backlight (160 after sunset, down to 40 by 22:00). The save is now 1200x360; the 400x240 save is in `/home/pi/farm-data.backup-2026-12-09-phase8`. Resumed with 69 ants. Still started by hand (no service yet), so a reboot stops it.
 
 ## Phase 8 fix 1 (done: review round 1, no blocking findings)
 
@@ -49,7 +49,7 @@ True-scale grass on a back layer: `modules/antfarm/plants.py` (seeded clumps, tu
 
 ## Next
 
-1. Plan phase 8 block 3 (`/plan-next`). Push `dev` and check the CI result first.
+1. Plan phase 8 block 3 (`/plan-next`). Order after phase 8: nest digging (research done: `docs/research-digging.md`), phase 9, zoom 0.5 last.
 2. Owner device checks in `docs/owner-todo.md`: phase 8 block 2 (grass at arm's length, night, rain, CPU), then phase 8 block 1, then install the phase 6 service and the touch checks.
 3. Read `docs/owner-review.md`: choices the overnight run made for the owner.
 4. Phase 9 (threats) follows phase 8; do not start it until the owner asks.
