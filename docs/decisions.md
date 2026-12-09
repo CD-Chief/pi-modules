@@ -178,3 +178,7 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-09 | Log: `farm.log` in the data folder, 1 MB, 2 older files; stdout to the volatile journal. Provisional (overnight) | Plan, phase 6 block 1 |
 | 2026-12-09 | A SystemExit not caused by SIGTERM logs `stop exit`; the clean stop line is written at the end of the try, before the final save in `finally`. `tools/stats.py` lists no columns, unchanged | Build, phase 6 block 1 |
 | 2026-12-09 | The `farm` logger is cleared before and after every test by an autouse fixture in `tests/conftest.py` | Fix, phase 6 block 1 round 1 |
+| 2026-12-09 | Health limits: memory slope at most 4 MB a day per run of 12 h or more (first hour left out), peak footprint 300 MB, objects 1000 a day, CPU median 25 and p95 50, median fps 13, no gap over 10 min, no crash, no unclean start. Provisional (overnight) | Plan, phase 6 block 2 |
+| 2026-12-09 | Memory footprint is `rss_mb + swap_mb` (new `swap_mb` stat). Provisional (overnight) | Plan, phase 6 block 2 |
+| 2026-12-09 | A new `tools/health.py`, not an extension of `tools/soak.py`. Provisional (overnight) | Plan, phase 6 block 2 |
+| 2026-12-09 | Health: a start after a crash counts as neither clean nor unclean (the crash check covers it); steps 2 and 3 committed together since `main` uses both | Build, phase 6 block 2 |

@@ -104,3 +104,11 @@ Things the owner does by hand.
 - `systemctl --user stop antfarm` keeps it stopped.
 - `tail /home/pi/farm-data/farm.log` shows start, stop and restart lines.
 - Confirm screen blanking is off (`sudo raspi-config`, Display Options, Screen Blanking) so only the farm's dimmer controls the screen.
+
+## Phase 6 block 2: 3 day run
+
+- After the service is installed and the block 1 checks are done, note the time: `date -Iseconds`.
+- Leave the farm alone 3 days. Claude and VS Code sessions may run; that is the real load.
+- Then run the judge, with the time you noted:
+  `cd /home/pi/modules && python3 tools/health.py /home/pi/farm-data --since <the time noted>`
+- Paste the output into the review or status. If a check fails on a healthy looking farm, the limit is the constant at the top of `tools/health.py`.

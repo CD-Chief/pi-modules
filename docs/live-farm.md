@@ -60,3 +60,9 @@ Use a reviewed commit, not one in the middle of a block. Newer code loads older 
 - zram swap (about 900 MB) plus a 512 MB swap file; earlyoom kills Chromium first.
 - Ollama is stopped and disabled at boot (2026-12-08). Start it by hand when needed: `sudo systemctl start ollama`.
 - Before opening Chromium demos: `free -m`, one demo at a time, `pkill -x chromium` after.
+
+## Health
+
+- `python3 tools/health.py /home/pi/farm-data --since <ISO time>` judges a multi-day run: memory slope and peak, objects slope, CPU, frame rate, gaps in `stats.jsonl`, crashes and unclean starts in `farm.log`. Exit 0 pass, 1 fail, 2 no stats or under 3 days.
+- The memory footprint is `rss_mb + swap_mb`: RSS alone falls when the Pi swaps the farm out, which can hide a leak or fake a drop.
+- Limits are the constants at the top of `tools/health.py`.
