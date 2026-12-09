@@ -16,7 +16,7 @@ Full suite, lifecycle and soak on `main` passed on CI (phase 7 merge); soak RSS 
 
 ## Live farm
 
-Updated 2026-12-09 to 3ed613c on `dev` (phase 8 fix 2, reviewed) (`docs/live-farm.md`): phase 8 blocks 1 and 2, fixes 1 and 2, `ROOM_ANT` 10, and the evening backlight (160 after sunset, down to 40 by 22:00). The save is now 1200x360; the 400x240 save is in `/home/pi/farm-data.backup-2026-12-09-phase8`. Resumed with 69 ants. Started by hand, so a reboot stops it.
+Updated 2026-12-09 to 3ed613c on `dev` (phase 8 fix 2, reviewed) (`docs/live-farm.md`): phase 8 blocks 1 and 2, fixes 1 and 2, `ROOM_ANT` 10, and the evening backlight. The 400x240 save is in `/home/pi/farm-data.backup-2026-12-09-phase8`. Resumed with 69 ants. Started by hand, so a reboot stops it.
 
 ## Phase 8 (done so far: blocks 1 and 2, fixes 1 and 2, all reviewed with no blocking findings)
 
@@ -28,10 +28,9 @@ Updated 2026-12-09 to 3ed613c on `dev` (phase 8 fix 2, reviewed) (`docs/live-far
 
 ## Next
 
-1. Build phase 8 fix 3 (`docs/plans/phase-8-fix-3.md`, planned 2026-12-09): food over the whole surface at today's spacing, forage range 90 growing to at most ±200 (owner: colony about 150 workers), food rate checked on a live-save copy. Fix 4 (mound bumps) is planned in its own session. Then merge phase 8 into `main` (CI first).
+1. Build phase 8 fix 3 (`docs/plans/phase-8-fix-3.md`, planned 2026-12-09): food over the whole surface at today's spacing, forage range 90 growing to at most ±200 (owner: colony about 150 workers), food rate checked on a live-save copy. Then build phase 8 fix 4 (`docs/plans/phase-8-fix-4.md`): ants keep the floor pose over 2-row steps, and the mound's loose top relaxes to steps of 1 (owner saw 90 degree flips on the live mound). Then merge phase 8 into `main` (CI first).
 2. Then, in order (owner, 2026-12-09, `docs/roadmap.md`): phase 9 food sharing, phase 10 nest digging (research done: `docs/research-digging.md`), phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
-3. Owner device checks in `docs/owner-todo.md`: phase 8 block 2 (grass at arm's length, night, rain, CPU), then phase 8 block 1, then install the phase 6 service and the touch checks.
-4. Read `docs/owner-review.md`: choices the overnight run made for the owner.
+3. Owner: device checks in `docs/owner-todo.md` (phase 8 blocks 2 and 1, then the phase 6 service and touch), and `docs/owner-review.md`.
 
 ## Saved data
 
