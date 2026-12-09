@@ -137,18 +137,25 @@ Additive, save format stays 1.
 - Director: "drop" cuts in at once (zoom 2); "trail" follows a recruit (zoom 2), provisional (overnight), part of the tap rules entry.
 - The two minor block 2 review findings are fixed here (small, in files this block touches).
 
+## Build notes
+
+- Steps 1 and 2 committed on their own; steps 3, 4 and 5 in one commit (same files).
+- Phase "Done when": food found by chance: `tests/test_forage.py::test_foragers_bring_food` and `tests/test_food.py::test_dropped_found_by_touch`; a trail builds up and fades after the food is gone: `tests/test_trails.py::test_trail_fades_when_food_gone`, tuning run max `trail_cells` 78; some ants ignore the trail: `trail_ignores` 24 in the tuning run, `tests/test_trails.py::test_follows_and_ignores`; stored food rises and falls without going negative: `tests/test_store.py::test_balance_and_never_negative`, tuning run food 0.0 to 0.68, 37 rises and 28 falls, `food_in - food_used` = last food.
+- Tuning run in `docs/decisions.md` (peak 6, deaths_hunger 0, in bounds; no retuning).
+- Screenshot: `.screenshots/phase-5-block-3/store.png` at sim 47000 s (food first reaches 0.3 near 46980 s), camera 4 on the floor cells x 299 to 315, y 87. Difference not resolved: the shot is at night and the heap is small and partly behind ants resting on the floor, so it reads poorly; a daytime shot needs another long run.
+
 ## Next steps
 
-Plan written. Next: build it.
+Built. Next: review it.
 
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-5-block-3.md
+/review-block docs/plans/phase-5-block-3.md
 ```
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 5" -MaxBlocks 1 -OpusEffort medium
