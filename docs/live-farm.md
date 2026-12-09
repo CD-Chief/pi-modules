@@ -1,25 +1,41 @@
 # The live farm on the Pi
 
-How the farm on the screen runs, saves and gets updated. Phase 5 (appliance) replaces the manual start with autostart and crash restarts.
+How the farm on the screen runs, saves and gets updated. Phase 6 (appliance) replaces the manual start with a systemd user service: autostart and crash restarts.
 
 ## Where it runs
 
 - Code: `/home/pi/farm-live`, a git worktree of `/home/pi/modules` checked out at a fixed commit (detached), so work on `dev` never changes the running farm.
-- Data: `/home/pi/farm-data/antfarm/` (`save.json`, `save.prev.json`, `stats.jsonl`). Output goes to `/home/pi/farm-data/live.log`.
+- Data: `/home/pi/farm-data/antfarm/` (`save.json`, `save.prev.json`, `stats.jsonl`). The app log is `/home/pi/farm-data/farm.log` (start, stop and crash lines, 1 MB plus 2 older files, kept across reboots). Under the service, stdout goes to the journal, which is lost on reboot (volatile).
 - Settings: `/home/pi/modules/settings.local.json` (location only).
-- Started by hand, detached. Nothing restarts it after a reboot or crash yet (phase 5).
+- Until the service is installed: started by hand, detached, nothing restarts it. With the service: started by the desktop autostart after login, restarted 10 s after any exit or crash, memory capped at 400 MB.
 
 | Date | Commit | Build |
 | --- | --- | --- |
 | 2026-12-07 | ee77a09 | phase 3 block 4 |
 | 2026-12-08 | 152a423 | phase 3 block 6 (reviewed); the colony resumed (34 ants, queen life 547 days) |
 
+## Install the service
+
+1. Stop the hand-started farm (it saves on SIGTERM): `pkill -f "python3 main.py --settings"`
+2. Install (renders the unit, launcher and autostart entry; starts nothing): `bash /home/pi/modules/scripts/appliance-install.sh`
+3. Start it: `systemctl --user start antfarm`
+4. Remove it again: `bash /home/pi/modules/scripts/appliance-uninstall.sh`
+
+Defaults: `CODE_DIR=/home/pi/farm-live`, `DATA_DIR=/home/pi/farm-data`, `SETTINGS=/home/pi/modules/settings.local.json` (override in the environment).
+
+## Stop, start, logs (service)
+
+- Stop and keep it stopped: `systemctl --user stop antfarm`. Esc quits the farm, but the service starts it again after 10 s.
+- Start: `systemctl --user start antfarm`; state: `systemctl --user status antfarm`.
+- Logs: `tail /home/pi/farm-data/farm.log` (kept) and `journalctl --user -u antfarm` (this boot only).
+- Memory cap: `MemoryMax=400M`; past it the farm is killed and restarted.
+
 ## Update it
 
 1. Back up the data: `cp -a /home/pi/farm-data /home/pi/farm-data.backup-$(date +%F)`
-2. Stop it cleanly (it saves on SIGTERM): `pkill -f "python3 main.py --settings"`
+2. Stop it cleanly (it saves on SIGTERM): `systemctl --user stop antfarm` (hand-started: `pkill -f "python3 main.py --settings"`)
 3. Check out the new commit: `cd /home/pi/farm-live && git checkout -q --detach COMMIT`
-4. Start it:
+4. Start it: `systemctl --user start antfarm`. Hand-started, without the service:
 
 ```
 cd /home/pi/farm-live && WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 SDL_VIDEODRIVER=wayland setsid nohup python3 main.py --settings /home/pi/modules/settings.local.json --data-dir /home/pi/farm-data > /home/pi/farm-data/live.log 2>&1 < /dev/null &

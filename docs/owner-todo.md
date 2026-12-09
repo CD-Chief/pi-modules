@@ -92,3 +92,15 @@ Things the owner does by hand.
 
 - Look at the farm at 1x and pinch (or double tap) to 4x on the nest. Say C or D: wall line off or on (`EDGE_LINE` in `modules/antfarm/config.py`; D is built). Demo `docs/design/phase-4-block-3.html`.
 - With the farm busy (diggers at work), watch `top -d 5` for the farm's process at 1x and at 4x (target under 10 percent CPU), and read `edge_ms` and `edge_tiles` in `/home/pi/farm-data/antfarm/stats.jsonl`. A dug cell now costs about 9 ms a frame against 2 ms before.
+
+## Phase 6 block 1: install and device checks
+
+- Install the service (see `docs/live-farm.md`, "Install the service"):
+  `pkill -f "python3 main.py --settings"`
+  `bash /home/pi/modules/scripts/appliance-install.sh`
+  `systemctl --user start antfarm`
+- Reboot and time until the farm is on screen (target under a minute).
+- `pkill -9 -f "python3 main.py"` brings it back within about 15 s.
+- `systemctl --user stop antfarm` keeps it stopped.
+- `tail /home/pi/farm-data/farm.log` shows start, stop and restart lines.
+- Confirm screen blanking is off (`sudo raspi-config`, Display Options, Screen Blanking) so only the farm's dimmer controls the screen.
