@@ -111,3 +111,52 @@ def test_deterministic():
         p1[2].update(0.1, p1[0], p1[1])
         p2[2].update(0.1, p2[0], p2[1])
         assert (p1[2].x, p1[2].y) == (p2[2].x, p2[2].y)
+
+
+def _flat(w, x0, x1):
+    """Level the surface between x0 and x1 at the row of x0."""
+    s = w.surface[x0]
+    for x in range(x0, x1 + 1):
+        for y in range(s - 20, s):
+            w.set_cell(x, y, W.AIR)
+        for y in range(s, s + 3):
+            w.set_cell(x, y, W.SPOIL)
+    return s
+
+
+def test_two_row_step_keeps_floor_pose():
+    from modules.antfarm import ants as A
+    w = W.World(1)
+    x0 = 300
+    s = _flat(w, x0 - 4, x0 + 6)
+    for y in (s - 1, s - 2):
+        for x in range(x0 + 1, x0 + 6):
+            w.set_cell(x, y, W.SPOIL)
+    a = Ant("worker", x0 - 2, s - 1, 0, 10.0, random.Random(1), w)
+    before = A.POSE_FLIPS[0]
+    # right, right, up, up-right onto the top, right
+    for d in (0, 0, 6, 7, 0):
+        a._take(w, d)
+        assert walkable(w, a.x, a.y)
+        assert a.normal == (0, -1), (a.x, a.y, a.normal)
+    assert (a.x, a.y) == (x0 + 2, s - 3)
+    assert A.POSE_FLIPS[0] == before
+
+
+def test_tall_wall_keeps_wall_pose():
+    from modules.antfarm import ants as A
+    w = W.World(1)
+    x0 = 300
+    s = _flat(w, x0 - 4, x0 + 6)
+    for y in range(s - 4, s):
+        w.set_cell(x0 + 1, y, W.SPOIL)
+    assert surface_normal(w, x0, s - 2) == (-1, 0)
+    assert surface_normal(w, x0, s - 3) == (-1, 0)
+    assert surface_normal(w, x0, s - 4) == (-1, 0)
+    a = Ant("worker", x0, s - 1, 0, 10.0, random.Random(1), w)
+    before = A.POSE_FLIPS[0]
+    a._take(w, 6)          # up the wall: wall pose
+    assert a.normal == (-1, 0)
+    a._take(w, 2)          # back down: floor again, a flip
+    assert a.normal == (0, -1)
+    assert A.POSE_FLIPS[0] == before + 1

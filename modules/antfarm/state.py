@@ -2,7 +2,7 @@
 import random
 
 from . import config as C
-from .ants import Ant
+from .ants import Ant, POSE_FLIPS
 from .colony import Colony, Queen
 from .events import Events
 from . import food as FD
@@ -21,6 +21,8 @@ ANT_DEFAULTS = {"age": 0.0, "small": False, "reserve": 1.0, "laid": 0, "eaten": 
                 "held": None, "room": 0, "alone_t": 0.0, "cause": "",
                 "liberty": 0.0, "trail_t": 0.0, "trail_wait": 0.0}
 
+NOT_SAVED = {"prev_n"}     # drawing and stats only
+
 
 def _slots(cls):
     names = []
@@ -32,6 +34,8 @@ def _slots(cls):
 def ant_to_dict(a):
     d = {"cls": "queen" if isinstance(a, Queen) else "ant"}
     for name in _slots(type(a)):
+        if name in NOT_SAVED:
+            continue
         v = getattr(a, name)
         d[name] = list(v) if isinstance(v, (list, tuple)) else \
             dict(v) if isinstance(v, dict) else v
@@ -42,6 +46,8 @@ def ant_from_dict(d):
     cls = Queen if d["cls"] == "queen" else Ant
     a = object.__new__(cls)
     for name in _slots(cls):
+        if name in NOT_SAVED:
+            continue
         if name in d:
             v = d[name]
         elif name in ANT_DEFAULTS:
@@ -55,6 +61,7 @@ def ant_from_dict(d):
         elif name == "held" and v is not None:
             v = dict(v)
         setattr(a, name, v)
+    a.prev_n = a.normal
     if cls is Ant and a.role is None:
         a.role = "idle" if a.small else "test"     # a block 1 nanitic, or a test worker
     if cls is Ant and a.life_d is None:            # a save from before lifespans
@@ -158,6 +165,7 @@ def colony_from_dict(d, world):
     c.washed = d.get("washed", 0)
     c.slid = d.get("slid", 0)
     c.wash_acc = d.get("wash_acc", 0.0)
+    c.flips0 = POSE_FLIPS[0]
     c.version = d["version"]
     c.brood = [dict(b) for b in d.get("brood", [])]
     for b in c.brood:

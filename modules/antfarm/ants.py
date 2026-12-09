@@ -12,6 +12,9 @@ def _open(world, x, y):
     return 0 <= x < C.GRID_W and 0 <= y < C.GRID_H and world.open[y * C.GRID_W + x] == 1
 
 
+POSE_FLIPS = [0]    # steps whose normal changed and changed back next step (all colonies)
+
+
 def _solid(world, x, y):
     return 0 <= x < C.GRID_W and 0 <= y < C.GRID_H and world.open[y * C.GRID_W + x] == 0
 
@@ -34,13 +37,24 @@ def moves(world, x, y):
     return out
 
 
+def _low_step(world, x, y, sx):
+    """The solid at (sx, y) is the top of a step no taller than STEP_MAX: open above
+    it, and a floor at most STEP_MAX rows below (x, y) with open cells between."""
+    if _solid(world, sx, y - 1):
+        return False
+    for k in range(2, C.STEP_MAX + 1):
+        if _solid(world, x, y + k):
+            return True
+    return False
+
+
 def surface_normal(world, x, y):
     if _solid(world, x, y + 1):
         return (0, -1)
     if _solid(world, x - 1, y):
-        return (1, 0)
+        return (0, -1) if _low_step(world, x, y, x - 1) else (1, 0)
     if _solid(world, x + 1, y):
-        return (-1, 0)
+        return (0, -1) if _low_step(world, x, y, x + 1) else (-1, 0)
     if _solid(world, x, y - 1):
         return (0, 1)
     return (0, 0)
@@ -72,7 +86,7 @@ class Ant:
     __slots__ = ("kind", "x", "y", "heading", "dir", "frame", "normal", "speed",
                  "acc", "pause", "bout", "hist", "hface", "vface", "age", "small",
                  "task", "timer", "target", "carrying", "role", "role_t",
-                 "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait")
+                 "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait", "prev_n")
 
     def __init__(self, kind, x, y, heading, base_speed, rng, world=None):
         self.kind = kind
@@ -89,6 +103,7 @@ class Ant:
         self.hface = 1 if DX[heading] >= 0 else -1   # last horizontal and vertical facing
         self.vface = -1                                # (drawing only, not saved)
         self.normal = surface_normal(world, x, y) if world is not None else (0, -1)
+        self.prev_n = self.normal
         self.age = 0.0          # sim seconds since coming out (0 for test workers)
         self.small = False      # a nanitic
         self.task = ""
@@ -300,5 +315,8 @@ class Ant:
         q = quantise(sum(DX[i] for i in self.hist), sum(DY[i] for i in self.hist))
         if q is not None:
             self.dir = q
-        self.normal = surface_normal(world, self.x, self.y)
+        n = surface_normal(world, self.x, self.y)
+        if n != self.normal and n == self.prev_n:
+            POSE_FLIPS[0] += 1
+        self.prev_n, self.normal = self.normal, n
         return True
