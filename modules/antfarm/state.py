@@ -171,6 +171,7 @@ def colony_from_dict(d, world):
     c.reach_now = c.reach_last = 0
     c.reach_t = 0.0
     c.relax_cols, c.relax_acc, c.relaxed = set(), 0.0, 0
+    c.relax_busy, c.relax_busy_t = set(), 0.0
     c.relax_all()
     c.version = d["version"]
     c.brood = [dict(b) for b in d.get("brood", [])]

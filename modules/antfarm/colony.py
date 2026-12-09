@@ -333,7 +333,7 @@ class Colony:
         self.reach_now = self.reach_last = 0   # farthest worker above ground, this and last minute
         self.reach_t = 0.0
         self.relax_cols, self.relax_acc, self.relaxed = set(), 0.0, 0   # not saved
-        self.relax_all()
+        self.relax_busy, self.relax_busy_t = set(), 0.0   # busy columns, rechecked each sim s
         self.queen = Queen.arrive(world, rng)
         self.workers = []
         for _ in range(min(test_workers, C.MAX_TEST_WORKERS)):
@@ -859,15 +859,28 @@ class Colony:
         self.relax_cols.update((x - 1, x, x + 1))
 
     def relax_all(self):
-        """Check every column once (a world loaded or built)."""
-        self.relax_cols = set(range(C.GRID_W))
+        """Check once every column whose top is above the original ground (a world loaded):
+        only those can hold a mound."""
+        nest = self.nest
+        self.relax_busy, self.relax_busy_t = set(), 0.0
+        if nest is None:
+            self.relax_cols = set()
+            return
+        surf, ground = self.world.surface, nest.ground
+        self.relax_cols = {x for x in range(min(C.GRID_W, len(ground))) if surf[x] < ground[x]}
 
     def relax(self, dt):
         """A resting spoil grain on top of a column above the original ground slides
         to a free neighbour whose top is 2 or more rows lower. Only marked columns are
-        checked; busy ones stay marked. At most RELAX_MAX grains per sim s. True when a
-        cell changed."""
+        checked; busy ones wait in relax_busy and are marked again once a sim s. At most
+        RELAX_MAX grains per sim s. True when a cell changed."""
         nest = self.nest
+        if self.relax_busy:
+            self.relax_busy_t += dt
+            if self.relax_busy_t >= 1.0:
+                self.relax_busy_t = 0.0
+                self.relax_cols |= self.relax_busy
+                self.relax_busy = set()
         if nest is None or not self.relax_cols:
             self.relax_acc = 0.0
             return False
@@ -884,7 +897,7 @@ class Colony:
             if not 1 <= x <= min(C.GRID_W - 2, len(nest.ground) - 1):
                 continue
             if not free(x):
-                self.relax_cols.add(x)
+                self.relax_busy.add(x)
                 continue
             y = self._mound_top(x, nest)
             if y is None:

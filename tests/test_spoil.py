@@ -147,7 +147,7 @@ def test_relax_skips_keep_and_busy():
             assert w.material(x, yy) != W.SPOIL
     assert w.material(a.x, a.y) == W.AIR and w.material(a.x, a.y - 1) == W.AIR
     assert w.material(b, y - 2) == W.SPOIL     # under an ant: waits, still marked
-    assert b in col.relax_cols
+    assert b in col.relax_cols | col.relax_busy
 
 
 def test_relax_rate():
@@ -161,3 +161,46 @@ def test_relax_rate():
     col.relax_all()
     col.relax(1.0)
     assert col.relaxed <= C.RELAX_MAX
+
+
+def test_relax_waits_while_all_busy():
+    """With every marked column busy, relax scans no column for a second."""
+    w, col = make()
+    x0 = 340
+    y = _flat_spoil(w, x0 - 6, x0 + 6)
+    w.set_cell(x0, y - 1, W.SPOIL)
+    w.set_cell(x0, y - 2, W.SPOIL)
+    w.surface[x0] = y - 2
+    for x in (x0 - 1, x0, x0 + 1):
+        a = Ant("worker", x, y - 3, 0, 6.0, random.Random(1), w)
+        a.role = "test"
+        col.workers.append(a)
+    col.relax_cols = set()
+    col.relax_mark(x0)
+    calls = []
+    real = col._free_fn
+
+    def spy(nest):
+        f = real(nest)
+
+        def free(x):
+            calls.append(x)
+            return f(x)
+        return free
+    col._free_fn = spy
+    seen = []
+    for _ in range(30):
+        col.relax(0.1)
+        seen.append(len(calls))
+    first = next(i for i, n in enumerate(seen) if n)
+    assert seen[first] == 3                         # the three marked columns, all busy
+    assert seen[first + 9] == 3                     # nothing scanned for the next 0.9 s
+    assert seen[first + 12] > 3                     # rechecked after a sim s
+
+
+def test_relax_all_marks_mound_only():
+    w, col = make()
+    x0 = 340
+    _flat_spoil(w, x0 - 4, x0 + 4)
+    col.relax_all()
+    assert col.relax_cols == set(range(x0 - 4, x0 + 5))
