@@ -182,3 +182,8 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-09 | Memory footprint is `rss_mb + swap_mb` (new `swap_mb` stat). Provisional (overnight) | Plan, phase 6 block 2 |
 | 2026-12-09 | A new `tools/health.py`, not an extension of `tools/soak.py`. Provisional (overnight) | Plan, phase 6 block 2 |
 | 2026-12-09 | Health: a start after a crash counts as neither clean nor unclean (the crash check covers it); steps 2 and 3 committed together since `main` uses both | Build, phase 6 block 2 |
+| 2026-12-09 | Simulated weather model and numbers as in the plan step 1 (start, next-state weights, durations, strengths, looks, 10 min easing, 20 min build-up, wet in 30 min, dry in 3 h). Provisional (overnight) | Build, phase 7 block 1 |
+| 2026-12-09 | Looks: rain drops A, wet soil A (grass, topsoil, spoil up to 30 percent darker). Provisional (overnight) | Build, phase 7 block 1 |
+| 2026-12-09 | Weather runs on the sky clock, deterministic from world seed and local date, not saved; a new world keeps the Weather object | Build, phase 7 block 1 |
+| 2026-12-09 | Rain drops do not rebuild the scene: they set the ants path (compose plus sprites) each frame; the drop list is fixed at 90 | Build, phase 7 block 1 |
+| 2026-12-09 | Renderer takes an injectable `mono` for the rain; `set_light` renamed `set_tone(light, wet)` | Build, phase 7 block 1 |

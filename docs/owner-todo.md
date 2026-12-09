@@ -112,3 +112,9 @@ Things the owner does by hand.
 - Then run the judge, with the time you noted:
   `cd /home/pi/modules && python3 tools/health.py /home/pi/farm-data --since <the time noted>`
 - Paste the output into the review or status. If a check fails on a healthy looking farm, the limit is the constant at the top of `tools/health.py`.
+
+## Phase 7 block 1: rain on the device
+
+- Close the browser. Run `cd /home/pi/modules && python3 main.py --weather rain` fullscreen.
+- In another terminal run `top` for 30 s and note the farm's CPU (target under 15 percent).
+- Look at the rain and the wet soil at arm's length. If drops or wet soil look wrong, pick B or C of each from `docs/design/phase-7-block-1.html`.
