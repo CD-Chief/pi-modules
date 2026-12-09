@@ -3,10 +3,11 @@ import argparse
 import os
 import random
 import signal
+import sys
 import time
 from datetime import datetime
 
-from runner import sun
+from runner import applog, sun
 from runner.backlight import Backlight
 from runner.gestures import Gestures
 from runner.loop import Clock
@@ -210,7 +211,11 @@ def save_settings(args, data_dir, module):
     return path
 
 
+_stop = {"signal": None}
+
+
 def _terminate(signum, frame):
+    _stop["signal"] = signum
     raise SystemExit(0)
 
 
@@ -230,6 +235,12 @@ def main(argv=None):
     persist = settings["save_path"] is not None
     settings["new_world"] = args.new_world
     signal.signal(signal.SIGTERM, _terminate)
+    _stop["signal"] = None
+    log = None
+    if persist:
+        log = applog.open_log(settings["data_dir"])
+        log.info("start pid=%d commit=%s args=%s", os.getpid(), applog.commit(),
+                 list(sys.argv[1:] if argv is None else argv))
 
     import pygame
     from modules import load_module
@@ -263,12 +274,26 @@ def main(argv=None):
         elif args.ticks is None:
             live_loop(pygame, module, screen, args, rec, dimmer,
                       Gestures(settings["touch"]["gestures"], SCREEN))
-    except (KeyboardInterrupt, SystemExit):
+        if log is not None:
+            log.info("stop clean")
+    except KeyboardInterrupt:
+        if log is not None:
+            log.info("stop interrupt")
+        raise
+    except SystemExit:
+        if log is not None:
+            sig = _stop["signal"]
+            log.info("stop signal %d" % sig if sig is not None else "stop exit")
         raise
     except BaseException:
         clean = False
+        if log is not None:
+            log.exception("crash")
         raise
     finally:
+        if log is not None:
+            for h in log.handlers:
+                h.flush()
         if dimmer is not None:
             dimmer.backlight.restore()
         if module is not None:
