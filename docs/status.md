@@ -8,7 +8,7 @@ Updated 2026-12-09 (phase 5 block 5 built).
 
 Phases 1 and 2 are on `main` (7fa788c). On `dev`: phase 3 blocks 1 to 7, phases 4 (action camera, rounded edges), 5 (foraging, trails, food store), 6 (appliance: systemd service, farm.log, health tool) and 7 (weather, shelter, wash, live Open-Meteo) from the overnight run 2026-12-08 to 09; every block reviewed with no blocking findings. Per-block detail is in `docs/decisions.md` and the review files in `docs/plans/`.
 
-Phase 7 block 5 (`docs/plans/phase-7-block-5.md`) is built: the three tests that failed on CI (run 48242329789, 3 of 731) are fixed in the tests (weather fixed to clear in module tests, digger test checks the original workers, farm logger reset between tests). Review round 1: no blocking findings. CI confirms on the next push. Next: push `dev`, CI green, a passing lifecycle run, the long checks, merge into `main` (owner).
+Phase 7 block 5 is built and reviewed (CI test fixes). Next: push `dev`, CI green, a passing lifecycle run, the long checks, merge into `main` (owner).
 
 ## Phase 5 block 5 (laying within what the colony can feed)
 
@@ -24,11 +24,7 @@ Run 48255191991 (dev 3264650) failed as above. Run 48180694933 (block 7 code): l
 
 Phase 7 block 4: settings gain `weather: {"live": bool}` (default true); stats records gain `wx_ok`, `wx_fail`, `wx_age`, `weather_src` may be `"live"`; no save change.
 
-Phase 7 block 3: colony gains `washed`, `slid`, `wash_acc` (read with `.get`); `worn`, `wear_acc` no longer written, ignored on load; stats records lose `worn`, gain `washed`, `slid`.
-
-Phase 7 block 2: colony gains `shelter`, `shelter_t`, `brave`, `rain_plug`, `plug_hold`, `plugs`, `shelters` (read with `.get`); ant `task` may be `"plug"` or `"unplug"`; stats records gain `shelter`, `plugged`, `plugs`, `shelters`.
-
-Phase 7 block 1: stats records gain `weather`, `weather_src`, `rain`, `wind`, `cover`, `wet`; no save change. Phase 6 block 2: stats records gain `swap_mb`. Phase 6 block 1: stats records gain `cpu_pct`; new `<data_dir>/farm.log` (+ `.1`, `.2`) on persisting runs.
+Earlier blocks (phase 7 blocks 1 to 3, phase 6 blocks 1 and 2): fields are listed in `docs/decisions.md`.
 
 Save file format stays 1; all additive, read with `.get` or `state.ANT_DEFAULTS`. Fields by block are listed in `docs/decisions.md`. Older saves load.
 
