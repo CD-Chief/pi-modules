@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-08 (phase 5 block 2 planned).
+Updated 2026-12-09 (phase 5 block 2 built).
 
 ## Where we are
 
@@ -14,7 +14,7 @@ Not yet run for block 7. After the push: `git push origin dev`, then `gh workflo
 
 ## Next block
 
-Phase 4 is built on `dev`, not pushed. Blocks 1 (touch, camera zoom, `--camera`, `cam_*` stats) and 2 (auto director, `cam_kind`, `cam_shots`, `cam_events`): review round 1 of each, no blocking findings. Block 3, rounded edges (`docs/plans/phase-4-block-3.md`), review round 1: no blocking findings: rounded edges, about 9 ms a frame per dug cell on the Pi; the device check decides. Phase 4 still to close (push `dev`, CI green, lifecycle run, merge). Phase 5 block 1 (`docs/plans/phase-5-block-1.md`), review round 1: no blocking findings (one minor: an item can fall into a tunnel dug below it and spoil there). Surface food found by touch; 88 percent of items spoil (block 2 trails). Block 2 planned: `docs/plans/phase-5-block-2.md` (pheromone trail grid, foragers lay trail home, searchers choose to follow, trails fade, `--trails` overlay); not built. Block 3 (food store, tap to drop food) follows. Later, parked by the owner: faster tests.
+Phase 4 is built on `dev`, not pushed. Blocks 1 (touch, camera zoom, `--camera`, `cam_*` stats) and 2 (auto director, `cam_kind`, `cam_shots`, `cam_events`): review round 1 of each, no blocking findings. Block 3, rounded edges (`docs/plans/phase-4-block-3.md`), review round 1: no blocking findings: rounded edges, about 9 ms a frame per dug cell on the Pi; the device check decides. Phase 4 still to close (push `dev`, CI green, lifecycle run, merge). Phase 5 block 1 (`docs/plans/phase-5-block-1.md`), review round 1: no blocking findings (one minor: an item can fall into a tunnel dug below it and spoil there). Surface food found by touch; 88 percent of items spoil (block 2 trails). Block 2 built (`docs/plans/phase-5-block-2.md`): trail grid (`trails.py`), foragers lay trail home, searchers choose to follow, trails fade, `--trails` overlay; not reviewed. Tuning run: peak 6, deaths_hunger 0, spoiled share 0.89 (trails appear only near day 55). Block 3 (food store, tap to drop food) follows. Later, parked by the owner: faster tests.
 
 ## Saved-data changes on dev, not on main
 
@@ -24,6 +24,7 @@ Save file format stays 1; all additive, read with `.get` or `state.ANT_DEFAULTS`
 - ants: `age`, `small`, `task`, `timer`, `target`, `carrying`, `role`, `role_t`, `hunger`, `life_d`, `held`, `room`; queen `reserve`, `laid`, `eaten`, `next_lay`, `sealed_t`, `alone_t`, `cause`.
 - colony (block 7): `worn`, `wear_acc`.
 - colony (phase 5 block 1): `foods` items `{kind, x, y, left, t}`, `food_next`, `food_spawned`, `food_expired`; `supply` no longer written, ignored on read. Ant `carrying` may be `"seed"`.
+- colony (phase 5 block 2): `trail_follows`, `trail_ignores`. Ants: `liberty`, `trail_t`, `trail_wait`; `task` may be `"trail"`. Trail grid not saved.
 - nest: `opened`, `rooms`, `work`. Top level `end_left`, `summary`. `colonies.jsonl` beside the save (lines gain `brood_lost`).
 Older saves load.
 
@@ -38,4 +39,4 @@ Older saves load.
 
 ## Not yet run (long checks, screens)
 
-Phase 5 block 1: light checks passed (food, forage, hunger, midden, event hooks, render, sprites, state, colony, resume, refuse tests; pyflakes); screenshots `.screenshots/phase-5-block-1/1x.png`, `4x.png` show the items on the surface. Full suite and soak not run on the Pi (CI runs them on push). Phase 4 block 3 light checks passed (edges, render, camera, modules, rooms tests; pyflakes). Device checks in docs/owner-todo.md (blocks 1, 2, 3) not run.
+Phase 5 block 2: light checks passed (trails, forage, hunger, food, event hooks, state, resume, colony, render, modules, telemetry tests; pyflakes); 60 day tuning run done (decisions); screenshot `.screenshots/phase-5-block-2/trails.png` (trail faint at night). Full suite and soak not run on the Pi (CI runs them on push). Phase 5 block 1 and phase 4 block 3 light checks passed earlier. Device checks in docs/owner-todo.md (phase 4 blocks 1, 2, 3) not run.

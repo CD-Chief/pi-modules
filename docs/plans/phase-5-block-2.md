@@ -139,16 +139,20 @@ Additive, save format stays 1.
 - Trails are not saved: provisional (overnight), the safest and easiest to change (adding a save later is additive).
 - Liberty from the birth number with no `rng` draw, so seeded runs and tests stay the same until a trail exists.
 
+## Build notes
+
+Built 2026-12-09. Steps 2 and 3 share one commit. Tuning run: no values changed (decisions). Screenshot `.screenshots/phase-5-block-2/trails.png` (seed 42, 493800 ticks, sim 49380 s, 78 trail cells): the trail is a faint green band on the surface left of the entrance; at night it is faint against the dark sky (crop `trails-crop.png`). No demo to compare.
+
 ## Next steps
 
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-5-block-2.md
+/review-block docs/plans/phase-5-block-2.md
 ```
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 5" -MaxBlocks 1 -OpusEffort medium
