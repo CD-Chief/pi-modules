@@ -71,7 +71,7 @@ Things the owner does by hand.
 
 - After `dev` is pushed, start the whole-life run of seed 42: `gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle` (about 3 hours; watch with `gh run watch`). The job fails if `tools/lifecycle.py` fails a check; its log shows one PASS or FAIL line per check.
 - Watch the spoil mound shrink on the Pi screen over a few hours (one grain every 2 minutes at speed 1).
-- Update the live farm: back up `/home/pi/farm-data` first, then update `/home/pi/farm-live`. A resumed colony starts paying the new meal cost; its food is at the cap, so it has room.
+- Done 2026-12-09: the live farm runs `main` ac0e178 (backup `/home/pi/farm-data.backup-2026-12-09`).
 - Once a grown colony exists, watch `top` on the Pi (up to about 60 workers against 25 before).
 
 ## Phase 4 block 1: device checks

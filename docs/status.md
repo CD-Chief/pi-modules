@@ -2,44 +2,43 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-09 (phase 5 block 6 built).
+Updated 2026-12-09 (phases 3 to 7 merged into `main`, live farm updated).
 
 ## Where we are
 
-Phases 1 and 2 are on `main` (7fa788c). On `dev`: phase 3 blocks 1 to 7, phases 4 (action camera, rounded edges), 5 (foraging, trails, food store), 6 (appliance: systemd service, farm.log, health tool) and 7 (weather, shelter, wash, live Open-Meteo) from the overnight run 2026-12-08 to 09; every block reviewed with no blocking findings. Per-block detail is in `docs/decisions.md` and the review files in `docs/plans/`.
+`main` is at ac0e178 ("Merge dev into main"): phases 1 to 7 are done and reviewed.
 
-Next: push `dev`, CI green, a lifecycle run, the long checks, merge into `main` (owner).
+- Phase 3: colony life (brood, opening, foraging out, midden, rooms, the end card, wellbeing, levelling off near 60 workers, limit 120, mound wear).
+- Phase 4: action camera (auto director, swipe, pinch, double tap, back to auto after 30 s idle), rounded edges, blended terrain look B.
+- Phase 5: foraging, trails, food store, the food gate and brood cap that stop boom and bust, food in the crop delivered before a role change.
+- Phase 6: appliance (systemd user service, farm.log, `tools/health.py`). Built, not installed on the Pi.
+- Phase 7: weather (rain, storm plug, wash, live Open-Meteo), weather drives the camera.
 
-## Phase 5 block 6 (food unloaded before a role change)
+Per-block detail is in `docs/decisions.md` and the review files in `docs/plans/`. `dev` is one commit ahead of `main` (19bd34b, the live-farm table row), not pushed.
 
-Built on `dev` (`docs/plans/phase-5-block-6.md`). Review round 1: no blocking findings (two minor: status.md over 500 words; an old save with a non-forage food carrier would keep its role). `Colony.pick_role` leaves a worker carrying food alone, so it unloads at home and picks after. Fixes `test_room_digging_in_storm` (its setup also forced `dig` on carriers). Light checks pass (shelter, forage, roles, trails). Waiting: full suite on CI after the push. Saved data: no change.
+## Checks on the merged code
 
-## Phase 4 block 4 (blended terrain, look B)
+- Full suite on CI: run 48294034099, pass.
+- Lifecycle (whole life of seed 42, 6,000,000 ticks): run 48297444915, pass. Hunger deaths 0 of 140 born, peak 65 workers, mean 50.8, limit never reached.
+- Soak on `main`: run 48299894763, pass. RSS 73.61 to 73.87 MB, objects 41510 to 41502.
 
-Built on `dev` (`docs/plans/phase-4-block-4.md`). Review round 2: no blocking findings (round 1 fixes checked: screenshots on a dug world, `BLEND_WARP` scales the offsets, recolour 43 ms recorded). Nothing left but the device check. Solid materials merge with a wobbling line, a darker outline on the harder side, per-pixel texture, a soil rim and lit stone tops (`blend.py`, `edges.build(fields=)`, `render.paint`). Light checks pass (blend, edges, render, camera). Pi timing: dig frame 8.3 / 8.6 / 14.1 ms (block 3 5.8 / 8.7 / 9.2), upper quartile over the 2 ms margin; full rebuild 300 ms. Screenshots in `.screenshots/phase-4-block-4/`. Saved data: no change.
+## Live farm
 
-## Phase 5 block 5 (laying within what the colony can feed)
+Updated 2026-12-09 to ac0e178 (`docs/live-farm.md`). Backup of the data before the update: `/home/pi/farm-data.backup-2026-12-09`. It resumed the colony: 58 workers, 31 brood, queen day 172, live weather, camera on auto, 15 fps, RSS about 145 MB. Still started by hand (no service yet), so a reboot stops it.
 
-Built on `dev` (`docs/plans/phase-5-block-5.md`), after lifecycle run 48255191991 (83 of 224 workers starved, peak 121 against the limit 120). The full-store bypass in `food_ok` is gone: a store at 90% of `FOOD_MAX` counts intake as `food_in_d` times `FULL_HEADROOM` 1.15, and the gate stays `intake >= need`. `brood_ok` adds a cap of `0.4 * workers + 8` brood. `test_refusal_waits` was a test fault (stale `trail_wait` from setup), fixed in the test. Light checks pass (trails, level, brood, food trend, opening, nursing, forage). Review round 1: no blocking findings; nothing left but the lifecycle run. Numbers are planner values for the lifecycle run to judge: hunger deaths at most 10% of born, limit never reached, halves within 15%.
+## Next
 
-Waiting for the owner: `git push origin dev`, then `gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle`. Left over from block 4: the store screenshot with food in it, when that run is read. Saved data: no change (block 4 added colony `food_in_d`, `food_use_d`, stats `food_in_d`, `food_use_d`, `food_need_d`).
+1. Owner device checks in `docs/owner-todo.md`, most useful first:
+   - install the phase 6 service (start on boot, restart after a crash), then the 3 day run judged by `tools/health.py`;
+   - touch on the real screen: run the touch probe, then swipe, pinch, double tap and the 30 s return (first real use of touch);
+   - terrain look B, weather and camera pace at arm's length.
+2. Read `docs/owner-review.md`: choices the overnight run made for the owner.
+3. Phase 8 (threats) is next in `docs/roadmap.md`. Do not start it until the owner asks; it is the most opinionated phase.
 
-## Lifecycle run
+## Saved data
 
-Run 48255191991 (dev 3264650) failed (hunger deaths, limit reached); block 5 of phase 5 is the fix, to be judged by the next run.
-
-## Saved-data changes on dev, not on main
-
-Phase 7 block 4: settings gain `weather: {"live": bool}` (default true); stats records gain `wx_ok`, `wx_fail`, `wx_age`, `weather_src` may be `"live"`; no save change.
-
-Earlier blocks (phase 7 blocks 1 to 3, phase 6 blocks 1 and 2): fields are listed in `docs/decisions.md`.
-
-Save file format stays 1; all additive, read with `.get` or `state.ANT_DEFAULTS`. Fields by block are listed in `docs/decisions.md`. Older saves load.
+Save file format stays 1; every field added in phases 3 to 7 is additive and read with a default, so older saves load (the live farm resumed this way). Fields by block are in `docs/decisions.md`.
 
 ## Open owner decisions
 
 All in `docs/owner-review.md`.
-
-## Not yet run
-
-Full suite, soak, the lifecycle result, the device check and the 3 day run (`docs/owner-todo.md`).
