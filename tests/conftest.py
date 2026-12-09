@@ -10,6 +10,8 @@ def _clear_farm_log():
     for h in list(log.handlers):
         h.close()
         log.removeHandler(h)
+    log.propagate = True
+    log.setLevel(logging.NOTSET)
 
 
 @pytest.fixture(autouse=True)
