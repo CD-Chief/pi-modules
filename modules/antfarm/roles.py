@@ -41,7 +41,9 @@ def decide(colony):
     dig = 0.0
     if n is not None and q.phase in ("sealed", "colony", "dead"):
         share = plug_solid_share(colony)
-        if share > 0:
+        if share > 0 and getattr(colony, "rain_plug", False):
+            dig = C.DIG_ROOM_STIM if has_work(colony.world, n) else 0.0
+        elif share > 0:
             if any(age_days(a) >= C.OPEN_AGE_D for a in workers):
                 dig = share
         elif has_work(colony.world, n):
@@ -52,6 +54,8 @@ def decide(colony):
     forage = 0.0
     if n is not None and getattr(n, "opened", False):
         forage = max(0.0, 1.0 - colony.food / C.FOOD_MAX)
+        if getattr(colony, "shelter", False):
+            forage = 0.0
     clean = min(1.0, len(refuse_inside(colony)) / C.CLEAN_N) if n is not None else 0.0
     return {"nurse": nurse, "dig": dig, "forage": forage, "clean": clean}
 

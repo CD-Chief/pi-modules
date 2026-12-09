@@ -62,6 +62,9 @@ def update(a, dt, col):
         pick_room(a, col)
     if a.task == "eat":
         _run_eat(a, dt, col)
+    elif a.task in ("plug", "unplug"):
+        from . import shelter as SH
+        (SH.run_plug if a.task == "plug" else SH.run_unplug)(a, dt, col)
     else:
         if a.task == "":
             START[a.role](a, col)
@@ -148,7 +151,7 @@ def _run_idle(a, dt, col):
 # Dig: open the plug from below, then dig the planned chamber and carry the spoil out.
 
 def _start_dig(a, col):
-    c = next_plug(col.world, col.nest)
+    c = None if col.rain_plug else next_plug(col.world, col.nest)
     if c is not None:
         a.target = c
         a.task = "go"
@@ -311,7 +314,7 @@ def above_ground(world, a):
 
 
 def _start_forage(a, col):
-    if col.nest.opened:
+    if col.nest.opened and not col.shelter and not col.rain_plug:
         a.task = "out"
     else:
         go_home(a, col)
@@ -440,7 +443,7 @@ def _run_forage(a, dt, col):
 # near refuse already dropped); while sealed, to the chamber floor's shaft end.
 
 def _start_clean(a, col):
-    if refuse_inside(col):
+    if refuse_inside(col) and not col.shelter:
         a.task = "fetch"
     else:
         go_home(a, col)
@@ -506,7 +509,8 @@ def _run_clean(a, dt, col):
             col.refuse_rev += 1
             k = it["kind"]
             a.carrying = ("body_s" if it.get("small", False) else "body") if k == "body" else k
-            a.task = "out" if nest.opened else "corner"
+            a.task = ("out" if nest.opened and not col.shelter and not col.rain_plug
+                      else "corner")
             if a.task == "out":
                 col.events.emit("refuse", a.x, a.y, a)
         else:

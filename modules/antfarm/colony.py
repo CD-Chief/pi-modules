@@ -5,6 +5,7 @@ from . import brood as B
 from . import config as C
 from . import food as FD
 from . import roles as R
+from . import shelter as SH
 from . import rooms as RM
 from . import workers as WK
 from . import world as W
@@ -375,6 +376,26 @@ class Colony:
         self.peak = 0             # most born workers at once
         self.start_t = 0.0        # sim time the colony began
         self.t = 0.0              # sim s since then
+        self.shelter = False      # sheltering from rain
+        self.shelter_t = 0.0      # sim s in this shelter
+        self.brave = False        # the cap or hunger ended this shelter
+        self.rain_plug = False    # the storm plug is (partly) in place
+        self.plug_hold = 0.0      # sim s left before unplugging
+        self.plugs = 0            # plug cells placed
+        self.shelters = 0         # shelters started
+        self.weather_init()
+
+    def weather_init(self):
+        """In-memory weather state (not saved)."""
+        self.wx = {"state": "clear", "strength": 0.0, "rain": 0.0, "wind": 0.0}
+        self.wx_prev = {"rain": False, "storm": False, "wind": False}
+        self.recruit_acc = 0.0
+        self.unplug_said = False
+
+    def set_weather(self, state, strength, rain, wind):
+        """The weather seen this update; called by the module before every update."""
+        wx = self.wx
+        wx["state"], wx["strength"], wx["rain"], wx["wind"] = state, strength, rain, wind
 
     def decide(self):
         return R.decide(self)
@@ -813,6 +834,8 @@ class Colony:
             a.age += dt
             if a.small and B.callow_level(a.age) != lv:
                 changed = True
+        if SH.step(self, dt):
+            changed = True
         self.trails.step(dt)
         if self.deaths(dt):
             changed = True
@@ -869,7 +892,9 @@ class Colony:
                 **self.refuse_stats(), **self.room_stats(),
                 "colony_n": self.number, "queen_age_d": round(q.age / C.LIFE_DAY_S, 1),
                 "queen_life_d": round(q.life_d, 1), "peak": self.peak,
-                "ended": 1 if self.ended() else 0, **self.brood_deaths(),
+                "ended": 1 if self.ended() else 0,
+                "shelter": 1 if self.shelter else 0, "plugged": 1 if self.rain_plug else 0,
+                "plugs": self.plugs, "shelters": self.shelters, **self.brood_deaths(),
                 **self.level_stats()}
 
     def level_stats(self):

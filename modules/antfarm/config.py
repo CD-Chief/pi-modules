@@ -259,10 +259,15 @@ CAM_EVENTS = {
     "end": (100.0, 3600.0, 1),
     "drop": (8.0, 60.0, 2),
     "trail": (5.0, 90.0, 2),
+    "rain": (9.0, 120.0, 2),
+    "storm": (12.0, 180.0, 1),    # wide: the whole sky and farm
+    "wind": (6.0, 90.0, 2),
+    "plug": (9.0, 120.0, 3),
+    "unplug": (6.0, 90.0, 3),
 }
 CAM_EVENTS_MAX = 24
 CAM_MERGE_CELLS = 24     # same kind this close in cells, on both axes, is one event
-CAM_PREEMPT = ("end", "arrive", "drop")   # cut in without waiting for the hold
+CAM_PREEMPT = ("end", "arrive", "drop", "storm")   # cut in without waiting for the hold
 
 # The auto director (sim s unless noted)
 CAM_HOLD_S = 20.0        # a shot lasts at least this
@@ -307,3 +312,15 @@ RAIN_FALL_PX_S = 300.0     # screen px a real second
 RAIN_DROP = (1, 4)         # drop w, h in screen px
 WET_DARK = {"grass": 0.30, "topsoil": 0.30, "spoil": 0.30}   # darkening at wet 1; dirt, clay stay
 WET_STEPS = 4              # wetness steps for the colour table
+
+# Rain shelter and the storm plug (phase 7 block 2; rain is the eased weather rain, 0 to 1)
+SHELTER_RAIN = 0.2          # eased rain at which the shelter starts; drops show from about here
+SHELTER_END_RAIN = 0.1      # the shelter ends below this; the gap stops flicker
+SHELTER_MAX_S = 5400.0      # sim s one shelter may last: fast-forward and --weather rain
+                            # hold rain far longer than the colony can wait
+SHELTER_BRAVE_HUNGER = 0.7  # a worker this hungry with the store below one meal ends it
+STORM_AT = 0.7              # rain strength from which rain is a storm
+PLUG_RAIN = 0.5             # eased rain at which a storm plug starts
+PLUG_ANTS = 2               # workers that plug and unplug the entrance
+PLUG_HOLD_S = 120.0         # sim s after the shelter ends before the plug is opened
+WIND_EVENT_AT = 0.8         # wind for a strong-wind director event
