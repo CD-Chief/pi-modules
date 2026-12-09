@@ -128,6 +128,8 @@ def colony_to_dict(c):
             "settle_acc": c.settle_acc, "version": c.version,
             "washed": c.washed, "slid": c.slid, "wash_acc": c.wash_acc,
             "pose_flips": c.pose_flips,
+            "scouts": c.scouts, "reach_now": c.reach_now, "reach_last": c.reach_last,
+            "reach_t": c.reach_t,
             "brood": [dict(b) for b in c.brood], "born": c.born, "brood_acc": c.brood_acc,
             "food": c.food, "finds": c.finds,
             "foods": [dict(f) for f in c.foods], "food_next": c.food_next,
@@ -167,9 +169,10 @@ def colony_from_dict(d, world):
     c.slid = d.get("slid", 0)
     c.wash_acc = d.get("wash_acc", 0.0)
     c.pose_flips = d.get("pose_flips", 0)
-    c.scouts = 0                                   # not saved, as relaxed
-    c.reach_now = c.reach_last = 0
-    c.reach_t = 0.0
+    c.scouts = d.get("scouts", 0)
+    c.reach_now = d.get("reach_now", 0)
+    c.reach_last = d.get("reach_last", 0)
+    c.reach_t = d.get("reach_t", 0.0)
     c.relax_cols, c.relax_acc, c.relaxed = set(), 0.0, 0
     c.relax_busy, c.relax_busy_t = set(), 0.0
     c.relax_all()
@@ -279,7 +282,7 @@ NOT_COORD = {
     "ant": ("kind", "heading", "dir", "frame", "normal", "speed", "acc", "pause", "bout",
             "hist", "hface", "vface", "age", "small", "task", "timer", "carrying", "role",
             "role_t", "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait",
-            "reach", "side"),
+            "reach", "side", "prev_n"),
     "queen": ("phase", "side", "winged", "wing_frame", "extra", "delay", "t", "task_speed",
               "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause"),
     "nest": ("side", "shift", "dug", "opened", "rooms"),
