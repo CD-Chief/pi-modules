@@ -282,9 +282,9 @@ def test_room_digging_in_storm(monkeypatch):
     assert RM.has_work(w, col.nest)
     for a in col.workers:
         if a.role != "test":
-            WK.go_home(a, col)
             a.role_t = 0.0
-            if a.carrying is None:      # food in a crop is unloaded before a role change
+            if a.carrying is None:      # a carrier keeps its task: food in a crop is
+                WK.go_home(a, col)      # unloaded first, refuse goes to the corner
                 a.role = "dig"
     rain(col, 0.9)
     for _ in range(1200):

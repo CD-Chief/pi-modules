@@ -1,6 +1,7 @@
 import pytest
 
 from modules.antfarm import config as C
+from modules.antfarm import workers as WK
 from modules.antfarm.roles import on_midden, refuse_inside
 
 from test_opening import fast, opened_colony
@@ -101,3 +102,17 @@ def test_shed_wings_fade(opened):
     it["t"] = C.WINGS_D * C.LIFE_DAY_S - 1.0
     col.refuse_step(C.BROOD_STEP_S)
     assert it not in col.items
+
+
+def test_dumper_back_underground_walks_out_again(opened):
+    w, col = opened
+    a = next(b for b in col.workers if b.role != "test")
+    a.role, a.task, a.carrying = "clean", "dump", "case"
+    x, y = col.nest.floor[0]
+    a.x, a.y = x, y
+    WK.RUN["clean"](a, 0.1, col)
+    assert a.task == "out"
+    a.task = "dump"
+    col.shelter = True
+    WK.RUN["clean"](a, 0.1, col)
+    assert a.task == "corner"

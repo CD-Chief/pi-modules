@@ -526,6 +526,11 @@ def _run_clean(a, dt, col):
             return
         a.seek(dt, world, rng, out_field(col).dist, a.speed)
     elif a.task == "dump":
+        if not above_ground(world, a):
+            # Wandered back down the entrance: dropping happens only above ground, so
+            # walk out again (or to the chamber corner while sheltering or plugged).
+            a.task = "corner" if col.shelter or col.rain_plug else "out"
+            return
         cx = entrance_x(nest)
         if abs(a.x - cx) > C.FORAGE_RANGE:
             if DX[a.heading] * (a.x - cx) > 0:
