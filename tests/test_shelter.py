@@ -83,7 +83,7 @@ def test_recall(monkeypatch):
     born = [a for a in col.workers if a.role != "test"]
     assert len(born) >= 3
     cx = WK.entrance_x(col.nest)
-    x = cx + C.FORAGE_RANGE // 2
+    x = cx + WK.forage_range(col) // 2
     y = w.surface[x] - 1
     s, c, d = born[0], born[1], born[2]
     for a in (s, c, d):
@@ -194,7 +194,7 @@ def test_forager_outside_blocks_plug(monkeypatch):
     w, col = colony(monkeypatch)
     all_inside(col)
     stay = next(a for a in col.workers if a.role != "test")
-    x = WK.entrance_x(col.nest) + C.FORAGE_RANGE // 2
+    x = WK.entrance_x(col.nest) + WK.forage_range(col) // 2
 
     def keep(col):
         stay.x, stay.y = x, w.surface[x] - 1

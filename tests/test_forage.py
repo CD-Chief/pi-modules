@@ -30,7 +30,7 @@ def run(w, col, seconds, log, kinds=None):
         col.update(0.5)
         assert 0 <= col.food <= C.FOOD_MAX
         for a in col.workers:
-            assert abs(a.x - cx) <= C.FORAGE_RANGE + 6
+            assert abs(a.x - cx) <= WK.forage_range(col) + 6
             # Food finds only: new workers may clean and carry refuse inside.
             if a.carrying in ("crop", "prey", "seed") and held.get(id(a)) is None:
                 assert a.y < w.surface[a.x]
@@ -98,7 +98,7 @@ def test_far_surface_has_path_home(monkeypatch, seed):
     w, col = opened_colony(seed)
     f = WK.chamber_field(col)
     cx = WK.entrance_x(col.nest)
-    for x in (cx - C.FORAGE_RANGE, cx + C.FORAGE_RANGE):
+    for x in (cx - WK.forage_range(col), cx + WK.forage_range(col)):
         x = min(C.GRID_W - 1, max(0, x))
         y = w.surface[x] - 1
         assert f.dist[y * C.GRID_W + x] >= 0
@@ -129,3 +129,37 @@ def test_repick_waits_for_unload(monkeypatch):
     a.role_t = 0.0
     col.pick_role(a)
     assert a.role_t > 0
+
+
+class _Col:
+    def __init__(self, n):
+        self.workers = [None] * n
+
+
+def test_forage_range_steps():
+    assert WK.forage_range(_Col(10)) == 90
+    assert WK.forage_range(_Col(60)) == 120
+    assert WK.forage_range(_Col(64)) == 120
+    assert WK.forage_range(_Col(150)) == 200
+    assert WK.forage_range(_Col(400)) == 200
+
+
+def test_search_turns_back_at_wide_range(monkeypatch):
+    """Past 90 but inside 200 the searcher wanders on; past 200 it turns back."""
+    w, col = foragers(monkeypatch)
+    col.foods = []
+    monkeypatch.setattr(C, "FORAGE_PER_WORKER", 1000.0)
+    assert WK.forage_range(col) == 200
+    cx = WK.entrance_x(col.nest)
+    a = col.workers[0]
+    turned = []
+    monkeypatch.setattr(type(a), "seek", lambda self, *args: turned.append(True))
+    for dx, back in ((150, False), (205, True)):
+        turned.clear()
+        x = cx + dx
+        a.x, a.y = x, w.surface[x] - 1
+        a.task, a.timer, a.heading = "search", 100.0, 0     # heading 0: away from the entrance
+        WK._run_forage(a, 0.01, col)
+        assert bool(turned) == back
+        if back:
+            assert a.heading == 4

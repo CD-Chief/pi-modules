@@ -149,6 +149,9 @@ LAY_FOOD_MIN = 0.5          # store at least this full to lay in an open colony
 FOOD_LOAD = 0.02
 SEARCH_S = (120.0, 300.0)
 FORAGE_RANGE = 90           # cells each side of the entrance: the floor of the forage range
+FORAGE_PER_WORKER = 2.0     # range cells per worker (phase 8 fix 3)
+FORAGE_MAX = 200            # the range never goes past this
+FORAGE_STEP = 10            # the range moves in steps, so few out fields are built
 
 # Food on the surface (phase 5 block 1). Kind: (loads, spawn weight, what a forager carries).
 FOOD_KINDS = {"seed": (1, 0.40, "seed"), "insect": (6, 0.25, "prey"),

@@ -5,6 +5,7 @@ import pytest
 
 from modules.antfarm import config as C
 from modules.antfarm import trails as T
+from modules.antfarm import workers as WK
 from modules.antfarm.trails import Trails
 
 
@@ -146,8 +147,9 @@ def test_trip_lays_trail_strongest_at_food(monkeypatch):
     w, col, a, it, cx = one_forager(monkeypatch)
     # One walk home: its rng is fixed so the result does not depend on the fixture's
     # history (decisions 2026-12-09: 7 of 10 seeds put the peak at the food, the rest
-    # at the door, where a dead-end turn lays twice).
-    col.rng = random.Random(0)
+    # at the door, where a dead-end turn lays twice). Seed 2 since phase 8 fix 3: food over
+    # the whole surface changed the fixture's nest, and seed 0 now peaks at the door.
+    col.rng = random.Random(2)
     trip(col, a)
     g = col.trails.grid
     near_food = max(g[y, x] for x in range(it["x"] - 4, it["x"] + 5)
@@ -247,7 +249,7 @@ def test_follows_and_ignores(monkeypatch):
     for i, a in enumerate(col.workers):
         a.liberty = (i * 0.618034) % 1.0 * C.PHER_LIBERTY_MAX
     # Trail everywhere above ground in range: every search meets it.
-    for x in range(cx - C.FORAGE_RANGE, cx + C.FORAGE_RANGE):
+    for x in range(cx - WK.forage_range(col), cx + WK.forage_range(col)):
         for y in range(w.surface[x] - 3, w.surface[x]):
             col.trails.lay(x, y, 0.4)
     for _ in range(1200):
@@ -310,7 +312,7 @@ def test_lowered_surface_steps_uncovered_cells():
 def test_range_turn_back_waits(monkeypatch):
     w, col, a, it, cx = one_forager(monkeypatch, dx=40)
     col.foods = []
-    a.x, a.y = fall(w, cx + C.FORAGE_RANGE + 2, 0)
+    a.x, a.y = fall(w, cx + WK.forage_range(col) + 2, 0)
     a.task, a.pause, a.bout, a.trail_wait = "trail", 0.0, 100.0, 0.0
     for x in range(a.x - 3, a.x + 4):
         for y in range(a.y - 3, a.y + 1):

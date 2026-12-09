@@ -349,20 +349,28 @@ def entrance_x(nest):
     return (nest.x0 + nest.x1) // 2
 
 
+def forage_range(col):
+    """Cells each side of the entrance foragers cover: 2 per worker, at least FORAGE_RANGE,
+    at most FORAGE_MAX, rounded down to a multiple of FORAGE_STEP."""
+    r = min(C.FORAGE_MAX, max(C.FORAGE_RANGE, C.FORAGE_PER_WORKER * len(col.workers)))
+    return int(r) // C.FORAGE_STEP * C.FORAGE_STEP
+
+
 def out_field(col):
     world, nest = col.world, col.nest
     cx = entrance_x(nest)
+    rng_x = forage_range(col)
 
     def sources():
         out = []
-        for x in range(max(0, cx - C.FORAGE_RANGE), min(C.GRID_W, cx + C.FORAGE_RANGE + 1)):
+        for x in range(max(0, cx - rng_x), min(C.GRID_W, cx + rng_x + 1)):
             if nest.keep[0] <= x <= nest.keep[1]:
                 continue
             y = world.surface[x] - 1
             if y >= 0 and world.walk[y * C.GRID_W + x]:
                 out.append((x, y, 0))
         return out
-    return col.nav.field(("out",), sources)
+    return col.nav.field(("out", rng_x), sources)
 
 
 def above_ground(world, a):
@@ -410,7 +418,7 @@ def _run_trail(a, dt, col):
             col.events.emit("prey", a.x, a.y, a)
         go_home(a, col)
         return
-    if abs(a.x - entrance_x(col.nest)) > C.FORAGE_RANGE:
+    if abs(a.x - entrance_x(col.nest)) > forage_range(col):
         _lost(a)
         return
     if a.liberty > 0 and rng.random() < dt * a.liberty / C.PHER_LEAVE_S:
@@ -433,7 +441,7 @@ def _run_forage(a, dt, col):
         a.seek(dt, world, rng, f.dist, a.speed)
     elif a.task == "search":
         cx = entrance_x(col.nest)
-        if abs(a.x - cx) > C.FORAGE_RANGE:
+        if abs(a.x - cx) > forage_range(col):
             # Turn back: heading flipped, and walk back inside the range.
             if DX[a.heading] * (a.x - cx) > 0:
                 a.heading = (a.heading + 4) % 8
@@ -585,14 +593,14 @@ def _run_clean(a, dt, col):
             a.task = "corner" if col.shelter or col.rain_plug else "out"
             return
         cx = entrance_x(nest)
-        if abs(a.x - cx) > C.FORAGE_RANGE:
+        if abs(a.x - cx) > forage_range(col):
             if DX[a.heading] * (a.x - cx) > 0:
                 a.heading = (a.heading + 4) % 8
             a.seek(dt, world, rng, out_field(col).dist, a.speed)
         else:
             Ant.update(a, dt, world, rng)
         if (above_ground(world, a) and not nest.keep[0] <= a.x <= nest.keep[1]
-                and abs(a.x - cx) <= C.FORAGE_RANGE):
+                and abs(a.x - cx) <= forage_range(col)):
             a.timer += dt
             p = C.DUMP_NEAR_P if near_midden(col, a.x, a.y) else C.DUMP_P
             if a.timer >= C.DUMP_MAX_S or rng.random() < p * dt:

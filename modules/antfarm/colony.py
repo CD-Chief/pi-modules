@@ -948,7 +948,8 @@ class Colony:
                 "ended": 1 if self.ended() else 0,
                 "shelter": 1 if self.shelter else 0, "plugged": 1 if self.rain_plug else 0,
                 "plugs": self.plugs, "shelters": self.shelters, **self.brood_deaths(),
-                **self.level_stats(), "rest_stack": self.rest_stack()}
+                **self.level_stats(), "rest_stack": self.rest_stack(),
+                "forage_range": WK.forage_range(self)}
 
     def rest_stack(self):
         """The most resting workers on one cell."""

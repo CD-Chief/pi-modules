@@ -1,6 +1,7 @@
 import pytest
 
 from modules.antfarm import config as C
+from modules.antfarm import workers as WK
 from modules.antfarm.roles import on_midden, refuse_inside
 from modules.antfarm.workers import entrance_x
 
@@ -57,7 +58,7 @@ def test_refuse_goes_out_and_clusters(monkeypatch, seed):
     for it in drops:
         assert it["y"] < w.surface[it["x"]]
         assert not n.keep[0] <= it["x"] <= n.keep[1]
-        assert abs(it["x"] - cx) <= C.FORAGE_RANGE + 3
+        assert abs(it["x"] - cx) <= WK.forage_range(col) + 3
     d = drops[:40]
     r = C.MIDDEN_NEAR
     near = sum(1 for it in d if any(o is not it and abs(o["x"] - it["x"]) <= r
