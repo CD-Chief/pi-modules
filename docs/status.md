@@ -12,7 +12,7 @@ Phase 7 block 5 (`docs/plans/phase-7-block-5.md`) is built: the three tests that
 
 ## Phase 5 block 4 (food balance)
 
-Built on `dev` (`docs/plans/phase-5-block-4.md`): the colony keeps smoothed `food_in_d` and `food_use_d`, and the queen lays in an open colony only while intake covers use plus the brood on the way (`FOOD_MAX` now 3.0). Light checks pass. The lifecycle run is waiting for a push: `git push origin dev`, then `gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle`. The numbers are planner values for the fix round to tune. Saved data: colony gains `food_in_d`, `food_use_d` (read with `.get`); stats gain `food_in_d`, `food_use_d`, `food_need_d`.
+Built on `dev` (`docs/plans/phase-5-block-4.md`): the colony keeps smoothed `food_in_d` and `food_use_d`, and the queen lays in an open colony only while intake covers use plus the brood on the way (`FOOD_MAX` now 3.0). Light checks pass. The lifecycle run is waiting for a push: `git push origin dev`, then `gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle`. The numbers are planner values for the fix round to tune. Review round 1 (`docs/plans/phase-5-block-4-review.md`): fix the findings (blocking: a full store closes the laying gate, since intake counts only what fits). Next: `/fix`, then the lifecycle run. Saved data: colony gains `food_in_d`, `food_use_d` (read with `.get`); stats gain `food_in_d`, `food_use_d`, `food_need_d`.
 
 ## Lifecycle run
 

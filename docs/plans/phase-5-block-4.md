@@ -122,16 +122,16 @@ Additive; the save `FORMAT` stays 1.
 
 ## Next steps
 
-Review this block:
+Fix the review findings:
 
 ```
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
-/review-block docs/plans/phase-5-block-4.md
+/fix docs/plans/phase-5-block-4-review.md
 ```
 
 Or unattended, in the terminal:
