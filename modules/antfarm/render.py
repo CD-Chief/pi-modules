@@ -1,13 +1,14 @@
 """Draws the world: a 400x240 sky scaled once per change, the ground from the 800x480 edge
 layer on top, then fine ants at screen pixels."""
 import math
+import random
 import time
 
 import numpy as np
 import pygame
 
 from . import config as C
-from .palette import UI
+from .palette import SKY, UI
 from . import world as W
 from . import edges as E
 from .config import COLORKEY  # noqa: F401
@@ -16,7 +17,7 @@ from .food import store_count, store_layout
 from .sprites import SpriteBank, carry_pos, pellet_pos, place_fine
 
 
-def build_lut(palette, light=1.0):
+def build_lut(palette, light=1.0, wet=0.0):
     lut = np.zeros((9, 3, 3), dtype=np.uint8)
     lut[:] = COLORKEY
     for mat, key in ((W.GRASS, "grass"), (W.TOPSOIL, "topsoil"),
@@ -25,6 +26,9 @@ def build_lut(palette, light=1.0):
         colors = palette[key]
         for i in range(3):
             lut[mat, i] = colors[i % len(colors)]
+        k = C.WET_DARK.get(key, 0.0) * wet
+        if k:
+            lut[mat] = np.rint(lut[mat] * (1 - k)).astype(np.uint8)
     lut[W.TUNNEL, :] = palette["tunnel"]
     lut[E.LINE, :] = palette["tunnel_edge"]
     if light != 1.0:
@@ -32,6 +36,45 @@ def build_lut(palette, light=1.0):
         lut = np.rint(lut * light).astype(np.uint8)
         lut[W.AIR] = keep
     return lut
+
+
+def mix(a, b, t):
+    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+
+
+class Rain:
+    """A fixed list of drops [x, y] in frame pixels, stepped by real time."""
+
+    def __init__(self, seed, mono=time.monotonic):
+        self.rng = random.Random(seed ^ 0x8A1)
+        self.mono = mono
+        w, h = C.GRID_W * C.SCALE, C.GRID_H * C.SCALE
+        self.drops = [[self.rng.uniform(0, w), self.rng.uniform(-20, h)]
+                      for _ in range(C.RAIN_DROPS_MAX)]
+        self.active = 0
+        self.last = None
+
+    def step(self, world, rain, wind):
+        now = self.mono()
+        dt = 0.0 if self.last is None else max(0.0, min(0.2, now - self.last))
+        self.last = now
+        self.active = round(rain * C.RAIN_DROPS_MAX)
+        fall = C.RAIN_FALL_PX_S * dt
+        side = C.WIND_SLANT * wind * fall
+        w = C.GRID_W * C.SCALE
+        surf = world.surface
+        for d in self.drops[:self.active]:
+            d[0] = (d[0] + side) % w
+            d[1] += fall
+            if d[1] + C.RAIN_DROP[1] >= surf[int(d[0]) // C.SCALE] * C.SCALE:
+                d[0] = self.rng.uniform(0, w)
+                d[1] = self.rng.uniform(-20, 0)
+        return self.active > 0
+
+    def draw(self, target, color):
+        dw, dh = C.RAIN_DROP
+        for x, y in self.drops[:self.active]:
+            target.fill(color, (int(x), int(y), dw, dh))
 
 
 CAUSES = {"age": "died of old age", "alone": "died alone", "starved": "starved"}
@@ -105,8 +148,9 @@ def build_card(summary, minutes):
 
 
 class Renderer:
-    def __init__(self, world, palette, sky, colony=None, trails=False):
+    def __init__(self, world, palette, sky, colony=None, trails=False, mono=time.monotonic):
         self.world = world
+        self.rain = Rain(getattr(world, "seed", 0) or 0, mono)
         self.show_trails = trails and colony is not None
         self.trail_surf = None           # the cached overlay (checks only, --trails)
         self.trail_key = None
@@ -126,7 +170,8 @@ class Renderer:
         self.sky = sky
         sky.refresh(force=True)
         self.light = sky.light
-        self.lut = build_lut(palette, self.light)
+        self.wet = self._wet_step()
+        self.lut = build_lut(palette, self.light, self.wet)
         self.base = pygame.Surface((C.GRID_W * C.SCALE, C.GRID_H * C.SCALE))
         self.mat2 = self.shade2 = None   # the cached edge layer (2 px per cell)
         self.edge_builds = 0
@@ -197,12 +242,16 @@ class Renderer:
         self.edge_ms += (time.perf_counter() - t0) * 1000
         w.dirty.clear()
 
-    def set_light(self, light):
-        """Rebuild the colour table when the ground light level changed."""
-        if light == self.light:
+    def _wet_step(self):
+        w = self.sky.weather
+        return 0.0 if w is None else round(w.wet * C.WET_STEPS) / C.WET_STEPS
+
+    def set_tone(self, light, wet=0.0):
+        """Rebuild the colour table when the ground light or wetness step changed."""
+        if (light, wet) == (self.light, self.wet):
             return False
-        self.light = light
-        self.lut = build_lut(self.palette, light)
+        self.light, self.wet = light, wet
+        self.lut = build_lut(self.palette, light, wet)
         self.recolour()
         return True
 
@@ -216,7 +265,7 @@ class Renderer:
         changed = self.sky.refresh()
         if self.sky.move():
             changed = True
-        if self.set_light(self.sky.light):
+        if self.set_tone(self.sky.light, self._wet_step()):
             changed = True
         if w.dirty:
             self._redraw_tiles()
@@ -233,6 +282,10 @@ class Renderer:
         if col is not None and store_count(col.food) != self.drawn_store:
             ants_changed = True
         if self.show_trails and self._trail_key() != self.trail_key:
+            ants_changed = True
+        wx = self.sky.weather
+        raining = wx is not None and self.rain.step(w, wx.rain, wx.wind)
+        if raining:
             ants_changed = True
         if self.card_dirty:
             self.card_dirty = False
@@ -263,6 +316,8 @@ class Renderer:
                 self.frame = pygame.Surface(size, 0, screen)
             target = self.frame
         target.blit(self.big, (0, 0))
+        if raining:
+            self.rain.draw(target, mix(self.sky.low, SKY["drop"], 0.7))
         if self.blit_list:
             target.blits(self.blit_list, False)
         if self.show_trails:

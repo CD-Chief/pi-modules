@@ -300,3 +300,10 @@ WET_UP_S = 1800.0          # full rain soaks the soil in this long
 WET_DRY_S = 10800.0        # soil dries from 1 to 0 in this long
 WEATHER_FIXED_STRENGTH = {"rain": 0.8, "wind": 1.0}   # strength under --weather
 WIND_SLANT = 0.5           # screen px sideways per px fallen at wind 1
+
+# Rain drops and wet soil (phase 7 block 1, looks A)
+RAIN_DROPS_MAX = 90
+RAIN_FALL_PX_S = 300.0     # screen px a real second
+RAIN_DROP = (1, 4)         # drop w, h in screen px
+WET_DARK = {"grass": 0.30, "topsoil": 0.30, "spoil": 0.30}   # darkening at wet 1; dirt, clay stay
+WET_STEPS = 4              # wetness steps for the colour table

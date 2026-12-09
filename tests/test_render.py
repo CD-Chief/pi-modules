@@ -121,7 +121,7 @@ def test_wall_line_colour_and_light(screen):
     lx, ly = line_px(r)
     assert tuple(r.base.get_at((lx, ly)))[:3] == palette.WORLD["tunnel_edge"]
     builds = r.edge_builds
-    assert r.set_light(0.5)
+    assert r.set_tone(0.5)
     assert r.edge_builds == builds
     dark = tuple(r.base.get_at((lx, ly)))[:3]
     assert all(d < c for d, c in zip(dark, palette.WORLD["tunnel_edge"]))
@@ -594,3 +594,45 @@ def test_store_heap_drawn(screen):
     col.food = 0.0
     assert r.draw(screen)                   # count changed: redrawn with no ant moving
     assert tuple(screen.get_at(at))[:3] == palette.WORLD["tunnel"]
+
+
+def make_wx(world, state, mono=lambda: 0.0):
+    from datetime import datetime, timezone
+    from modules.antfarm.weather import Weather
+    clock = SkyClock(at=datetime(2026, 6, 21, 12, 0, tzinfo=timezone.utc), speed=1e-9)
+    sky = Sky(1, (51.48, 0.0), clock, mono=lambda: 0.0, weather=Weather(1, state))
+    return Renderer(world, palette.WORLD, sky, mono=mono)
+
+
+def test_wet_lut_darkens_grass_not_dirt():
+    from modules.antfarm.render import build_lut
+    dry, wet = build_lut(palette.WORLD), build_lut(palette.WORLD, wet=1.0)
+    g = palette.WORLD["grass"][0]
+    assert tuple(wet[W.GRASS, 0]) == tuple(round(c * 0.7) for c in g)
+    assert (wet[W.DIRT] == dry[W.DIRT]).all()
+
+
+def test_rain_redraws_and_shows_drops(screen):
+    from modules.antfarm.palette import SKY
+    from modules.antfarm.render import mix
+    t = [0.0]
+    w = W.World(1)
+    r = make_wx(w, "rain", mono=lambda: t[0])
+    assert r.draw(screen) is True
+    t[0] += 0.1
+    assert r.draw(screen) is True
+    color = mix(r.sky.low, SKY["drop"], 0.7)
+    found = sum(1 for x, y in r.rain.drops[:r.rain.active]
+                if tuple(screen.get_at((int(x), max(0, int(y)) + 1)))[:3] == color)
+    assert found > 0
+    for _ in range(50):
+        t[0] += 0.2
+        r.draw(screen)
+        for x, y in r.rain.drops[:r.rain.active]:
+            assert y + C.RAIN_DROP[1] < w.surface[int(x) // C.SCALE] * C.SCALE
+
+
+def test_clear_second_draw_false(screen):
+    r = make_wx(W.World(1), "clear")
+    assert r.draw(screen) is True
+    assert r.draw(screen) is False
