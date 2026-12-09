@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-09 (phase 5 block 3 built).
+Updated 2026-12-09 (phase 5 block 3 round 1 fixed).
 
 ## Where we are
 
@@ -14,7 +14,7 @@ Not yet run for block 7. After the push: `git push origin dev`, then `gh workflo
 
 ## Next block
 
-Phase 4 is built on `dev`, not pushed. Blocks 1 (touch, camera zoom, `--camera`, `cam_*` stats) and 2 (auto director, `cam_kind`, `cam_shots`, `cam_events`): review round 1 of each, no blocking findings. Block 3, rounded edges (`docs/plans/phase-4-block-3.md`), review round 1: no blocking findings: rounded edges, about 9 ms a frame per dug cell on the Pi; the device check decides. Phase 4 still to close (push `dev`, CI green, lifecycle run, merge). Phase 5 block 1 (`docs/plans/phase-5-block-1.md`), review round 1: no blocking findings (one minor: an item can fall into a tunnel dug below it and spoil there). Surface food found by touch; 88 percent of items spoil (block 2 trails). Block 2 (`docs/plans/phase-5-block-2.md`): trail grid (`trails.py`), foragers lay trail home, searchers choose to follow, trails fade, `--trails` overlay; review round 1: no blocking findings (two minor: trail band fixed at load can miss worn mound cells after a restore; a follower leaving range may re-follow at once). Tuning run: peak 6, deaths_hunger 0, spoiled share 0.89 (trails appear only near day 55). Block 3 (`docs/plans/phase-5-block-3.md`), review round 1: fix the findings (one blocking: the store screenshot does not show the heap; retake it in daylight): the two block 2 minor fixes, store heap (option A), `food_in`/`food_used`/`food_over` counters, tap to drop food, director events "drop" and "trail"; tuning run peak 6, deaths_hunger 0, food 0 to 0.68. Last block of phase 5; next: its fix. Later, parked by the owner: faster tests.
+Phase 4 is built on `dev`, not pushed. Blocks 1 (touch, camera zoom, `--camera`, `cam_*` stats) and 2 (auto director, `cam_kind`, `cam_shots`, `cam_events`): review round 1 of each, no blocking findings. Block 3, rounded edges (`docs/plans/phase-4-block-3.md`), review round 1: no blocking findings: rounded edges, about 9 ms a frame per dug cell on the Pi; the device check decides. Phase 4 still to close (push `dev`, CI green, lifecycle run, merge). Phase 5 block 1 (`docs/plans/phase-5-block-1.md`), review round 1: no blocking findings (one minor: an item can fall into a tunnel dug below it and spoil there). Surface food found by touch; 88 percent of items spoil (block 2 trails). Block 2 (`docs/plans/phase-5-block-2.md`): trail grid (`trails.py`), foragers lay trail home, searchers choose to follow, trails fade, `--trails` overlay; review round 1: no blocking findings (two minor: trail band fixed at load can miss worn mound cells after a restore; a follower leaving range may re-follow at once). Tuning run: peak 6, deaths_hunger 0, spoiled share 0.89 (trails appear only near day 55). Block 3 (`docs/plans/phase-5-block-3.md`), review round 1 fixed (store screenshot retaken in daylight, heap clear): the two block 2 minor fixes, store heap (option A), `food_in`/`food_used`/`food_over` counters, tap to drop food, director events "drop" and "trail"; tuning run peak 6, deaths_hunger 0, food 0 to 0.68. Last block of phase 5; next: review round 2. Later, parked by the owner: faster tests.
 
 ## Saved-data changes on dev, not on main
 

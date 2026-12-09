@@ -142,20 +142,18 @@ Additive, save format stays 1.
 - Steps 1 and 2 committed on their own; steps 3, 4 and 5 in one commit (same files).
 - Phase "Done when": food found by chance: `tests/test_forage.py::test_foragers_bring_food` and `tests/test_food.py::test_dropped_found_by_touch`; a trail builds up and fades after the food is gone: `tests/test_trails.py::test_trail_fades_when_food_gone`, tuning run max `trail_cells` 78; some ants ignore the trail: `trail_ignores` 24 in the tuning run, `tests/test_trails.py::test_follows_and_ignores`; stored food rises and falls without going negative: `tests/test_store.py::test_balance_and_never_negative`, tuning run food 0.0 to 0.68, 37 rises and 28 falls, `food_in - food_used` = last food.
 - Tuning run in `docs/decisions.md` (peak 6, deaths_hunger 0, in bounds; no retuning).
-- Screenshot: `.screenshots/phase-5-block-3/store.png` at sim 47000 s (food first reaches 0.3 near 46980 s), camera 4 on the floor cells x 299 to 315, y 87. Difference not resolved: the shot is at night and the heap is small and partly behind ants resting on the floor, so it reads poorly; a daytime shot needs another long run.
+- Screenshot: `.screenshots/phase-5-block-3/store.png`, retaken in the round 1 fix: `--ticks 494400` (sim 49440 s, food about 0.65 in the tuning run) with `--at 2026-06-21T12:00:00` for daylight (the sky follows `--at` or the wall clock, not sim time, so the tuning run was night throughout), `--camera 4,606,174`. The heap of several pellets sits at the near (tunnel) end of the floor, clear of ants; queen and brood at the far end. Matches option A of the demo.
 
 ## Next steps
-
-Review round 1: one blocking finding (store screenshot). Next: fix it.
 
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/fix docs/plans/phase-5-block-3-review.md
+/review-block docs/plans/phase-5-block-3.md
 ```
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 5" -MaxBlocks 1 -OpusEffort medium

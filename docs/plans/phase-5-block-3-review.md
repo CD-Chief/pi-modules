@@ -6,3 +6,6 @@
 Checked with no finding: trail band and mask rebuild on `surface_rev` (both writers bump it; uncovered cells decay; test), range turn-back sets `trail_wait` (test), `store_count` and `store_layout` (both sides, inside the chamber, fixed pattern; tests), heap cached on `(count, light)` and redrawn on a count change (render test), counters on every take and add of `colony.food` (only `workers.eat`, `brood.feed_open`, `brood._eat_starved` and the load drop write it), proportion and balance tests, saved with `.get`, tap mapping at zoom 1 and zoom 3 panned, the dispatch order (tap then double tap on the second press) clears the pending drop, every drop rule tested, spawn cap counts spawned items only, "drop" and "trail" events and their tests, tuning run in bounds (peak 6, deaths_hunger 0).
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed: store screenshot retaken in daylight (`--at` noon, sim 49440 s, food about 0.65), heap clear of ants at the tunnel end of the floor; build notes updated.
