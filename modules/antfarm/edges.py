@@ -4,7 +4,7 @@ rounded. Drawing only; the simulation's cells are unchanged."""
 import numpy as np
 
 from . import config as C
-from .world import AIR, TUNNEL
+from .world import AIR, CLAY, DIRT, GRASS, SPOIL, STONE, TOPSOIL, TUNNEL
 
 LINE = 8                  # material value of wall line pixels; never stored in World.cells
 REACH = 3                 # cells around a changed cell whose quarters can change
@@ -25,9 +25,11 @@ def _shifter(a):
     return lambda dy, dx: p[1 + dy:1 + dy + h, 1 + dx:1 + dx + w]
 
 
-def build(cells, shade, x0=0, y0=0, x1=None, y1=None):
+def build(cells, shade, x0=0, y0=0, x1=None, y1=None, fields=None):
     """(mat2, shade2) for the cell box (x0, y0)-(x1, y1), uint8 of shape
-    (2*(y1-y0), 2*(x1-x0))."""
+    (2*(y1-y0), 2*(x1-x0)). With fields (from blend.make_fields) solid materials are
+    merged with a wobbling line and a third array comes back: the colour factor in
+    percent per pixel (outline, rim, stone highlight)."""
     gh, gw = cells.shape
     x1 = gw if x1 is None else x1
     y1 = gh if y1 is None else y1
@@ -79,9 +81,58 @@ def build(cells, shade, x0=0, y0=0, x1=None, y1=None):
         line = open2 & (mat2 == TUNNEL) & near
         mat2[line] = LINE
         shade2[line] = 0
+    fac = None
+    if fields is not None:
+        fac = _blend(cells, shade, mat2, shade2, fields, x0 - P, y0 - P)
     i = 2 * P
-    return (np.ascontiguousarray(mat2[i:i + 2 * (y1 - y0), i:i + 2 * (x1 - x0)]),
-            np.ascontiguousarray(shade2[i:i + 2 * (y1 - y0), i:i + 2 * (x1 - x0)]))
+    sl = (slice(i, i + 2 * (y1 - y0)), slice(i, i + 2 * (x1 - x0)))
+    out = (np.ascontiguousarray(mat2[sl]), np.ascontiguousarray(shade2[sl]))
+    return out if fac is None else out + (np.ascontiguousarray(fac[sl]),)
+
+
+def _solid(m):
+    return (m != AIR) & (m != TUNNEL) & (m != LINE)
+
+
+# Hardness: stone is hardest, grass softest.
+_RANK = np.zeros(9, np.int8)
+for _m, _r in ((STONE, 5), (CLAY, 4), (DIRT, 3), (TOPSOIL, 2), (SPOIL, 1), (GRASS, 0)):
+    _RANK[_m] = _r
+
+
+def _blend(cells, shade, mat2, shade2, fields, cx0, cy0):
+    """Merge solid materials in place on the padded edge layer (its first cell is
+    (cx0, cy0)) and return the colour factor in percent."""
+    wx, wy, tex = fields
+    gh, gw = cells.shape
+    h2, w2 = mat2.shape
+    py = np.clip(2 * cy0 + np.arange(h2), 0, 2 * gh - 1)
+    px = np.clip(2 * cx0 + np.arange(w2), 0, 2 * gw - 1)
+    ix = np.ix_(py, px)
+    sx = np.clip(((px[None, :] + wx[ix]) // 2).astype(np.intp), 0, gw - 1)
+    sy = np.clip(((py[:, None] + wy[ix]) // 2).astype(np.intp), 0, gh - 1)
+    wm, ws = cells[sy, sx], shade[sy, sx]
+    use = _solid(mat2) & _solid(wm)
+    mat2[use] = wm[use]
+    shade2[use] = ws[use]
+    s = _solid(mat2)
+    t = s & (mat2 != SPOIL)
+    shade2[t] = tex[ix][t]
+    # clamp-padded neighbour views; open pixels have rank 0 so they never count as solid
+    sm, ss, sr = _shifter(mat2), _shifter(s), _shifter(_RANK[mat2])
+    rank = _RANK[mat2]
+    edge = np.zeros(s.shape, bool)
+    rim = np.zeros(s.shape, bool)
+    for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+        ns = ss(dy, dx)
+        edge |= s & ns & (sm(dy, dx) != mat2) & (rank > sr(dy, dx))
+        rim |= s & ~ns
+    fac = np.ones(s.shape, np.float32)
+    fac[edge] *= C.BLEND_OUTLINE
+    fac[rim & (mat2 != GRASS)] *= C.BLEND_RIM
+    top = (mat2 == STONE) & (sm(-1, 0) != STONE)
+    fac[top] *= C.BLEND_STONE_HI
+    return np.rint(fac * 100).astype(np.uint8)
 
 
 def tiles_for(cells_changed):
