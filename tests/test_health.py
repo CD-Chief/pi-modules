@@ -96,6 +96,15 @@ def test_since_drops_leak(tmp_path):
     assert health.main([d, "--since", since, "--min-days", "2.9"]) == 0
 
 
+def test_since_with_offset(tmp_path):
+    leak = make(24, rss=lambda h: 100 + 50 * h)
+    flat = make(72, start=T0 + timedelta(hours=24), sim0=1e7)
+    d = write(tmp_path, leak + flat, log="")
+    since = (T0 + timedelta(hours=24)).astimezone().isoformat()
+    assert "+" in since or "-" in since[19:]
+    assert health.main([d, "--since", since, "--min-days", "2.9"]) == 0
+
+
 def L(h, msg):
     return f"{(T0 + timedelta(hours=h)).strftime('%Y-%m-%d %H:%M:%S')},000 INFO {msg}\n"
 

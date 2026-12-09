@@ -186,6 +186,8 @@ def main(argv=None):
     ap.add_argument("--since", type=datetime.fromisoformat, default=None)
     ap.add_argument("--min-days", type=float, default=MIN_DAYS)
     a = ap.parse_args(argv)
+    if a.since is not None and a.since.tzinfo is not None:
+        a.since = a.since.astimezone().replace(tzinfo=None)  # stats and farm.log are naive local time
     path = os.path.join(a.data_dir, a.module, "stats.jsonl")
     if not os.path.exists(path):
         print(f"no stats at {path}")
