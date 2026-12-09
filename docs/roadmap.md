@@ -6,6 +6,8 @@ Renumbered 2026-12-08 (owner): the action camera became phase 4, so foraging is 
 
 Renumbered 2026-12-09 (owner): the living surface became phase 8, so threats is 9.
 
+Renumbered again 2026-12-09 (owner, evening): phase 8 ends after its grass block and fix 3 (food across the surface); food sharing is phase 9, nest digging phase 10, the rest of the living surface (trees, aphids with climbing, creatures, wind) phase 11, threats phase 12, zoom 0.5 last. Plans written before this use the old numbers.
+
 Background reading for planning: `docs/research.md` (ant behaviour, open-source sims, drawing ants; unverified, so check a claim before a plan depends on it).
 
 Ground rules for every phase:
@@ -111,22 +113,29 @@ Goal: the sky and the ants react to weather.
 
 Done when: the sky roughly matches the weather outside, the colony visibly changes behaviour in rain, and pulling the network cable switches to simulated weather without errors.
 
-## Phase 8: Living surface
+## Phase 8: Living surface (wider world and grass)
 
-Goal: a wider, busier world above ground, with grass and trees the ants can climb, as in Terraria (owner, 2026-12-09).
+Goal: a wider world above ground, with true-scale grass, as in Terraria (owner, 2026-12-09). Cut short on 2026-12-09 (owner): the rest moved to phase 11.
 
 - Wider and taller world (block 1): the world grows past one screen, wider for more surface and nest room, taller for trees. Size chosen at planning against memory and CPU. The camera pans across it (swipe, the auto director). Only what is on screen is drawn; navigation and trail work stay limited to where ants are. Older saves (400x240) still load.
 - Grass and plants (block 2): true-scale grass (thick blades 3 to 9 cells wide, 60 to 130 tall) and small plants grow on the surface from the seed, drawn on a layer behind the ants, not as soil cells. Ants walk past in front of them (owner, 2026-12-09). Flowers and seasons later.
-- Climbing (block 3): stems, blades, trunks and branches are walkable for an ant that chooses to climb (a searching forager, an ant going to aphids), with sprites facing up and down. An ant can stand on a blade or a branch and come back down. Climbing is rare, mostly exploring foragers; whatever is up a blade or tree is found by an ant that climbs and meets it (owner, 2026-12-09).
-- Trees with roots (block 4): a few trees per world, trunk and branches on the back layer, roots drawn into the soil; digging passes through roots.
-- Aphids (block 5): aphid clusters on grass stems and branches that ants climb to, tend and milk for honeydew; this joins the food store of phase 5 and keeps the colony's food intake about the same.
-- Passing creatures (block 6): now and then a beetle, springtail, ladybird or woodlouse crosses the surface; some can become prey. Threats stay in phase 9.
-- Wind (block 7): grass and leaves sway with the weather's wind (phase 7), and leaves and seeds blow across the surface.
-- Load: the farm is already above the 10 percent CPU target in rain (16 to 18 percent measured 2026-12-09). Every block measures CPU, draw and tick time, and RSS on a headless run against today's numbers, and the phase must not make the farm heavier. Moving things (sway, leaves, creatures) use cached frames and update only near the camera.
+- Fixes: the camera clock on resume (fix 1), ants rest across the room floor instead of the doorway (fix 2), food across the whole surface (fix 3, below).
+- Food across the surface (fix 3, owner 2026-12-09): food appears along the whole surface at today's spacing, not only within `FOOD_RANGE` (80) of the entrance; the forage range (`FORAGE_RANGE`, 90) grows with the colony; the food rate is checked again (the live colony took in about 0.4 a day against 0.42 used, so hunger sent most ants out). Hunger still sends ants out (owner: hungry ants are hungry); sharing (phase 9) spreads the food.
 
-Done when: the camera pans across a world wider than the screen; grass and trees stand on the surface with ants walking past and climbing them; aphids are milked; creatures and blowing leaves show up now and then; the lifecycle and soak checks still pass; CPU and memory are no higher than before the phase.
+Done when: the camera pans across a world wider than the screen; grass stands on the surface with ants walking past; food turns up across the surface and a grown colony reaches further; the lifecycle and soak checks still pass; CPU and memory are no higher than before the phase.
 
-## Nest digging (owner, 2026-12-09: after phase 8, before phase 9)
+## Phase 9: Food sharing (owner, 2026-12-09)
+
+Goal: food passes from mouth to mouth (trophallaxis), as in a real colony, instead of every ant eating from the store by itself.
+
+- A forager coming home with food in its crop feeds nestmates it meets on the way and in the chambers, hungriest first, before the rest goes to the store.
+- Hungry ants inside ask nestmates for food (touch and wait); a fed ant passes some on. Nurses feed the larvae from their crops.
+- Seen up close: two ants face to face, still for a moment; the director can cut to it now and then.
+- Keeps: the food numbers of phase 5 (store, food gate, brood cap) add up the same; CPU within today's numbers (contacts only between ants within a cell or two).
+
+Done when: food reaches hungry ants that never went out; sharing shows on screen; the lifecycle and soak checks still pass.
+
+## Phase 10: Nest digging (owner, 2026-12-09)
 
 Goal: each nest grows differently and looks like a real one: irregular chambers, more room as the colony grows, no stamped rectangles.
 
@@ -135,12 +144,29 @@ The live colony showed the problem: 69 ants in 669 dug cells and 4 chambers, cro
 - Research first (done 2026-12-09: `docs/research-digging.md`; recheck claims at the source when planning): read nest digging models and open-source ant and falling-sand projects, and write `docs/research-digging.md` with what to take, ranked, each with a source link and a cost on the Pi. Questions: what real Lasius niger nests look like (casts: flat chambers joined by shafts, size by depth, by colony size); the rules that make shapes emerge (digging where others dug, crowding, soil moisture and hardness, the pellet templates of Khuong et al. 2016, Buhl et al. 2004 on dug area per ant); how open-source sims make tunnels (ant colony sims, Noita and falling-sand engines, cave generators, cellular automata, Perlin worms). Extends `docs/research.md` ("Projects read"); claims stay unverified until checked.
 - Room by crowding: diggers start when ants per open cell nearby pass a level, so space follows colony size (replaces or retunes `ROOM_ANT`, `ROOM_FILL`).
 - Emergent chamber shapes: a planned chamber is a seed and a rough size; diggers pick the next face by a stimulus (recent digging near it, crowding, distance from the seed, softness), so outlines come out lobed and lopsided, seeded per world.
-- Variety by chance and depth: wide flat chambers near the top, smaller and further apart deeper; side galleries and dead ends; soil layers, stones and (phase 8 block 4) roots bend tunnels.
+- Variety by chance and depth: wide flat chambers near the top, smaller and further apart deeper; side galleries and dead ends; soil layers, stones and (phase 11) roots bend tunnels.
+- Queen and brood (owner, 2026-12-09): the queen and her egg and larva pile move deeper as the nest grows, and she moves around a bit; brood is sorted by stage (eggs, larvae, pupae apart) and may move with temperature (check at a source first).
+- More entrances as the nest grows, where a gallery comes near the surface.
+- Fix on the way: a new room may overlap a room already dug (`rooms.valid` counts the overlap as its own cells); the live nest's rooms 3 and 4 are one chamber.
 - Keeps: saves load (rooms already dug stay), navigation rebuilds and CPU within today's numbers.
 
 Done when: three seeded worlds grown to 60 workers show clearly different nests with irregular chambers; the dug area grows with the colony; lifecycle and soak pass.
 
-## Phase 9: Threats, alarm and defence
+## Phase 11: Living surface, part 2 (from phase 8)
+
+Goal: trees, aphids, creatures and wind on the wide surface of phase 8.
+
+- Trees with roots (block 1): a few trees per world, trunk and branches on the back layer, roots drawn into the soil; digging passes through roots.
+- Aphids (block 2, with climbing): aphid clusters on grass stems and branches that ants climb to, tend and milk for honeydew; this joins the food store of phase 5 and keeps the colony's food intake about the same.
+  - Climbing (in block 2): stems, blades, trunks and branches are walkable for an ant that chooses to climb (a searching forager, an ant going to aphids), with sprites facing up and down. An ant can stand on a blade or a branch and come back down. Climbing is rare, mostly exploring foragers; whatever is up a blade or tree is found by an ant that climbs and meets it (owner, 2026-12-09).
+  - Climbing joins aphids (owner, 2026-12-09): with nothing up the grass to find yet, climbing on its own shows little. Climbing comes with the aphids block, kept rare; a climb camera shot only if climbs are rare enough.
+- Passing creatures (block 3): now and then a beetle, springtail, ladybird or woodlouse crosses the surface; some can become prey. Threats stay in phase 12.
+- Wind (block 4): grass and leaves sway with the weather's wind (phase 7), and leaves and seeds blow across the surface.
+- Load: the farm is already above the 10 percent CPU target in rain (16 to 18 percent measured 2026-12-09). Every block measures CPU, draw and tick time, and RSS on a headless run against today's numbers, and the phase must not make the farm heavier. Moving things (sway, leaves, creatures) use cached frames and update only near the camera.
+
+Done when: trees stand on the surface with roots; ants climb to aphids and milk them; creatures and blowing leaves show up now and then; the lifecycle and soak checks still pass; CPU and memory no higher than before.
+
+## Phase 12: Threats, alarm and defence
 
 Goal: rare attacks, panic and defence.
 
@@ -171,3 +197,5 @@ Done when: pinch and the director reach 0.5; CPU, draw time and RSS at 0.5 stay 
 - Ideas from Terraria (owner, 2026-12-07; rounded edges by auto-tiling moved to phase 4): a darker back wall in dug space; light fading with depth; water as cells that flow and settle (rain soaking in, flooded tunnels, fits phase 7); trees and plants on the surface with roots in the soil (now phase 8).
 - Ceiling walking: ants walk on tunnel ceilings, with upside-down sprites; allows a ring-shaped mound on both sides of the entrance and a plug just above the chamber (owner, 2026-12-07).
 - A busier surface (owner, 2026-12-07; foragers from phase 3 block 2 are the first step; aphids, creatures and wind are now phase 8): aphid clusters on grass stems that ants tend and milk for honeydew (phase 5); other small creatures crossing now and then, such as beetles, springtails, a ladybird or a woodlouse, some becoming prey (phase 5) or threats (phase 8); grass that sways with the wind and leaves and seeds blowing across (phase 6).
+- Winged ants and the nuptial flight: a grown colony raises winged males and queens in summer that fly out on one warm day (owner, 2026-12-09: later).
+- More than one queen (owner, 2026-12-09: later).
