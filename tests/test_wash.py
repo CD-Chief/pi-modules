@@ -70,15 +70,16 @@ def test_tall_pile_slides_flat_layer_washes():
     w2, c2 = make()
     c2.wx["rain"] = 1.0
     g2 = c2.nest.ground
-    for xx in range(340, 345):
-        if g2[xx] == w2.surface[xx]:
-            w2.set_cell(xx, g2[xx] - 1, W.SPOIL)
-            w2.surface[xx] = g2[xx] - 1
-    flat = [xx for xx in range(340, 345) if w2.material(xx, g2[xx] - 1) == W.SPOIL]
-    if all(abs(g2[a] - g2[b]) <= 1 for a in flat for b in flat):
-        n1 = len(spoil_cells(w2, c2))
-        assert c2.wash_step(C.WASH_S)
-        assert c2.washed == 1 and len(spoil_cells(w2, c2)) == n1 - 1
+    lo, hi = c2.nest.keep
+    start = next(a for a in range(hi + 2, C.GRID_W - 5)
+                 if all(g2[b] == g2[a] == w2.surface[b] for b in range(a, a + 5)))
+    for xx in range(start, start + 5):
+        w2.set_cell(xx, g2[xx] - 1, W.SPOIL)
+        w2.surface[xx] = g2[xx] - 1
+    n1 = len(spoil_cells(w2, c2))
+    assert c2.wash_step(C.WASH_S)
+    assert c2.washed == 1 and c2.slid == 0
+    assert len(spoil_cells(w2, c2)) == n1 - 1
 
 
 def test_long_rain_clears_mound_keep_and_ground_untouched():
