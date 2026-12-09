@@ -54,14 +54,26 @@ None. Only tests change.
 
 ## Next steps
 
-Review this block:
+Review round 1: no blocking findings. Phase 7 has no open block left. Push `dev` and check that CI passes the full suite:
 
 ```
-/clear
+git push origin dev
 ```
 ```
-/model opus
+gh run list --branch dev --limit 3
+```
+
+Then, with CI green, a passing lifecycle run and the long checks done, the owner merges the phase:
+
+```
+git checkout main
 ```
 ```
-/review-block docs/plans/phase-7-block-5.md
+git merge --no-ff dev -m "Merge dev into main"
+```
+```
+git push origin main
+```
+```
+git checkout dev
 ```

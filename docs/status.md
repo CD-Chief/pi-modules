@@ -2,13 +2,13 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-09 (phase 7 block 5 built).
+Updated 2026-12-09 (phase 7 block 5 reviewed).
 
 ## Where we are
 
 Phases 1 and 2 are on `main` (7fa788c). On `dev`: phase 3 blocks 1 to 7, phases 4 (action camera, rounded edges), 5 (foraging, trails, food store), 6 (appliance: systemd service, farm.log, health tool) and 7 (weather, shelter, wash, live Open-Meteo) from the overnight run 2026-12-08 to 09; every block reviewed with no blocking findings. Per-block detail is in `docs/decisions.md` and the review files in `docs/plans/`.
 
-Phase 7 block 5 (`docs/plans/phase-7-block-5.md`) is built: the three tests that failed on CI (run 48242329789, 3 of 731) are fixed in the tests (weather fixed to clear in module tests, digger test checks the original workers, farm logger reset between tests). CI confirms on the next push; the builder did not push. Next: review block 5, push `dev`, CI green, a passing lifecycle run, the long checks, merge into `main` (owner).
+Phase 7 block 5 (`docs/plans/phase-7-block-5.md`) is built: the three tests that failed on CI (run 48242329789, 3 of 731) are fixed in the tests (weather fixed to clear in module tests, digger test checks the original workers, farm logger reset between tests). Review round 1: no blocking findings. CI confirms on the next push. Next: push `dev`, CI green, a passing lifecycle run, the long checks, merge into `main` (owner).
 
 ## Lifecycle run
 
