@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-09 (phase 8 fix 3 planned).
+Updated 2026-12-09 (phase 8 fix 3 built).
 
 ## Where we are
 
@@ -24,11 +24,12 @@ Updated 2026-12-09 to 3ed613c on `dev` (phase 8 fix 2, reviewed) (`docs/live-far
 - Block 2: true-scale grass on a back layer (`plants.py`), nothing saved. Minor left: rain draw1 and the 42 ms plant repaint (device check).
 - Fix 1: the camera clock realigned on resume, so close-ups show again.
 - Fix 2: ants settle on a quiet floor cell instead of the doorway (live-save copy: peak stack 5 to 1). Stat `rest_stack` reaches stats.jsonl from aa9bcee (not yet on the live farm).
+- Fix 3 (built, not reviewed): food over the whole surface at the old density, forage range 90 growing 2 cells per worker to 200, a column index for the touch check, food blits culled to the view. Live-save copy, 3 days: intake 0.507 a day against need 0.477, 46 items left (before: 0.273 against 0.343, none). 150 workers: tick +10 percent. Stat `forage_range`. Needs deploying to the live farm after review (`docs/live-farm.md`, "Update it").
 - Not run: full suite, soak (CI on push). Plans, reviews and numbers: `docs/plans/phase-8-*`, `docs/decisions.md`.
 
 ## Next
 
-1. Build phase 8 fix 3 (`docs/plans/phase-8-fix-3.md`, planned 2026-12-09): food over the whole surface at today's spacing, forage range 90 growing to at most ±200 (owner: colony about 150 workers), food rate checked on a live-save copy. Then build phase 8 fix 4 (`docs/plans/phase-8-fix-4.md`): ants keep the floor pose over 2-row steps, and the mound's loose top relaxes to steps of 1 (owner saw 90 degree flips on the live mound). Then merge phase 8 into `main` (CI first).
+1. Review phase 8 fix 3 (`docs/plans/phase-8-fix-3.md`). Then build phase 8 fix 4 (`docs/plans/phase-8-fix-4.md`): ants keep the floor pose over 2-row steps, and the mound's loose top relaxes to steps of 1 (owner saw 90 degree flips on the live mound). Then merge phase 8 into `main` (CI first).
 2. Then, in order (owner, 2026-12-09, `docs/roadmap.md`): phase 9 food sharing, phase 10 nest digging (research done: `docs/research-digging.md`), phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
 3. Owner: device checks in `docs/owner-todo.md` (phase 8 blocks 2 and 1, then the phase 6 service and touch), and `docs/owner-review.md`.
 

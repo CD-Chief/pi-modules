@@ -95,10 +95,10 @@ Nothing new is saved and the save format stays 1. `col.foods` keeps its item dic
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-8-fix-3.md
+/review-block docs/plans/phase-8-fix-3.md
 ```
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-8-fix-3.md -OpusEffort medium
