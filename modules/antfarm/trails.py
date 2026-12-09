@@ -49,6 +49,7 @@ class Trails:
         self.ms = 0.0
         self.steps = 0          # bumped on every grid step (the overlay rebuilds on it)
         self.band = 0
+        self.rain = 0.0         # eased rain of the last step (washes the trail faster)
         self.box = None         # (x0, y0, x1, y1), end exclusive: every cell with trail is in it
         self._mask()
 
@@ -78,7 +79,9 @@ class Trails:
             return float(self.grid[y, x])
         return 0.0
 
-    def step(self, dt):
+    def step(self, dt, rain=0.0):
+        """Fade and spread; rain (eased, 0 to 1) washes the trail away faster."""
+        self.rain = rain
         if getattr(self.world, "surface_rev", 0) != self.rev:
             self._mask()
         self.acc += dt
@@ -107,7 +110,8 @@ class Trails:
             self.empty = True
             return
         g = self.grid[y0:y1, x0:x1]
-        g *= np.float32(0.5 ** (C.PHER_STEP_S / C.PHER_HALF_S))
+        half = C.PHER_HALF_S / (1.0 + C.PHER_RAIN_WASH * self.rain)
+        g *= np.float32(0.5 ** (C.PHER_STEP_S / half))
         s = C.PHER_SPREAD
         if s:
             nb = np.zeros_like(g)

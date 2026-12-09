@@ -962,7 +962,7 @@ class Colony:
                 changed = True
         if SH.step(self, dt):
             changed = True
-        self.trails.step(dt)
+        self.trails.step(dt, self.wx["rain"])
         if self.deaths(dt):
             changed = True
         born = sum(1 for a in self.workers if a.role != "test")

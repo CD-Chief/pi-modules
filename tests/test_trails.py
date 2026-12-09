@@ -410,3 +410,16 @@ def test_lay_at_the_grid_edge():
     assert tr.at(0, 0) > 0 and tr.at(C.GRID_W - 1, 59) > 0
     assert tr.box[0] == 0 and tr.box[2] == C.GRID_W
     assert tr.stats()["trail_cells"] >= 0
+
+
+def test_rain_washes_trails():
+    """After 600 sim s a trail under full rain holds less than half the dry one."""
+    held = []
+    for rain in (0.0, 1.0):
+        tr = Trails(FakeWorld())
+        for x in range(100, 140):
+            tr.lay(x, 58, C.PHER_MAX)
+        for _ in range(int(600 / C.PHER_STEP_S)):
+            tr.step(C.PHER_STEP_S, rain)
+        held.append(float(tr.grid.sum()))
+    assert held[0] > 0 and held[1] < 0.5 * held[0]

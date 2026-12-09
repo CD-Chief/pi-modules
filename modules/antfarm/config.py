@@ -189,6 +189,7 @@ PHER_MAX = 4.0
 PHER_LAY = 1.0              # laid per cell at the food
 PHER_LAY_HALF_S = 60.0      # laid amount halves for each 60 s of the trip home
 PHER_HALF_S = 200.0         # grid half-life
+PHER_RAIN_WASH = 4.0        # rain shortens it: half-life / (1 + this * rain), 5 times as fast at full rain
 PHER_SPREAD = 0.08          # share passed to the four neighbours per step
 PHER_STEP_S = 2.0           # sim s between grid steps
 PHER_FLOOR = 0.01
