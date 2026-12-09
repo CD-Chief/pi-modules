@@ -14,6 +14,7 @@ DEFAULTS = {
         "wake_seconds": 60,
     },
     "touch": {"gestures": "fallback"},
+    "weather": {"live": True},
 }
 GESTURE_MODES = ("fallback", "pinch")
 
@@ -26,6 +27,13 @@ def _check(settings):
         print(f"touch.gestures: unknown value {touch.get('gestures')!r}, using fallback",
               file=sys.stderr)
         touch["gestures"] = "fallback"
+    weather = settings.get("weather")
+    if not isinstance(weather, dict):
+        weather = settings["weather"] = dict(DEFAULTS["weather"])
+    if not isinstance(weather.get("live"), bool):
+        print(f"weather.live: not true or false {weather.get('live')!r}, using true",
+              file=sys.stderr)
+        weather["live"] = True
     return settings
 
 

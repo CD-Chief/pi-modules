@@ -1,12 +1,13 @@
 """Ant farm module."""
 import json
+import logging
 import os
 import random
 import sys
 import time
 
 from modules.base import Module
-from runner import savefile, sun
+from runner import openmeteo, savefile, sun
 
 from . import config as C
 from . import food as FD
@@ -48,7 +49,9 @@ class AntFarm(Module):
         self.badges = {}         # zoom step -> manual badge surface
         self.cam_seen = (0, 0)   # camera touches and backs at the last stats record
         self.director = None     # in memory only; a restart starts on a wide shot
-        self.weather = None      # simulated weather, not saved
+        self.weather = None      # simulated or live weather, not saved
+        self.fetcher = None      # live weather source (Open-Meteo), kept across new worlds
+        self.wx_src = None       # weather source at the last source-change check
         self.shots_seen = 0      # director shots at the last stats record
         if "brood_speed" in settings:      # checks and screenshots only; not saved
             C.LIFE_DAY_S = C.LIFE_DAY_BASE / float(settings["brood_speed"] or 1.0)
@@ -67,10 +70,28 @@ class AntFarm(Module):
         if at:
             self.camera.set_view(*at)
         if self.weather is None:      # a new world keeps the weather and the sky
-            self.weather = Weather(self.seed, self.settings.get("weather_fixed"))
+            self.fetcher = self._live_source(loc, clock)
+            self.weather = Weather(self.seed, self.settings.get("weather_fixed"),
+                                   live=self.fetcher)
         self.sky = Sky(self.seed, location, clock, weather=self.weather)
         self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony,
                                      trails=self.settings.get("trails", False))
+
+    def _live_source(self, loc, clock):
+        """A started live weather fetcher, or None when live weather is off."""
+        if not (self.settings.get("weather_live") and loc and clock.live):
+            return None
+        lat, lon = loc["lat"], loc["lon"]
+        if (lat, lon) == (0.0, 0.0):
+            return None
+        factory = self.settings.get("live_factory") or openmeteo.Fetcher
+        fetcher = factory(lat, lon)
+        fetcher.start()
+        return fetcher
+
+    def stop(self):
+        if self.fetcher is not None:
+            self.fetcher.stop()
 
     def _build_world(self):
         if self.save_path and not self.settings.get("new_world"):
@@ -173,6 +194,13 @@ class AntFarm(Module):
         w = self.weather
         if w is not None and self.colony is not None:
             self.colony.set_weather(w.state, w.strength, w.rain, w.wind)
+        if w is not None and self.fetcher is not None and w.src != self.wx_src:
+            log = logging.getLogger("farm")
+            if w.src == "live":
+                log.info("weather live")
+            elif self.wx_src == "live":
+                log.info("weather offline (%s)", self.fetcher.error or "stale")
+            self.wx_src = w.src
 
     def _direct(self):
         if self.director is None or self.colony is None:
@@ -346,7 +374,7 @@ class AntFarm(Module):
             "ended": 1 if self.summary is not None else 0,
             **(self.weather.stats() if self.weather else
                {"weather": "clear", "weather_src": "sim", "rain": 0.0, "wind": 0.0,
-                "cover": 0.0, "wet": 0.0}),
+                "cover": 0.0, "wet": 0.0, "wx_ok": 0, "wx_fail": 0, "wx_age": -1}),
             "end_left": round(self.end_left, 1),
             "saves": self.saves,
             "save_ms": self.save_ms,
