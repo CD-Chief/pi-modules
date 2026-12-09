@@ -143,7 +143,7 @@ def test_reset():
 
 def test_module_back_to_auto_heads_for_director_target():
     from modules import load_module
-    mod = load_module("antfarm", {"seed": 4})
+    mod = load_module("antfarm", {"seed": 4, "weather_fixed": "clear"})
     mod.start()
     clk = [1000.0]
     cam = mod.camera

@@ -10,7 +10,7 @@ def test_unknown_module_lists_available():
 
 def test_antfarm_colony_stats():
     from main import parse_args
-    mod = load_module("antfarm", {"seed": 4, "test_workers": 3})
+    mod = load_module("antfarm", {"seed": 4, "test_workers": 3, "weather_fixed": "clear"})
     mod.start()
     for _ in range(100):
         mod.update(0.1)
@@ -26,7 +26,7 @@ def test_antfarm_colony_stats():
 def test_brood_speed_setting():
     from modules.antfarm import config as C
     try:
-        load_module("antfarm", {"seed": 4, "brood_speed": 50})
+        load_module("antfarm", {"seed": 4, "brood_speed": 50, "weather_fixed": "clear"})
         assert C.LIFE_DAY_S == C.LIFE_DAY_BASE / 50
     finally:
         C.LIFE_DAY_S = C.LIFE_DAY_BASE
@@ -39,7 +39,7 @@ def test_drag_makes_camera_manual():
     pygame.init()
     try:
         screen = pygame.display.set_mode((800, 480))
-        mod = load_module("antfarm", {"seed": 4, "touch": {"gestures": "fallback"}})
+        mod = load_module("antfarm", {"seed": 4, "touch": {"gestures": "fallback"}, "weather_fixed": "clear"})
         mod.start()
         assert mod.stats()["cam_mode"] == "auto"
         mod.handle_gesture("double_tap", 400, 240)
@@ -68,7 +68,7 @@ def test_edge_stats():
     pygame.init()
     try:
         screen = pygame.display.set_mode((800, 480))
-        mod = load_module("antfarm", {"seed": 4})
+        mod = load_module("antfarm", {"seed": 4, "weather_fixed": "clear"})
         mod.start()
         mod.draw(screen)
         mod.stats()
