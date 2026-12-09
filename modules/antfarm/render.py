@@ -223,7 +223,9 @@ class Renderer:
 
     def full_redraw(self):
         w = self.world
-        self.mat2, self.shade2, self.fac2 = E.build(w.cells, w.shade, fields=self.fields)
+        out = None if self.mat2 is None else (self.mat2, self.shade2, self.fac2)
+        self.mat2, self.shade2, self.fac2 = E.build_strips(w.cells, w.shade, self.fields,
+                                                           out=out)
         self.edge_builds += 1
         self.recolour()
         w.dirty.clear()

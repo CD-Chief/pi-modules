@@ -1,37 +1,41 @@
 """Ant farm constants."""
 
-GRID_W = 400
-GRID_H = 240
+GRID_W = 1200             # phase 8 block 1: three screens wide
+GRID_H = 360              # 120 more rows of sky above the old 240
+GROUND_W = 400            # width over which the hills keep their old size
+GROUND_H = 240            # the old height; terrain fractions below refer to it
+SKY_TOP = GRID_H - GROUND_H   # rows added above the old picture (120)
 SCALE = 2
 COLORKEY = (255, 0, 255)   # transparent colour of sprites and the base surface
 
-# Terrain, as fractions of the grid height unless noted.
+# Terrain, as fractions of GROUND_H (rows counted from SKY_TOP) unless noted.
 SURFACE_MIN = 0.18
 SURFACE_MAX = 0.30
 SURFACE_MID = 0.24
 MAX_STEP = 1              # cells between neighbouring columns, so ants can walk it
 TOPSOIL_DEPTH = 17        # rows below the grass row
 TOPSOIL_WAVE = 2          # boundary wobble in rows
-CLAY_START = 0.82         # fraction of the height where clay begins
+CLAY_START = 0.82         # fraction of the ground height where clay begins
+CLAY_ROW = SKY_TOP + CLAY_START * GROUND_H   # the row where it begins
 CLAY_WAVE = 3
-STONE_COUNT = 70
+STONE_COUNT = 70 * GRID_W // GROUND_W   # same stone density over the wider ground
 STONE_RADIUS = (1, 4)     # cells, inclusive range
 
 STATS_INTERVAL = 60.0     # sim seconds
 
 # Sky
-SKY_H = 72                # rows of gradient; rows below are always ground
-STAR_COUNT = 40
+SKY_H = SKY_TOP + 72      # rows of gradient: the whole sky; rows below are always ground
+STAR_COUNT = 40 * GRID_W // GROUND_W   # same cover in any view
 NIGHT_GROUND_DIM = 0.45   # ground is this much darker at full night
 LIGHT_LEVELS = 8
 SKY_UPDATE_S = 1.0        # real seconds between sun recomputes
 
 # Clouds
-MAX_CLOUDS = 12            # full cover needs more clouds; clear 0.2 gives 2
+MAX_CLOUDS = 12 * GRID_W // GROUND_W   # same cover in any view; full cover needs more clouds; clear 0.2 gives 2
 WIND_CLOUD_K = 3.0        # clouds drift 1 + 3 * wind times faster
 GLOOM_STEP = 0.05         # gloom rounded to this, so easing rebuilds the gradient at most 20 times
 CLOUD_W = (24, 60)          # cells
-CLOUD_Y = (3, 29)           # top row
+CLOUD_Y = (3, SKY_TOP + 29)   # top row, over the whole sky
 CLOUD_SPEED = (0.2, 0.6)    # cells per real second
 DEFAULT_CLOUD_COVER = 0.4
 
@@ -49,7 +53,7 @@ DIR_HISTORY = 3             # steps averaged for the drawn direction
 
 # Queen founding
 QUEEN_FLY_SPEED = 12.0      # cells per sim second
-QUEEN_FLY_Y = (8, 24)       # start row
+QUEEN_FLY_Y = (SKY_TOP + 8, SKY_TOP + 24)   # start row, over the old picture's sky
 QUEEN_ENTER_DELAY_S = (1.0, 4.0)
 QUEEN_LAND_MARGIN = 60      # landing x at least this far from both edges
 QUEEN_CLEARANCE = 6         # rows kept above the nearby ground in flight
@@ -287,7 +291,7 @@ CAM_FOLLOW_BOX = 0.5     # middle part of the view a followed ant may move in
 
 # Rounded edges (phase 4 block 3): the ground is drawn at 2 px per cell from an edge layer.
 EDGE_LINE = True         # option D: a darker wall line on the tunnel side; False gives option C
-EDGE_TILE = 16           # tile side in cells (400x240 is 25 by 15 tiles)
+EDGE_TILE = 16           # tile side in cells (1200x360 is 75 by 23 tiles, the last row 8 cells)
 EDGE_PAD = 3             # cells of context read around a tile
 EDGE_FULL = 60           # more tiles than this at once: one full build instead
 

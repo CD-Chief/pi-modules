@@ -121,7 +121,7 @@ def candidates(world, nest, rng):
 
 
 def clay_row():
-    return int(C.CLAY_START * C.GRID_H) - C.CLAY_WAVE - C.ROOM_CLAY
+    return int(C.CLAY_ROW) - C.CLAY_WAVE - C.ROOM_CLAY
 
 
 def valid(world, nest, site):

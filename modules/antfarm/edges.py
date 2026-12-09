@@ -90,6 +90,26 @@ def build(cells, shade, x0=0, y0=0, x1=None, y1=None, fields=None):
     return out if fac is None else out + (np.ascontiguousarray(fac[sl]),)
 
 
+def build_strips(cells, shade, fields=None, rows=None, out=None):
+    """Same result as build() over the whole grid, made one strip of `rows` cell rows
+    (default one tile) at a time so the temporary arrays stay small. out: preallocated
+    (mat2, shade2, fac2) to fill, else new arrays are made."""
+    gh, gw = cells.shape
+    rows = rows or C.EDGE_TILE
+    if out is None:
+        out = (np.empty((2 * gh, 2 * gw), np.uint8), np.empty((2 * gh, 2 * gw), np.uint8),
+               np.empty((2 * gh, 2 * gw), np.uint8) if fields is not None else None)
+    for y0 in range(0, gh, rows):
+        y1 = min(gh, y0 + rows)
+        got = build(cells, shade, 0, y0, gw, y1, fields=fields)
+        sl = slice(2 * y0, 2 * y1)
+        out[0][sl] = got[0]
+        out[1][sl] = got[1]
+        if fields is not None:
+            out[2][sl] = got[2]
+    return out
+
+
 def _solid(m):
     return (m != AIR) & (m != TUNNEL) & (m != LINE)
 

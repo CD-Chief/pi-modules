@@ -62,16 +62,29 @@ def test_sites_keep_the_rules(seed):
 
 
 def test_gap_from_other_rooms():
-    w, n = grow(3, count=2)
-    if len(n.rooms) < 2:
-        pytest.skip("only one room")
-    a, b = n.rooms
-    first = b["cells"][0]
-    for x, y in b["cells"][b["tunnel"]:]:
-        for ax, ay in a["cells"][a["tunnel"]:]:
-            if abs(ax - first[0]) <= C.ROOM_GAP + C.TUNNEL_W + 2:
-                continue
-            assert max(abs(ax - x), abs(ay - y)) > C.ROOM_GAP
+    # cells a room digs (not the ones already open when it is planned) keep ROOM_GAP from
+    # the earlier rooms' open cells, except around the new tunnel's first row and cells the
+    # new room shares with them (rooms may merge)
+    def check(w, n, site):
+        t = site.get("tunnel", 0)
+        c0 = site["cells"][0]
+        if site["kind"] == "beside":
+            first = [c for c in site["cells"][:t] if c[0] == c0[0]] or [c0]
+        else:
+            first = [c for c in site["cells"][:t] if c[1] == c0[1]] or [c0]
+        r = C.ROOM_GAP + C.TUNNEL_W
+        fx0, fx1 = min(x for x, _ in first) - r, max(x for x, _ in first) + r
+        fy0, fy1 = min(y for _, y in first) - r, max(y for _, y in first) + r
+        new = [c for c in site["cells"] if not w.is_open(*c)]
+        own = set(site["cells"])
+        for old in n.rooms:
+            for ax, ay in old["cells"][old["tunnel"]:]:
+                if (fx0 <= ax <= fx1 and fy0 <= ay <= fy1) or (ax, ay) in own:
+                    continue
+                for x, y in new:
+                    assert max(abs(ax - x), abs(ay - y)) > C.ROOM_GAP
+
+    grow(3, count=2, check=check)
 
 
 def test_same_seed_same_sites():

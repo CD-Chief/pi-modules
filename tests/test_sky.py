@@ -168,7 +168,7 @@ def _fixed(state, hour=12):
 def test_rain_weather_full_dark_clouds():
     rain, _ = _fixed("rain")
     clear, _ = _fixed("clear")
-    assert len(rain.visible_clouds()) == C.MAX_CLOUDS == 12
+    assert len(rain.visible_clouds()) == C.MAX_CLOUDS
     assert sum(rain.cloud_color) < sum(clear.cloud_color)
 
 

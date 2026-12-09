@@ -16,7 +16,8 @@ def test_other_seed_differs():
 
 def test_offsets_within_warp():
     wx, wy, tex = B.make_fields(3)
-    assert wx.shape == (480, 800) and tex.shape == (480, 800)
+    assert wx.shape == (2 * C.GRID_H, 2 * C.GRID_W) and tex.shape == wx.shape
+    assert wx.dtype == np.float32
     assert max(abs(wx).max(), abs(wy).max()) <= 2 * C.BLEND_WARP + 1e-6
     assert tex.max() <= 2
 
@@ -103,3 +104,11 @@ def test_outline_on_harder_side_and_rim_not_grass():
     assert fac[30, xs] == round(C.BLEND_OUTLINE * 100) and fac[30, xs - 1] == 100
     gy, gx = np.nonzero(m == GRASS)
     assert (fac[gy, gx] >= 100).all()
+
+
+def test_strips_equal_one_piece():
+    rng = np.random.default_rng(7)
+    whole = B._noise(rng, 5, 3.0, strip=B.PX_H)
+    for strip in (1, 7, 64):
+        rng = np.random.default_rng(7)
+        assert np.array_equal(B._noise(rng, 5, 3.0, strip=strip), whole)
