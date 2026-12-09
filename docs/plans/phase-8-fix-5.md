@@ -36,6 +36,7 @@ Each foraging trip draws its own reach around the colony's range. Ants turn back
 - Headless check on a copy of the live save in the scratchpad (never write `/home/pi/farm-data`; use `/home/pi/farm-data.backup-2026-12-09-fix3` or a fresh copy of `save.json`). 3 colony days (2592 sim s) on 0c0c357 (fix 3) and on the new code. Record workers, `food_in_d`, `food_use_d`, `food_need_d`, food items on the surface, foragers, `forage_range`, `scouts`, `forage_far`, food taken past the range, searchers underground at the end, and the left and right split of foragers above ground, in a decisions row. Expected: intake at least fix 3's, food taken past the range above 0, the split within 35 to 65 percent, and searchers underground well under fix 3's.
 - If intake drops below fix 3's, try `REACH_F = (0.6, 1.1)` once and record both; if it is still lower, say so in status and stop for the owner.
 - Perf: `SDL_VIDEODRIVER=dummy python3 tools/perf.py --save tests/data/save-400x240.json.gz --warm 0 --weather rain`, before and after, numbers in the decisions row.
+- Fix 4's two review minors are fixed (step 5).
 - Light checks pass on each step's test files; the full suite passes on CI after the push.
 
 ## Steps
@@ -63,7 +64,14 @@ Each foraging trip draws its own reach around the colony's range. Ants turn back
    - `scouts`, `reach_max`, `forage_far` as in Done when.
    - Check: `timeout 300 python3 -m pytest -q tests/test_modules.py`, then pyflakes on `modules/antfarm`.
 
-5. Live-save check, perf, docs (`docs/decisions.md`, `docs/status.md`).
+5. Fix 4's review minors: the mound relax pass (`modules/antfarm/colony.py`, `tests/test_spoil.py`). See `docs/plans/phase-8-fix-4-review.md`, round 1.
+   - Finding 1: `relax` puts back every busy column and runs every tick while `relax_acc` stays at `RELAX_MAX` (about 78 columns stay marked on the live save; tick median 2.13 to 2.40 ms). Check busy columns again at most once per sim second (keep them in their own set with a timer), and skip the pass while every marked column is busy.
+   - Finding 2: `relax_all` marks all 1200 columns, and the first pass after a load scans each one (222 ms in one tick on the Pi). Mark only the columns with spoil above `nest.ground` (or, if that cannot be known cheaply, spread the first pass over ticks at most `RELAX_COLS` columns a tick, a new config value).
+   - Tests: with every marked column busy, `relax` does no column scan for a second (count the calls); after `relax_all` on a world with a small mound, only mound columns are marked. The fix 4 relax tests still pass.
+   - Record before and after tick ms from a short headless run on the live-save copy in the decisions row of step 6.
+   - Check: `timeout 300 python3 -m pytest -q tests/test_spoil.py`, then pyflakes on `modules/antfarm`.
+
+6. Live-save check, perf, docs (`docs/decisions.md`, `docs/status.md`).
    - Run the headless check and perf as in Done when; one decisions row with the numbers.
    - Status: the fix, the numbers, and that the live farm needs it deployed after review (`docs/live-farm.md`, "Update it"). Also correct the "Live farm" line in status to 0c0c357 (fix 3, deployed 2026-12-09 22:23, see `docs/live-farm.md`).
    - Check: pyflakes on `modules/antfarm`. Then push `dev`; CI runs the full suite (test_midden, test_shelter, test_wash, test_weather, test_migrate and test_ants included).
@@ -106,11 +114,12 @@ Per worker, saved and additive: `reach` (float, cells, default 0.0) and `side` (
 - Reach per trip 0.5 to 1.2 times the range, 1 in 20 trips a scout at 2 to 3 times (owner, 2026-12-09, option a of 3).
 - Rain washes trails, in this fix (owner, 2026-12-09).
 - Searchers in the shaft walk out, and a side per worker (planner, from the live save).
+- Fix 4's two review minors (relax runs every tick, one 222 ms pass after a load) go into this fix as step 5 (owner, 2026-12-09).
 - No hotfix for fix 3: hunger fell from 0.36 to 0.26 between 22:28 and 22:32 as the first far loads arrived; starving takes 8 colony days (owner asked, 2026-12-09).
 
 ## Next steps
 
-Planned while the phase 8 fix 4 run was still going (owner, 2026-12-09). Start fix 5 only after fix 4's run has finished its review (`docs/plans/phase-8-fix-4-review.md`, verdict no blocking findings, fixes applied).
+Fix 4 is done (review round 1, no blocking findings). Build fix 5.
 
 ```
 /clear
