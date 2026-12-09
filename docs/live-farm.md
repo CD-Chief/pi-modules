@@ -19,6 +19,7 @@ How the farm on the screen runs, saves and gets updated. Phase 6 (appliance) rep
 | 2026-12-09 | 729a826 | `dev`: phase 8 blocks 1 and 2, fix 1 (reviewed), plus the evening backlight (CI passed, not reviewed); save migrated to 1200x360, so ac0e178 cannot read it; resumed with 69 ants; backlight 160 after sunset; backup `/home/pi/farm-data.backup-2026-12-09-phase8` (400x240 save) |
 | 2026-12-09 | 1dd923d | `ROOM_ANT` 10 (CI passed, not reviewed); resumed with 70 ants; backup `/home/pi/farm-data.backup-2026-12-09-roomant` |
 | 2026-12-09 | 3ed613c | phase 8 fix 2 (reviewed): ants settle on a quiet floor cell instead of resting at the doorway; resumed with 69 ants; backup `/home/pi/farm-data.backup-2026-12-09-fix2` |
+| 2026-12-09 | 0c0c357 | phase 8 fix 3 (reviewed): food over the whole surface, forage range grows with the colony (140 at resume); resumed with 74 ants; backup `/home/pi/farm-data.backup-2026-12-09-fix3` |
 
 ## Install the service
 
