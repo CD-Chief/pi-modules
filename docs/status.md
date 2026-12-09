@@ -30,7 +30,7 @@ Save file format stays 1; all additive, read with `.get` or `state.ANT_DEFAULTS`
 
 ## Open owner decisions
 
-Provisional, from the overnight run, all in `docs/owner-review.md`: phase 7 (live weather fetch 15 min, retry 5 min, stale 40 min; wash look B; shelter and storm plug numbers; rain drops A), phase 6 (systemd service, `MemoryMax=400M`, health limits), phase 5 (food look B, store look A, trail values), phase 4 (edge look D, director pacing, gesture fallback), `FEED_COST_D = 0.005`, phase 2 block 3 save rules. Majors: species switch or larger worker class. Parked: faster tests.
+Provisional, all in `docs/owner-review.md` (phases 4 to 7 looks and numbers, `FEED_COST_D`, phase 2 block 3 save rules). Majors: species switch or larger worker class. Parked: faster tests.
 
 ## Not yet run
 
