@@ -8,7 +8,7 @@ Updated 2026-12-09 (phase 8 fix 4 built).
 
 `main` is at ac0e178 ("Merge dev into main"): phases 1 to 7 are done and reviewed.
 
-Phase 6 (appliance service) is built but not installed on the Pi. `dev` is ahead of `main`, not pushed.
+Phase 6 (service) is built, not installed. `dev` is ahead of `main`, not pushed.
 
 ## Checks on the merged code
 
@@ -16,7 +16,7 @@ Full suite, lifecycle and soak on `main` passed on CI (phase 7 merge); soak RSS 
 
 ## Live farm
 
-Updated 2026-12-09 to 3ed613c on `dev` (phase 8 fix 2, reviewed) (`docs/live-farm.md`): phase 8 blocks 1 and 2, fixes 1 and 2, `ROOM_ANT` 10, and the evening backlight. The 400x240 save is in `/home/pi/farm-data.backup-2026-12-09-phase8`. Resumed with 69 ants. Started by hand.
+Updated 2026-12-09 to 0c0c357 on `dev` (phase 8 fix 3, reviewed) (`docs/live-farm.md`); resumed with 74 ants, backup `/home/pi/farm-data.backup-2026-12-09-fix3`. The 400x240 save is in `/home/pi/farm-data.backup-2026-12-09-phase8`. Started by hand.
 
 ## Phase 8 (done so far: blocks 1 and 2, fixes 1 to 3, all reviewed with no blocking findings)
 
@@ -24,14 +24,14 @@ Updated 2026-12-09 to 3ed613c on `dev` (phase 8 fix 2, reviewed) (`docs/live-far
 - Block 2: true-scale grass (`plants.py`). Minor left: rain draw1, 42 ms plant repaint (device check).
 - Fix 1: the camera clock realigned on resume, so close-ups show again.
 - Fix 2: ants settle on a quiet floor cell instead of the doorway. Stat `rest_stack`.
-- Fix 3 (reviewed, round 1, no blocking findings): food over the whole surface at the old density, forage range 90 growing 2 cells per worker to 200, a column index for the touch check, food blits culled to the view. Live-save copy, 3 days: intake 0.507 a day against need 0.477, 46 items left (before: 0.273 against 0.343, none). 150 workers: tick +10 percent. Stat `forage_range`. Needs deploying to the live farm after review (`docs/live-farm.md`, "Update it").
-- Fix 4 (built, not reviewed): ants keep the floor pose beside steps of up to `STEP_MAX` 2 rows; the mound's loose top relaxes (`Colony.relax`, `RELAX_MAX` 8 grains per sim s). Live-save copy, 1200 sim s: pose flips 9262 to 6504; the save's mound already had steps of 1, so nothing relaxed. Stats `pose_flips`, `relaxed`. Needs deploying to the live farm after review, with fix 3.
+- Fix 3: food over the whole surface at the old density, forage range 90 growing to 200 with the workers. Live-save copy: intake 0.507 a day against need 0.477. Stat `forage_range`. On the live farm.
+- Fix 4 (built, not reviewed): ants keep the floor pose beside steps of up to `STEP_MAX` 2 rows; the mound's loose top relaxes (`Colony.relax`, `RELAX_MAX` 8 grains per sim s). Live-save copy, 1200 sim s: pose flips 9262 to 6504; the save's mound already had steps of 1, so nothing relaxed. Stats `pose_flips`, `relaxed`. Needs deploying to the live farm after review.
 - Not run: full suite, soak (CI on push). Plans, reviews and numbers: `docs/plans/phase-8-*`, `docs/decisions.md`.
 
 ## Next
 
-1. Review phase 8 fix 4 (`docs/plans/phase-8-fix-4.md`). Then deploy fixes 3 and 4 to the live farm (`docs/live-farm.md`, "Update it") and merge phase 8 into `main` (CI first).
-2. Then, in order (`docs/roadmap.md`): phase 9 food sharing, phase 10 nest digging (research done: `docs/research-digging.md`), phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
+1. Review phase 8 fix 4 (`docs/plans/phase-8-fix-4.md`), then deploy it (`docs/live-farm.md`, "Update it"). Fix 5 is planned (`docs/plans/phase-8-fix-5.md`): build it after fix 4's review. Then merge phase 8 into `main` (CI first).
+2. Then, in order (`docs/roadmap.md`): phase 9 food sharing, phase 10 nest digging, phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
 3. Owner: device checks in `docs/owner-todo.md` (phase 8 blocks 2 and 1, then the phase 6 service and touch), and `docs/owner-review.md`.
 
 ## Saved data
