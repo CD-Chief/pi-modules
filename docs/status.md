@@ -18,19 +18,19 @@ Full suite, lifecycle and soak on `main` passed on CI (phase 7 merge); soak RSS 
 
 Updated 2026-12-09 to 0c0c357 on `dev` (phase 8 fix 3, reviewed) (`docs/live-farm.md`); resumed with 74 ants, backup `/home/pi/farm-data.backup-2026-12-09-fix3`. The 400x240 save is in `/home/pi/farm-data.backup-2026-12-09-phase8`.
 
-## Phase 8 (done so far: blocks 1 and 2, fixes 1 to 3, all reviewed with no blocking findings)
+## Phase 8 (done so far: blocks 1 and 2, fixes 1 to 4, all reviewed with no blocking findings)
 
 - Block 1: world 1200x360, drawn by view. Minor left: zoom 1 draw budget (device check), a seam ridge.
 - Block 2: true-scale grass (`plants.py`). Minor left: rain draw1, 42 ms plant repaint (device check).
 - Fix 1: the camera clock realigned on resume, so close-ups show again.
 - Fix 2: ants settle on a quiet floor cell instead of the doorway. Stat `rest_stack`.
 - Fix 3: food over the whole surface at the old density, forage range 90 growing to 200 with the workers. Live-save copy: intake 0.507 a day against need 0.477. Stat `forage_range`. On the live farm.
-- Fix 4 (built, not reviewed): ants keep the floor pose beside steps of up to `STEP_MAX` 2 rows; the mound's loose top relaxes (`Colony.relax`, `RELAX_MAX` 8 grains per sim s). Live-save copy, 1200 sim s: pose flips 9262 to 6504; the save's mound already had steps of 1, so nothing relaxed. Stats `pose_flips`, `relaxed`. Needs deploying to the live farm after review.
+- Fix 4 (reviewed, round 1: no blocking findings; 2 minor left: relax rechecks busy columns every tick, about 0.2 ms; the first pass after a load takes 222 ms in one tick): ants keep the floor pose beside steps of up to `STEP_MAX` 2 rows; the mound's loose top relaxes (`Colony.relax`, `RELAX_MAX` 8 grains per sim s). Live-save copy, 1200 sim s: pose flips 9262 to 6504; the save's mound already had steps of 1, so nothing relaxed. Stats `pose_flips`, `relaxed`. Needs deploying to the live farm.
 - Not run: full suite, soak (CI on push). Plans, reviews and numbers: `docs/plans/phase-8-*`, `docs/decisions.md`.
 
 ## Next
 
-1. Review phase 8 fix 4 (`docs/plans/phase-8-fix-4.md`), then deploy it (`docs/live-farm.md`, "Update it"). Fix 5 is planned (`docs/plans/phase-8-fix-5.md`): build it after fix 4's review. Then merge phase 8 into `main` (CI first).
+1. Deploy phase 8 fix 4 (reviewed) (`docs/live-farm.md`, "Update it"). Then build fix 5 (`docs/plans/phase-8-fix-5.md`, planned). Then merge phase 8 into `main` (CI first).
 2. Then, in order (`docs/roadmap.md`): phase 9 food sharing, phase 10 nest digging, phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
 3. Owner: device checks in `docs/owner-todo.md` (phase 8 blocks 2 and 1, then the phase 6 service and touch), and `docs/owner-review.md`.
 

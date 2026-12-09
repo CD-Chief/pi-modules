@@ -75,18 +75,20 @@ None saved. Config `STEP_MAX`, `RELAX_MAX`. Stat `pose_flips`.
 
 ## Next steps
 
+Review round 1: no blocking findings (2 minor in `docs/plans/phase-8-fix-4-review.md`). Deploy fix 4 to the live farm (`docs/live-farm.md`, "Update it"), then build fix 5 (already planned).
+
 ```
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
-/review-block docs/plans/phase-8-fix-4.md
+/build docs/plans/phase-8-fix-5.md
 ```
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-8-fix-4.md -OpusEffort medium
+pwsh scripts/run-block.ps1 docs/plans/phase-8-fix-5.md -OpusEffort medium
 ```
 ```
-setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-8-fix-4.md -OpusEffort medium -NoQuestions > .run-block/phase-8-fix-4.log 2>&1 &
+setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-8-fix-5.md -OpusEffort medium -NoQuestions > .run-block/phase-8-fix-5.log 2>&1 &
 ```
