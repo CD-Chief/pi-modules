@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-09 (phase 5 block 3 round 1 fixed).
+Updated 2026-12-09 (phase 6 block 1 planned).
 
 ## Where we are
 
@@ -14,7 +14,7 @@ Not yet run for block 7. After the push: `git push origin dev`, then `gh workflo
 
 ## Next block
 
-Phase 4 is built on `dev`, not pushed. Blocks 1 (touch, camera zoom, `--camera`, `cam_*` stats) and 2 (auto director, `cam_kind`, `cam_shots`, `cam_events`): review round 1 of each, no blocking findings. Block 3, rounded edges (`docs/plans/phase-4-block-3.md`), review round 1: no blocking findings: rounded edges, about 9 ms a frame per dug cell on the Pi; the device check decides. Phase 4 still to close (push `dev`, CI green, lifecycle run, merge). Phase 5 block 1 (`docs/plans/phase-5-block-1.md`), review round 1: no blocking findings (one minor: an item can fall into a tunnel dug below it and spoil there). Surface food found by touch; 88 percent of items spoil (block 2 trails). Block 2 (`docs/plans/phase-5-block-2.md`): trail grid (`trails.py`), foragers lay trail home, searchers choose to follow, trails fade, `--trails` overlay; review round 1: no blocking findings (two minor: trail band fixed at load can miss worn mound cells after a restore; a follower leaving range may re-follow at once). Tuning run: peak 6, deaths_hunger 0, spoiled share 0.89 (trails appear only near day 55). Block 3 (`docs/plans/phase-5-block-3.md`), review round 2: no blocking findings (store screenshot retaken in daylight, heap clear): the two block 2 minor fixes, store heap (option A), `food_in`/`food_used`/`food_over` counters, tap to drop food, director events "drop" and "trail"; tuning run peak 6, deaths_hunger 0, food 0 to 0.68. Last block of phase 5; phase 5 is done on `dev`; left: push `dev`, CI green, lifecycle run, merge (owner), then phase 6. Later, parked by the owner: faster tests.
+Phase 4 is built on `dev`, not pushed. Blocks 1 (touch, camera zoom, `--camera`, `cam_*` stats) and 2 (auto director, `cam_kind`, `cam_shots`, `cam_events`): review round 1 of each, no blocking findings. Block 3, rounded edges (`docs/plans/phase-4-block-3.md`), review round 1: no blocking findings: rounded edges, about 9 ms a frame per dug cell on the Pi; the device check decides. Phase 4 still to close (push `dev`, CI green, lifecycle run, merge). Phase 5 block 1 (`docs/plans/phase-5-block-1.md`), review round 1: no blocking findings (one minor: an item can fall into a tunnel dug below it and spoil there). Surface food found by touch; 88 percent of items spoil (block 2 trails). Block 2 (`docs/plans/phase-5-block-2.md`): trail grid (`trails.py`), foragers lay trail home, searchers choose to follow, trails fade, `--trails` overlay; review round 1: no blocking findings (two minor: trail band fixed at load can miss worn mound cells after a restore; a follower leaving range may re-follow at once). Tuning run: peak 6, deaths_hunger 0, spoiled share 0.89 (trails appear only near day 55). Block 3 (`docs/plans/phase-5-block-3.md`), review round 2: no blocking findings (store screenshot retaken in daylight, heap clear): the two block 2 minor fixes, store heap (option A), `food_in`/`food_used`/`food_over` counters, tap to drop food, director events "drop" and "trail"; tuning run peak 6, deaths_hunger 0, food 0 to 0.68. Last block of phase 5; phase 5 is done on `dev`; left: push `dev`, CI green, lifecycle run, merge (owner), then phase 6. Phase 6 block 1 planned (`docs/plans/phase-6-block-1.md`): systemd user service started from the desktop autostart, restart always, `MemoryMax=400M`, rotating `farm.log`, `cpu_pct` in stats, install and uninstall scripts (the owner installs). Block 2: multi-day health judge, then the owner's 3 day run. Later, parked by the owner: faster tests.
 
 ## Saved-data changes on dev, not on main
 
@@ -31,6 +31,7 @@ Older saves load.
 
 ## Open owner decisions
 
+- Phase 6 block 1 (provisional, overnight, `docs/owner-review.md`): autostart as a systemd user service from an XDG autostart entry; restart always every 10 s, never give up; `MemoryMax=400M`; `farm.log` 1 MB x 3.
 - Phase 5 block 3 (provisional, overnight, `docs/owner-review.md`): store look A (demo `docs/design/phase-5-block-3.html`); tap rules (kind by spawn weights, at most 4 dropped, 0.45 s wait, director cuts to a drop).
 - Phase 5 block 2 (provisional, overnight, `docs/owner-review.md`): trail values (half-life 200 sim s, k 0.3, n 2, liberty 0 to 0.6, refusal hold 30 s); trail grid not saved.
 - Phase 5 block 1 (provisional, overnight, `docs/owner-review.md`): food look B (demo `docs/design/phase-5-block-1.html`); food amounts kept at today's intake (seed 1, insect 6, honeydew 8 loads, one item per 200 sim s, at most 8).

@@ -206,3 +206,21 @@ Logs: `.run-block/logs/overnight-20261207-1623` (git-ignored). Not run: the full
 - Files that depend on it: `modules/antfarm/config.py` (`FOOD_TAP_*`, `FOOD_DROP_MAX`, `CAM_EVENTS`, `CAM_PREEMPT`), `modules/antfarm/food.py`, `modules/antfarm/__init__.py`, `tests/test_food.py`, `tests/test_touch_wiring.py`, `tests/test_director.py`.
 - Work to change later: config values; a fixed kind is one line in `food.drop`.
 - Demo: none.
+
+## Plan phase 6 block 1, docs/plans/phase-6-block-1.md, 2026-12-09 (autostart)
+
+- Question: how the farm starts on boot and comes back after a crash.
+- Options seen: A, a systemd user service started by an XDG autostart entry (`~/.config/autostart/antfarm.desktop`) after the desktop is up; B, `lwrespawn` in a user labwc autostart file (the Pi's own respawn loop); C, a system service with its own display session (needs sudo, replaces the desktop).
+- Chosen, provisional (overnight): A. It gives a stop command (`systemctl --user stop antfarm`), restarts on any exit, a memory cap and journal output, needs no sudo, and leaves the panel and desktop alone. A user labwc autostart file (B) may replace the system one and drop the panel. Nothing is installed overnight: the builder writes the templates and scripts; you run `scripts/appliance-install.sh` (commands in `docs/owner-todo.md`).
+- Files that depend on it: `deploy/antfarm.service`, `deploy/antfarm.desktop`, `deploy/session-start.sh`, `scripts/appliance-install.sh`, `scripts/appliance-uninstall.sh`, `tests/test_appliance.py`, `docs/live-farm.md`.
+- Work to change later: small (B is one autostart line; the scripts uninstall A cleanly).
+- Demo: none.
+
+## Plan phase 6 block 1, docs/plans/phase-6-block-1.md, 2026-12-09 (restart, memory cap, log)
+
+- Question: how hard the service retries, how much memory it may use, and where the log goes.
+- Options seen: restart only on failure or always; a start rate limit (gives up after a crash loop) or none; a memory cap or none; log to the journal only (volatile on this Pi, lost on reboot), a rotating file, or both.
+- Chosen, provisional (overnight): `Restart=always`, 10 s apart, never give up (Esc also quits and comes back after 10 s; stop with `systemctl --user stop antfarm`); `MemoryMax=400M` (the farm uses 40 to 130 MB; a leak past 400 MB is killed and restarted instead of starving the Pi); `farm.log` in the data folder, 1 MB with 2 older files (start, stop, crash tracebacks), stdout still to the journal.
+- Files that depend on it: `deploy/antfarm.service`, `runner/applog.py`, `main.py`, `tests/test_applog.py`, `tests/test_appliance.py`.
+- Work to change later: one line each in the unit file or `open_log` defaults, then rerun the installer.
+- Demo: none.
