@@ -343,8 +343,9 @@ class Colony:
         self.spoil = 0            # grains come to rest
         self.lost = 0
         self.settle_acc = 0.0
-        self.worn = 0             # spoil grains worn away
-        self.wear_acc = 0.0
+        self.washed = 0           # spoil grains washed away by rain
+        self.slid = 0             # spoil grains slid to a lower neighbour in rain
+        self.wash_acc = 0.0
         self.brood = []
         self.born = 0
         self.brood_acc = 0.0
@@ -726,32 +727,50 @@ class Colony:
             changed = True
         return changed
 
-    def wear_step(self, dt):
-        """Every SPOIL_WEAR_S one settled spoil grain wears away: the top cell of the
-        highest column (ties by rng) that is SPOIL above the old ground, outside the keep,
-        with no ant or item in its column, while no grain falls. True when a cell changed."""
+    def _mound_top(self, x, nest):
+        """Row of the first non-air cell of column x above nest.ground[x] when it is
+        SPOIL, else None."""
+        w = self.world
+        y = 0
+        while y < nest.ground[x] and w.material(x, y) == W.AIR:
+            y += 1
+        if y >= nest.ground[x] or w.material(x, y) != W.SPOIL:
+            return None
+        return y
+
+    def wash_step(self, dt):
+        """In rain (eased rain >= WASH_RAIN) the wash timer runs at dt * rain; every
+        WASH_S of it the top grain of the highest free spoil column slides to a
+        neighbour SLIDE_STEP or more rows lower, else washes away. At most one grain
+        per step. True when a cell changed."""
         nest = self.nest
         if nest is None:
             return False
-        self.wear_acc += dt
-        if self.wear_acc < C.SPOIL_WEAR_S:
+        rain = self.wx["rain"]
+        if rain < C.WASH_RAIN:
             return False
-        self.wear_acc -= C.SPOIL_WEAR_S
-        if self.wear_acc >= C.SPOIL_WEAR_S:
-            self.wear_acc = self.wear_acc % C.SPOIL_WEAR_S     # at most one per step
+        self.wash_acc += dt * rain
+        if self.wash_acc < C.WASH_S:
+            return False
+        self.wash_acc -= C.WASH_S
+        if self.wash_acc >= C.WASH_S:
+            self.wash_acc = self.wash_acc % C.WASH_S     # at most one per step
         if self.grains:
             return False
         w = self.world
         busy = {a.x for a in [self.queen] + self.workers}
         busy.update(it["x"] for it in self.items)
+        busy.update(f["x"] for f in self.foods)
+
+        def free(x):
+            return not (nest.keep[0] <= x <= nest.keep[1]) and x not in busy
+
         best, cols = None, []
         for x in range(C.GRID_W):
-            if nest.keep[0] <= x <= nest.keep[1] or x in busy:
+            if not free(x):
                 continue
-            y = 0
-            while y < nest.ground[x] and w.material(x, y) == W.AIR:
-                y += 1
-            if y >= nest.ground[x] or w.material(x, y) != W.SPOIL:
+            y = self._mound_top(x, nest)
+            if y is None:
                 continue
             if best is None or y < best:
                 best, cols = y, [x]
@@ -760,13 +779,32 @@ class Colony:
         if not cols:
             return False
         x = cols[0] if len(cols) == 1 else self.rng.choice(cols)
-        w.set_cell(x, best, W.AIR)
-        y = best + 1
-        while y < C.GRID_H and not w.is_solid(x, y):
-            y += 1
-        w.surface[x] = y
+        y = best
+        shade = int(w.shade[y, x])
+        w.set_cell(x, y, W.AIR)
+        yy = y + 1
+        while yy < C.GRID_H and not w.is_solid(x, yy):
+            yy += 1
+        w.surface[x] = yy
+        sides = [x - 1, x + 1]
+        self.rng.shuffle(sides)
+        dest, dest_y = None, None
+        for nx in sides:
+            if not (1 <= nx <= C.GRID_W - 2 and free(nx)):
+                continue
+            ly = 0
+            while ly < C.GRID_H and not w.is_solid(nx, ly):
+                ly += 1
+            ly -= 1
+            if ly - y >= C.SLIDE_STEP and (dest_y is None or ly > dest_y):
+                dest, dest_y = nx, ly
+        if dest is not None:
+            w.set_cell(dest, dest_y, W.SPOIL, shade)
+            w.surface[dest] = min(w.surface[dest], dest_y)
+            self.slid += 1
+        else:
+            self.washed += 1
         w.surface_rev += 1
-        self.worn += 1
         return True
 
     def lift(self):
@@ -860,7 +898,7 @@ class Colony:
             changed = True
         if self.settle(dt):
             changed = True
-        if self.wear_step(dt):
+        if self.wash_step(dt):
             changed = True
         if self.lift():
             changed = True
@@ -899,7 +937,7 @@ class Colony:
 
     def level_stats(self):
         nurses, workers = self.lay_counts()
-        return {"workers": workers, "born": self.born, "worn": self.worn,
+        return {"workers": workers, "born": self.born, "washed": self.washed, "slid": self.slid,
                 "laying_ok": 1 if B.brood_ok(self.brood, nurses, workers) else 0}
 
     def brood_deaths(self):

@@ -59,5 +59,8 @@ def test_stats():
                       "room_work", "room_fails", "pupae_moved", "colony_n", "queen_age_d",
                       "queen_life_d", "peak", "ended", "dead_eggs", "dead_larvae",
                       "dead_pupae", "food_back", "larva_hunger", "food_items", "food_loads",
-                      "food_spawned", "food_expired", "born", "workers", "worn", "laying_ok"}
+                      "food_spawned", "food_expired", "born", "workers", "washed", "slid", "laying_ok",
+                      "followers", "food_dropped", "food_in", "food_over", "food_used",
+                      "plugged", "plugs", "shelter", "shelters", "trail_cells",
+                      "trail_follows", "trail_ignores", "trail_max", "trail_ms"}
     assert s["ants"] == 3 and s["queen"] == "flying" and s["items"] == 0

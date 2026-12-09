@@ -233,7 +233,6 @@ BROOD_NEGLECT_D = 4.0       # days untended to full neglect, eggs and pupae
 BROOD_ROT_D = 0.5           # egg or pupa death rate at full neglect
 QUEEN_UPKEEP_D = 0.002      # the queen's reserve cost per base day (LIFE_DAY_BASE)
 QUEEN_LOW = 0.1             # reserve below which the queen may starve
-SPOIL_WEAR_S = 120.0        # sim s per worn spoil grain, highest column first
 FOOD_SPARE = 0.2            # colony food kept back before the queen is fed (block 7)
 BROOD_PER_NURSE = 8         # brood items per nurse before the queen pauses laying
 COLONY_MAX = 120            # safety limit, workers plus brood: laying stops, nothing is lost
@@ -314,6 +313,9 @@ WET_DARK = {"grass": 0.30, "topsoil": 0.30, "spoil": 0.30}   # darkening at wet 
 WET_STEPS = 4              # wetness steps for the colour table
 
 # Rain shelter and the storm plug (phase 7 block 2; rain is the eased weather rain, 0 to 1)
+WASH_RAIN = 0.2             # eased rain from which the spoil mound washes (as SHELTER_RAIN)
+WASH_S = 15.0               # sim s of full rain per moved grain; rain 0.5 takes 30 s
+SLIDE_STEP = 2              # a grain slides to a neighbour whose landing cell is this many rows lower
 SHELTER_RAIN = 0.2          # eased rain at which the shelter starts; drops show from about here
 SHELTER_END_RAIN = 0.1      # the shelter ends below this; the gap stops flicker
 SHELTER_MAX_S = 5400.0      # sim s one shelter may last: fast-forward and --weather rain

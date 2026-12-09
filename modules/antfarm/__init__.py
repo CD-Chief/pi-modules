@@ -337,7 +337,7 @@ class AntFarm(Module):
             "larva_hunger": c.get("larva_hunger", 0.0),
             "workers": c.get("workers", 0),
             "born": c.get("born", 0),
-            "worn": c.get("worn", 0),
+            "washed": c.get("washed", 0), "slid": c.get("slid", 0),
             "laying_ok": c.get("laying_ok", 0),
             "shelter": c.get("shelter", 0),
             "plugged": c.get("plugged", 0),

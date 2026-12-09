@@ -144,6 +144,9 @@ def _opened(monkeypatch, seed=1):
 def test_roundtrip_after_opening(monkeypatch):
     w, col = _opened(monkeypatch)
     col.food = 0.37
+    # the trail grid and its step clock are not saved: start both runs from empty
+    col.trails.grid[:] = 0.0
+    col.trails.acc, col.trails.empty = 0.0, True
     snap = roundtrip(state.snapshot(w, col, 1.0))
     w2, c2, _ = state.restore(snap)
     assert state.snapshot(w2, c2, 1.0) == snap
@@ -207,6 +210,9 @@ def _with_refuse(monkeypatch):
 
 def test_roundtrip_hunger_and_midden(monkeypatch):
     w, col = _with_refuse(monkeypatch)
+    # the trail grid and its step clock are not saved: start both runs from empty
+    col.trails.grid[:] = 0.0
+    col.trails.acc, col.trails.empty = 0.0, True
     snap = roundtrip(state.snapshot(w, col, 1.0))
     w2, c2, _ = state.restore(snap)
     assert state.snapshot(w2, c2, 1.0) == snap
