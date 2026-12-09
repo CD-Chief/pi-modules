@@ -119,16 +119,16 @@ Per worker, saved and additive: `reach` (float, cells, default 0.0) and `side` (
 
 ## Next steps
 
-Fix 5 is built and pushed. Review it.
+Review round 1 found 3 blocking findings (CI failures). Fix them.
 
 ```
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
-/review-block docs/plans/phase-8-fix-5.md
+/fix docs/plans/phase-8-fix-5-review.md
 ```
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-8-fix-5.md -OpusEffort medium
