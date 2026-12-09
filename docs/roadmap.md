@@ -4,6 +4,8 @@ Phases in order. Each phase lists its goal and "Done when". Blocks are planned f
 
 Renumbered 2026-12-08 (owner): the action camera became phase 4, so foraging is 5, appliance 6, weather 7, threats 8. Decisions and plans written before that date use the old numbers (4 foraging, 5 appliance, 6 weather, 7 threats).
 
+Renumbered 2026-12-09 (owner): the living surface became phase 8, so threats is 9.
+
 Background reading for planning: `docs/research.md` (ant behaviour, open-source sims, drawing ants; unverified, so check a claim before a plan depends on it).
 
 Ground rules for every phase:
