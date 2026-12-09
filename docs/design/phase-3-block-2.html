@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ant farm: phase 3 block 2, forager carrying a prey bit</title>
+<style>
+  html, body { margin: 0; background: #15171c; color: #d8dce4; font: 14px/1.45 system-ui, sans-serif; }
+  .wrap { margin: 16px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p { margin: 4px 0; max-width: 820px; }
+  canvas { display: block; image-rendering: pixelated; margin: 10px 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Phase 3 block 2: a forager coming home with a prey bit</h1>
+<p>Most foragers come home with a full crop and look normal. About 1 in 4 carries a small prey bit (3x3 screen pixels,
+the same size and place as the spoil pellet). Rows: plain worker, spoil pellet (existing), prey bit A, B, C.
+Left half by day, right half at night (ground dimmed as in the farm). Top: true size; bottom: 6 times.</p>
+</div>
+<canvas id="c" width="400" height="120" style="width:800px;height:240px"></canvas>
+<canvas id="z" width="2400" height="280" style="width:1200px;height:140px"></canvas>
+<script>
+// Worker side view from modules/antfarm/sprites.py (WORKER_SIDE_FINE_TEXT frame 0), facing E.
+const SIDE = [
+". . . . . . . . . . . . L .",
+". s s s . . . . . . . L . .",
+"B s s B B . T T T . B B . .",
+"B B B B B L T T T T B B B L",
+". B B B . . L . L L . . . .",
+". . . . . L . . L . L . . .",
+". . . . . L . . L . . L . ."].map(r => r.split(" "));
+const ANT = {B: "#1a1310", T: "#2b211b", s: "#4e4038", L: "#3d2e25"};
+const SKY = "#6fa8dc", SKYN = "#1a2350", GRASS = "#4f8f3a", TOP = "#3f2a1a";
+const TUN = "#b3916a", EDGE = "#987552", DIRT = "#5e3f27";
+const LOADS = [null, "#6e4b31", "#6b2a1e", "#8a3b22", "#a8743a"];
+const NAMES = ["plain", "spoil", "A dark red-brown", "B rust", "C amber"];
+const DIM = 0.45;
+function dim(h, k) {
+  const n = parseInt(h.slice(1), 16);
+  const r = Math.round(((n >> 16) & 255) * k), g = Math.round(((n >> 8) & 255) * k), b = Math.round((n & 255) * k);
+  return `rgb(${r},${g},${b})`;
+}
+const c = document.getElementById("c").getContext("2d");
+function px(x, y, col) { c.fillStyle = col; c.fillRect(x, y, 1, 1); }
+function rect(x, y, w, h, col) { c.fillStyle = col; c.fillRect(x, y, w, h); }
+function ant(x, y, load, k) {
+  // y is the top of the 7 px box; ants are not dimmed at night (dark already).
+  SIDE.forEach((row, j) => row.forEach((ch, i) => { if (ch !== ".") px(x + i, y + j, ANT[ch]); }));
+  if (load) rect(x + 14, y + 2, 3, 3, dim(load, k));   // past the head, as pellet_pos does
+}
+function half(x0, night) {
+  const k = night ? DIM : 1;
+  // Surface strip: sky, grass row, topsoil.
+  rect(x0, 0, 200, 40, night ? SKYN : SKY);
+  rect(x0, 40, 200, 2, dim(GRASS, k));
+  rect(x0, 42, 200, 78, dim(TOP, k));
+  // Tunnel band.
+  rect(x0, 70, 200, 42, dim(DIRT, k));
+  rect(x0, 74, 200, 34, dim(EDGE, k));
+  rect(x0, 75, 200, 32, dim(TUN, k));
+  LOADS.forEach((l, i) => {
+    ant(x0 + 8 + i * 38, 33, l, k);    // on the grass
+    ant(x0 + 8 + i * 38, 100, l, k);   // on the tunnel floor
+  });
+}
+half(0, false);
+half(200, true);
+// Zoom: copy the left 66x20 of each scene at 6x.
+const z = document.getElementById("z").getContext("2d");
+z.imageSmoothingEnabled = false;
+z.drawImage(c.canvas, 0, 28, 200, 20, 0, 0, 1200, 120);
+z.drawImage(c.canvas, 200, 28, 200, 20, 1200, 0, 1200, 120);
+z.drawImage(c.canvas, 0, 95, 200, 20, 0, 130, 1200, 120);
+z.drawImage(c.canvas, 200, 95, 200, 20, 1200, 130, 1200, 120);
+z.fillStyle = "#d8dce4"; z.font = "11px sans-serif";
+NAMES.forEach((n, i) => { z.fillText(n, i * 228 + 40, 270); z.fillText(n, 1200 + i * 228 + 40, 270); });
+</script>
+</body>
+</html>

@@ -3,11 +3,13 @@ import argparse
 import os
 import random
 import signal
+import sys
 import time
 from datetime import datetime
 
-from runner import sun
+from runner import applog, sun
 from runner.backlight import Backlight
+from runner.gestures import Gestures
 from runner.loop import Clock
 from runner.settings import load_settings
 from runner.telemetry import StatsWriter, build_record
@@ -35,7 +37,24 @@ def parse_args(argv=None):
                    help="start a fresh world, replacing the saved one at the next save")
     p.add_argument("--persist", action="store_true",
                    help="headless --ticks or --screenshot runs load and write the save")
+    p.add_argument("--brood-speed", type=float, default=1.0,
+                   help="brood grows this many times faster, for checks and screenshots")
+    p.add_argument("--trails", action="store_true",
+                   help="draw the trail pheromone over the farm (checks)")
+    p.add_argument("--camera", default=None,
+                   help="Z,X,Y: hold the camera at zoom Z on frame point X,Y (screenshots, checks)")
+    p.add_argument("--weather", default=None, choices=("clear", "cloudy", "rain", "wind", "sim"),
+                   help="hold this weather, or sim to skip the live weather")
     args = p.parse_args(argv)
+    args.camera_at = None
+    if args.camera is not None:
+        try:
+            z, x, y = (float(v) for v in args.camera.split(","))
+        except ValueError:
+            p.error(f"--camera: expected Z,X,Y, got {args.camera!r}")
+        if z != int(z) or not 1 <= z <= 4:
+            p.error("--camera: zoom must be a whole number 1 to 4")
+        args.camera_at = (int(z), x, y)
     if args.at is not None:
         try:
             datetime.fromisoformat(args.at)
@@ -62,6 +81,8 @@ class Recorder:
         self.draw_s = 0.0
         self.draws = 0
         self.frames_t0 = time.monotonic()
+        self.cpu_t0 = time.process_time()
+        self.wall_t0 = time.monotonic()
         self.live = False
         interval = getattr(module, "save_interval", None)
         self.save_ticks = max(1, round(interval * tps)) if (interval and persist) else None
@@ -92,13 +113,18 @@ class Recorder:
     def flush(self):
         now = time.monotonic()
         fps = self.draws / (now - self.frames_t0) if self.live and now > self.frames_t0 else 0
+        cpu = time.process_time()
+        dwall = now - self.wall_t0
+        cpu_pct = round(100 * (cpu - self.cpu_t0) / dwall, 1) if dwall > 0 else 0.0
+        self.cpu_t0 = cpu
+        self.wall_t0 = now
         rec = build_record(
             time.strftime("%Y-%m-%dT%H:%M:%S"), self.sim_time, self.speed, self.tps,
             self.ticks,
             self.tick_s / self.ticks * 1000 if self.ticks else 0,
             self.draw_s / self.draws * 1000 if self.draws else 0,
             fps, self.module.stats(),
-            extra={"flips": self.flips,
+            extra={"flips": self.flips, "cpu_pct": cpu_pct,
                    "brightness": self.brightness() if self.brightness else None})
         self.flips = 0
         self.writer.write(rec)
@@ -142,10 +168,29 @@ def make_dimmer(settings, args, headless):
     return Dimmer(settings, bl)
 
 
-def live_loop(pygame, module, screen, args, rec, dimmer=None):
+def dispatch(ev, gestures, module, dimmer):
+    """One input event: a press that wakes the dimmed screen is used up whole; every other
+    event goes through the gesture recognizer to the module."""
+    import pygame
+    start = ((ev.type == pygame.MOUSEBUTTONDOWN and getattr(ev, "button", 0) == 1)
+             or (ev.type == pygame.FINGERDOWN and not gestures.raw))
+    if start and dimmer is not None and dimmer.backlight.wake():
+        if ev.type == pygame.FINGERDOWN:
+            gestures.raw.add(ev.finger_id)
+        gestures.cancel()
+        return
+    for g in gestures.feed(ev):
+        module.handle_gesture(*g)
+        if g[0] == "tap":
+            module.handle_touch(g[1], g[2])
+
+
+def live_loop(pygame, module, screen, args, rec, dimmer=None, gestures=None):
     clock = Clock(tps=args.tps, speed=args.speed)
     dt = 1.0 / args.tps
     fps_clock = pygame.time.Clock()
+    if gestures is None:
+        gestures = Gestures(size=SCREEN)
     running = True
     while running:
         for ev in pygame.event.get():
@@ -153,10 +198,8 @@ def live_loop(pygame, module, screen, args, rec, dimmer=None):
                 running = False
             elif ev.type == pygame.KEYDOWN and ev.key == pygame.K_ESCAPE:
                 running = False
-            elif ev.type == pygame.MOUSEBUTTONDOWN:
-                if dimmer is not None and dimmer.backlight.wake():
-                    continue
-                module.handle_touch(*ev.pos)
+            else:
+                dispatch(ev, gestures, module, dimmer)
         if dimmer is not None:
             dimmer.tick()
         real_dt = fps_clock.get_time() / 1000.0
@@ -177,7 +220,11 @@ def save_settings(args, data_dir, module):
     return path
 
 
+_stop = {"signal": None}
+
+
 def _terminate(signum, frame):
+    _stop["signal"] = signum
     raise SystemExit(0)
 
 
@@ -189,20 +236,35 @@ def main(argv=None):
     settings["sky_at"] = args.at
     settings["sky_speed"] = args.sky_speed
     settings["test_workers"] = args.test_workers
+    settings["brood_speed"] = args.brood_speed
+    settings["camera_at"] = args.camera_at
+    settings["trails"] = args.trails
+    settings["weather_fixed"] = None if args.weather == "sim" else args.weather
+    settings["weather_live"] = (args.weather is None and args.ticks is None
+                                and not args.screenshot and args.at is None
+                                and args.sky_speed == 1.0
+                                and settings.get("weather", {}).get("live") is True)
     settings["seed"] = args.seed if args.seed is not None else random.randrange(2**31)
     settings["save_path"] = save_settings(args, settings["data_dir"], args.module)
     persist = settings["save_path"] is not None
     settings["new_world"] = args.new_world
     signal.signal(signal.SIGTERM, _terminate)
+    _stop["signal"] = None
+    log = None
+    if persist:
+        log = applog.open_log(settings["data_dir"])
+        log.info("start pid=%d commit=%s args=%s", os.getpid(), applog.commit(),
+                 list(sys.argv[1:] if argv is None else argv))
 
-    import pygame
-    from modules import load_module
-
-    pygame.init()
+    pygame = None
     module = None
     dimmer = None
     clean = False
     try:
+        import pygame
+        from modules import load_module
+
+        pygame.init()
         headless = os.environ.get("SDL_VIDEODRIVER") == "dummy"
         flags = 0 if (args.windowed or headless) else pygame.FULLSCREEN
         screen = pygame.display.set_mode(SCREEN, flags)
@@ -225,20 +287,36 @@ def main(argv=None):
             os.makedirs(os.path.dirname(os.path.abspath(args.screenshot)), exist_ok=True)
             pygame.image.save(screen, args.screenshot)
         elif args.ticks is None:
-            live_loop(pygame, module, screen, args, rec, dimmer)
-    except (KeyboardInterrupt, SystemExit):
+            live_loop(pygame, module, screen, args, rec, dimmer,
+                      Gestures(settings["touch"]["gestures"], SCREEN))
+        if log is not None:
+            log.info("stop clean")
+    except KeyboardInterrupt:
+        if log is not None:
+            log.info("stop interrupt")
+        raise
+    except SystemExit:
+        if log is not None:
+            sig = _stop["signal"]
+            log.info("stop signal %d" % sig if sig is not None else "stop exit")
         raise
     except BaseException:
         clean = False
+        if log is not None:
+            log.exception("crash")
         raise
     finally:
+        if log is not None:
+            for h in log.handlers:
+                h.flush()
         if dimmer is not None:
             dimmer.backlight.restore()
         if module is not None:
             if persist and clean:
                 module.save()
             module.stop()
-        pygame.quit()
+        if pygame is not None:
+            pygame.quit()
 
 
 if __name__ == "__main__":

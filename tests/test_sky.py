@@ -153,3 +153,34 @@ def test_cloud_sprites_not_rebuilt_when_colours_same():
     sprites = [c.sprite for c in s.clouds]
     s._build(s.top, s.low, 0.0)
     assert [c.sprite for c in s.clouds] == sprites
+
+
+def _fixed(state, hour=12):
+    from modules.antfarm.weather import Weather
+    t = [0.0]
+    clock = SkyClock(at=datetime(2026, 6, 21, hour, 0, tzinfo=timezone.utc), speed=1e-9,
+                     mono=lambda: t[0])
+    s = S.Sky(1, GREENWICH, clock, mono=lambda: t[0], weather=Weather(1, state))
+    s.refresh(force=True)
+    return s, t
+
+
+def test_rain_weather_full_dark_clouds():
+    rain, _ = _fixed("rain")
+    clear, _ = _fixed("clear")
+    assert len(rain.visible_clouds()) == C.MAX_CLOUDS == 12
+    assert sum(rain.cloud_color) < sum(clear.cloud_color)
+
+
+def test_wind_moves_clouds_four_times():
+    calm, t1 = make(12)
+    calm.set_weather(1, 0.0, 0.0)
+    windy, t2 = make(12)
+    windy.set_weather(1, 0.0, 1.0)
+    x0 = [c.x for c in calm.clouds]
+    t1[0] += 1
+    t2[0] += 1
+    calm.move()
+    windy.move()
+    c, w = calm.clouds[0], windy.clouds[0]
+    assert (w.x - x0[0]) == pytest.approx(4 * (c.x - x0[0]))

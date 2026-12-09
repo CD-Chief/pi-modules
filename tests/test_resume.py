@@ -76,7 +76,13 @@ def test_stats_keys(tmp_path, screen):
     m = make(str(tmp_path / "s.json"))
     m.save()
     st = m.stats()
-    for k in ("grains", "nav_cache", "saves", "save_ms", "save_kb"):
+    for k in ("grains", "nav_cache", "saves", "save_ms", "save_kb", "nurses", "diggers",
+              "foragers", "idle", "food", "finds", "opened", "deaths_age",
+              "deaths_hunger", "cleaners", "refuse_in", "midden", "hunger", "rooms",
+              "room_cells", "room_need", "room_work", "room_fails", "pupae_moved", "colony_n",
+              "queen_age_d", "queen_life_d", "peak", "ended", "end_left", "dead_eggs",
+              "dead_larvae", "dead_pupae", "food_back", "larva_hunger", "food_items",
+              "food_loads", "food_spawned", "food_expired"):
         assert k in st
     assert st["saves"] == 1 and st["save_kb"] > 0
 
@@ -106,3 +112,27 @@ def test_straight_nest_save_still_finishes(monkeypatch):
             break
     assert rested
     check_end_state(w, col)
+
+
+def test_resume_during_card(tmp_path, screen, monkeypatch):
+    monkeypatch.setattr(C, "QUEEN_LIFE_D", (0.02, 0.02))
+    monkeypatch.setattr(C, "END_S", 120.0)
+    p = str(tmp_path / "antfarm" / "save.json")
+    a = make(p)
+    while a.summary is None:
+        a.update(0.5)
+    for _ in range(20):
+        a.update(0.5)
+    a.save()
+    b = make(p)
+    assert b.resumed and b.summary == a.summary and b.end_left == a.end_left
+    st = b.stats()
+    assert st["ended"] == 1 and st["end_left"] == round(a.end_left, 1)
+    assert st["colony_n"] == 1
+    b.draw(screen)
+    assert b.renderer.card is not None
+    while a.summary is not None:
+        a.update(0.5)
+        b.update(0.5)
+    assert b.summary is None and b.seed == a.seed and b.colony.number == 2
+    assert b.stats()["end_left"] == 0.0

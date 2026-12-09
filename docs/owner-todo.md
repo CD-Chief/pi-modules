@@ -34,3 +34,106 @@ Things the owner does by hand.
 - Look at the farm on the Pi screen at arm's length: fine ants, side views on floors and walls, top view on the back wall of the chamber.
 - Refine the grids if you like with `tools/sprite_preview.py --views` (the queen drafts especially).
 - Fullscreen with `--test-workers 20`, browser closed, watch `top` for 30 s (target under 10 percent CPU); write the number here.
+
+## Phase 3 block 1: device checks
+
+- Watch a brood on the Pi screen: `python3 main.py --new-world --brood-speed 20 --speed 10 --data-dir /tmp/brood` (a fresh world in a scratch folder, so the real save is left alone). Eggs, larvae, cocoons and small pale nanitics should appear in the pile at the far end of the chamber.
+- Refine the nanitic top view drafts (`NANITIC_E_FINE_TEXT`, `NANITIC_NE_FINE_TEXT` in `modules/antfarm/sprites.py`) if you like.
+- Look at the night screen with brood: `.screenshots/phase-3-block-1/build-night.png`, then on the Pi after sunset.
+- Confirm `FEED_COST_D = 0.005` (the planned 0.02 starved the first brood; see decisions.md).
+
+## Phase 3 block 2: device checks
+
+- Watch the nest open and foragers go out on the Pi screen: `python3 main.py --new-world --brood-speed 20 --speed 10 --data-dir /tmp/open` (a scratch folder, so the real save is left alone). Nanitics should dig through the plug from below, soil should land beside the entrance, and workers should walk out onto the grass and come back.
+- Check the rust prey bit at arm's length (about 1 in 4 returning foragers carries it). Zoomed headless view: `.screenshots/phase-3-block-2/build-foragers-zoom.png`.
+
+## Phase 3 block 3: device checks
+
+- Watch a cleaner carry a body out and the midden grow on the Pi screen: `python3 main.py --new-world --brood-speed 20 --speed 10 --data-dir /tmp/midden` (a scratch folder, so the real save is left alone). At fast brood speeds workers starve soon after opening (hunger runs on colony days; block 5 tunes), so bodies come early.
+- Check bodies (on the back, legs up) and the dried grey colour at arm's length, by day and at night. Headless views: `.screenshots/phase-3-block-3/build-body-zoom.png`, `build-carry-zoom.png`, `build-midden-day-zoom.png`, `build-midden-night-zoom.png`.
+
+## Phase 3 block 4: device checks
+
+- Watch a new chamber dug and pupae carried into it on the Pi screen: `python3 main.py --new-world --brood-speed 20 --speed 10 --data-dir /tmp/rooms` (a scratch folder, so the real save is left alone). At fast brood speeds workers may starve or die of age before a chamber is finished (block 5 tunes), so it may take a few tries or seeds.
+- Check how the nest shape reads at arm's length on a few seeds (`--seed 7`, `--seed 19`, ...). Headless views: `.screenshots/phase-3-block-4/build-rooms.png`, `build-dig-zoom.png`, `build-carry-zoom.png`, `build-pupae-zoom.png`, `build-night-zoom.png`.
+
+## Phase 3 block 5: device checks
+
+- Read the end card at arm's length on the Pi screen, by day and at night. Headless views: `.screenshots/phase-3-block-5/build-end-day.png`, `build-end-night.png`; the queen's body: `build-queen-body-zoom.png`.
+- Watch one full cycle (queen death, decline, card, new world): set `QUEEN_LIFE_D = (2.0, 3.0)` in `modules/antfarm/config.py` for the run only (no setting for it), then `python3 main.py --new-world --brood-speed 20 --speed 10 --data-dir /tmp/cycle` (a scratch folder, so the real save is left alone). Put the value back after.
+
+## Phase 3 block 6: the real-pace run on GitHub
+
+- After `dev` is pushed, start the 150-day run of seed 42: `gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle` (watch with `gh run watch`). The stats file is kept as an artifact for 14 days; compare day 150 with the planning baseline (39 workers, food at its cap, no hunger deaths).
+- Watch brood die on the Pi screen if you like: `python3 main.py --new-world --brood-speed 20 --speed 10 --data-dir /tmp/wellbeing` (a scratch folder). At fast brood speeds larvae starve often (block 7 tunes).
+
+## Phase 3 block 7: the whole-life run and the Pi
+
+- After `dev` is pushed, start the whole-life run of seed 42: `gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle` (about 3 hours; watch with `gh run watch`). The job fails if `tools/lifecycle.py` fails a check; its log shows one PASS or FAIL line per check.
+- Watch the spoil mound shrink on the Pi screen over a few hours (one grain every 2 minutes at speed 1).
+- Update the live farm: back up `/home/pi/farm-data` first, then update `/home/pi/farm-live`. A resumed colony starts paying the new meal cost; its food is at the cap, so it has room.
+- Once a grown colony exists, watch `top` on the Pi (up to about 60 workers against 25 before).
+
+## Phase 4 block 1: device checks
+
+- Stop the live farm (`docs/live-farm.md`), then run the touch probe for 30 s: touch with one finger, then pinch with two:
+  `cd /home/pi/modules && WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 SDL_VIDEODRIVER=wayland python3 tools/touch_probe.py --seconds 30 --out /home/pi/farm-data/touch-probe.jsonl`
+- If it prints `pinch: yes`, set `"touch": {"gestures": "pinch"}` in `settings.local.json`.
+- Start the farm again and try swipe, pinch (or the fallback double tap steps), double tap and the 30 s return on the real screen.
+- At 4x with the farm busy, watch `top` for 30 s (target under 10 percent CPU) and read `cam_zoom_ms` in `stats.jsonl`.
+
+## Phase 4 block 2: device check
+
+- Leave the farm alone for an hour with an opened colony, then count the shots in `stats.jsonl`:
+  `grep -o '"cam_kind":"[a-z]*"' /home/pi/farm-data/antfarm/stats.jsonl | sort | uniq -c`
+  and read `cam_shots`. Watch a few shots for pace and say if close-ups should be longer, shorter or more often wide.
+
+## Phase 4 block 3: device check
+
+- Look at the farm at 1x and pinch (or double tap) to 4x on the nest. Say C or D: wall line off or on (`EDGE_LINE` in `modules/antfarm/config.py`; D is built). Demo `docs/design/phase-4-block-3.html`.
+- With the farm busy (diggers at work), watch `top -d 5` for the farm's process at 1x and at 4x (target under 10 percent CPU), and read `edge_ms` and `edge_tiles` in `/home/pi/farm-data/antfarm/stats.jsonl`. A dug cell now costs about 9 ms a frame against 2 ms before.
+
+## Phase 6 block 1: install and device checks
+
+- Install the service (see `docs/live-farm.md`, "Install the service"):
+  `pkill -f "python3 main.py --settings"`
+  `bash /home/pi/modules/scripts/appliance-install.sh`
+  `systemctl --user start antfarm`
+- Reboot and time until the farm is on screen (target under a minute).
+- `pkill -9 -f "python3 main.py"` brings it back within about 15 s.
+- `systemctl --user stop antfarm` keeps it stopped.
+- `tail /home/pi/farm-data/farm.log` shows start, stop and restart lines.
+- Confirm screen blanking is off (`sudo raspi-config`, Display Options, Screen Blanking) so only the farm's dimmer controls the screen.
+
+## Phase 6 block 2: 3 day run
+
+- After the service is installed and the block 1 checks are done, note the time: `date -Iseconds`.
+- Leave the farm alone 3 days. Claude and VS Code sessions may run; that is the real load.
+- Then run the judge, with the time you noted:
+  `cd /home/pi/modules && python3 tools/health.py /home/pi/farm-data --since <the time noted>`
+- Paste the output into the review or status. If a check fails on a healthy looking farm, the limit is the constant at the top of `tools/health.py`.
+
+## Phase 7 block 1: rain on the device
+
+- Close the browser. Run `cd /home/pi/modules && python3 main.py --weather rain` fullscreen.
+- In another terminal run `top` for 30 s and note the farm's CPU (target under 15 percent).
+- Look at the rain and the wet soil at arm's length. If drops or wet soil look wrong, pick B or C of each from `docs/design/phase-7-block-1.html`.
+
+## Phase 7 block 2: storm plug on the device
+
+- Run `cd /home/pi/modules && python3 main.py --weather rain` on a colony with an open nest (or wait for a real shower once block 4 is in).
+- Watch the entrance: ants come in, two workers close the shaft top with soil; after the rain (or after 1.5 sim hours under fixed rain) it is dug open again and grains appear beside it.
+- Note whether the camera visits the entrance for rain, storm, plug and unplug.
+
+## Phase 7 block 3: rain washes the mound on the device
+
+- After a shower (or `cd /home/pi/modules && python3 main.py --weather rain` for half an hour), the spoil mound beside the entrance is lower and, where it had a steep step, wider.
+- On dry days the mound stays as it is.
+
+## Phase 7 block 4: live weather on the device
+
+- If `location` in `settings.local.json` is still `0.0, 0.0`, set the real latitude and longitude.
+- Restart the farm. After 1 minute: `cd /home/pi/modules && tail -n 1 data/antfarm/stats.jsonl` shows `"weather_src": "live"` and `wx_ok` at least 1; the state roughly matches the window.
+- Pull the network cable (on Wi-Fi: `nmcli radio wifi off`, you run it). Wait 45 minutes: `"weather_src": "sim"`, no traceback in `data/farm.log`, one `weather offline` line.
+- Plug back in (or `nmcli radio wifi on`). Within 5 minutes `"weather_src": "live"` again, and one `weather live` line.
+- To turn live weather off: `"weather": {"live": false}` in `settings.local.json`.

@@ -1,0 +1,17 @@
+[Unit]
+Description=Ant farm display
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=@CODE_DIR@
+Environment=SDL_VIDEODRIVER=wayland
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 main.py --settings @SETTINGS@ --data-dir @DATA_DIR@
+Restart=always
+RestartSec=10
+TimeoutStopSec=20
+MemoryMax=400M
+
+[Install]
+WantedBy=default.target

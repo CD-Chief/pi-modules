@@ -21,6 +21,9 @@ class Nest:
         self.keep = (0, 0)
         self.shift = 0
         self.dug = 0
+        self.opened = False
+        self.rooms = []           # new chambers (rooms.py sites)
+        self.work = []            # cells left to dig for the room being dug
 
 
 def _cut(i, j):
@@ -135,3 +138,33 @@ def stand_cells(world, x, y, min_y=-1):
                 continue
             out.append((sx, sy, max(abs(sx - x), abs(sy - y)) - 1))
     return out
+
+
+def next_plug(world, nest):
+    """The deepest still-solid plug cell with an open side, or None."""
+    best = None
+    for x, y in nest.plug:
+        if not diggable(world, x, y):
+            continue
+        if not (world.is_open(x - 1, y) or world.is_open(x + 1, y)
+                or world.is_open(x, y - 1) or world.is_open(x, y + 1)):
+            continue
+        if best is None or y > best[1]:
+            best = (x, y)
+    return best
+
+
+def plug_open_column(world, nest):
+    """True when some shaft column has none of its plug cells solid."""
+    for x in range(nest.x0, nest.x1 + 1):
+        cells = [c for c in nest.plug if c[0] == x]
+        if cells and not any(world.is_solid(*c) for c in cells):
+            return True
+    return False
+
+
+def fall(world, x, y):
+    """The cell an item comes to rest in: down while the cell below is open."""
+    while y + 1 < C.GRID_H and world.is_open(x, y + 1):
+        y += 1
+    return x, y

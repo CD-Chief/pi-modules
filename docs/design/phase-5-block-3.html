@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ant farm: phase 5 block 3, the food store</title>
+<style>
+  html, body { margin: 0; background: #15171c; color: #d8dce4; font: 14px/1.45 system-ui, sans-serif; }
+  .wrap { margin: 16px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p { margin: 4px 0; max-width: 860px; }
+  .built { color: #b3916a; font-weight: 600; }
+  canvas { display: block; image-rendering: pixelated; margin: 10px 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Phase 5 block 3: the food store in the founding chamber</h1>
+<p>Food that foragers bring home goes into the store (<code>colony.food</code>, 0 to 1). The store is drawn as a small
+heap on the chamber floor at the end the ants come in from; the brood pile stays at the far end. Columns: store empty,
+one third, two thirds, full (12 pellets at most), then a worker for scale. Left half by day, right half at night (the
+store dims with the light like the food on the surface; ants do not). Top: true size (2 screen pixels per cell);
+bottom: the day half at 6 times.</p>
+<p>Option A: a mixed heap of seeds and honeydew drops, stacked 5, 4, 3. Option B: a row of honeydew drops along the
+floor, growing toward the brood. Option C: a heap of seeds only, stacked 5, 4, 3.
+<span class="built">Built: option A</span> (provisional, overnight; the owner may pick B or C in docs/owner-review.md).</p>
+</div>
+<canvas id="c" width="560" height="150" style="width:1120px;height:300px"></canvas>
+<canvas id="z" width="1680" height="900" style="width:1120px;height:600px"></canvas>
+<script>
+const SIDE = [
+". . . . . . . . . . . . L .",
+". s s s . . . . . . . L . .",
+"B s s B B . T T T . B B . .",
+"B B B B B L T T T T B B B L",
+". B B B . . L . L L . . . .",
+". . . . . L . . L . L . . .",
+". . . . . L . . L . . L . ."].map(r => r.split(" "));
+const ANT = {B: "#1a1310", T: "#2b211b", s: "#4e4038", L: "#3d2e25"};
+const DIRT = "#5e3f27", TUN = "#b3916a", EDGE = "#987552", PUPA = "#e2cfa6", PUPAS = "#c8b088";
+const COL = {S: "#c9a66b", s: "#8f6d3e", h: "#ecd6a2", H: "#e8c45a", d: "#b98f2a", w: "#fff3c0"};
+const SEED = [". h S S", "s S S s"].map(r => r.split(" "));
+const DROP = ["w H .", "H H d"].map(r => r.split(" "));
+const DROPW = [". w H H .", "H H H H d"].map(r => r.split(" "));
+const DIM = 0.45, MAX = 12, ROWS = [5, 4, 3];
+const c = document.getElementById("c").getContext("2d");
+function dim(h, k) {
+  const n = parseInt(h.slice(1), 16);
+  return `rgb(${Math.round(((n >> 16) & 255) * k)},${Math.round(((n >> 8) & 255) * k)},${Math.round((n & 255) * k)})`;
+}
+function rect(x, y, w, h, col) { c.fillStyle = col; c.fillRect(x, y, w, h); }
+function grid(g, x, top, k) {
+  g.forEach((row, j) => row.forEach((ch, i) => { if (ch !== ".") rect(x + i, top + j, 1, 1, dim(COL[ch], k)); }));
+}
+function ant(x, floor) {
+  const top = floor - SIDE.length;
+  SIDE.forEach((row, j) => row.forEach((ch, i) => { if (ch !== ".") rect(x + i, top + j, 1, 1, ANT[ch]); }));
+}
+// The heap: pellet i of n in rows of 5, 4, 3, each row half a pellet in from the one below.
+// Pellet kinds for A follow a fixed pattern so the heap does not flicker.
+const MIX = "SHSSHSHSSHSH";
+function heap(opt, n, x0, floor, k) {
+  if (opt === "B") {
+    for (let i = 0; i < n; i++) grid(DROPW, x0 + i * 4, floor - 2, k);
+    return;
+  }
+  let i = 0;
+  ROWS.forEach((cnt, r) => {
+    for (let j = 0; j < cnt && i < n; j++, i++) {
+      const x = x0 + r * 2 + j * 4, top = floor - 2 - r * 2;
+      if (opt === "A" && MIX[i] === "H") grid(DROP, x, top, k); else grid(SEED, x, top, k);
+    }
+  });
+}
+function panel(opt, level, x0, y0, k) {
+  const W = 66, floor = y0 + 34;
+  rect(x0, y0, W, 46, dim(DIRT, k));
+  rect(x0 + 2, y0 + 12, W - 4, 22, dim(TUN, k));
+  rect(x0 + 2, y0 + 12, W - 4, 1, dim(EDGE, k));
+  rect(x0 + 2, floor, W - 4, 1, dim(EDGE, k));
+  // two pupae at the far (right) end: the brood pile
+  [[W - 14, 0], [W - 8, 0]].forEach(([dx]) => {
+    rect(x0 + dx, floor - 3, 5, 3, dim(PUPA, k)); rect(x0 + dx, floor - 1, 5, 1, dim(PUPAS, k));
+  });
+  heap(opt, Math.round(MAX * level / 3), x0 + 4, floor, k);
+}
+function half(x0, night) {
+  const k = night ? DIM : 1;
+  ["A", "B", "C"].forEach((name, r) => {
+    const y0 = r * 50;
+    c.fillStyle = "#d8dce4"; c.font = "9px sans-serif";
+    c.fillText(name, x0 + 2, y0 + 10);
+    for (let lv = 0; lv < 4; lv++) panel(name, lv, x0 + 10 + lv * 66, y0, k);
+  });
+  ant(x0 + 10 + 4 * 66 - 20, 34);
+}
+half(0, false);
+half(280, true);
+const z = document.getElementById("z").getContext("2d");
+z.imageSmoothingEnabled = false;
+z.drawImage(document.getElementById("c"), 0, 0, 280, 150, 0, 0, 1680, 900);
+</script>
+</body>
+</html>

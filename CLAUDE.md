@@ -6,6 +6,7 @@ Always-on display modules for a Raspberry Pi 4 (2 GB) with a 5 inch 800x480 DSI 
 - State: `docs/status.md`
 - Code work, later items, parked ideas: `docs/roadmap.md`
 - What the owner does by hand: `docs/owner-todo.md`
+- The live farm on the Pi (where it runs, updating it, saving, memory): `docs/live-farm.md`
 
 ## Workflow
 

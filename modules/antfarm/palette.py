@@ -20,7 +20,21 @@ WORLD = {
     "spoil": _rgbs("#4d3524", "#6e4b31", "#80603f"),   # from topsoil, dirt, clay
     "tunnel": _rgb("#b3916a"),
     "tunnel_edge": _rgb("#987552"),
-    "food": _rgb("#5ecb4a"),
+    # Food on the surface (phase 5 block 1, option B).
+    "seed": _rgb("#c9a66b"), "seed_shade": _rgb("#8f6d3e"), "seed_hi": _rgb("#ecd6a2"),
+    "grub": _rgb("#e6d7a8"), "grub_shade": _rgb("#bfae80"), "grub_dark": _rgb("#7a6a4a"),
+    "honeydew": _rgb("#e8c45a"), "honeydew_shade": _rgb("#b98f2a"),
+    "honeydew_hi": _rgb("#fff3c0"),
+    "prey": _rgb("#8a3b22"),     # a forager's prey bit (phase 3 block 2, option B)
+}
+
+# On-screen text: the end card (phase 3 block 5, layout A).
+UI = {
+    "panel": _rgb("#15171c"),
+    "text": _rgb("#d8dce4"),
+    "dim": _rgb("#969ca8"),
+    "accent": _rgb("#b3916a"),
+    "trail": (120, 255, 120),     # the --trails check overlay
 }
 
 SKY = {
@@ -32,6 +46,8 @@ SKY = {
     "star": _rgb("#e8ecff"),
     "cloud": _rgb("#ffffff"),
     "gloom": _rgb("#7a8088"),
+    "rain_cloud": _rgb("#5d636c"),
+    "drop": _rgb("#c8d4e0"),
 }
 
 SPECIES = {
@@ -41,6 +57,9 @@ SPECIES = {
             "thorax": _rgb("#2b211b"),
             "sheen": _rgb("#4e4038"),
             "leg": _rgb("#3d2e25"),
+            # Just out of the cocoon; darkens to the colours above over CALLOW_D colony days.
+            "callow": {"body": _rgb("#8c6c55"), "thorax": _rgb("#9c7c64"),
+                       "sheen": _rgb("#b4957c"), "leg": _rgb("#8a705c")},
         },
         "queen": {
             "body": _rgb("#2a1c14"),
@@ -48,6 +67,17 @@ SPECIES = {
             "sheen": _rgb("#5a4436"),
         },
         "wing": _rgb("#d8e4ee"),
+        # Refuse (phase 3 block 3, from the approved demo). A body dries to "dead" after DRY_D.
+        "dead": {"body": _rgb("#4a3f37"), "thorax": _rgb("#544840"),
+                 "sheen": _rgb("#6e6258"), "leg": _rgb("#5e5249")},
+        "case": {"case": _rgb("#ece0c4"), "case_shade": _rgb("#cdb994")},
+        "husk": {"husk": _rgb("#5e2a18"), "husk_shade": _rgb("#7a3a24")},
+        "brood": {
+            "egg": _rgb("#f6f1e2"), "egg_shade": _rgb("#ddd3b8"),
+            "larva": _rgb("#f1ead6"), "larva_shade": _rgb("#d6c8a4"), "gut": _rgb("#b59c70"),
+            "cocoon": _rgb("#e2cfa6"), "cocoon_shade": _rgb("#c8b088"),
+            "meconium": _rgb("#5b4330"),
+        },
     },
 }
 

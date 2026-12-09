@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ant farm: phase 7 block 1, weather in the sky</title>
+<style>
+  html, body { margin: 0; background: #15171c; color: #d8dce4; font: 14px/1.45 system-ui, sans-serif; }
+  .wrap { margin: 16px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 18px 0 4px; }
+  p { margin: 4px 0; max-width: 900px; }
+  .built { color: #b3916a; font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; margin: 8px 0; }
+  figure { margin: 0; }
+  figcaption { color: #969ca8; font-size: 13px; margin-top: 3px; }
+  canvas { display: block; image-rendering: pixelated; width: 400px; height: 240px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Phase 7 block 1: weather in the sky (simulated weather)</h1>
+<p>Each panel is the top of the world at half size (one pixel per cell; on the device each cell is 2 screen pixels and
+the drops are drawn at screen pixels). Animations run at 15 frames a second. Only the sky, the clouds, the rain and the
+soil colour change in this block; the ants react to rain in block 2.</p>
+
+<h2>1. The four weather states (built looks: drops A, wet soil A)</h2>
+<p>Clear: few clouds. Cloudy: more clouds, a little gloom; in the last 20 minutes before rain the clouds thicken and
+darken. Rain: full cover, dark sky, drops, wet soil. Wind: clouds drift four times faster and drops (if any) slant.</p>
+<div class="row" id="states"></div>
+
+<h2>2. Rain drop look</h2>
+<p>A: short pale streaks (1 by 4 screen pixels). B: long faint streaks (1 by 7, closer to the sky colour). C: round
+drops (2 by 2). <span class="built">Built: A</span> (provisional, overnight).</p>
+<div class="row" id="drops"></div>
+
+<h2>3. Wet soil</h2>
+<p>A: grass, topsoil and the spoil mound darken (up to 30 percent), deep dirt and clay stay. B: every soil layer
+darkens 20 percent. C: as A, plus the dirt darkens half as much. Drawn here fully wet.
+<span class="built">Built: A</span> (provisional, overnight).</p>
+<div class="row" id="wet"></div>
+</div>
+<script>
+const W = 400, H = 240, SKY_H = 72;
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const css = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+const DAY = [hex("#6fa8dc"), hex("#a9d0ef")], GLOOM = hex("#7a8088"), CLOUD = hex("#ffffff");
+const RAINCLOUD = hex("#5d636c");
+const MAT = {grass: [hex("#4f8f3a"), hex("#5fa046")], topsoil: [hex("#3f2a1a"), hex("#382416")],
+  dirt: [hex("#5e3f27"), hex("#563922"), hex("#664630")], clay: [hex("#6f4d33"), hex("#68472f")],
+  spoil: [hex("#4d3524"), hex("#6e4b31"), hex("#80603f")], tunnel: [hex("#b3916a")]};
+
+// Terrain: surface row per column, a spoil mound in the middle, a shaft below it.
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const surf = [], shade = [];
+for (let x = 0; x < W; x++) surf.push(Math.round(58 + 3 * Math.sin(x / 37) + 2 * Math.sin(x / 11)));
+for (let x = 180; x < 230; x++) surf[x] -= Math.max(0, Math.round(7 - Math.abs(x - 205) / 3.5));
+for (let i = 0; i < W * H; i++) shade.push(Math.floor(rnd() * 3));
+function matAt(x, y) {
+  const s = surf[x], base = Math.round(58 + 3 * Math.sin(x / 37) + 2 * Math.sin(x / 11));
+  if (y < s) return null;
+  if (y < base && x >= 180 && x < 230) return "spoil";
+  if (x >= 203 && x <= 206 && y >= base && y < base + 60) return "tunnel";
+  if (y === s) return "grass";
+  if (y < base + 7) return "topsoil";
+  if (y < 0.82 * H) return "dirt";
+  return "clay";
+}
+const WET = {
+  A: {grass: 0.30, topsoil: 0.30, spoil: 0.30},
+  B: {grass: 0.20, topsoil: 0.20, spoil: 0.20, dirt: 0.20, clay: 0.20},
+  C: {grass: 0.30, topsoil: 0.30, spoil: 0.30, dirt: 0.15},
+};
+function ground(ctx, wet, wetLook) {
+  const img = ctx.createImageData(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const m = matAt(x, y); const o = (y * W + x) * 4;
+    if (!m) { img.data[o + 3] = 0; continue; }
+    const cols = MAT[m]; let c = cols[shade[y * W + x] % cols.length];
+    const k = 1 - wet * ((WET[wetLook] || {})[m] || 0);
+    img.data[o] = c[0] * k; img.data[o + 1] = c[1] * k; img.data[o + 2] = c[2] * k; img.data[o + 3] = 255;
+  }
+  return img;
+}
+
+const STATES = {
+  clear:  {cover: 0.2, gloom: 0.0, rain: 0.0, wind: 0.0, wet: 0},
+  cloudy: {cover: 0.75, gloom: 0.25, rain: 0.0, wind: 0.0, wet: 0},
+  rain:   {cover: 1.0, gloom: 0.7, rain: 0.8, wind: 0.15, wet: 1},
+  wind:   {cover: 0.45, gloom: 0.1, rain: 0.0, wind: 1.0, wet: 0},
+};
+const MAX_CLOUDS = 12;
+
+function makePanel(parent, label, st, dropLook, wetLook) {
+  const fig = document.createElement("figure");
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const cap = document.createElement("figcaption"); cap.textContent = label;
+  fig.append(cv, cap); parent.append(fig);
+  const ctx = cv.getContext("2d");
+  const gimg = ground(ctx, st.wet, wetLook);
+  const gcv = document.createElement("canvas"); gcv.width = W; gcv.height = H;
+  gcv.getContext("2d").putImageData(gimg, 0, 0);
+  let s2 = 11; const r = () => (s2 = (s2 * 48271) % 2147483647) / 2147483647;
+  const clouds = [];
+  for (let i = 0; i < MAX_CLOUDS; i++) clouds.push({w: 24 + r() * 36, y: 3 + r() * 26, x: r() * W, v: 0.2 + r() * 0.4});
+  const n = Math.round(st.cover * MAX_CLOUDS);
+  const top = mix(DAY[0], GLOOM, 0.6 * st.gloom), low = mix(DAY[1], GLOOM, 0.6 * st.gloom);
+  const cc = mix(mix(low, CLOUD, 0.85), RAINCLOUD, st.gloom * 0.8), under = mix(cc, top, 0.35);
+  const drops = [];
+  const nd = Math.round(st.rain * 90);
+  for (let i = 0; i < nd; i++) drops.push({x: r() * W * 2, y: r() * 130});
+  function frame() {
+    for (let y = 0; y < SKY_H; y++) { ctx.fillStyle = css(mix(top, low, y / SKY_H)); ctx.fillRect(0, y, W, 1); }
+    ctx.fillStyle = css(low); ctx.fillRect(0, SKY_H, W, H - SKY_H);
+    for (let i = 0; i < n; i++) {
+      const c = clouds[i]; c.x += c.v * (1 + 3 * st.wind) / 15 * 4;
+      if (c.x > W) c.x = -c.w;
+      const u = Math.max(2, Math.round(c.w / 8)), x = Math.floor(c.x), w = Math.round(c.w);
+      ctx.fillStyle = css(cc);
+      ctx.fillRect(x + 2, c.y + u, w - 4, 2 * u); ctx.fillRect(x, c.y + u + 1, w, 2 * u - 2);
+      ctx.fillRect(x + Math.round(0.15 * w), c.y + 1, Math.round(0.3 * w), u);
+      ctx.fillRect(x + Math.round(0.4 * w), c.y, Math.round(0.3 * w), u + 1);
+      ctx.fillStyle = css(under); ctx.fillRect(x + 2, c.y + 3 * u - 1, w - 4, 1);
+    }
+    ctx.drawImage(gcv, 0, 0);
+    // Drops in screen pixels (half size here): fall 300 px/s, slant with wind.
+    const slant = 0.5 * st.wind;
+    for (const d of drops) {
+      d.y += 20; d.x += 20 * slant;
+      const sx = ((Math.floor(d.x) % (W * 2)) + W * 2) % (W * 2);
+      if (d.y / 2 >= surf[Math.floor(sx / 2)]) { d.y = r() * -20; d.x = r() * W * 2; continue; }
+      if (dropLook === "A") { ctx.fillStyle = "rgba(200,212,224,0.9)"; ctx.fillRect(sx / 2, d.y / 2, 0.5, 2); }
+      else if (dropLook === "B") { ctx.fillStyle = css(mix(low, [220, 228, 236], 0.5)); ctx.fillRect(sx / 2, d.y / 2, 0.5, 3.5); }
+      else { ctx.fillStyle = "rgba(200,212,224,0.9)"; ctx.fillRect(sx / 2, d.y / 2, 1, 1); }
+    }
+  }
+  frame();
+  setInterval(frame, 1000 / 15);
+}
+const S = document.getElementById("states");
+makePanel(S, "clear", STATES.clear, "A", "A");
+makePanel(S, "cloudy", STATES.cloudy, "A", "A");
+makePanel(S, "rain (strength 0.8)", STATES.rain, "A", "A");
+makePanel(S, "wind", STATES.wind, "A", "A");
+const D = document.getElementById("drops");
+for (const k of ["A", "B", "C"]) makePanel(D, `drops ${k}${k === "A" ? " (built)" : ""}`, STATES.rain, k, "A");
+const R = document.getElementById("wet");
+for (const k of ["A", "B", "C"]) makePanel(R, `wet soil ${k}${k === "A" ? " (built)" : ""}`, {...STATES.cloudy, wet: 1}, "A", k);
+</script>
+</body>
+</html>

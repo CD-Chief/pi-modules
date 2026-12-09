@@ -1,7 +1,7 @@
 import json
 import os
 
-from runner.telemetry import StatsWriter, build_record
+from runner.telemetry import StatsWriter, build_record, swap_mb
 
 
 def test_lines_valid_json(tmp_path):
@@ -34,3 +34,21 @@ def test_extra_unprefixed():
                        extra={"flips": 3, "brightness": None})
     assert rec["flips"] == 3 and rec["brightness"] is None
     assert "m_flips" not in rec
+
+
+def test_swap_mb_reads_vmswap(tmp_path):
+    p = tmp_path / "status"
+    p.write_text("Name:\tpython3\nVmRSS:\t  9000 kB\nVmSwap:\t  2048 kB\n")
+    assert swap_mb(str(p)) == 2.0
+
+
+def test_swap_mb_missing(tmp_path):
+    p = tmp_path / "status"
+    p.write_text("Name:\tpython3\n")
+    assert swap_mb(str(p)) == 0.0
+    assert swap_mb(str(tmp_path / "nope")) == 0.0
+
+
+def test_record_has_swap_mb():
+    rec = build_record("t", 1.0, 1, 10, 10, 0.1, 0.2, 0, {})
+    assert isinstance(rec["swap_mb"], float)

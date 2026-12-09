@@ -1,0 +1,22 @@
+import logging
+
+import pytest
+
+from runner import applog
+
+
+def _clear_farm_log():
+    log = logging.getLogger(applog.NAME)
+    for h in list(log.handlers):
+        h.close()
+        log.removeHandler(h)
+    log.propagate = True
+    log.setLevel(logging.NOTSET)
+
+
+@pytest.fixture(autouse=True)
+def clear_farm_log():
+    """The farm logger is process wide: start and end every test without handlers."""
+    _clear_farm_log()
+    yield
+    _clear_farm_log()

@@ -35,12 +35,32 @@ def px(screen, gx, gy):
 
 
 def test_size_and_blocks(screen):
-    r = make(W.World(1))
+    w = W.World(1)
+    r = make(w)
     r.draw(screen)
     assert screen.get_size() == (800, 480)
-    arr = pygame.surfarray.array3d(screen)
-    blocks = arr.reshape(C.GRID_W, 2, C.GRID_H, 2, 3)
-    assert (blocks == blocks[:, :1, :, :1, :]).all()
+    assert r.base.get_size() == (800, 480)
+    arr = pygame.surfarray.array3d(screen).transpose(1, 0, 2)
+    blocks = arr.reshape(C.GRID_H, 2, C.GRID_W, 2, 3)
+    same = (blocks == blocks[:, :1, :, :1, :]).all(axis=(1, 3, 4))
+    openm = np.pad((w.cells == W.AIR) | (w.cells == W.TUNNEL), 1, mode="edge")
+    n = sum(openm[1 + dy:1 + dy + C.GRID_H, 1 + dx:1 + dx + C.GRID_W].astype(int)
+            for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+    flat = n == 9          # open space stays flat; solid ground is textured per pixel
+    assert same[flat].all()
+    assert not same[~flat].all()            # rounding is really on
+
+
+def dig_square(w, x, y, n=4):
+    for yy in range(y, y + n):
+        for xx in range(x, x + n):
+            w.dig(xx, yy)
+
+
+def deep_dirt(w):
+    ys, xs = np.where(w.cells == W.DIRT)
+    i = int(np.argmax(ys < C.GRID_H - 60))
+    return int(xs[i]) + 20, int(ys[i]) + 30
 
 
 def test_air_is_sky(screen):
@@ -54,12 +74,57 @@ def test_dug_cell_is_tunnel(screen):
     w = W.World(1)
     r = make(w)
     r.draw(screen)
-    ys, xs = np.where(w.cells == W.DIRT)
-    x, y = int(xs[0]), int(ys[0])
+    x, y = deep_dirt(w)
+    dig_square(w, x, y)
+    r.draw(screen)
+    assert px(screen, x + 2, y + 2) == palette.WORLD["tunnel"]
+    assert not w.dirty
+
+
+def test_single_dug_cell_shows(screen):
+    w = W.World(1)
+    r = make(w)
+    r.draw(screen)
+    x, y = deep_dirt(w)
     w.dig(x, y)
     r.draw(screen)
-    assert px(screen, x, y) == palette.WORLD["tunnel"]
-    assert not w.dirty
+    cols = {tuple(screen.get_at((2 * x + i, 2 * y + j)))[:3] for i in (0, 1) for j in (0, 1)}
+    assert cols & {palette.WORLD["tunnel"], palette.WORLD["tunnel_edge"]}
+
+
+def test_dig_touches_only_its_tiles(screen):
+    from modules.antfarm import edges as E
+    w = W.World(1)
+    r = make(w)
+    r.draw(screen)
+    builds, tiles = r.edge_builds, r.edge_tiles
+    x, y = deep_dirt(w)
+    w.dig(x, y)
+    n = len(E.tiles_for({(x, y)}))
+    r.draw(screen)
+    assert r.edge_builds == builds and r.edge_tiles == tiles + n
+    assert r.edge_ms > 0
+
+
+def line_px(r):
+    from modules.antfarm import edges as E
+    ys, xs = np.nonzero(r.mat2 == E.LINE)
+    return int(xs[0]), int(ys[0])
+
+
+def test_wall_line_colour_and_light(screen):
+    w = W.World(1)
+    r = make(w)
+    x, y = deep_dirt(w)
+    dig_square(w, x, y, 6)
+    r.draw(screen)
+    lx, ly = line_px(r)
+    assert tuple(r.base.get_at((lx, ly)))[:3] == palette.WORLD["tunnel_edge"]
+    builds = r.edge_builds
+    assert r.set_tone(0.5)
+    assert r.edge_builds == builds
+    dark = tuple(r.base.get_at((lx, ly)))[:3]
+    assert all(d < c for d, c in zip(dark, palette.WORLD["tunnel_edge"]))
 
 
 def test_unchanged_frame_returns_false(screen):
@@ -130,7 +195,9 @@ def test_spoil_shade_colour(screen):
     w.set_cell(50, 10, W.SPOIL, 1)
     r = make(w)
     r.draw(screen)
-    assert px(screen, 50, 10) == palette.WORLD["spoil"][1]
+    # a lone spoil cell is all rim: each pixel touches open space (BLEND_RIM)
+    want = tuple(int(v * C.BLEND_RIM + 0.5) for v in palette.WORLD["spoil"][1])
+    assert px(screen, 50, 10) == want
 
 
 def test_queen_pellet_drawn(screen):
@@ -195,3 +262,379 @@ def test_back_wall_worker_centred(screen):
     xs, ys = ant_pixels(screen, 105, 104, (0, 0), dir=0)
     assert abs((xs.min() + xs.max()) / 2 - (2 * 105 + 1)) <= 1
     assert abs((ys.min() + ys.max()) / 2 - (2 * 104 + 1)) <= 1
+
+
+def _sealed_with_brood():
+    import random
+    from modules.antfarm import brood as B
+    from modules.antfarm.colony import Colony
+    w = W.World(1)
+    col = Colony(w, random.Random(1 ^ 0x5A17))
+    while col.queen.phase != "sealed":
+        col.update(0.5)
+    col.brood = [B.new_egg(), {"stage": "pupa", "age": 0.0, "fed": 0.0, "pile": 0}]
+    col.version += 1
+    return w, col
+
+
+def test_brood_under_queen(screen):
+    w, col = _sealed_with_brood()
+    r = make(w, colony=col)
+    assert r.draw(screen)
+    surfs = [s for s, _ in r.blit_list]
+    brood = [r.bank.brood_sprite(b, r.light) for b in col.brood]
+    qi = surfs.index(r.bank.sprite_for(col.queen))
+    assert all(surfs.index(s) < qi for s in brood)
+    br = palette.SPECIES[palette.ACTIVE_SPECIES]["brood"]
+    (_, (left, top)) = r.blit_list[surfs.index(brood[1])]
+    assert tuple(screen.get_at((left + 2, top + 1)))[:3] == br["cocoon"]
+    assert not r.draw(screen)
+
+
+def test_pellet_on_drawn_head(screen):
+    import random
+    from modules.antfarm.colony import Colony
+    w = W.World(1)
+    col = Colony(w, random.Random(1))
+    q = col.queen
+    q.winged = False
+    q.x, q.y, q.frame = 200, w.surface[200] - 1, 0
+    q.normal = (0, -1)
+    q.hface = -1
+    q.dir = 2                      # straight down: the sprite keeps facing west
+    q.carrying = 0
+    r = make(w, colony=col)
+    r.draw(screen)
+    s = r.bank.sprite_for(q)
+    pos = [p for sp, p in r.blit_list if sp is s][0]
+    pel = [p for sp, p in r.blit_list if sp is r.bank.pellet[0]][0]
+    assert pel[0] + 1 < pos[0] + s.get_width() // 2
+    assert not r.draw(screen)
+
+
+def _forager(carrying):
+    import random
+    from modules.antfarm.ants import Ant
+    from modules.antfarm.colony import Colony
+    w = W.World(1)
+    col = Colony(w, random.Random(1))
+    a = Ant("worker", 120, w.surface[120] - 1, 0, 6.0, col.rng, w)
+    a.role, a.normal, a.dir, a.frame, a.carrying = "forage", (0, -1), 0, 0, carrying
+    col.workers.append(a)
+    return w, col, a
+
+
+def _pellet_box(r, a):
+    from modules.antfarm.sprites import pellet_pos, place_fine
+    s = r.bank.sprite_for(a)
+    pos = place_fine(s.get_width(), s.get_height(), a.x, a.y, a.normal)
+    return pellet_pos(s.get_width(), s.get_height(), pos[0], pos[1], r.bank.facing(a))
+
+
+def test_forager_prey_bit_drawn(screen):
+    w, col, a = _forager("prey")
+    r = make(w, colony=col)
+    r.draw(screen)
+    want = r.bank.prey_sprite(r.light).get_at((0, 0))[:3]
+    px_, py_ = _pellet_box(r, a)
+    for dx in range(3):
+        for dy in range(3):
+            assert tuple(screen.get_at((px_ + dx, py_ + dy)))[:3] == tuple(want)
+
+
+def test_forager_crop_draws_nothing(screen):
+    w, col, a = _forager("crop")
+    r = make(w, colony=col)
+    r.draw(screen)
+    px_, py_ = _pellet_box(r, a)
+    got = [tuple(screen.get_at((px_ + dx, py_ + dy)))[:3] for dx in range(3) for dy in range(3)]
+    a.carrying = None
+    col.version += 1
+    r.draw(screen)
+    assert got == [tuple(screen.get_at((px_ + dx, py_ + dy)))[:3]
+                   for dx in range(3) for dy in range(3)]
+
+
+def _body_scene(screen):
+    import random
+    from modules.antfarm.colony import Colony
+    w = W.World(1)
+    col = Colony(w, random.Random(1))
+    col.queen.x, col.queen.y = 10, 10
+    x = 200
+    it = col.add_refuse("body", x, w.surface[x] - 1, True, dir=0, small=False)
+    r = make(w, colony=col)
+    r.draw(screen)
+    return w, col, r, it
+
+
+def test_body_item_dries(screen):
+    from modules.antfarm.sprites import place_fine
+    w, col, r, it = _body_scene(screen)
+    assert any(s is r.bank.body_fresh[(False, 0)] for s, _ in r.blit_list)
+    col.refuse_step(C.DRY_D * C.LIFE_DAY_S)
+    col.version += 1
+    r.draw(screen)
+    dry = r.bank.refuse_sprite(it, r.light)
+    assert dry is not r.bank.body_fresh[(False, 0)]
+    pos = place_fine(dry.get_width(), dry.get_height(), it["x"], it["y"], (0, -1))
+    assert (dry, pos) in r.blit_list
+
+
+def test_carried_body_ahead_of_head(screen):
+    import random
+    from modules.antfarm.ants import Ant
+    from modules.antfarm.sprites import carry_pos, place_fine
+    w, col, r, it = _body_scene(screen)
+    col.items = []
+    for d, face in ((0, 1), (4, -1)):
+        a = Ant("worker", 150, w.surface[150] - 1, d, C.WORKER_SPEED, random.Random(2), w)
+        a.dir, a.hface, a.carrying, a.role = d, face, "body", "clean"
+        col.workers = [a]
+        col.version += 1
+        r.draw(screen)
+        s = r.bank.sprite_for(a)
+        pos = place_fine(s.get_width(), s.get_height(), a.x, a.y, a.normal)
+        b = r.bank.body_fresh[(False, d)]
+        bp = carry_pos(s.get_width(), s.get_height(), pos[0], pos[1],
+                       b.get_width(), b.get_height(), d)
+        assert (b, bp) in r.blit_list
+        if d == 0:
+            assert bp[0] > pos[0] + s.get_width() // 2
+        else:
+            assert bp[0] + b.get_width() < pos[0] + s.get_width() // 2
+        assert bp[1] + b.get_height() <= pos[1] + s.get_height() - 4
+
+
+def test_wings_item_unchanged(screen):
+    w, col, r, it = _body_scene(screen)
+    col.items = [{"kind": "wings", "x": 100, "y": 50}]
+    col.version += 1
+    r.draw(screen)
+    assert any(s is r.bank.wings_item for s, _ in r.blit_list)
+
+
+def test_carried_pupa_ahead_of_head(screen):
+    import random
+    from modules.antfarm.ants import Ant
+    from modules.antfarm.sprites import carry_pos, place_fine
+    w, col, r, it = _body_scene(screen)
+    col.items = []
+    for d, face in ((0, 1), (4, -1)):
+        a = Ant("worker", 150, w.surface[150] - 1, d, C.WORKER_SPEED, random.Random(2), w)
+        a.dir, a.hface, a.carrying, a.role = d, face, "pupa", "nurse"
+        a.held = {"stage": "pupa", "age": 0.0, "fed": 0.0, "pile": 0}
+        col.workers = [a]
+        col.version += 1
+        r.draw(screen)
+        s = r.bank.sprite_for(a)
+        pos = place_fine(s.get_width(), s.get_height(), a.x, a.y, a.normal)
+        b = r.bank.brood_sprite({"stage": "pupa"}, r.light)
+        bp = carry_pos(s.get_width(), s.get_height(), pos[0], pos[1],
+                       b.get_width(), b.get_height(), d)
+        assert (b, bp) in r.blit_list
+        if d == 0:
+            assert bp[0] > pos[0] + s.get_width() // 2
+        else:
+            assert bp[0] + b.get_width() < pos[0] + s.get_width() // 2
+
+
+def test_queen_body_draws(screen):
+    import random
+    from modules.antfarm.colony import Colony
+    w = W.World(1)
+    col = Colony(w, random.Random(1))
+    x = 200
+    col.queen.x, col.queen.y = x, w.surface[x] - 1
+    col.kill_queen("age")
+    r = make(w, colony=col)
+    r.draw(screen)
+    it = [i for i in col.items if i.get("queen")][0]
+    assert any(s is r.bank.queen_body_fresh[it["dir"]] for s, _ in r.blit_list)
+    assert len(r.blit_list) == len(col.items)       # the dead queen is not drawn as an ant
+    col.refuse_step(C.DRY_D * C.LIFE_DAY_S)
+    col.version += 1
+    r.draw(screen)
+    dry = r.bank.refuse[round(r.light * C.LIGHT_LEVELS)][("dry_queen", it["dir"])]
+    assert any(s is dry for s, _ in r.blit_list)
+
+
+def test_zoom1_same_as_no_view(screen):
+    r1 = make(W.World(3))
+    r1.draw(screen)
+    a = pygame.image.tostring(screen, "RGB")
+    screen.fill((0, 0, 0))
+    r2 = make(W.World(3))
+    r2.draw(screen, (0, 0, 800, 480, 1), None)
+    assert pygame.image.tostring(screen, "RGB") == a
+
+
+def test_zoom2_cell_is_4px(screen):
+    r = make(W.World(3))
+    r.draw(screen)
+    ref = tuple(screen.get_at((0, 0)))
+    r.draw(screen, (0, 0, 400, 240, 2))
+    assert {tuple(screen.get_at((x, y))) for x in range(4) for y in range(4)} == {ref}
+    cell = tuple(screen.get_at((200 * 2, 120 * 2)))
+    r.draw(screen)
+    assert cell == tuple(screen.get_at((200, 120)))
+
+
+def test_card_not_zoomed_and_hides_badge(screen):
+    from modules.antfarm.render import CARD_X, CARD_Y, build_badge
+    summary = {"colony": 1, "queen_cause": "age", "queen_life_y": 1.0, "screen_days": 2.0,
+               "born": 1, "peak": 1, "laid": 1, "rooms": 1, "finds": 1, "deaths_age": 1,
+               "deaths_hunger": 0}
+    r = make(W.World(3))
+    r.set_end(summary, 100)
+    badge = build_badge(2)
+    r.draw(screen, (100, 100, 400, 240, 2), badge)
+    want = tuple(r.card.get_at((2, 2)))[:3]
+    got = tuple(screen.get_at((CARD_X + 2, CARD_Y + 2)))[:3]
+    r.set_end(None, 0)
+    r.draw(screen, (100, 100, 400, 240, 2), None)
+    plain = tuple(screen.get_at((CARD_X + 2, CARD_Y + 2)))[:3]
+    assert got != plain and all(abs(a - b) <= 40 for a, b in zip(got, want))
+
+
+def test_badge_only_when_given(screen):
+    from modules.antfarm.render import BADGE_IN, build_badge
+    r = make(W.World(3))
+    r.draw(screen, (0, 0, 400, 240, 2), None)
+    bare = pygame.image.tostring(screen, "RGB")
+    b = build_badge(2)
+    r.draw(screen, (0, 0, 400, 240, 2), b)
+    assert pygame.image.tostring(screen, "RGB") != bare
+    r2 = make(W.World(3))
+    r2.draw(screen, (0, 0, 400, 240, 2), None)
+    at = (800 - BADGE_IN - b.get_width() // 2, BADGE_IN + b.get_height() // 2)
+    plain = tuple(screen.get_at(at))
+    r.draw(screen, (0, 0, 400, 240, 2), b)
+    r.draw(screen, (0, 0, 400, 240, 2), None)
+    r.draw(screen, (0, 0, 400, 240, 2), b)
+    assert tuple(screen.get_at(at)) != plain
+
+
+def test_unchanged_view_returns_false(screen):
+    r = make(W.World(3))
+    v = (50, 40, 400, 240, 2)
+    assert r.draw(screen, v) is True
+    assert r.draw(screen, v) is False
+    assert r.draw(screen, (60, 40, 400, 240, 2)) is True
+
+
+def test_food_item_drawn_and_gone_after_take(screen):
+    import random
+    from modules.antfarm import food as FD
+    from modules.antfarm.colony import Colony
+    from modules.antfarm.sprites import place_fine
+    w = W.World(1)
+    col = Colony(w, random.Random(1))
+    col.queen.x, col.queen.y = 10, 10
+    x = 200
+    it = {"kind": "seed", "x": x, "y": w.surface[x] - 1, "left": 1, "t": 0.0}
+    col.foods = [it]
+    r = make(w, colony=col)
+    r.draw(screen)
+    s = r.bank.food_sprite(it, r.light)
+    left, top = place_fine(s.get_width(), s.get_height(), it["x"], it["y"], (0, -1))
+    # Seed grid row 1, column 1 is "S".
+    want = tuple(s.get_at((1, 1)))[:3]
+    assert tuple(screen.get_at((left + 1, top + 1)))[:3] == want
+    assert top + s.get_height() == 2 * it["y"] + 2
+    FD.take(col, it)
+    col.version += 1
+    r.draw(screen)
+    assert not any(sp is s for sp, _ in r.blit_list)
+    assert tuple(screen.get_at((left + 1, top + 1)))[:3] != want
+
+
+def test_carried_seed_pellet(screen):
+    w, col, a = _forager("seed")
+    r = make(w, colony=col)
+    r.draw(screen)
+    p = r.bank.carried(a, r.light)
+    assert p.get_size() == (3, 2)
+    px_, py_ = _pellet_box(r, a)
+    assert tuple(screen.get_at((px_ + 1, py_ + 1)))[:3] == tuple(p.get_at((0, 0)))[:3]
+
+
+def test_trail_overlay(screen):
+    import random
+    from modules.antfarm.colony import Colony
+    w = W.World(1)
+    col = Colony(w, random.Random(1))
+    x = 30
+    y = w.surface[x] - 3
+    col.trails.lay(x, y, 3.0)
+    off = make(w, colony=col)
+    off.draw(screen)
+    plain = px(screen, x, y)
+    on = make(w, colony=col)
+    on.show_trails = True
+    on.draw(screen)
+    green = px(screen, x, y)
+    assert green[1] - max(green[0], green[2]) > plain[1] - max(plain[0], plain[2])
+    off2 = make(w, colony=col)
+    off2.draw(screen)
+    assert px(screen, x, y) == plain and off2.trail_surf is None
+
+
+def test_store_heap_drawn(screen):
+    from modules.antfarm.food import store_layout
+    w, col = _sealed_with_brood()
+    col.brood = []
+    col.queen.x, col.queen.y = 2, 2
+    col.food = 1.0
+    col.version += 1
+    r = make(w, colony=col)
+    r.draw(screen)
+    kind, left, top = store_layout(col.nest, 12)[0]
+    assert kind == "S"
+    at = (left + 2, top)
+    assert tuple(screen.get_at(at))[:3] != palette.WORLD["tunnel"]
+    col.food = 0.0
+    assert r.draw(screen)                   # count changed: redrawn with no ant moving
+    assert tuple(screen.get_at(at))[:3] == palette.WORLD["tunnel"]
+
+
+def make_wx(world, state, mono=lambda: 0.0):
+    from datetime import datetime, timezone
+    from modules.antfarm.weather import Weather
+    clock = SkyClock(at=datetime(2026, 6, 21, 12, 0, tzinfo=timezone.utc), speed=1e-9)
+    sky = Sky(1, (51.48, 0.0), clock, mono=lambda: 0.0, weather=Weather(1, state))
+    return Renderer(world, palette.WORLD, sky, mono=mono)
+
+
+def test_wet_lut_darkens_grass_not_dirt():
+    from modules.antfarm.render import build_lut
+    dry, wet = build_lut(palette.WORLD), build_lut(palette.WORLD, wet=1.0)
+    g = palette.WORLD["grass"][0]
+    assert tuple(wet[W.GRASS, 0]) == tuple(round(c * 0.7) for c in g)
+    assert (wet[W.DIRT] == dry[W.DIRT]).all()
+
+
+def test_rain_redraws_and_shows_drops(screen):
+    from modules.antfarm.palette import SKY
+    from modules.antfarm.render import mix
+    t = [0.0]
+    w = W.World(1)
+    r = make_wx(w, "rain", mono=lambda: t[0])
+    assert r.draw(screen) is True
+    t[0] += 0.1
+    assert r.draw(screen) is True
+    color = mix(r.sky.low, SKY["drop"], 0.7)
+    found = sum(1 for x, y in r.rain.drops[:r.rain.active]
+                if tuple(screen.get_at((int(x), max(0, int(y)) + 1)))[:3] == color)
+    assert found > 0
+    for _ in range(50):
+        t[0] += 0.2
+        r.draw(screen)
+        for x, y in r.rain.drops[:r.rain.active]:
+            assert y + C.RAIN_DROP[1] < w.surface[int(x) // C.SCALE] * C.SCALE
+
+
+def test_clear_second_draw_false(screen):
+    r = make_wx(W.World(1), "clear")
+    assert r.draw(screen) is True
+    assert r.draw(screen) is False

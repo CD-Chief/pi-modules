@@ -97,3 +97,293 @@ Logs: `.run-block/logs/overnight-20261207-0231` (git-ignored). Not run: the full
 - Spoil coloured by layer, founding about 50 minutes: confirmed.
 - One-sided mound and plug at the top of the shaft: kept for now; ceiling walking parked.
 - Phase 2 block 3 choices (save every 5 minutes, `--new-world` only, test runs leave the save alone): not yet asked.
+
+## Overnight run summary, 2026-12-07 16:23 to 17:05 (42 min)
+
+Stopped after 1 blocks (the -MaxBlocks limit). Blocks: docs/plans/phase-3-block-3.md (review round 2 clean).
+
+Commits:
+
+- 1c77e27 Review phase 3 block 3, round 2: no blocking findings
+- 761aa1b Phase 3 block 3 fixes: review file, status, next steps
+- 253d9b0 Cleaners leave fetch once no refuse is left inside
+- ef872ca Review phase 3 block 3, round 1: one blocking finding
+- 52cbc2e Phase 3 block 3: decisions, status, README, owner to-do
+- 6fc974a Draw bodies fresh and dried, cases, husks and a carried body
+- 250e60e Save hunger, lifespans and deaths; refuse and death stats
+- 6cc02c9 Cleaners carry refuse out and drop it where they choose, so a midden forms
+- 14b191e Cocoon cases and prey husks are refuse; dropped refuse decays and is capped
+- 8d3969c Workers get hungry and eat from the food store or the queen's reserve
+- 4666672 Workers have a lifespan and die, leaving a body that falls to the floor
+
+Logs: `.run-block/logs/overnight-20261207-1623` (git-ignored). Not run: the full test suite and soak runs. Nothing pushed, nothing merged into main.
+
+## Plan phase 4 block 1, docs/plans/phase-4-block-1.md, 2026-12-08
+
+1. Gesture mode by default.
+   - Question: until the touch probe has been run on the Pi, should the farm expect pinch (two fingers) or use the fallback (one-finger drag pans, double tap steps the zoom 1x to 4x and then back to auto)?
+   - Options: pinch by default; fallback by default; detect at run time from the first two-finger touch.
+   - Chosen: fallback by default, switched with `"touch": {"gestures": "pinch"}` in `settings.local.json` once the probe says `pinch: yes`. Fallback works with the mouse events SDL already sends for one finger, so it cannot break touch; run-time detection would change what a double tap means halfway through a day.
+   - Depends on it: `runner/settings.py` (default), `runner/gestures.py`, `modules/antfarm/camera.py` (`double_tap`), README.
+   - Change later: one settings line; no code.
+   - Demo: `docs/design/phase-4-block-1.html`, section 3.
+2. Badge while the camera is held by touch (manual).
+   - Question: show anything on screen while the camera is in manual?
+   - Options: A no badge; B a small pill at the top right with the zoom step and "manual"; C corner brackets.
+   - Chosen: B. It tells why the camera is not following events and how far it is zoomed; it uses the end card's panel colours and hides while the end card shows.
+   - Depends on it: `modules/antfarm/render.py` (badge surface), its render test.
+   - Change later: small (one function; A is deleting it).
+   - Demo: `docs/design/phase-4-block-1.html`, section 2 (A, B, C side by side, B outlined).
+
+## Plan phase 4 block 2, docs/plans/phase-4-block-2.md, 2026-12-08
+
+- Question: how the auto director paces shots and how close it goes.
+- Options seen: (a) close-ups held 20 s, a wide shot of 30 s after every 3 close-ups or when nothing is happening, zoom 2 for moving subjects and 3 for still ones, no caption; (b) longer close-ups (45 to 60 s) with rarer wide shots; (c) mostly wide with short close-ups; with or without a caption naming the shot.
+- Chosen: (a), provisional (overnight). It matches the roadmap ("at least about 20 s", "now and then") and keeps the farm lively; every number is one config value (`CAM_HOLD_S`, `CAM_WIDE_S`, `CAM_WIDE_EVERY`, `CAM_EVENTS` zooms), and a caption can be added later.
+- Files that depend on it: `modules/antfarm/config.py`, `modules/antfarm/director.py`, `tests/test_director.py`.
+- Work to change later: small (config values and the tests that pin them).
+- Demo: none (no new screen element). Check on the device: the "Phase 4 block 2: device check" in `docs/owner-todo.md`.
+
+## Plan phase 4 block 3, docs/plans/phase-4-block-3.md, 2026-12-08
+
+- Question: how rounded edges should look (the roadmap says "chosen from a demo").
+- Options seen, side by side in the demo at 1x, at 4x on a chamber and at 4x on the surface: (A) today's square cells; (B) quarter tiles, chamfered corners only; (C) a smoothed edge, quarters from a 3x3 average of open cells; (D) C plus a one pixel darker wall line (`tunnel_edge`) on the tunnel side of walls.
+- Chosen: D, provisional (overnight). It reads most like Terraria and the roadmap asks for that look; C is the same code with `EDGE_LINE = False`, so switching is one line. B was left out: slopes stay stepped.
+- Files that depend on it: `modules/antfarm/edges.py`, `modules/antfarm/render.py`, `modules/antfarm/config.py` (`EDGE_LINE`), `tests/test_edges.py`, `tests/test_render.py`.
+- Work to change later: C is one config value; going back to square cells (A) means dropping the edge layer (a small revert of steps 2 and 3).
+- Demo: `docs/design/phase-4-block-3.html` (not opened overnight; prototype renders of a real seed 42 world with a test chamber carved in). Check on the device: "Phase 4 block 3: device check" in `docs/owner-todo.md` (added by the build).
+
+## Plan phase 5 block 1, docs/plans/phase-5-block-1.md, 2026-12-08
+
+- Question: how food on the surface should look (screen work, chosen from a demo).
+- Options seen, side by side in the demo by day and at night, true size and 6 times: (A) flat colours; (B) shaded with a highlight: tan seed, pale grub as the insect, amber honeydew drop; (C) a dark fly with pale wings and a clear bluish drop.
+- Chosen: B, provisional (overnight). It reads against both the sky and the dark ants; C's fly is close to the ants' colour at true size, A looks flat next to the shaded ants.
+- Files that depend on it: `modules/antfarm/palette.py` (food colours), `modules/antfarm/sprites.py` (food grids), `tests/test_render.py`.
+- Work to change later: small (colours and three pixel grids).
+- Demo: `docs/design/phase-5-block-1.html` (not opened overnight; less than 800 MB free).
+
+## Plan phase 5 block 1, docs/plans/phase-5-block-1.md, 2026-12-08 (amounts)
+
+- Question: food kinds, amounts and how often food appears.
+- Options seen: keep today's intake (about 20 loads a colony day) or make food scarcer or richer than today.
+- Chosen: today's intake, provisional (overnight): seed 1 load, insect 6, honeydew 8 (weights 0.40, 0.25, 0.35), one item per 200 sim s on average, at most 8 on the surface, within 80 cells of the entrance, spoiled after 3 colony days. Safest: the grown colony (about 60 workers) and the lifecycle check were tuned on this intake. The build's step 6 compares a 60 day run with the same run before the block.
+- Files that depend on it: `modules/antfarm/config.py` (`FOOD_*`), `modules/antfarm/food.py`, `tests/test_food.py`, `tests/test_forage.py`.
+- Work to change later: config values only.
+- Demo: none.
+
+## Plan phase 5 block 2, docs/plans/phase-5-block-2.md, 2026-12-08
+
+- Question: how strong and how lasting trails are, and how readily ants follow them.
+- Options seen: short trails (half-life about 60 sim s, gone within minutes of the food) or long ones (half-life 600 s or more, lasting days); everyone follows or few follow.
+- Chosen, provisional (overnight): half-life 200 sim s (a trail fades below sensing about 1.5 colony days after its food is gone, about half the 3 day food life); Deneubourg weight with k 0.3 and n 2, times a hunger factor (0.6 to 1) and times (1 - liberty), liberty spread evenly 0 to 0.6 over workers; a refusal holds 30 sim s before the ant may choose again. It gives a visible trail while food lasts and visible refusals, as the roadmap asks; every value is one config line.
+- Files that depend on it: `modules/antfarm/config.py` (`PHER_*`), `modules/antfarm/trails.py`, `modules/antfarm/workers.py`, `tests/test_trails.py`.
+- Work to change later: config values and the tests that pin them.
+- Demo: none (nothing new drawn by default; `main.py --trails` shows the grid for checks).
+
+## Plan phase 5 block 2, docs/plans/phase-5-block-2.md, 2026-12-08 (saving trails)
+
+- Question: whether the trail grid is saved across restarts.
+- Options seen: save it (96k numbers in the save, or a separate file), or keep it in memory only.
+- Chosen: memory only, provisional (overnight). Trails fade in about 1.5 colony days anyway, a restart only costs the current trail, and adding a save later is additive.
+- Files that depend on it: `modules/antfarm/colony.py`, `modules/antfarm/state.py`.
+- Work to change later: small (one saved key, read with `.get`).
+- Demo: none.
+
+## Plan phase 5 block 3, docs/plans/phase-5-block-3.md, 2026-12-09 (store look)
+
+- Question: how the food store looks in the founding chamber.
+- Options seen: A, a mixed heap of seeds and honeydew drops (rows 5, 4, 3, at most 12 pellets); B, a row of honeydew drops along the floor; C, a heap of seeds only. All at the near end of the chamber floor, the brood pile staying at the far end.
+- Chosen: A, provisional (overnight). It reads as "food" at a glance, uses the food colours already approved in block 1, and its size shows the store level in 12 steps.
+- Files that depend on it: `modules/antfarm/config.py` (`STORE_*`), `modules/antfarm/food.py` (`store_layout`), `modules/antfarm/sprites.py` (the drop grid), `modules/antfarm/render.py`, `tests/test_food.py`, `tests/test_render.py`.
+- Work to change later: small (B is a different layout function, C a pattern of all seeds: `STORE_PATTERN`).
+- Demo: `docs/design/phase-5-block-3.html` (not opened overnight).
+
+## Plan phase 5 block 3, docs/plans/phase-5-block-3.md, 2026-12-09 (tap rules)
+
+- Question: what a tap on the farm drops, and how often.
+- Options seen: a fixed kind (always a seed, or always an insect) or a kind by the spawn weights; no limit or a small cap; drop at once (a double tap to reset the camera would also drop food) or wait out the double tap window; director cuts to the drop or not.
+- Chosen, provisional (overnight): one item of a kind drawn by the spawn weights, full loads; at most 4 dropped items on the surface at once (natural food keeps its own cap of 8); the drop waits 0.45 s and a double tap cancels it; a tap more than 2 cells under the ground does nothing; the director cuts to a dropped item at once (zoom 2) and now and then follows an ant that takes up a trail. Safest: no gesture clash, the colony's food balance cannot be swamped, every value is one config line.
+- Files that depend on it: `modules/antfarm/config.py` (`FOOD_TAP_*`, `FOOD_DROP_MAX`, `CAM_EVENTS`, `CAM_PREEMPT`), `modules/antfarm/food.py`, `modules/antfarm/__init__.py`, `tests/test_food.py`, `tests/test_touch_wiring.py`, `tests/test_director.py`.
+- Work to change later: config values; a fixed kind is one line in `food.drop`.
+- Demo: none.
+
+## Plan phase 6 block 1, docs/plans/phase-6-block-1.md, 2026-12-09 (autostart)
+
+- Question: how the farm starts on boot and comes back after a crash.
+- Options seen: A, a systemd user service started by an XDG autostart entry (`~/.config/autostart/antfarm.desktop`) after the desktop is up; B, `lwrespawn` in a user labwc autostart file (the Pi's own respawn loop); C, a system service with its own display session (needs sudo, replaces the desktop).
+- Chosen, provisional (overnight): A. It gives a stop command (`systemctl --user stop antfarm`), restarts on any exit, a memory cap and journal output, needs no sudo, and leaves the panel and desktop alone. A user labwc autostart file (B) may replace the system one and drop the panel. Nothing is installed overnight: the builder writes the templates and scripts; you run `scripts/appliance-install.sh` (commands in `docs/owner-todo.md`).
+- Files that depend on it: `deploy/antfarm.service`, `deploy/antfarm.desktop`, `deploy/session-start.sh`, `scripts/appliance-install.sh`, `scripts/appliance-uninstall.sh`, `tests/test_appliance.py`, `docs/live-farm.md`.
+- Work to change later: small (B is one autostart line; the scripts uninstall A cleanly).
+- Demo: none.
+
+## Plan phase 6 block 1, docs/plans/phase-6-block-1.md, 2026-12-09 (restart, memory cap, log)
+
+- Question: how hard the service retries, how much memory it may use, and where the log goes.
+- Options seen: restart only on failure or always; a start rate limit (gives up after a crash loop) or none; a memory cap or none; log to the journal only (volatile on this Pi, lost on reboot), a rotating file, or both.
+- Chosen, provisional (overnight): `Restart=always`, 10 s apart, never give up (Esc also quits and comes back after 10 s; stop with `systemctl --user stop antfarm`); `MemoryMax=400M` (the farm uses 40 to 130 MB; a leak past 400 MB is killed and restarted instead of starving the Pi); `farm.log` in the data folder, 1 MB with 2 older files (start, stop, crash tracebacks), stdout still to the journal.
+- Files that depend on it: `deploy/antfarm.service`, `runner/applog.py`, `main.py`, `tests/test_applog.py`, `tests/test_appliance.py`.
+- Work to change later: one line each in the unit file or `open_log` defaults, then rerun the installer.
+- Demo: none.
+
+## Plan phase 6 block 2, docs/plans/phase-6-block-2.md, 2026-12-09 (health limits)
+
+- Question: what counts as a healthy multi-day run on the device, and how memory is measured.
+- Options seen: extend `tools/soak.py` (sim time, no restarts or log) or a new `tools/health.py` on wall time with `farm.log`; memory as `rss_mb` alone (falls when the Pi swaps the farm out, as the live stats of 2026-12-07 to 09 show: 128, 83, 39 MB with objects flat) or `rss_mb + swap_mb` (new stat from `VmSwap`); limits strict or loose.
+- Chosen, provisional (overnight): a new `tools/health.py`; footprint `rss_mb + swap_mb`; memory slope at most 4 MB a day per run of 12 h or more (first hour left out), peak footprint 300 MB (three quarters of the 400 MB cap), objects at most 1000 a day, CPU median 25 and 95th percentile 50 percent of one core, median fps at least 13, no gap over 10 minutes, no crash and no unclean start in `farm.log`. Every measured value is printed, so a limit can be moved after the first real run.
+- Files that depend on it: `runner/telemetry.py`, `tools/health.py`, `tests/test_health.py`, `tests/test_telemetry.py`, `docs/owner-todo.md`, `docs/live-farm.md`.
+- Work to change later: small (constants at the top of `tools/health.py`).
+- Demo: none (no screen change).
+
+## Plan phase 7 block 1, docs/plans/phase-7-block-1.md, 2026-12-09 (rain and wet soil looks)
+
+- Question: how rain drops and wet soil look.
+- Options seen: drops A (short pale streaks, 1 by 4 screen pixels), B (long faint streaks, 1 by 7, near the sky colour), C (round drops, 2 by 2); wet soil A (grass, topsoil and spoil darken up to 30 percent), B (every soil layer 20 percent), C (A plus the dirt at half).
+- Chosen, provisional (overnight): drops A and wet soil A. A streak reads as rain at arm's length on a 5 inch screen; darkening only the top layers matches rain soaking the surface and leaves the tunnels as they are.
+- Files that depend on it: `modules/antfarm/config.py` (`RAIN_DROP`, `WET_DARK`), `modules/antfarm/render.py`, `modules/antfarm/palette.py`, `tests/test_render.py`.
+- Work to change later: small (constants in `config.py`).
+- Demo: `docs/design/phase-7-block-1.html` (all options side by side; not opened overnight, Pi memory).
+
+## Plan phase 7 block 1, docs/plans/phase-7-block-1.md, 2026-12-09 (simulated weather and block split)
+
+- Question: how the simulated weather behaves, which clock it runs on, whether it is saved, and how phase 7 is split.
+- Options seen: weather on sim time (fast-forward sees rain) or on the sky clock (follows the real day, like the sun, and matches the real weather of block 4); saved in the save file or rebuilt from seed and date; Open-Meteo first or a simulated model first.
+- Chosen, provisional (overnight): sky clock; deterministic from seed and local date, not saved; four states with rain only after cloudy; clear 1 to 5 h, cloudy 1 to 3 h, rain 20 to 90 min, wind 30 min to 2 h; changes ease over 10 minutes, clouds build for 20 minutes before rain; soil wet after 30 minutes of full rain, dry 3 hours after. Blocks: 1 model and sky, 2 ants in rain and director events, 3 rain washes the mound (wear removed), 4 Open-Meteo with the simulated fallback.
+- Files that depend on it: `modules/antfarm/weather.py`, `modules/antfarm/config.py`, `modules/antfarm/sky.py`, `modules/antfarm/__init__.py`, `main.py`, `tests/test_weather.py`.
+- Work to change later: numbers small (constants); moving weather to sim time medium (the update call and the tests).
+- Demo: `docs/design/phase-7-block-1.html` (the four states).
+
+## Plan phase 7 block 2, docs/plans/phase-7-block-2.md, 2026-12-09 (ants in rain)
+
+- Question: how the colony reacts to rain: when ants shelter and for how long, when and how they plug the entrance, and how the director weighs weather events.
+- Options seen: rain as a role stimulus (slow, roles change every few minutes) or a colony shelter flag (at once); shelter for the whole rain or capped (weather runs on the real clock, so fast-forward and `--weather rain` hold rain for thousands of sim hours); plug the whole plug depth or one row; reopen by the normal dig role or by the pluggers after a hold; storm as a normal event or one that cuts in.
+- Chosen, provisional (overnight): a colony shelter flag; starts at eased rain 0.2, ends below 0.1, at most 5400 sim s, ended early when the store is under one meal and a worker is at hunger 0.7; in a storm (strength 0.7 or more, eased rain 0.5) 2 workers fill one cell per shaft column once every worker is inside, and reopen it 120 sim s after the shelter ends; events rain 9/120/2, storm 12/180/1 (cuts in), wind 6/90/2, plug 9/120/3, unplug 6/90/3.
+- Files that depend on it: `modules/antfarm/config.py`, `modules/antfarm/shelter.py`, `modules/antfarm/workers.py`, `modules/antfarm/roles.py`, `modules/antfarm/colony.py`, `modules/antfarm/state.py`, `tests/test_shelter.py`.
+- Work to change later: numbers small (constants); a different plug shape medium (`plug_tops` and its tests).
+- Demo: none (no new look; plug cells are spoil cells, rain looks from block 1).
+
+## Plan phase 7 block 3, docs/plans/phase-7-block-3.md, 2026-12-09 (rain washes the mound)
+
+- Question: how rain changes the spoil mound once the phase 3 wear is removed, and how fast.
+- Options seen: A wash from the top (highest grain removed, the mound shaved into a plateau); B slide then wash (a grain on a step of 2 or more rows slides to the lower side, otherwise it is washed away: the mound slumps lower and wider, then thins); C slide only (spreads, never shrinks).
+- Chosen, provisional (overnight): B, washing from eased rain 0.2, one grain per 15 sim s of full rain (30 s at rain 0.5), slide on a step of 2 rows. Dry weather leaves the mound alone. Stats key `worn` removed; `washed` and `slid` added.
+- Why: B reads most like wet soil slumping and still returns the ground to its old line; the rate moves about 100 grains in an hour of medium rain, near the old wear's 30 an hour averaged over a day with one or two showers.
+- Files that depend on it: `modules/antfarm/config.py` (`WASH_RAIN`, `WASH_S`, `SLIDE_STEP`), `modules/antfarm/colony.py` (`wash_step`), `modules/antfarm/state.py`, `modules/antfarm/__init__.py`, `tests/test_wash.py`.
+- Work to change later: numbers are one line each in config; A is the slide branch switched off (a few lines); keeping a dry wear would bring back a small timer.
+- Demo: `docs/design/phase-7-block-3.html` (A, B, C side by side, B marked built).
+
+## Plan phase 7 block 4, docs/plans/phase-7-block-4.md, 2026-12-09 (live weather from Open-Meteo)
+
+- Question: how the farm follows the real weather: how often it asks Open-Meteo, how its reply maps onto clear, cloudy, rain and wind, how precise the location sent is, when it gives up and goes back to the simulated weather, and in which runs it is used at all.
+- Options seen: fetch in the frame loop (simple, can freeze the display on a network stall) or in a daemon thread (chosen); fall back to simulated at once on a failed fetch (flips on every blip) or after a stale time (chosen, 40 min); keep using the cached hourly forecast while offline (hides the switch the roadmap asks for) or not (chosen); coordinates at 2 decimals (about 1 km) or 1 decimal (about 11 km, chosen); wind threshold 25, 30 (chosen) or 40 km/h.
+- Chosen, provisional (overnight): fetch every 15 min, retry 5 min after a failure, 10 s timeout, simulated after 40 min without a good sample; WMO rain codes give rain (drizzle 0.3, thunder 1.0 so a thunderstorm plugs the entrance, else 0.3 + mm/4 up to 1.0); wind from 30 km/h mean or 45 km/h gusts; cloudy from 60 percent cloud cover or cloudy, fog and snow codes; live only when the sky runs on the real clock and the run is not headless; `--weather sim` and `"weather": {"live": false}` turn it off. Coordinates never logged.
+- Files that depend on it: `runner/openmeteo.py`, `modules/antfarm/weather.py`, `modules/antfarm/config.py`, `modules/antfarm/__init__.py`, `runner/settings.py`, `main.py`, `settings.example.json`, `tests/test_openmeteo.py`, `tests/test_weather.py`.
+- Work to change later: numbers small (constants); turning it off is one setting.
+- Demo: none (no new look).
+- Owner action: set the real location in `settings.local.json` if it is still the placeholder; device check "Phase 7 block 4" in `docs/owner-todo.md` (added by the build).
+
+## Overnight run summary, 2026-12-08 22:49 to 02:02 (192 min)
+
+Phases up to 7 done (the -EndPhase limit); later phases not started. This run: docs/plans/phase-4-block-1.md (review round 1 clean); docs/plans/phase-4-block-2.md (review round 1 clean); docs/plans/phase-4-block-3.md (review round 1 clean); phase 4 done (run the long tests, then merge dev into main); docs/plans/phase-5-block-1.md (review round 1 clean); docs/plans/phase-5-block-2.md (review round 1 clean); docs/plans/phase-5-block-3.md (review round 2 clean); phase 5 done (run the long tests, then merge dev into main); docs/plans/phase-6-block-1.md (review round 2 clean); docs/plans/phase-6-block-2.md (review round 2 clean); phase 6 done (run the long tests, then merge dev into main); docs/plans/phase-7-block-1.md (review round 1 clean); docs/plans/phase-7-block-2.md (review round 2 clean); docs/plans/phase-7-block-3.md (review round 2 clean); docs/plans/phase-7-block-4.md (review round 1 clean); phase 7 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- 601e6e2 Review phase 7 block 4, round 1: no blocking findings
+- 75ded43 Phase 7 block 4 docs: device check, decisions, status, README
+- 7ad6eaa Live weather on the real-clock live farm, --weather sim, weather.live setting
+- 4d83fdd Weather follows a live sample when fresh, simulated otherwise
+- 981c2fc Open-Meteo client: rounded request, parsed sample, daemon fetcher
+- e9bfc8e Plan phase 7 block 4: live weather from Open-Meteo, simulated when offline
+- 1667dc5 Review phase 7 block 3, round 2: no blocking findings
+- 3949818 Fix phase 7 block 3 round 1: screenshots redone, status and next steps
+- 2c63250 Flat-layer wash test always asserts on a known flat run
+- c2f0123 Review phase 7 block 3, round 1: fix the findings
+- 44ae20a Status and next steps after building phase 7 block 3
+- 53d6aca Decisions and device check for phase 7 block 3
+- d9d1d00 Rain washes the spoil mound down; mound wear removed
+- 4dbc098 Plan phase 7 block 3: rain washes the mound, wear removed
+- a73e326 Review phase 7 block 2, round 2: no blocking findings
+- d45a5c0 Docs for phase 7 block 2 review round 1 fixes
+- e901074 No spoil trips while the rain plug is in; storm preempt test in the director
+- a3356a9 Review phase 7 block 2, round 1: fix the findings
+- 69748b9 Docs for phase 7 block 2 build
+- ce3e7e6 Feed weather to the colony; shelter and plug stats
+- 602b0c1 Rain shelter, storm plug, weather events and save keys
+- 048ed77 Plan phase 7 block 2: ants in rain and weather events
+- c7e971e Review phase 7 block 1, round 1: no blocking findings
+- ec81067 Docs for phase 7 block 1 build
+- caf808f Weather flag, module wiring and stats
+- b882f46 Rain drops and wet soil in the renderer
+- b618a09 Sky follows the weather: cover, gloom, darker clouds, wind drift
+- 0b88927 Weather model: simulated day plan, easing, wet soil
+- e57dbd3 Plan phase 7 block 1: simulated weather in the sky
+- 647405e Review phase 6 block 2, round 2: no blocking findings
+- d173349 Fixes for phase 6 block 2 review round 1
+- dddb3c1 health: accept --since with a UTC offset
+- f2a7e6c Review phase 6 block 2, round 1: one blocking finding
+- 885b05e Docs for phase 6 block 2: 3 day run, health tool, decisions, status
+- cd57b62 Add tools/health.py: multi-day stats and farm.log checks
+- da28f3c Add swap_mb to stats records
+- 095c82a Plan phase 6 block 2: multi-day health judge
+- 2fa778f Review phase 6 block 1, round 2: no blocking findings
+- 2c78d43 Fixes for phase 6 block 1 review round 1
+- 73fe7b8 Log pygame import and init failures inside the logged try
+- b2e0e16 Clear the farm logger before and after every test
+- a5de4a6 Review phase 6 block 1, round 1: logger leaks between tests
+- 403d813 Docs for phase 6 block 1
+- 50d0ebd Appliance install and uninstall scripts with tests
+- c7286f7 Service unit, autostart entry and session launcher templates
+- ca0babc cpu_pct in every stats record
+- d835e8b Rotating farm.log with start, stop and crash lines on persisting runs
+- e20cf8b Plan phase 6 block 1: autostart service, crash restart, bounded log
+- 22b7591 Review phase 5 block 3, round 2: no blocking findings
+- 6cbfc0d Fix phase 5 block 3 round 1: store screenshot retaken in daylight with the heap clear
+- 8ee83bd Review phase 5 block 3, round 1: retake the store screenshot
+- 71c126b Docs for phase 5 block 3
+- cf7b661 Store counters: food in, used and over; tap on the surface drops food; director cuts to dropped food and follows trail recruits
+- 3f57bb9 Food store heap in the founding chamber
+- bbc68b8 Trail mask follows the surface; range turn-back waits before a new choice
+- 9d9177f Plan phase 5 block 3: food store and tap to drop food
+- eb55db8 Review phase 5 block 2, round 1: no blocking findings
+- c64da03 Docs for phase 5 block 2
+- d2fb59a Trail overlay for checks
+- cdbd048 Trail stats; trails fade when the food is gone
+- f6c8f26 Foragers lay trail on the way home; searching foragers choose whether to follow
+- f4a279d Trail pheromone grid that fades and spreads
+- 27624f5 Plan phase 5 block 2: pheromone trails
+- 4fbe8b5 Review phase 5 block 1, round 1: no blocking findings
+- 66eb121 Trim status
+- a5ba98b Docs for phase 5 block 1
+- aaf7da2 Food stats: items, loads, spawned, spoiled
+- af4083e Draw seeds, insects and honeydew on the surface
+- 1644cea Foragers find food only by touching it
+- 8b111bf Food items on the surface: kinds, spawning, spoiling, saved
+- e2c0a84 Baseline numbers before surface food
+- c72a03f Plan phase 5 block 1: food on the surface, found by touch, with the food demo
+- 3919607 Review phase 4 block 3, round 1: no blocking findings
+- 4a115c0 Docs for phase 4 block 3: decisions, status, device check
+- 402c259 Edge stats: edge_ms and edge_tiles
+- db0de3a Edge layer: pad each array once
+- 0107f9d Draw the ground from the edge layer: rounded edges and the wall line
+- e411f56 Edge layer: smoothed open and solid quarters, wall line, tiles
+- aed4343 Rooms test: a digger with no face may rest at once
+- ac2da04 Status: phase 4 block 3 planned
+- 3136f37 Plan phase 4 block 3: rounded edges, with the edge demo
+- 0a91770 Review phase 4 block 2, round 1: no blocking findings
+- 6ef9344 Docs for phase 4 block 2: decisions, status, README, device check
+- d013990 Camera follows the director's target in auto; cam_kind, cam_shots, cam_events stats
+- 797709a The auto director
+- ac5bf01 The simulation emits director events
+- a9f8cac Event list for the auto director
+- d857ff9 Status under 500 words
+- 2bc1418 Plan phase 4 block 2: the auto director
+- 107e6ec Review phase 4 block 1, round 1: no blocking findings
+- d41be84 Status under 500 words
+- 0936e73 Docs for phase 4 block 1: decisions, status, README touch and camera, device checks
+- d48dae2 Zoomed drawing, manual badge, camera stats and --camera
+- 8bc9c34 Ant farm camera: whole-step zoom, pan, pinch, double tap, back to auto
+- c48c835 Runner: gestures to modules, wake press used up, touch.gestures setting
+- 8b58d7d Gesture recognizer in the runner: tap, double tap, drag, pinch
+- 8effef2 Touch probe tool: records touch and mouse events, reports whether pinch arrives
+- 6798667 Plan phase 4 block 1: touch gestures, camera pan and zoom, zoomed drawing
+
+Logs: `.run-block/logs/overnight-20261208-2249` (git-ignored). Not run: the full test suite and soak runs. Nothing pushed, nothing merged into main.

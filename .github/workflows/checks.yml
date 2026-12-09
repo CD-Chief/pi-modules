@@ -1,4 +1,5 @@
 # Tests on every push, and the headless soak nightly, on push to main and on demand.
+# A manual run with job "lifecycle" runs seed 42 at the real pace instead (phase 3 block 6).
 # Runs in Debian Bookworm with the system packages, so Python 3.11, pygame 2.1.2 and numpy 1.24
 # match the Pi. The ARM runner has the Pi's processor type (free for public repositories).
 # Timings here are not the Pi's; the soak judges memory and object counts, which hold anywhere.
@@ -15,6 +16,14 @@ on:
       ref:
         description: "Branch to soak"
         default: dev
+      job:
+        description: "soak or lifecycle"
+        default: soak
+        type: choice
+        options: [soak, lifecycle]
+      ticks:
+        description: "Ticks for the lifecycle run"
+        default: "6000000"
 
 env:
   SDL_VIDEODRIVER: dummy
@@ -40,7 +49,8 @@ jobs:
 
   soak:
     if: >-
-      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.job != 'lifecycle') ||
       (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-24.04-arm
     container: debian:bookworm
@@ -64,4 +74,31 @@ jobs:
         with:
           name: soak-stats-${{ github.run_number }}
           path: soak-data/antfarm/stats*.jsonl
+          retention-days: 14
+
+  lifecycle:
+    if: github.event_name == 'workflow_dispatch' && inputs.job == 'lifecycle'
+    runs-on: ubuntu-24.04-arm
+    container: debian:bookworm
+    timeout-minutes: 180
+    steps:
+      - name: Install system packages
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends git ca-certificates python3 python3-pygame python3-numpy > /dev/null
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Seed 42 at the real pace
+        run: python3 main.py --seed 42 --new-world --persist --ticks ${{ inputs.ticks }} --speed 1000 --data-dir life-data
+      - name: Stats summary
+        run: python3 tools/stats.py life-data/antfarm/stats.jsonl
+      - name: Lifecycle judge
+        run: python3 tools/lifecycle.py life-data/antfarm/stats.jsonl
+      - name: Keep the stats
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifecycle-stats-${{ github.run_number }}
+          path: life-data/antfarm/stats*.jsonl
           retention-days: 14

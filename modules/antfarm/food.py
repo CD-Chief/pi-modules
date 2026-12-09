@@ -1,0 +1,180 @@
+"""Food on the surface: seeds, dead insects and honeydew spots that foragers find by touch.
+
+No pygame here. Items are dicts {"kind", "x", "y", "left", "t"} in colony.foods.
+"""
+import math
+
+from . import config as C
+from .brood import chamber_top, pile_floor
+from .ants import walkable
+from .nest import fall
+
+
+def entrance(nest):
+    return (nest.x0 + nest.x1) // 2
+
+
+def loads(kind):
+    return C.FOOD_KINDS[kind][0]
+
+
+def step(col, dt):
+    """Count down to the next spawn, spawn under the cap, spoil old items. Spawning waits
+    until a nest exists (its entrance is the centre). Returns True when items changed."""
+    changed = False
+    if col.nest is not None:
+        col.food_next -= dt
+        if col.food_next <= 0:
+            spawned = sum(1 for it in col.foods if not it.get("dropped"))
+            if spawned < C.FOOD_ITEMS_MAX and spawn(col):
+                changed = True
+            col.food_next += col.rng.expovariate(1.0 / C.FOOD_EVERY_S)
+            if col.food_next <= 0:
+                col.food_next = col.rng.expovariate(1.0 / C.FOOD_EVERY_S)
+    life = C.FOOD_LIFE_D * C.LIFE_DAY_BASE
+    keep = []
+    for it in col.foods:
+        it["t"] += dt
+        if it["t"] > life:
+            col.food_expired += 1
+            changed = True
+        else:
+            keep.append(it)
+    if len(keep) != len(col.foods):
+        col.foods = keep
+    return changed
+
+
+def _kind(rng):
+    names = list(C.FOOD_KINDS)
+    return rng.choices(names, weights=[C.FOOD_KINDS[k][1] for k in names])[0]
+
+
+def drop(col, x, y):
+    """A tap at cell (x, y): one item dropped on the surface of column x when the tap is in
+    the sky or at most FOOD_TAP_BELOW cells under the surface. A column in the nest's keep
+    moves to the nearest column outside it; nothing within FOOD_GAP of an item, nothing past
+    FOOD_DROP_MAX dropped items. Returns the item or None."""
+    world, nest = col.world, col.nest
+    if nest is None or not 0 <= x < C.GRID_W:
+        return None
+    if y >= world.surface[x] + C.FOOD_TAP_BELOW:
+        return None
+    k0, k1 = nest.keep
+    if k0 <= x <= k1:
+        x = k0 - 1 if x - k0 < k1 - x or k1 + 1 >= C.GRID_W else k1 + 1
+    if not 0 <= x < C.GRID_W:
+        return None
+    if sum(1 for it in col.foods if it.get("dropped")) >= C.FOOD_DROP_MAX:
+        return None
+    if any(abs(it["x"] - x) < C.FOOD_GAP for it in col.foods):
+        return None
+    if not world.is_open(x, 0):
+        return None
+    x, y = fall(world, x, 0)
+    if not walkable(world, x, y):
+        return None
+    kind = _kind(col.rng)
+    it = {"kind": kind, "x": x, "y": y, "left": loads(kind), "t": 0.0, "dropped": True}
+    col.foods.append(it)
+    col.food_dropped += 1
+    col.version += 1
+    col.events.emit("drop", x, y)
+    return it
+
+
+def spawn(col):
+    """One item within FOOD_RANGE of the entrance, outside the keep, FOOD_GAP from others,
+    resting on the ground on a walkable cell. Returns the item or None."""
+    rng, world, nest = col.rng, col.world, col.nest
+    kind = _kind(rng)
+    cx = entrance(nest)
+    lo = max(3, cx - C.FOOD_RANGE)
+    hi = min(C.GRID_W - 4, cx + C.FOOD_RANGE)
+    for _ in range(C.FOOD_TRIES):
+        x = rng.randint(lo, hi)
+        if nest.keep[0] <= x <= nest.keep[1]:
+            continue
+        if any(abs(it["x"] - x) < C.FOOD_GAP for it in col.foods):
+            continue
+        if not world.is_open(x, 0):
+            continue
+        x, y = fall(world, x, 0)
+        if not walkable(world, x, y):
+            continue
+        it = {"kind": kind, "x": x, "y": y, "left": loads(kind), "t": 0.0}
+        col.foods.append(it)
+        col.food_spawned += 1
+        return it
+    return None
+
+
+def touching(col, x, y):
+    for it in col.foods:
+        if abs(it["x"] - x) <= C.FOOD_TOUCH and abs(it["y"] - y) <= C.FOOD_TOUCH:
+            return it
+    return None
+
+
+def take(col, item):
+    """One load off the item (removed at 0); returns what the forager carries."""
+    item["left"] -= 1
+    if item["left"] <= 0:
+        col.foods.remove(item)
+    return C.FOOD_KINDS[item["kind"]][2]
+
+
+def lift(col):
+    """Items in a cell turned solid move up; an item over an open cell falls to rest."""
+    w = col.world
+    changed = False
+    for it in col.foods:
+        x, y = it["x"], it["y"]
+        while y > 0 and w.is_solid(x, y):
+            y -= 1
+        x, y = fall(w, x, y)
+        if y != it["y"]:
+            it["y"] = y
+            changed = True
+    return changed
+
+
+STORE_W = {"S": 4, "H": 3}      # pellet widths in screen pixels (seed, honeydew drop)
+STORE_H = 2
+
+
+def store_count(food):
+    """Pellets in the heap: ceil(STORE_PELLETS * food / FOOD_MAX), 0 only at food 0."""
+    if food <= 0:
+        return 0
+    return max(0, min(C.STORE_PELLETS, math.ceil(C.STORE_PELLETS * food / C.FOOD_MAX)))
+
+
+def store_layout(nest, n):
+    """[(kind, left, top)] in screen pixels for n pellets: rows of STORE_ROWS from the near
+    end of the founding chamber floor (the end opposite the brood pile), bottom row first.
+    Rows that do not fit the floor or the chamber are cut, from the top."""
+    floor, side = pile_floor(nest, 0)
+    nx, ny = min(floor, key=lambda c: c[0] * side)
+    xs = [c[0] for c in floor]
+    max_w = 2 * (max(xs) - min(xs) + 1)
+    limit = 2 * chamber_top(nest, 0)
+    bottom = 2 * ny + 2
+    out = []
+    i = 0
+    for r, per in enumerate(C.STORE_ROWS):
+        top = bottom - STORE_H - 2 * r
+        if top < limit:
+            break
+        for j in range(per):
+            if i >= n:
+                return out
+            kind = C.STORE_PATTERN[i % len(C.STORE_PATTERN)]
+            w = STORE_W[kind]
+            off = C.STORE_IN + r * (C.STORE_STEP // 2) + j * C.STORE_STEP
+            if off + w > max_w:
+                break
+            left = 2 * nx + off if side > 0 else 2 * nx + 1 - (off + w - 1)
+            out.append((kind, left, top))
+            i += 1
+    return out

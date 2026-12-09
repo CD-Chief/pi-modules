@@ -2,7 +2,10 @@
 import pygame
 
 from . import palette
+from . import config as C
+from . import food as FD
 from .ants import DX, DY
+from .brood import callow_level, larva_size
 from .config import COLORKEY
 
 WORKER_E_TEXT = (
@@ -278,6 +281,143 @@ Q Q Q Q Q Q Q Q Q . D D D D D . D D . . . .
 """,
 )
 
+# Brood, from the approved demo (screen pixels). E egg, e egg shade, G larva, g larva shade,
+# k gut, C cocoon, c cocoon shade, M meconium (the larva's waste at one end).
+EGG_FINE_TEXT = """
+E E
+e E
+"""
+
+LARVA_FINE_TEXT = (
+    """
+G G g
+g G G
+""",
+    """
+. G G G .
+G G k G G
+. g G G g
+""",
+    """
+. . G G G . .
+. G G k k G .
+G G k k G G g
+. g G G G g .
+""",
+)
+
+COCOON_FINE_TEXT = """
+. C C C C C C C .
+C C C C C C C C M
+c C C C C C C C M
+. c c c c c c c .
+"""
+
+# Nanitic: the first, small workers, 10 pixels long against the worker's 14. Side view from the
+# demo; the top views are drafts from the worker's (refine with tools/sprite_preview.py).
+NANITIC_SIDE_FINE_TEXT = (
+    """
+. . . . . . . . . L
+. s s . . . . . L .
+B s B . T T . B B .
+B B B L T T T B B L
+. . . . L . L L . .
+. . . L . . L . L .
+""",
+    """
+. . . . . . . . . L
+. s s . . . . . L .
+B s B . T T . B B .
+B B B L T T T B B L
+. . . . L . L L . .
+. . . . L L . . L .
+""",
+)
+
+NANITIC_E_FINE_TEXT = (
+    """
+. . . L . . L . L .
+B B B . L T L B B .
+B s B L T T T B B L
+B B B . L T L B B .
+. . . L . . L . L .
+""",
+    """
+. . L . . L . . . L
+B B B . L T L B B .
+B s B L T T T B B L
+B B B . L T L B B .
+. . L . . L . . . L
+""",
+)
+
+NANITIC_NE_FINE_TEXT = (
+    """
+. . . . . . L .
+. . . . . L B B
+. . . . L . B B
+. . . L T T L .
+. . . T T . . .
+B B B L . L . .
+B s B . . . . .
+B B B . . . . .
+""",
+    """
+. . . . . . L .
+. . . . . . B B
+. . . L . L B B
+. . . . T T . L
+. . L T T L . .
+B B B . . . . .
+B s B L . . . .
+B B B . . . . .
+""",
+)
+
+# Refuse, from the approved demo (phase 3 block 3). A body on its back, legs up (option A);
+# the nanitic's is its side frame 0 flipped the same way, antenna-tip row dropped.
+BODY_FINE_TEXT = """
+. . . . . L . . L . . L . .
+. . . . . L . . L . L . . .
+. B B B . . L . L L . . . .
+B B B B B L T T T T B B B L
+B s s B B . T T T . B B . .
+. s s s . . . . . . . L . .
+"""
+
+NANITIC_BODY_FINE_TEXT = """
+. . . L . . L . L .
+. . . . L . L L . .
+B B B L T T T B B L
+B s B . T T . B B .
+. s s . . . . . L .
+"""
+
+# The queen's body (phase 3 block 5): her side frame 0 flipped the same way, antenna-tip
+# row dropped. Fresh in the queen colours, dried in the dead colours.
+QUEEN_BODY_FINE_TEXT = """
+. . . . . . . . . L . . L . . . L . . . . .
+. . Q Q Q Q . . . L . . L . . L . . . . . .
+. Q Q Q Q Q Q Q . . L . L . L . . . . . . .
+Q Q Q Q Q Q Q Q Q . D D D D D . D D . . . .
+Q Q Q Q Q Q Q Q Q L D D D D D D D D D D D L
+. Q S S Q Q Q Q . . . D D D D . D D D . . .
+. . S S S S . . . . . . . . . . D D . L . .
+"""
+
+CASE_FINE_TEXT = """
+. C C C C C . . .
+C c . . . c C . .
+c C C C C C C C .
+. c c c c c c . .
+"""
+
+HUSK_FINE_TEXT = """
+. R r
+R R .
+r . .
+"""
+
 WINGS_ITEM_FINE_TEXT = """
 . W W W W W W . . .
 W W W W W W W W W .
@@ -288,6 +428,61 @@ WINGS_ITEM_TEXT = """
 W W W W . .
 . . W W W W
 """
+
+# Food on the surface (phase 5 block 1, option B), facing E, bottom row on the ground.
+STORE_DROP_FINE_TEXT = """
+w H .
+H H d
+"""
+
+SEED_FINE_TEXT = """
+. h S S
+s S S s
+"""
+
+INSECT_FINE_TEXT = (
+    """
+. G g G g G k .
+G G g G g G G k
+g G g G g G g g
+. k . k . k . .
+""",
+    """
+. G g G k .
+G g G g G k
+g G g G g g
+. k . k . .
+""",
+    """
+. G k .
+G g G k
+g g g g
+""",
+)
+
+HONEYDEW_FINE_TEXT = (
+    """
+. w H .
+w H H H
+H H H d
+. d d .
+""",
+    """
+. w .
+w H d
+. d .
+""",
+    """
+w H
+H d
+""",
+)
+
+
+def food_size(item):
+    """0 full, 1 middle, 2 small, from the loads left."""
+    f = item["left"] / FD.loads(item["kind"])
+    return 0 if f > 2 / 3 else 1 if f > 1 / 3 else 2
 
 
 def parse(text):
@@ -345,6 +540,14 @@ def winged(frame):
     return g
 
 
+def mix(a, b, t):
+    return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+
+
+def dim(c, light):
+    return tuple(round(v * light) for v in c)
+
+
 def to_surface(grid, colours):
     h, w = len(grid), len(grid[0])
     s = pygame.Surface((w, h))
@@ -372,6 +575,20 @@ def pellet_pos(w, h, left, top, dir):
     """Top left of the 3x3 pellet (screen pixels), just past the head of a sprite box."""
     return (left + w // 2 + DX[dir] * (w // 2 + 2) - 1,
             top + h // 2 + DY[dir] * (h // 2 + 2) - 1)
+
+
+def carry_pos(w, h, left, top, bw, bh, dir):
+    """Top left of a carried body (bw x bh) held ahead of the head and 4 pixels up, for a
+    carrier sprite box w x h at (left, top) facing dir; mirrored for W, along N or S on walls."""
+    if dir == 0:
+        return left + w - 2, top + h - 4 - bh
+    if dir == 4:
+        return left + 2 - bw, top + h - 4 - bh
+    if dir == 6:
+        return left + w // 2 - bw // 2, top - bh + 2
+    if dir == 2:
+        return left + w // 2 - bw // 2, top + h - 2
+    return pellet_pos(w, h, left, top, dir)
 
 
 def place_fine(w, h, x, y, normal):
@@ -423,11 +640,161 @@ class SpriteBank:
                 row.append(to_surface(g if side == 0 else flip_x(g), qc))
             self.winged.append(row)
         self.wings_item = to_surface(parse(WINGS_ITEM_FINE_TEXT), qc)
+        # Nanitics: top and side sets per callow level, the last level in the normal colours.
+        cal = wk["callow"]
+        self.nanitic_top, self.nanitic_side = [], []
+        for lv in range(C.CALLOW_LEVELS):
+            t = lv / (C.CALLOW_LEVELS - 1)
+            nc = {"B": mix(cal["body"], wk["body"], t), "T": mix(cal["thorax"], wk["thorax"], t),
+                  "s": mix(cal["sheen"], wk["sheen"], t), "L": mix(cal["leg"], wk["leg"], t)}
+            self.nanitic_top.append([[to_surface(g, nc) for g in eight(
+                parse(NANITIC_E_FINE_TEXT[f]), parse(NANITIC_NE_FINE_TEXT[f]))] for f in (0, 1)])
+            self.nanitic_side.append([{k: to_surface(g, nc) for k, g in
+                                       side_views(parse(NANITIC_SIDE_FINE_TEXT[f])).items()}
+                                      for f in (0, 1)])
+        # Brood per light level (index round(light * LIGHT_LEVELS)), so the pile dims at night.
+        br = sp["brood"]
+        bc = {"E": br["egg"], "e": br["egg_shade"], "G": br["larva"], "g": br["larva_shade"],
+              "k": br["gut"], "C": br["cocoon"], "c": br["cocoon_shade"], "M": br["meconium"]}
+        grids = {"egg": parse(EGG_FINE_TEXT), "pupa": parse(COCOON_FINE_TEXT)}
+        for i, t in enumerate(LARVA_FINE_TEXT):
+            grids[("larva", i)] = parse(t)
+        self.brood_grids = grids
+        self.brood = []
+        for lv in range(C.LIGHT_LEVELS + 1):
+            lc = {k: dim(v, lv / C.LIGHT_LEVELS) for k, v in bc.items()}
+            self.brood.append({k: to_surface(g, lc) for k, g in grids.items()})
         self.pellet = []
         for c in palette.WORLD["spoil"]:
             p = pygame.Surface((3, 3))
             p.fill(c)
             self.pellet.append(p)
+        # A forager's prey bit, per light level like the brood.
+        self.prey = []
+        for lv in range(C.LIGHT_LEVELS + 1):
+            p = pygame.Surface((3, 3))
+            p.fill(dim(palette.WORLD["prey"], lv / C.LIGHT_LEVELS))
+            self.prey.append(p)
+
+        # Food on the surface and a carried seed, per light level.
+        W_ = palette.WORLD
+        fc = {"S": W_["seed"], "s": W_["seed_shade"], "h": W_["seed_hi"],
+              "G": W_["grub"], "g": W_["grub_shade"], "k": W_["grub_dark"],
+              "H": W_["honeydew"], "d": W_["honeydew_shade"], "w": W_["honeydew_hi"]}
+        fgrids = {("seed", 0): parse(SEED_FINE_TEXT), ("drop", 0): parse(STORE_DROP_FINE_TEXT)}
+        for i in range(3):
+            fgrids[("insect", i)] = parse(INSECT_FINE_TEXT[i])
+            fgrids[("honeydew", i)] = parse(HONEYDEW_FINE_TEXT[i])
+        self.food = []
+        self.seed_pellet = []
+        for lv in range(C.LIGHT_LEVELS + 1):
+            lfc = {k: dim(v, lv / C.LIGHT_LEVELS) for k, v in fc.items()}
+            self.food.append({k: to_surface(g, lfc) for k, g in fgrids.items()})
+            p = pygame.Surface((3, 2))
+            p.fill(lfc["S"])
+            self.seed_pellet.append(p)
+
+        # Refuse: fresh bodies in the ant colours (not dimmed, like ants), E and W, worker and
+        # nanitic; dried bodies, cases and husks per light level like the brood.
+        dead, cs, hk = sp["dead"], sp["case"], sp["husk"]
+        dc = {"B": dead["body"], "T": dead["thorax"], "s": dead["sheen"], "L": dead["leg"]}
+        rc = {"C": cs["case"], "c": cs["case_shade"], "R": hk["husk"], "r": hk["husk_shade"]}
+        body = {False: parse(BODY_FINE_TEXT), True: parse(NANITIC_BODY_FINE_TEXT)}
+        self.body_grids = body
+        self.body_fresh = {(sm, d): to_surface(g if d == 0 else flip_x(g), wc)
+                           for sm, g in body.items() for d in (0, 4)}
+        qb = parse(QUEEN_BODY_FINE_TEXT)
+        self.queen_body_fresh = {d: to_surface(qb if d == 0 else flip_x(qb), qc) for d in (0, 4)}
+        qdc = {"Q": dead["body"], "D": dead["thorax"], "S": dead["sheen"], "L": dead["leg"]}
+        self.refuse = []
+        for lv in range(C.LIGHT_LEVELS + 1):
+            k = lv / C.LIGHT_LEVELS
+            ldc = {c: dim(v, k) for c, v in dc.items()}
+            lqc = {c: dim(v, k) for c, v in qdc.items()}
+            lrc = {c: dim(v, k) for c, v in rc.items()}
+            level = {("dry", sm, d): to_surface(g if d == 0 else flip_x(g), ldc)
+                     for sm, g in body.items() for d in (0, 4)}
+            for d in (0, 4):
+                level[("dry_queen", d)] = to_surface(qb if d == 0 else flip_x(qb), lqc)
+            level["case"] = to_surface(parse(CASE_FINE_TEXT), lrc)
+            level["husk"] = to_surface(parse(HUSK_FINE_TEXT), lrc)
+            self.refuse.append(level)
+
+    def refuse_sprite(self, item, light=1.0):
+        lv = max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))
+        k = item["kind"]
+        if k == "body" and item.get("queen", False):
+            d = 4 if item.get("dir", 0) == 4 else 0
+            if item.get("t", 0.0) < C.DRY_D * C.LIFE_DAY_S:
+                return self.queen_body_fresh[d]
+            return self.refuse[lv][("dry_queen", d)]
+        if k == "body":
+            key = (bool(item.get("small", False)), 4 if item.get("dir", 0) == 4 else 0)
+            if item.get("t", 0.0) < C.DRY_D * C.LIFE_DAY_S:
+                return self.body_fresh[key]
+            return self.refuse[lv][("dry",) + key]
+        return self.refuse[lv][k]
+
+    def food_sprite(self, item, light=1.0):
+        lv = max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))
+        k = item["kind"]
+        return self.food[lv][(k, 0 if k == "seed" else food_size(item))]
+
+    def store_sprite(self, kind, light=1.0):
+        """A store heap pellet: kind "S" the seed, "H" the honeydew drop."""
+        lv = max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))
+        return self.food[lv][("seed", 0) if kind == "S" else ("drop", 0)]
+
+    @staticmethod
+    def brood_key(item):
+        st = item["stage"]
+        return ("larva", larva_size(item)) if st == "larva" else st
+
+    def brood_sprite(self, item, light=1.0):
+        lv = max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))
+        return self.brood[lv][self.brood_key(item)]
+
+    def prey_sprite(self, light=1.0):
+        return self.prey[max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))]
+
+    def carried(self, ant, light=1.0):
+        """The 3x3 pellet an ant carries, or None: an int is a spoil shade, "prey" the
+        prey bit, "seed" a 3x2 seed pellet, "crop" (food in the crop) nothing."""
+        c = ant.carrying
+        if c is None or c == "crop" or c in ("body", "body_s", "pupa"):
+            return None
+        if c == "prey":
+            return self.prey_sprite(light)
+        if c == "seed":
+            return self.seed_pellet[max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))]
+        if c in ("case", "husk"):
+            return self.refuse_sprite({"kind": c}, light)
+        return self.pellet[c]
+
+    def carried_body(self, ant):
+        """A fresh body (ant colours) facing the carrier's way, or None."""
+        c = ant.carrying
+        if c not in ("body", "body_s"):
+            return None
+        return self.body_fresh[(c == "body_s", 4 if self.facing(ant) == 4 else 0)]
+
+    def carried_pupa(self, ant, light=1.0):
+        """The cocoon at the light level when the ant carries a pupa, or None."""
+        if ant.carrying != "pupa":
+            return None
+        return self.brood_sprite({"stage": "pupa"}, light)
+
+    def facing(self, ant):
+        """Direction the drawn sprite faces: E or W on floors and ceilings, N or S on walls,
+        the ant's dir on the back wall. Call after sprite_for (which updates the facings)."""
+        if ant.kind == "queen" and ant.winged:
+            return 0 if ant.side > 0 else 4
+        nx, ny = ant.normal
+        if nx == 0 and ny == 0:
+            return ant.dir
+        if nx == 0:
+            return 0 if getattr(ant, "hface", 1) > 0 else 4
+        return 2 if getattr(ant, "vface", -1) > 0 else 6
 
     def sprite_for(self, ant):
         """Side profile when touching a floor, wall or ceiling, top view on the back wall."""
@@ -436,8 +803,14 @@ class SpriteBank:
             return self.winged[0 if ant.side > 0 else 1][ant.wing_frame]
         nx, ny = ant.normal
         d = ant.dir
+        if getattr(ant, "small", False):
+            lv = callow_level(ant.age)
+            top, side = self.nanitic_top[lv], self.nanitic_side[lv]
+        else:
+            top = self.queen_top if queen else self.worker_top
+            side = self.queen_side if queen else self.worker_side
         if nx == 0 and ny == 0:
-            return (self.queen_top if queen else self.worker_top)[ant.frame][d]
+            return top[ant.frame][d]
         if nx == 0:
             h = DX[d]
             if h:
@@ -448,5 +821,4 @@ class SpriteBank:
             if v:
                 ant.vface = v
             face = 2 if getattr(ant, "vface", -1) > 0 else 6
-        side = (self.queen_side if queen else self.worker_side)[ant.frame]
-        return side[((-nx, -ny), face)]
+        return side[ant.frame][((-nx, -ny), face)]

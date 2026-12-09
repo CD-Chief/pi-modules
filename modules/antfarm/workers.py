@@ -1,0 +1,555 @@
+"""Born workers: tasks by role (no pygame). Test workers keep their random walk."""
+from . import brood as B
+from . import config as C
+from . import food as FD
+from . import trails as TR
+from . import world as W
+from .ants import DX, Ant, quantise, walkable
+from .nav import arrived
+from .nest import fall, next_plug, stand_cells
+from .roles import on_midden, refuse_inside
+from .rooms import faces
+
+
+def _snap(a):
+    return (a.x, a.y, a.dir, a.frame, a.carrying)
+
+
+def chamber_field(col):
+    world, nest = col.world, col.nest
+    return col.nav.field(("chamber",), lambda: [
+        (x, y, 0) for x, y in nest.floor if world.walk[y * C.GRID_W + x]])
+
+
+def pick_room(a, col):
+    """A finished chamber at random (0, the founding one, included)."""
+    a.room = col.rng.choice([0] + col.finished())
+
+
+def go_home(a, col):
+    """Task home: walk to a chamber picked at random, then rest (and eat) there."""
+    a.task = "home"
+    pick_room(a, col)
+
+
+def room_field(col, i):
+    """Nav field to the walkable floor cells of room i (0: the founding chamber). A room
+    missing or not finished falls back to 0."""
+    rooms = col.nest.rooms
+    if not (0 < i <= len(rooms) and rooms[i - 1]["done"]):
+        return chamber_field(col)
+    world, floor = col.world, rooms[i - 1]["floor"]
+    return col.nav.field(("room", i), lambda: [
+        (x, y, 0) for x, y in floor if world.walk[y * C.GRID_W + x]])
+
+
+def hunger_step(a, dt):
+    """Hunger rises over STARVE_D base days: --brood-speed does not make workers hungrier."""
+    a.hunger = min(1.0, a.hunger + dt / (C.STARVE_D * C.LIFE_DAY_BASE))
+
+
+def update(a, dt, col):
+    """Run one worker's task. True when anything drawn changed."""
+    before = _snap(a)
+    a.role_t -= dt
+    if a.held is not None:
+        a.held["age"] += dt             # a carried pupa keeps ageing
+    hunger_step(a, dt)
+    if col.nest is None:
+        return False
+    if a.task == "" and a.hunger >= C.EAT_AT and can_eat(col):
+        a.task = "eat"
+        pick_room(a, col)
+    if a.task == "eat":
+        _run_eat(a, dt, col)
+    elif a.task in ("plug", "unplug"):
+        from . import shelter as SH
+        (SH.run_plug if a.task == "plug" else SH.run_unplug)(a, dt, col)
+    else:
+        if a.task == "":
+            START[a.role](a, col)
+        if a.task:
+            RUN[a.role](a, dt, col)
+    return _snap(a) != before
+
+
+# Eating: a task within any role. From colony.food once open, the queen's reserve while sealed.
+
+def can_eat(col):
+    if col.nest.opened:
+        return col.food > 0
+    return col.queen.reserve > C.FEED_MIN_RESERVE
+
+
+def eat(a, col):
+    """Take a meal for the present hunger from the store; hunger drops in proportion."""
+    want = C.MEAL_FOOD * a.hunger
+    if col.nest.opened:
+        got = min(col.food, want)
+        col.food = max(0.0, col.food - got)
+        col.food_used += got
+    else:
+        q = col.queen
+        got = max(0.0, min(q.reserve - C.FEED_MIN_RESERVE, want))
+        q.reserve = max(0.0, q.reserve - got)
+    a.hunger = max(0.0, a.hunger - got / C.MEAL_FOOD)
+
+
+def _run_eat(a, dt, col):
+    f = room_field(col, a.room)
+    if arrived(col.world, f.dist, a.x, a.y):
+        a.frame = 0
+        if can_eat(col):
+            eat(a, col)
+        a.task = ""
+    else:
+        a.seek(dt, col.world, col.rng, f.dist, a.speed)
+
+
+def done(a, col):
+    """End of a task: re-pick when due, else start the same role again."""
+    if a.role_t <= 0:
+        col.pick_role(a)
+    else:
+        a.task = ""
+
+
+def _face(a, x):
+    a.frame = 0
+    a.pause = 0
+    a.dir = 0 if x >= a.x else 4
+    a.heading = a.dir
+
+
+# Idle: walk home to the chamber, rest there.
+
+def _start_idle(a, col):
+    go_home(a, col)
+
+
+def _go_rest(a, dt, col):
+    """Walk to the chamber, then rest IDLE_S. Returns True when the rest is over."""
+    if a.task == "home":
+        f = room_field(col, a.room)
+        if arrived(col.world, f.dist, a.x, a.y):
+            a.task = "rest"
+            a.frame = 0
+            a.pause = 0
+            a.timer = col.rng.uniform(*C.IDLE_S)
+        else:
+            a.seek(dt, col.world, col.rng, f.dist, a.speed)
+        return False
+    a.timer -= dt
+    return a.timer <= 0
+
+
+def _run_idle(a, dt, col):
+    if _go_rest(a, dt, col):
+        done(a, col)
+
+
+# Dig: open the plug from below, then dig the planned chamber and carry the spoil out.
+
+def _start_dig(a, col):
+    if col.rain_plug:                   # no spoil trips while the rain plug is in
+        go_home(a, col)
+        return
+    c = next_plug(col.world, col.nest)
+    if c is not None:
+        a.target = c
+        a.task = "go"
+        return
+    fs = faces(col.world, col.nest)
+    if fs:
+        a.target = col.rng.choice(fs)
+        a.task = "face"
+    else:
+        go_home(a, col)
+
+
+def _dig_at(a, dt, col, key, stands):
+    """Walk to a stand cell of the target, then dig it for DIG_CELL_S. Returns
+    (finished, old material or None)."""
+    world = col.world
+    x, y = a.target
+    if a.task in ("go", "face"):
+        f = col.nav.field(key, stands)
+        if arrived(world, f.dist, a.x, a.y):
+            a.task = "dig" if a.task == "go" else "cut"
+            a.timer = col.rng.uniform(*C.DIG_CELL_S)
+            a.frame = 0
+            q = quantise(x - a.x, y - a.y)
+            if q is not None:
+                a.dir = q
+        else:
+            a.seek(dt, world, col.rng, f.dist, a.speed)
+        return False, None
+    a.timer -= dt
+    if a.timer > 0:
+        return False, None
+    return True, world.dig(x, y)
+
+
+def _run_dig(a, dt, col):
+    world, nest = col.world, col.nest
+    if a.task in ("go", "dig"):
+        x, y = a.target
+        if not world.is_solid(x, y):
+            a.task = ""
+            return
+        fin, old = _dig_at(a, dt, col, ("plug_face", x, y),
+                           lambda: stand_cells(world, x, y, y + 1))
+        if fin:
+            if old is not None:
+                nest.dug += 1
+                col.push_out(W.spoil_shade(old))
+                col.opened_check()
+            done(a, col)
+    elif a.task in ("face", "cut"):
+        x, y = a.target
+        if not world.is_solid(x, y):
+            a.task = ""
+            return
+        fin, old = _dig_at(a, dt, col, ("face", x, y), lambda: stand_cells(world, x, y))
+        if fin:
+            if old is None:
+                done(a, col)
+                return
+            col.events.emit("dig", x, y)
+            nest.dug += 1
+            a.carrying = W.spoil_shade(old)
+            a.target = (col.drop_x(nest), -1)
+            a.task = "carry"
+    elif a.task == "carry":
+        f = col.drop_field(a.target[0])
+        if col.rain_plug or arrived(world, f.dist, a.x, a.y):
+            col.spawn_grain(a.x, a.y, a.carrying)
+            a.carrying = None
+            a.heading = (a.heading + 4) % 8
+            done(a, col)
+        else:
+            a.seek(dt, world, col.rng, f.dist, a.speed)
+    elif _go_rest(a, dt, col):
+        done(a, col)
+
+
+# Nurse: stand at the pile for TEND_S (feeding is counted in brood.step), then rest.
+
+def _start_nurse(a, col):
+    a.task = "pile"
+
+
+def _take_pupa(a, col):
+    """After tending: carry the oldest pupa of pile 0 to the nearest finished room with
+    room in its pile. False when there is none to move."""
+    i = col.pupa_target()
+    if i is None:
+        return False
+    pupae = [b for b in col.brood if b["stage"] == "pupa" and B.pile_of(b, col.nest) == 0]
+    if not pupae:
+        return False
+    b = max(pupae, key=lambda b: b["age"])
+    col.brood.remove(b)
+    col.brood_rev += 1
+    a.held = b
+    a.carrying = "pupa"
+    a.target = (i, -1)
+    a.task = "move"
+    return True
+
+
+def _run_nurse(a, dt, col):
+    if a.task == "pile":
+        f = col.pile_field(0)
+        if arrived(col.world, f.dist, a.x, a.y):
+            _face(a, col.pile_anchor()[0])
+            a.task = "tend"
+            a.timer = col.rng.uniform(*C.TEND_S)
+        else:
+            a.seek(dt, col.world, col.rng, f.dist, a.speed)
+    elif a.task == "tend":
+        a.timer -= dt
+        if a.timer <= 0 and not _take_pupa(a, col):
+            go_home(a, col)
+    elif a.task == "move":
+        i = a.target[0]
+        f = col.pile_field(i)
+        if arrived(col.world, f.dist, a.x, a.y):
+            b = a.held
+            b["pile"] = i
+            col.brood.append(b)
+            col.brood_rev += 1
+            col.pupae_moved += 1
+            a.held = None
+            a.carrying = None
+            _face(a, col.pile_anchor(i)[0])
+            go_home(a, col)
+        else:
+            a.seek(dt, col.world, col.rng, f.dist, a.speed)
+    elif _go_rest(a, dt, col):
+        done(a, col)
+
+
+# Forage: go out, wander near the entrance, find food only by touching an item.
+
+def entrance_x(nest):
+    return (nest.x0 + nest.x1) // 2
+
+
+def out_field(col):
+    world, nest = col.world, col.nest
+    cx = entrance_x(nest)
+
+    def sources():
+        out = []
+        for x in range(max(0, cx - C.FORAGE_RANGE), min(C.GRID_W, cx + C.FORAGE_RANGE + 1)):
+            if nest.keep[0] <= x <= nest.keep[1]:
+                continue
+            y = world.surface[x] - 1
+            if y >= 0 and world.walk[y * C.GRID_W + x]:
+                out.append((x, y, 0))
+        return out
+    return col.nav.field(("out",), sources)
+
+
+def above_ground(world, a):
+    return a.y < world.surface[a.x]
+
+
+def _start_forage(a, col):
+    if col.nest.opened and not col.shelter and not col.rain_plug:
+        a.task = "out"
+    else:
+        go_home(a, col)
+
+
+FOOD_CARRIES = ("seed", "prey", "crop")
+
+
+def _lay_trail(col, a, x0, y0):
+    amount = C.PHER_LAY * 0.5 ** (a.trail_t / C.PHER_LAY_HALF_S)
+    if amount <= 0:
+        return
+    surf = col.world.surface
+    for x, y in TR.line(x0, y0, a.x, a.y)[1:]:
+        if y < surf[x]:
+            col.trails.lay(x, y, amount)
+
+
+def _lost(a):
+    a.task = "search"
+    a.trail_wait = C.PHER_RECHECK_S
+
+
+def _run_trail(a, dt, col):
+    """Follow a trail up its strength, at the usual stop-start pace, until food is touched,
+    the trail is lost, the range ends, the ant drifts off or its time runs out."""
+    world, rng = col.world, col.rng
+    if a.follow(dt, world, rng, col.trails.grid) is None:
+        _lost(a)
+        return
+    item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
+    if item is not None:
+        a.carrying = FD.take(col, item)
+        a.trail_t = 0.0
+        col.version += 1
+        if a.carrying == "prey":
+            col.events.emit("prey", a.x, a.y, a)
+        go_home(a, col)
+        return
+    if abs(a.x - entrance_x(col.nest)) > C.FORAGE_RANGE:
+        _lost(a)
+        return
+    if a.liberty > 0 and rng.random() < dt * a.liberty / C.PHER_LEAVE_S:
+        _lost(a)
+        return
+    a.timer -= dt
+    if a.timer <= 0:
+        go_home(a, col)
+
+
+def _run_forage(a, dt, col):
+    world, rng = col.world, col.rng
+    if a.task == "out":
+        if above_ground(world, a) and not col.nest.keep[0] <= a.x <= col.nest.keep[1]:
+            a.task = "search"
+            a.timer = rng.uniform(*C.SEARCH_S)
+            a.heading = 0 if a.x >= entrance_x(col.nest) else 4
+            return
+        f = out_field(col)
+        a.seek(dt, world, rng, f.dist, a.speed)
+    elif a.task == "search":
+        cx = entrance_x(col.nest)
+        if abs(a.x - cx) > C.FORAGE_RANGE:
+            # Turn back: heading flipped, and walk back inside the range.
+            if DX[a.heading] * (a.x - cx) > 0:
+                a.heading = (a.heading + 4) % 8
+            a.seek(dt, world, rng, out_field(col).dist, a.speed)
+        else:
+            Ant.update(a, dt, world, rng)
+        item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
+        if item is not None:
+            a.carrying = FD.take(col, item)
+            a.trail_t = 0.0
+            col.version += 1
+            if a.carrying == "prey":
+                col.events.emit("prey", a.x, a.y, a)
+            go_home(a, col)
+            return
+        a.trail_wait -= dt
+        if (a.role == "forage" and a.trail_wait <= 0 and above_ground(world, a)):
+            c = col.trails.at(a.x, a.y)
+            if c >= C.PHER_SENSE:
+                if rng.random() < TR.follow_p(c, a.hunger, a.liberty):
+                    a.task = "trail"
+                    a.timer = max(a.timer, C.PHER_FOLLOW_S)
+                    col.trail_follows += 1
+                    col.events.emit("trail", a.x, a.y, a)
+                    return
+                a.trail_wait = C.PHER_RECHECK_S
+                col.trail_ignores += 1
+        a.timer -= dt
+        if a.timer <= 0:
+            go_home(a, col)
+    elif a.task == "trail":
+        _run_trail(a, dt, col)
+    else:
+        if a.task == "home" and a.carrying is not None:
+            f = chamber_field(col)
+            if arrived(world, f.dist, a.x, a.y):
+                room = max(0.0, C.FOOD_MAX - col.food)
+                col.food_in += min(room, C.FOOD_LOAD)
+                col.food_over += max(0.0, C.FOOD_LOAD - room)
+                col.food = min(C.FOOD_MAX, col.food + C.FOOD_LOAD)
+                col.finds += 1
+                if a.carrying == "prey":
+                    col.add_husk()
+                a.carrying = None
+                if a.hunger >= C.EAT_AT and can_eat(col):
+                    eat(a, col)
+            else:
+                # Food goes to the founding chamber first, then the ant walks on to its room.
+                # On the way it lays trail on the cells above ground it steps on.
+                lay = a.carrying in FOOD_CARRIES
+                if lay:
+                    a.trail_t += dt
+                    x0, y0 = a.x, a.y
+                a.seek(dt, world, rng, f.dist, a.speed)
+                if lay and (a.x, a.y) != (x0, y0):
+                    _lay_trail(col, a, x0, y0)
+                return
+        if _go_rest(a, dt, col):
+            done(a, col)
+
+
+# Clean: fetch refuse inside, carry it out and drop it where the ant chooses (more readily
+# near refuse already dropped); while sealed, to the chamber floor's shaft end.
+
+def _start_clean(a, col):
+    if refuse_inside(col) and not col.shelter:
+        a.task = "fetch"
+    else:
+        go_home(a, col)
+
+
+def refuse_field(col):
+    world = col.world
+
+    def sources():
+        out = []
+        for it in refuse_inside(col):
+            x, y = it["x"], it["y"]
+            if walkable(world, x, y):
+                out.append((x, y, 0))
+            elif walkable(world, x, y - 1):
+                out.append((x, y - 1, 0))
+        return out
+    return col.nav.field(("refuse", col.refuse_rev), sources)
+
+
+def corner_field(col):
+    world, nest = col.world, col.nest
+    ax = col.pile_anchor()[0]
+
+    def sources():
+        cells = [c for c in nest.floor if world.walk[c[1] * C.GRID_W + c[0]]]
+        cells.sort(key=lambda c: -abs(c[0] - ax))
+        return [(x, y, 0) for x, y in cells[:4]]
+    return col.nav.field(("corner",), sources)
+
+
+def near_midden(col, x, y):
+    surf, r = col.world.surface, C.MIDDEN_NEAR
+    return any(on_midden(it, surf) and abs(it["x"] - x) <= r and abs(it["y"] - y) <= r
+               for it in col.items)
+
+
+def _drop_refuse(a, col):
+    x, y = fall(col.world, a.x, a.y)
+    c = a.carrying
+    if c in ("body", "body_s"):
+        col.add_refuse("body", x, y, True, dir=0 if a.hface > 0 else 4, small=c == "body_s")
+    else:
+        col.add_refuse(c, x, y, True)
+    a.carrying = None
+    go_home(a, col)
+
+
+def _run_clean(a, dt, col):
+    world, rng, nest = col.world, col.rng, col.nest
+    if a.task == "fetch":
+        if not refuse_inside(col):
+            done(a, col)
+            return
+        f = refuse_field(col)
+        if arrived(world, f.dist, a.x, a.y):
+            it = next((it for it in refuse_inside(col)
+                       if abs(it["x"] - a.x) <= 2 and abs(it["y"] - a.y) <= 2), None)
+            if it is None:
+                done(a, col)
+                return
+            col.items.remove(it)
+            col.refuse_rev += 1
+            k = it["kind"]
+            a.carrying = ("body_s" if it.get("small", False) else "body") if k == "body" else k
+            a.task = ("out" if nest.opened and not col.shelter and not col.rain_plug
+                      else "corner")
+            if a.task == "out":
+                col.events.emit("refuse", a.x, a.y, a)
+        else:
+            a.seek(dt, world, rng, f.dist, a.speed)
+    elif a.task == "out":
+        if above_ground(world, a) and not nest.keep[0] <= a.x <= nest.keep[1]:
+            a.task = "dump"
+            a.timer = 0.0
+            a.heading = 0 if a.x >= entrance_x(nest) else 4
+            return
+        a.seek(dt, world, rng, out_field(col).dist, a.speed)
+    elif a.task == "dump":
+        cx = entrance_x(nest)
+        if abs(a.x - cx) > C.FORAGE_RANGE:
+            if DX[a.heading] * (a.x - cx) > 0:
+                a.heading = (a.heading + 4) % 8
+            a.seek(dt, world, rng, out_field(col).dist, a.speed)
+        else:
+            Ant.update(a, dt, world, rng)
+        if (above_ground(world, a) and not nest.keep[0] <= a.x <= nest.keep[1]
+                and abs(a.x - cx) <= C.FORAGE_RANGE):
+            a.timer += dt
+            p = C.DUMP_NEAR_P if near_midden(col, a.x, a.y) else C.DUMP_P
+            if a.timer >= C.DUMP_MAX_S or rng.random() < p * dt:
+                _drop_refuse(a, col)
+    elif a.task == "corner":
+        f = corner_field(col)
+        if arrived(world, f.dist, a.x, a.y):
+            _drop_refuse(a, col)
+        else:
+            a.seek(dt, world, rng, f.dist, a.speed)
+    elif _go_rest(a, dt, col):
+        done(a, col)
+
+
+START = {"idle": _start_idle, "dig": _start_dig, "nurse": _start_nurse,
+         "forage": _start_forage, "clean": _start_clean}
+RUN = {"idle": _run_idle, "dig": _run_dig, "nurse": _run_nurse, "forage": _run_forage,
+       "clean": _run_clean}

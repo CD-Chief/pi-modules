@@ -74,7 +74,9 @@ class Cloud:
 
 
 class Sky:
-    def __init__(self, seed, location, clock, mono=time.monotonic):
+    def __init__(self, seed, location, clock, mono=time.monotonic, weather=None):
+        self.weather = weather
+        self.wind = 0.0
         self.lat, self.lon = location
         self.clock = clock
         self.mono = mono
@@ -103,9 +105,13 @@ class Sky:
         self.elev = sun.solar_elevation(when, self.lat, self.lon)
         self.morning = sun.is_morning(when, self.lon)
         self.light = ground_light(self.elev)
+        if self.weather is not None:
+            self.weather.update(when)
+            w = self.weather
+            self._apply(w.cover, round(w.gloom / C.GLOOM_STEP) * C.GLOOM_STEP, w.wind)
         top, low = sky_colors(self.elev, self.morning)
         stars = round(star_amount(self.elev), 3)
-        key = (top, low, stars, self.gloom)
+        key = (top, low, stars, self.gloom, self.cloud_count)
         if key == self._key:
             return False
         self._key = key
@@ -118,6 +124,8 @@ class Sky:
             top, low = mix(top, SKY["gloom"], g), mix(low, SKY["gloom"], g)
         self.top, self.low = top, low
         color = mix(low, SKY["cloud"], 0.35 + 0.5 * daylight(self.elev))
+        if self.gloom:
+            color = mix(color, SKY["rain_cloud"], 0.8 * self.gloom)
         under = mix(color, top, 0.35)
         if (color, under) != (self.cloud_color, self.cloud_under):
             self.cloud_color, self.cloud_under = color, under
@@ -133,13 +141,17 @@ class Sky:
             for x, y, b in self.stars:
                 surf.set_at((x, y), mix(rows[y], SKY["star"], stars * b))
 
-    def set_weather(self, cover=C.DEFAULT_CLOUD_COVER, gloom=0.0):
-        """Weather hook for phase 6: cloud cover and gloom, both 0..1."""
-        cover = _clamp(cover, 0.0, 1.0)
-        gloom = _clamp(gloom, 0.0, 1.0)
-        self.cloud_count = round(cover * C.MAX_CLOUDS)
-        if gloom != self.gloom:
-            self.gloom = gloom
+    def _apply(self, cover, gloom, wind=0.0):
+        """Set cloud count, gloom and wind (all 0..1) without a refresh."""
+        self.cloud_count = round(_clamp(cover, 0.0, 1.0) * C.MAX_CLOUDS)
+        self.gloom = round(_clamp(gloom, 0.0, 1.0), 4)
+        self.wind = _clamp(wind, 0.0, 1.0)
+
+    def set_weather(self, cover=C.DEFAULT_CLOUD_COVER, gloom=0.0, wind=0.0):
+        """Weather hook: cloud cover, gloom and wind, all 0..1."""
+        old = self.gloom
+        self._apply(cover, gloom, wind)
+        if self.gloom != old:
             self._key = None
             self.refresh(force=True)
 
@@ -152,7 +164,7 @@ class Sky:
         dt = now - self._last_move
         self._last_move = now
         for c in self.clouds:
-            c.x += c.speed * dt
+            c.x += c.speed * dt * (1 + C.WIND_CLOUD_K * self.wind)
             if c.x >= C.GRID_W:
                 c.x = -c.w + (c.x - C.GRID_W) % (C.GRID_W + c.w)
         changed = False

@@ -72,3 +72,343 @@ def test_from_state_refuses_bad():
 def test_restore_wrong_format():
     with pytest.raises(ValueError):
         state.restore({"format": 2, "module": "antfarm"})
+
+
+def _mid_brood(monkeypatch, seed=2):
+    from modules.antfarm import config as C
+    from tests.test_claustral import sealed_colony
+    monkeypatch.setattr(C, "LIFE_DAY_S", 20.0)
+    monkeypatch.setattr(C, "SEALED_REST_S", (0.5, 2.0))
+    monkeypatch.setattr(C, "LAY_S", (0.5, 1.0))
+    monkeypatch.setattr(C, "TEND_S", (0.5, 1.5))
+    w, col = sealed_colony(seed)
+    while col.born < 3:
+        assert col.queen.phase != "dead"
+        col.update(0.5)
+    return w, col
+
+
+def test_roundtrip_mid_brood(monkeypatch):
+    w, col = _mid_brood(monkeypatch)
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    w2, c2, _ = state.restore(snap)
+    assert c2.brood == col.brood and c2.born == col.born and c2.brood_acc == col.brood_acc
+    assert c2.queen.reserve == col.queen.reserve
+    assert (c2.queen.laid, c2.queen.eaten) == (col.queen.laid, col.queen.eaten)
+    assert [(a.small, a.age) for a in c2.workers] == [(a.small, a.age) for a in col.workers]
+    # The restored colony goes on exactly as the one that never stopped.
+    for _ in range(400):
+        col.update(0.5)
+        c2.update(0.5)
+    a, b = col.stats(), c2.stats()
+    for k in ("nav_builds", "nav_ms", "trail_ms"):
+        del a[k], b[k]
+    assert a == b
+    assert [(x.x, x.y) for x in col.workers] == [(x.x, x.y) for x in c2.workers]
+    assert c2.brood == col.brood
+
+
+def test_phase2_save_loads(monkeypatch):
+    from modules.antfarm import config as C
+    monkeypatch.setattr(C, "LIFE_DAY_S", 20.0)
+    from tests.test_claustral import sealed_colony
+    w, col = sealed_colony(3)
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    c = snap["colony"]
+    for k in ("brood", "born", "brood_acc"):
+        del c[k]
+    for a in [c["queen"]] + c["workers"]:
+        for k in PHASE3_KEYS:
+            a.pop(k, None)
+    w2, c2, _ = state.restore(snap)
+    assert c2.brood == [] and c2.born == 0 and c2.queen.reserve == 1.0
+    assert c2.queen.sealed_t == 0.0
+    while c2.queen.laid == 0:
+        c2.update(0.5)
+    assert len(c2.brood) == 1
+
+
+PHASE3_KEYS = ("age", "small", "reserve", "laid", "eaten", "next_lay", "sealed_t")
+BLOCK2_ANT_KEYS = ("role", "role_t")      # task, timer, target, carrying were queen-only
+
+
+def _opened(monkeypatch, seed=1):
+    from test_opening import fast, opened_colony
+    fast(monkeypatch)
+    w, col = opened_colony(seed)
+    while not any(a.carrying for a in col.workers):
+        col.update(0.5)
+    return w, col
+
+
+def test_roundtrip_after_opening(monkeypatch):
+    w, col = _opened(monkeypatch)
+    col.food = 0.37
+    # the trail grid and its step clock are not saved: start both runs from empty
+    col.trails.grid[:] = 0.0
+    col.trails.acc, col.trails.empty = 0.0, True
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    w2, c2, _ = state.restore(snap)
+    assert state.snapshot(w2, c2, 1.0) == snap
+    assert c2.nest.opened and c2.queen.phase == "colony"
+    assert (c2.food, c2.finds) == (col.food, col.finds)
+    assert (c2.foods, c2.food_next, c2.food_spawned, c2.food_expired) == (
+        col.foods, col.food_next, col.food_spawned, col.food_expired)
+    assert "supply" not in snap["colony"]
+    key = [(a.role, a.role_t, a.task, a.timer, a.target, a.carrying) for a in col.workers]
+    assert [(a.role, a.role_t, a.task, a.timer, a.target, a.carrying)
+            for a in c2.workers] == key
+    for _ in range(600):
+        col.update(0.5)
+        c2.update(0.5)
+    a, b = col.stats(), c2.stats()
+    for k in ("nav_builds", "nav_ms", "trail_ms"):
+        del a[k], b[k]
+    assert a == b
+    assert [(x.x, x.y, x.role) for x in col.workers] == [(x.x, x.y, x.role) for x in c2.workers]
+
+
+def test_block1_save_loads(monkeypatch):
+    w, col = _mid_brood(monkeypatch)
+    col.workers.append(col.workers[0].__class__("worker", 50, w.surface[50] - 1, 0,
+                                                6.0, col.rng, w))
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    c = snap["colony"]
+    for k in ("food", "finds", "foods", "food_next", "food_spawned", "food_expired"):
+        del c[k]
+    del c["nest"]["opened"]
+    for a in c["workers"]:
+        for k in ("task", "timer", "target", "carrying") + BLOCK2_ANT_KEYS:
+            del a[k]
+    for k in BLOCK2_ANT_KEYS:
+        del c["queen"][k]
+    for b in c["brood"]:
+        b.pop("small", None)
+    w2, c2, _ = state.restore(snap)
+    assert [a.role for a in c2.workers] == ["idle"] * col.born + ["test"]
+    assert c2.nest.opened is False and c2.food == 0 and c2.finds == 0
+    for _ in range(200):
+        c2.update(0.5)
+
+
+BLOCK3_ANT_KEYS = ("hunger", "life_d")
+
+
+def _with_refuse(monkeypatch):
+    w, col = _opened(monkeypatch)
+    for a in col.workers:
+        a.hunger = 0.25
+    x, y = col.nest.floor[0]
+    col.add_refuse("case", x, y, False)
+    mx = col.nest.keep[1] + 8
+    col.add_refuse("body", mx, w.surface[mx] - 1, True, dir=4, small=True)["t"] = 50.0
+    cl = col.workers[0]
+    cl.role, cl.task, cl.carrying, cl.role_t = "clean", "out", "body", 1e9
+    col.deaths_age, col.deaths_hunger = 2, 1
+    return w, col
+
+
+def test_roundtrip_hunger_and_midden(monkeypatch):
+    w, col = _with_refuse(monkeypatch)
+    # the trail grid and its step clock are not saved: start both runs from empty
+    col.trails.grid[:] = 0.0
+    col.trails.acc, col.trails.empty = 0.0, True
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    w2, c2, _ = state.restore(snap)
+    assert state.snapshot(w2, c2, 1.0) == snap
+    assert c2.items == col.items and c2.refuse_rev == 0
+    assert [(a.hunger, a.life_d, a.carrying) for a in c2.workers] == \
+        [(a.hunger, a.life_d, a.carrying) for a in col.workers]
+    s, s0 = c2.stats(), col.stats()
+    assert (s["deaths_age"], s["deaths_hunger"]) == (2, 1)
+    assert s["midden"] == s0["midden"] >= 1 and s["refuse_in"] == s0["refuse_in"] >= 1
+    assert s["cleaners"] >= 1 and s["hunger"] > 0
+    for _ in range(600):
+        col.update(0.5)
+        c2.update(0.5)
+    a, b = col.stats(), c2.stats()
+    for k in ("nav_builds", "nav_ms", "trail_ms"):
+        del a[k], b[k]
+    assert a == b
+    assert c2.items == col.items
+
+
+def test_block2_save_loads(monkeypatch):
+    from modules.antfarm import config as C
+    w, col = _with_refuse(monkeypatch)
+    col.items = [it for it in col.items if it["kind"] == "wings"]
+    col.items.append({"kind": "wings", "x": 5, "y": 5})
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    c = snap["colony"]
+    for k in ("deaths_age", "deaths_hunger", "refuse_acc"):
+        del c[k]
+    for a in c["workers"] + [c["queen"]]:
+        for k in BLOCK3_ANT_KEYS:
+            a.pop(k, None)
+        if a.get("carrying") == "body":
+            a["carrying"] = None
+    w2, c2, _ = state.restore(snap)
+    mid = sum(C.WORKER_LIFE_D) / 2
+    for a in c2.workers:
+        assert a.hunger == 0.0
+        assert a.life_d == (0.0 if a.role == "test" else mid * (0.5 if a.small else 1.0))
+    assert c2.deaths_age == 0 and c2.deaths_hunger == 0
+    for _ in range(200):
+        c2.update(0.5)
+
+
+# Phase 3 block 4: rooms, work, carried pupae.
+
+BLOCK4_ANT_KEYS = ("held", "room")
+
+
+def _mid_dig(monkeypatch):
+    from modules.antfarm import rooms as RM
+    from modules.antfarm import workers as WK
+    from tests.test_brood_rooms import add_room
+    from tests.test_opening import fast, opened_colony
+    fast(monkeypatch)
+    w, col = opened_colony(2)
+    i = add_room(w, col, 2)
+    n = col.nest
+    site = RM.plan_room(w, n, random.Random(9))
+    assert site is not None
+    n.rooms.append(site)
+    n.work = RM.work_cells(w, site)
+    p = {"stage": "pupa", "age": 1.0, "fed": 0.0, "pile": 0, "small": False,
+         "hunger": 0.0, "neglect": 0.0}
+    col.brood += [p, {"stage": "pupa", "age": 2.0, "fed": 0.0, "pile": i, "small": False,
+                      "hunger": 0.0, "neglect": 0.0}]
+    a = col.workers[0]
+    a.role = "nurse"
+    assert WK._take_pupa(a, col)
+    assert a.held is p
+    col.pupae_moved, col.room_fails, col.room_acc = 2, 1, 7.5
+    return w, col
+
+
+def test_roundtrip_mid_dig(monkeypatch):
+    w, col = _mid_dig(monkeypatch)
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    w2, c2, _ = state.restore(snap)
+    assert state.snapshot(w2, c2, 1.0) == snap
+    assert c2.nest.rooms == col.nest.rooms and c2.nest.work == col.nest.work
+    assert isinstance(c2.nest.work[0], tuple) and isinstance(c2.nest.rooms[0]["cells"][0], tuple)
+    assert c2.workers[0].held == col.workers[0].held and c2.workers[0].target == (1, -1)
+    assert {b["pile"] for b in c2.brood} >= {1}
+    assert (c2.pupae_moved, c2.room_fails, c2.room_acc) == (2, 1, 7.5)
+    for _ in range(600):
+        col.update(0.5)
+        c2.update(0.5)
+    a, b = col.stats(), c2.stats()
+    for k in ("nav_builds", "nav_ms", "trail_ms"):
+        del a[k], b[k]
+    assert a == b
+    assert a["room_work"] < len(snap["colony"]["nest"]["work"]) or a["rooms"] >= 2
+
+
+def test_block3_save_loads(monkeypatch):
+    w, col = _mid_dig(monkeypatch)
+    col.workers[0].held = None
+    col.workers[0].carrying = None
+    col.workers[0].task = ""
+    for b in col.brood:
+        b["pile"] = 0
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    c = snap["colony"]
+    for k in ("room_fails", "pupae_moved", "room_acc"):
+        del c[k]
+    del c["nest"]["rooms"], c["nest"]["work"]
+    for a in c["workers"] + [c["queen"]]:
+        for k in BLOCK4_ANT_KEYS:
+            a.pop(k, None)
+    w2, c2, _ = state.restore(snap)
+    assert c2.nest.rooms == [] and c2.nest.work == []
+    assert all(a.held is None and a.room == 0 for a in c2.workers)
+    assert c2.room_fails == 0 and c2.pupae_moved == 0
+    for _ in range(200):
+        c2.update(0.5)
+
+
+def test_roundtrip_queen_dead(monkeypatch):
+    w, col = _mid_brood(monkeypatch)
+    col.kill_queen("age")
+    for _ in range(200):
+        col.update(0.5)
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    w2, c2, _ = state.restore(snap)
+    assert state.snapshot(w2, c2, 1.0) == snap
+    q = c2.queen
+    assert q.phase == "dead" and q.cause == "age" and q.life_d == col.queen.life_d
+    assert (c2.number, c2.peak, c2.start_t, c2.t) == (col.number, col.peak, col.start_t, col.t)
+    for _ in range(400):
+        col.update(0.5)
+        c2.update(0.5)
+    a, b = col.stats(), c2.stats()
+    for k in ("nav_builds", "nav_ms", "trail_ms"):
+        del a[k], b[k]
+    assert a == b and c2.ended() == col.ended()
+
+
+def test_block4_save_gives_queen_a_life(monkeypatch):
+    from modules.antfarm import config as C
+    w, col = _mid_brood(monkeypatch)
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    c = snap["colony"]
+    for k in ("number", "peak", "start_t", "t"):
+        del c[k]
+    c["queen"]["life_d"] = 0.0          # what an Ant was given before queen lifespans
+    c["queen"]["age"] = 0.0
+    for k in ("alone_t", "cause"):
+        del c["queen"][k]
+    del snap["end_left"], snap["summary"]
+    w2, c2, _ = state.restore(snap)
+    q = c2.queen
+    assert q.life_d == sum(C.QUEEN_LIFE_D) / 2 and q.age == q.sealed_t > 0
+    assert (q.alone_t, q.cause) == (0.0, "")
+    assert c2.number == 1 and c2.peak == len(c2.workers) and c2.t == 0.0
+    assert state.end_of(snap) == (0.0, None)
+    c2.update(0.5)
+
+
+# Phase 3 block 6: larval hunger, neglect, brood death counters.
+
+def test_roundtrip_hungry_and_neglected_brood(monkeypatch):
+    w, col = _mid_brood(monkeypatch)
+    col.brood = [dict(b) for b in col.brood] + [
+        {"stage": "larva", "age": 3.0, "fed": 0.2, "pile": 0, "small": True,
+         "hunger": 0.8, "neglect": 0.0},
+        {"stage": "pupa", "age": 5.0, "fed": 0.0, "pile": 0, "small": True,
+         "hunger": 0.0, "neglect": 0.6}]
+    col.dead_eggs, col.dead_larvae, col.dead_pupae, col.food_back = 2, 3, 1, 0.012
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    w2, c2, _ = state.restore(snap)
+    assert state.snapshot(w2, c2, 1.0) == snap
+    assert c2.brood[-2]["hunger"] == 0.8 and c2.brood[-1]["neglect"] == 0.6
+    assert (c2.dead_eggs, c2.dead_larvae, c2.dead_pupae, c2.food_back) == (2, 3, 1, 0.012)
+    for _ in range(400):
+        col.update(0.5)
+        c2.update(0.5)
+    a, b = col.stats(), c2.stats()
+    for k in ("nav_builds", "nav_ms", "trail_ms"):
+        del a[k], b[k]
+    assert a == b
+
+
+def test_block5_save_loads(monkeypatch):
+    w, col = _mid_brood(monkeypatch)
+    col.queen.alone_t = 12.0
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    c = snap["colony"]
+    for k in ("dead_eggs", "dead_larvae", "dead_pupae", "food_back"):
+        del c[k]
+    for b in c["brood"]:
+        b.pop("hunger", None)
+        b.pop("neglect", None)
+    w2, c2, _ = state.restore(snap)
+    assert all(b["hunger"] == 0.0 and b["neglect"] == 0.0 for b in c2.brood)
+    assert (c2.dead_eggs, c2.dead_larvae, c2.dead_pupae, c2.food_back) == (0, 0, 0, 0.0)
+    assert c2.queen.alone_t == 12.0
+    for _ in range(200):
+        c2.update(0.5)
+    assert "larva_hunger" in c2.stats()

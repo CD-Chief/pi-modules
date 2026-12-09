@@ -1,0 +1,9 @@
+# Review: phase 4 block 2
+
+## Round 1, 2026-12-08, against main...HEAD (6ef9344)
+
+Checked: `events.py` (emit, merge by ant or by place within `CAM_MERGE_CELLS`, cap with the weakest dropped, score decay, take, clear), each hook (arrive on the queen's first moving step, lay when `q.laid` grows, hatch per worker made, prey on pick-up, dig at a cut face cell and in the queen's founding dig with plug cells left out, refuse when the task becomes `out`, end in `end_colony`), `events.t` set from `start_t + t` (the module's sim clock), `colony_from_dict` starting with an empty list and nothing added to `state.snapshot`, `director.py` against step 3 (follow box, dead ant, repeat penalty, cut-in on raw score, hold and wide rules, no new shot counted while staying wide, reset), the camera target with its centre clamped for the target zoom, the module wiring (director made in `start`, reset in `new_world`, stepped in `update` also during the end card, manual mode ignores the target), and the stats keys. Every test the plan names exists; the hour test passes. pyflakes is clean on `modules/antfarm` and `tests/`; `pytest -q` on test_camera, test_director, test_events and test_event_hooks: 35 passed. The screenshot `.screenshots/phase-4-block-2/auto.png` shows the whole farm, as the plan expects. Simulation code only calls `col.events.emit`; nothing ant-specific reaches the runner. No em dashes, no attribution in the block's commits. Full suite, soak and device checks not run (CI and owner).
+
+1. [minor] tests/test_rooms.py:182, `test_no_face_rests_keeps_role` fails (task `rest`, test expects `home`). It fails the same way at the plan commit 2bc1418, so it is not caused by this block, but CI runs the full suite on push and will be red until it is fixed or the test is updated. Fix expected: look into it before the phase 4 merge (a small fix block or the first step of block 3).
+
+Verdict: No blocking findings

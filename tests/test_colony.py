@@ -52,5 +52,16 @@ def test_stats():
     col = Colony(w, random.Random(3), test_workers=2)
     s = col.stats()
     assert set(s) == {"ants", "walking", "queen", "items", "dug", "spoil", "grains",
-                      "nav_builds", "nav_ms"}
+                      "nav_builds", "nav_ms", "eggs", "larvae", "pupae", "nanitics",
+                      "reserve", "laid", "eaten", "nurses", "diggers", "foragers", "idle",
+                      "food", "finds", "opened", "deaths_age", "deaths_hunger", "cleaners",
+                      "refuse_in", "midden", "hunger", "rooms", "room_cells", "room_need",
+                      "room_work", "room_fails", "pupae_moved", "colony_n", "queen_age_d",
+                      "queen_life_d", "peak", "ended", "dead_eggs", "dead_larvae",
+                      "dead_pupae", "food_back", "larva_hunger", "food_items", "food_loads",
+                      "food_spawned", "food_expired", "born", "workers", "washed", "slid", "laying_ok",
+                      "followers", "food_dropped", "food_in", "food_over", "food_used",
+                      "food_in_d", "food_use_d", "food_need_d",
+                      "plugged", "plugs", "shelter", "shelters", "trail_cells",
+                      "trail_follows", "trail_ignores", "trail_max", "trail_ms"}
     assert s["ants"] == 3 and s["queen"] == "flying" and s["items"] == 0

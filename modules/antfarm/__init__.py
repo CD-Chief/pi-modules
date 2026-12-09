@@ -1,17 +1,24 @@
 """Ant farm module."""
+import json
+import logging
+import os
 import random
 import sys
 import time
 
 from modules.base import Module
-from runner import savefile, sun
+from runner import openmeteo, savefile, sun
 
 from . import config as C
+from . import food as FD
 from . import palette
 from . import state
+from .camera import Camera
 from .colony import Colony
+from .director import Director
 from .sky import Sky
-from .render import Renderer
+from .render import Renderer, build_badge
+from .weather import Weather
 from .world import World
 
 
@@ -19,8 +26,10 @@ class AntFarm(Module):
     stats_interval = C.STATS_INTERVAL
     save_interval = C.SAVE_INTERVAL
 
-    def __init__(self, settings):
+    def __init__(self, settings, mono=time.monotonic):
         self.settings = settings
+        self.mono = mono         # real clock for the tap-to-drop wait (injectable for tests)
+        self.drop_at = None      # (cell x, cell y, tap time) of a pending food drop
         self.seed = settings.get("seed", 0)
         self.sim_time = 0.0
         self.world = None
@@ -34,6 +43,18 @@ class AntFarm(Module):
         self.save_ms = 0.0
         self.save_kb = 0.0
         self.resumed = False
+        self.end_left = 0.0      # sim s of the end card left
+        self.summary = None      # the ended colony's numbers while the card shows
+        self.camera = None       # in memory only; a restart starts on auto
+        self.badges = {}         # zoom step -> manual badge surface
+        self.cam_seen = (0, 0)   # camera touches and backs at the last stats record
+        self.director = None     # in memory only; a restart starts on a wide shot
+        self.weather = None      # simulated or live weather, not saved
+        self.fetcher = None      # live weather source (Open-Meteo), kept across new worlds
+        self.wx_src = None       # weather source at the last source-change check
+        self.shots_seen = 0      # director shots at the last stats record
+        if "brood_speed" in settings:      # checks and screenshots only; not saved
+            C.LIFE_DAY_S = C.LIFE_DAY_BASE / float(settings["brood_speed"] or 1.0)
 
     def start(self):
         loc = self.settings.get("location")
@@ -42,32 +63,108 @@ class AntFarm(Module):
         else:
             location = sun.default_location(sun.local_offset_hours())
         clock = sun.SkyClock(self.settings.get("sky_at"), self.settings.get("sky_speed", 1.0))
+        self.camera = Camera()
+        self.director = Director()
         self._build_world()
-        self.sky = Sky(self.seed, location, clock)
-        self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony)
+        at = self.settings.get("camera_at")
+        if at:
+            self.camera.set_view(*at)
+        if self.weather is None:      # a new world keeps the weather and the sky
+            self.fetcher = self._live_source(loc, clock)
+            self.weather = Weather(self.seed, self.settings.get("weather_fixed"),
+                                   live=self.fetcher)
+        self.sky = Sky(self.seed, location, clock, weather=self.weather)
+        self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony,
+                                     trails=self.settings.get("trails", False))
+
+    def _live_source(self, loc, clock):
+        """A started live weather fetcher, or None when live weather is off."""
+        if not (self.settings.get("weather_live") and loc and clock.live):
+            return None
+        lat, lon = loc["lat"], loc["lon"]
+        if (lat, lon) == (0.0, 0.0):
+            return None
+        factory = self.settings.get("live_factory") or openmeteo.Fetcher
+        fetcher = factory(lat, lon)
+        fetcher.start()
+        return fetcher
+
+    def stop(self):
+        if self.fetcher is not None:
+            self.fetcher.stop()
 
     def _build_world(self):
         if self.save_path and not self.settings.get("new_world"):
-            got, src = savefile.read(self.save_path, state.restore)
+            got, src = savefile.read(self.save_path,
+                                     lambda d: (state.restore(d), state.end_of(d)))
             if got is not None:
-                self.world, self.colony, self.sim_time = got
+                (self.world, self.colony, self.sim_time), (self.end_left, self.summary) = got
                 self.seed = self.world.seed
                 self.resumed = True
                 name = "save" if src == "save" else "save.prev"
                 print(f"resumed from {name}, sim time {self.sim_time:.0f} s")
         if not self.resumed:
-            self.world = World(self.seed)
-            rng = random.Random(self.seed ^ 0x5A17)
-            self.colony = Colony(self.world, rng, self.settings.get("test_workers", 0))
             self.sim_time = 0.0
+            self.new_world(self.seed)
+
+    def new_world(self, seed, number=1):
+        """A fresh world and colony (a new queen flying in); the sky stays. The old world,
+        colony and renderer are dropped."""
+        self.world = self.colony = self.renderer = None
+        self.seed = seed
+        self.world = World(seed)
+        rng = random.Random(seed ^ 0x5A17)
+        self.colony = Colony(self.world, rng, self.settings.get("test_workers", 0))
+        self.colony.number = number
+        self.colony.start_t = self.sim_time
         self.rng = self.colony.rng
+        self.end_left = 0.0
+        self.summary = None
+        if self.camera is not None:
+            self.camera.to_auto()
+        if self.director is not None:
+            self.director.reset()
+        self._feed_weather()
+        if self.sky is not None:
+            self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony,
+                                     trails=self.settings.get("trails", False))
+
+    def history_path(self):
+        return os.path.join(os.path.dirname(os.path.abspath(self.save_path)), "colonies.jsonl") \
+            if self.save_path else None
+
+    def write_history(self, summary):
+        """Append one line to colonies.jsonl beside the save, keeping the last HISTORY_MAX."""
+        path = self.history_path()
+        if path is None:
+            return
+        try:
+            lines = []
+            if os.path.exists(path):
+                with open(path, encoding="utf-8") as f:
+                    lines = [ln for ln in f.read().splitlines() if ln.strip()]
+            lines.append(json.dumps(summary, separators=(",", ":")))
+            lines = lines[-C.HISTORY_MAX:]
+            tmp = path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                f.write("\n".join(lines) + "\n")
+            os.replace(tmp, path)
+        except OSError as e:
+            print(f"history write failed ({type(e).__name__})", file=sys.stderr)
+
+    def end_colony(self):
+        self.summary = self.colony.summary()
+        self.colony.events.emit("end", C.GRID_W // 2, C.GRID_H // 2)
+        self.write_history(self.summary)
+        self.end_left = C.END_S
 
     def save(self):
         if not self.save_path or self.colony is None:
             return
         t0 = time.perf_counter()
         try:
-            n = savefile.write(self.save_path, state.snapshot(self.world, self.colony, self.sim_time))
+            n = savefile.write(self.save_path, state.snapshot(
+                self.world, self.colony, self.sim_time, self.end_left, self.summary))
         except OSError as e:
             print(f"save failed ({type(e).__name__})", file=sys.stderr)
             return
@@ -77,14 +174,127 @@ class AntFarm(Module):
 
     def update(self, dt):
         self.sim_time += dt
+        self._drop_pending()
+        if self.summary is not None:
+            self.end_left = max(0.0, self.end_left - dt)
+            if self.end_left <= 0:
+                self.new_world(self.colony.rng.randrange(2 ** 31), self.colony.number + 1)
+                self.save()
+            self._direct()
+            return
         if self.colony:
+            self._feed_weather()
             self.colony.update(dt)
+            if self.colony.ended():
+                self.end_colony()
+            self._direct()
+
+    def _feed_weather(self):
+        """The colony sees the weather (it moves only when the sky refreshes, on draw)."""
+        w = self.weather
+        if w is not None and self.colony is not None:
+            self.colony.set_weather(w.state, w.strength, w.rain, w.wind)
+        if w is not None and self.fetcher is not None and w.src != self.wx_src:
+            log = logging.getLogger("farm")
+            if w.src == "live":
+                log.info("weather live")
+            elif self.wx_src == "live":
+                log.info("weather offline (%s)", self.fetcher.error or "stale")
+            self.wx_src = w.src
+
+    def _direct(self):
+        if self.director is None or self.colony is None:
+            return
+        col = self.colony
+        target = self.director.step(self.sim_time, col.events,
+                                    lambda a: a is col.queen or a in col.workers)
+        if self.camera is not None:
+            self.camera.set_target(*target)
 
     def draw(self, surface):
-        return self.renderer.draw(surface)
+        self.renderer.set_end(self.summary, self.end_left)
+        cam = self.camera
+        cam.tick()
+        view = cam.view() + (cam.zoom,)
+        badge = None
+        if cam.mode == "manual" and self.summary is None:
+            badge = self.badges.get(cam.zoom)
+            if badge is None:
+                badge = self.badges[cam.zoom] = build_badge(cam.zoom)
+        return self.renderer.draw(surface, view, badge)
+
+    def _drop_pending(self):
+        if self.drop_at is None:
+            return
+        cx, cy, t = self.drop_at
+        if self.mono() - t < C.FOOD_TAP_WAIT_S:
+            return
+        self.drop_at = None
+        if self.summary is None and self.colony is not None:
+            FD.drop(self.colony, cx, cy)
+
+    def to_cell(self, sx, sy):
+        """A screen point to the cell under it, through the camera's view (zoom and pan)."""
+        cam = self.camera
+        if cam is None or cam.zoom <= 1:
+            fx, fy = sx, sy
+        else:
+            vx, vy, _, _ = cam.view()
+            fx, fy = vx + sx / cam.zoom, vy + sy / cam.zoom
+        return int(fx // C.SCALE), int(fy // C.SCALE)
 
     def handle_touch(self, x, y):
         self.last_tap = (x // C.SCALE, y // C.SCALE)
+        if self.summary is not None:
+            return
+        cx, cy = self.to_cell(x, y)
+        self.drop_at = (cx, cy, self.mono())
+
+    def handle_gesture(self, kind, *args):
+        if kind == "double_tap":
+            self.drop_at = None
+        cam = self.camera
+        if cam is None:
+            return
+        if kind == "drag":
+            cam.pan(*args)
+        elif kind == "pinch":
+            cam.pinch(*args)
+        elif kind == "double_tap":
+            mode = (self.settings.get("touch") or {}).get("gestures", "fallback")
+            cam.double_tap(args[0], args[1], mode)
+        elif kind == "release":
+            cam.release()
+
+    def _cam_stats(self):
+        cam, r = self.camera, self.renderer
+        d = self.director
+        shots = 0
+        if d is not None:
+            shots, self.shots_seen = d.shots - self.shots_seen, d.shots
+        director = {"cam_kind": d.kind if d is not None else "wide", "cam_shots": shots,
+                    "cam_events": len(self.colony.events.items) if self.colony else 0}
+        if cam is None:
+            return {"cam_mode": "auto", "cam_zoom": 1, "cam_touches": 0, "cam_back": 0,
+                    "cam_zoom_ms": 0.0, **director}
+        t0, b0 = self.cam_seen
+        self.cam_seen = (cam.touches, cam.backs)
+        ms = 0.0
+        if r is not None:
+            ms = round(r.zoom_ms / r.zoom_draws, 2) if r.zoom_draws else 0.0
+            r.zoom_ms, r.zoom_draws = 0.0, 0
+        return {"cam_mode": cam.mode, "cam_zoom": cam.zoom, "cam_touches": cam.touches - t0,
+                "cam_back": cam.backs - b0, "cam_zoom_ms": ms, **director}
+
+    def _edge_stats(self):
+        """Edge layer cost since the last record: mean ms per drawn frame, tiles rebuilt."""
+        r = self.renderer
+        if r is None:
+            return {"edge_ms": 0.0, "edge_tiles": 0}
+        ms = round(r.edge_ms / r.frames, 2) if r.frames else 0.0
+        out = {"edge_ms": ms, "edge_tiles": r.edge_tiles}
+        r.edge_ms, r.edge_tiles, r.frames = 0.0, 0, 0
+        return out
 
     def stats(self):
         c = self.colony.stats() if self.colony else {}
@@ -104,9 +314,76 @@ class AntFarm(Module):
             "nav_ms": c.get("nav_ms", 0.0),
             "grains": c.get("grains", 0),
             "nav_cache": len(self.colony.nav.cache) if self.colony else 0,
+            "eggs": c.get("eggs", 0),
+            "larvae": c.get("larvae", 0),
+            "pupae": c.get("pupae", 0),
+            "nanitics": c.get("nanitics", 0),
+            "reserve": c.get("reserve", 0.0),
+            "laid": c.get("laid", 0),
+            "eaten": c.get("eaten", 0),
+            "nurses": c.get("nurses", 0),
+            "diggers": c.get("diggers", 0),
+            "foragers": c.get("foragers", 0),
+            "idle": c.get("idle", 0),
+            "food": c.get("food", 0.0),
+            "finds": c.get("finds", 0),
+            "food_items": c.get("food_items", 0),
+            "food_loads": c.get("food_loads", 0),
+            "food_spawned": c.get("food_spawned", 0),
+            "food_expired": c.get("food_expired", 0),
+            "trail_max": c.get("trail_max", 0.0),
+            "trail_cells": c.get("trail_cells", 0),
+            "followers": c.get("followers", 0),
+            "trail_follows": c.get("trail_follows", 0),
+            "trail_ignores": c.get("trail_ignores", 0),
+            "trail_ms": c.get("trail_ms", 0.0),
+            "opened": c.get("opened", 0),
+            "deaths_age": c.get("deaths_age", 0),
+            "deaths_hunger": c.get("deaths_hunger", 0),
+            "cleaners": c.get("cleaners", 0),
+            "refuse_in": c.get("refuse_in", 0),
+            "midden": c.get("midden", 0),
+            "hunger": c.get("hunger", 0.0),
+            "rooms": c.get("rooms", 0),
+            "room_cells": c.get("room_cells", 0),
+            "room_need": c.get("room_need", 0),
+            "room_work": c.get("room_work", 0),
+            "room_fails": c.get("room_fails", 0),
+            "pupae_moved": c.get("pupae_moved", 0),
+            "colony_n": c.get("colony_n", 0),
+            "queen_age_d": c.get("queen_age_d", 0.0),
+            "queen_life_d": c.get("queen_life_d", 0.0),
+            "peak": c.get("peak", 0),
+            "dead_eggs": c.get("dead_eggs", 0),
+            "dead_larvae": c.get("dead_larvae", 0),
+            "dead_pupae": c.get("dead_pupae", 0),
+            "food_back": c.get("food_back", 0.0),
+            "food_in": c.get("food_in", 0.0),
+            "food_used": c.get("food_used", 0.0),
+            "food_over": c.get("food_over", 0.0),
+            "food_in_d": c.get("food_in_d", 0.0),
+            "food_use_d": c.get("food_use_d", 0.0),
+            "food_need_d": c.get("food_need_d", 0.0),
+            "food_dropped": c.get("food_dropped", 0),
+            "larva_hunger": c.get("larva_hunger", 0.0),
+            "workers": c.get("workers", 0),
+            "born": c.get("born", 0),
+            "washed": c.get("washed", 0), "slid": c.get("slid", 0),
+            "laying_ok": c.get("laying_ok", 0),
+            "shelter": c.get("shelter", 0),
+            "plugged": c.get("plugged", 0),
+            "plugs": c.get("plugs", 0),
+            "shelters": c.get("shelters", 0),
+            "ended": 1 if self.summary is not None else 0,
+            **(self.weather.stats() if self.weather else
+               {"weather": "clear", "weather_src": "sim", "rain": 0.0, "wind": 0.0,
+                "cover": 0.0, "wet": 0.0, "wx_ok": 0, "wx_fail": 0, "wx_age": -1}),
+            "end_left": round(self.end_left, 1),
             "saves": self.saves,
             "save_ms": self.save_ms,
             "save_kb": self.save_kb,
+            **self._cam_stats(),
+            **self._edge_stats(),
         }
 
 

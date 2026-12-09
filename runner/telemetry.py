@@ -42,6 +42,18 @@ def rss_mb():
         return 0.0
 
 
+def swap_mb(path="/proc/self/status"):
+    """The process's swapped out memory (VmSwap) in MB; 0.0 when unreadable."""
+    try:
+        with open(path) as f:
+            for line in f:
+                if line.startswith("VmSwap:"):
+                    return round(int(line.split()[1]) / 1024, 2)
+    except (OSError, ValueError, IndexError):
+        pass
+    return 0.0
+
+
 def build_record(wall_time, sim_time, speed, tps, ticks, tick_ms, draw_ms, fps, module_stats, extra=None):
     rec = {
         "wall_time": wall_time,
@@ -53,6 +65,7 @@ def build_record(wall_time, sim_time, speed, tps, ticks, tick_ms, draw_ms, fps, 
         "draw_ms_avg": round(draw_ms, 4),
         "fps": round(fps, 2),
         "rss_mb": rss_mb(),
+        "swap_mb": swap_mb(),
         "objects": len(gc.get_objects()),
     }
     if extra:

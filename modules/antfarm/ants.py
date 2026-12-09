@@ -70,7 +70,9 @@ def quantise(dx, dy):
 
 class Ant:
     __slots__ = ("kind", "x", "y", "heading", "dir", "frame", "normal", "speed",
-                 "acc", "pause", "bout", "hist", "hface", "vface")
+                 "acc", "pause", "bout", "hist", "hface", "vface", "age", "small",
+                 "task", "timer", "target", "carrying", "role", "role_t",
+                 "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait")
 
     def __init__(self, kind, x, y, heading, base_speed, rng, world=None):
         self.kind = kind
@@ -87,6 +89,21 @@ class Ant:
         self.hface = 1 if DX[heading] >= 0 else -1   # last horizontal and vertical facing
         self.vface = -1                                # (drawing only, not saved)
         self.normal = surface_normal(world, x, y) if world is not None else (0, -1)
+        self.age = 0.0          # sim seconds since coming out (0 for test workers)
+        self.small = False      # a nanitic
+        self.task = ""
+        self.timer = 0.0
+        self.target = None
+        self.carrying = None    # None, an int spoil shade, "prey", "crop" or refuse
+        self.role = "test"      # test, idle, nurse, dig, forage, clean
+        self.role_t = 0.0       # sim s until the next re-pick
+        self.hunger = 0.0       # 0 fed to 1 starved (born workers)
+        self.life_d = 0.0       # lifespan in colony days (0 for test workers)
+        self.held = None        # a carried pupa (brood dict)
+        self.room = 0           # the chamber it rests in (0 founding, i rooms[i - 1])
+        self.liberty = 0.0      # 0 to PHER_LIBERTY_MAX: how readily it ignores a trail
+        self.trail_t = 0.0      # sim s since it took its load
+        self.trail_wait = 0.0   # sim s before it may choose to follow again
 
     @property
     def walking(self):
@@ -158,6 +175,49 @@ class Ant:
                 total += _weight(world, self.x, self.y, d,
                                  C.TURN_WEIGHTS[turn(self.heading, d)])
                 cands.append((total, d))
+            self._take(world, self._pick(cands, total, rng))
+            changed = True
+        return changed
+
+    def follow(self, dt, world, rng, grid):
+        """Walk up a trail grid with seek's stop-start bouts: one cell a step, no reversal,
+        weighted by turn and strength squared. None when no cell ahead or under it holds
+        PHER_SENSE (lost); else True when x, y, dir or frame changed."""
+        if self.pause > 0:
+            self.pause -= dt
+            if self.pause <= 0:
+                self.pause = 0
+                self.bout = rng.expovariate(1 / C.TASK_BOUT_S)
+            return False
+        self.bout -= dt
+        if self.bout <= 0:
+            self.pause = rng.uniform(*C.TASK_PAUSE_S)
+            changed = self.frame != 0
+            self.frame = 0
+            self.acc = 0.0
+            return changed
+        self.acc += self.speed * dt
+        changed = False
+        while self.acc >= 1.0 and self.pause <= 0:
+            self.acc -= 1.0
+            total = 0.0
+            cands = []
+            for d in moves(world, self.x, self.y):
+                t = turn(self.heading, d)
+                if t > 2:
+                    continue
+                v = float(grid[self.y + DY[d], self.x + DX[d]])
+                if v < C.PHER_SENSE:
+                    continue
+                total += C.TURN_WEIGHTS[t] * v * v
+                cands.append((total, d))
+            if not cands:
+                if grid[self.y, self.x] < C.PHER_SENSE:
+                    return None
+                # At the strong end, or a bend: turn round in place and try again later.
+                if self._dead_end():
+                    changed = True
+                continue
             self._take(world, self._pick(cands, total, rng))
             changed = True
         return changed

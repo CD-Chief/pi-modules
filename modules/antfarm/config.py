@@ -27,7 +27,9 @@ LIGHT_LEVELS = 8
 SKY_UPDATE_S = 1.0        # real seconds between sun recomputes
 
 # Clouds
-MAX_CLOUDS = 8
+MAX_CLOUDS = 12            # full cover needs more clouds; clear 0.2 gives 2
+WIND_CLOUD_K = 3.0        # clouds drift 1 + 3 * wind times faster
+GLOOM_STEP = 0.05         # gloom rounded to this, so easing rebuilds the gradient at most 20 times
 CLOUD_W = (24, 60)          # cells
 CLOUD_Y = (3, 29)           # top row
 CLOUD_SPEED = (0.2, 0.6)    # cells per real second
@@ -62,9 +64,9 @@ QUEEN_SEARCH_EXTRA_S = 60.0
 MAX_TEST_WORKERS = 200
 
 # Navigation
-NAV_MAX_DIST = 96
+NAV_MAX_DIST = 240
 NAV_REBUILD_S = 0.25
-NAV_CACHE = 6
+NAV_CACHE = 24
 
 
 # Nest founding
@@ -92,3 +94,257 @@ SETTLE_STEP_S = 0.04
 # Save
 SAVE_INTERVAL = 300.0       # sim seconds between saves
 SURFACE_PREF = 1.0   # weight multiplier for moves onto cells touching solid; 1.0 = no preference
+
+# Brood and lifecycle (phase 3). Stage lengths in colony days.
+LIFE_DAY_BASE = 864.0       # sim seconds per colony day (50x clock, real timings halved)
+LIFE_DAY_S = LIFE_DAY_BASE  # divided by --brood-speed for checks
+BROOD_STEP_S = 1.0          # sim seconds between brood steps
+LAY_START_D = 2.0           # rest after sealing before the first egg
+FIRST_CLUTCH = 8
+LAY_EVERY_D = (0.6, 1.0)
+EAT_EGGS = 2
+EAT_DAYS = (9.0, 15.0)
+EAT_MIN_EGGS = 7
+EGG_D = 15.0
+LARVA_D = 18.0
+LARVA_FEED_D = 12.0         # days of feeding to reach fed = 1
+PUPA_D = 14.0
+SECOND_BATCH_D = 34.0
+SECOND_BATCH = 4
+CALLOW_D = 3.0
+CALLOW_LEVELS = 4
+LARVA_SIZE_D = (6.0, 12.0)
+EGG_COST = 0.02
+FEED_COST_D = 0.005         # reserve per larva per colony day (the plan's 0.02 ran out, see decisions)
+LAY_MIN_RESERVE = 0.3
+FEED_MIN_RESERVE = 0.05
+PILE_STAND = (3, 6)         # cells in from the pile anchor where the queen stands
+PILE_W = 20                 # screen pixels
+LAY_S = (6.0, 10.0)
+TEND_S = (8.0, 20.0)
+
+# Open colony and roles (phase 3 block 2). Days are colony days.
+OPEN_AGE_D = 1.0            # first nanitic's age before opening starts
+ROLE_CHECK_S = (60.0, 180.0)  # sim s until a worker re-picks its role
+NURSE_AGE_D = 20.0          # under this: nurse first
+DIG_AGE_D = 40.0            # under this: dig first; over: forage first
+THETA_PREF = 0.2
+THETA_OTHER = 0.6
+NURSE_LARVAE = 4
+QUEEN_FEED_D = 0.05
+LAY_OPEN_D = (0.5, 1.0)
+FOOD_MAX = 3.0              # colony store; a bigger buffer for bad spells (phase 5 block 4)
+FOOD_TREND_D = 5.0          # days the food in and use rates are smoothed over
+LAY_MARGIN_D = 0.02         # food per day the intake must exceed need by before the queen lays
+FOOD_SURPLUS = 0.9          # store at this share of FOOD_MAX counts as near full: intake gets FULL_HEADROOM
+FULL_HEADROOM = 1.15        # near full store: intake counts this many times what is measured
+BROOD_PER_WORKER = 0.4      # brood allowed per worker ...
+BROOD_BASE = 8              # ... plus this many (so a small colony cannot stack up brood)
+LAY_FOOD_MIN = 0.5          # store at least this full to lay in an open colony
+FOOD_LOAD = 0.02
+SEARCH_S = (120.0, 300.0)
+FORAGE_RANGE = 90
+
+# Food on the surface (phase 5 block 1). Kind: (loads, spawn weight, what a forager carries).
+FOOD_KINDS = {"seed": (1, 0.40, "seed"), "insect": (6, 0.25, "prey"),
+              "honeydew": (8, 0.35, "crop")}
+FOOD_EVERY_S = 200.0        # mean sim s between spawns (sim clock, not --brood-speed)
+FOOD_ITEMS_MAX = 8
+FOOD_RANGE = 80             # cells from the entrance
+FOOD_GAP = 4                # cells between items
+FOOD_TOUCH = 1              # cells, both axes, between an ant and an item
+FOOD_LIFE_D = 3.0           # base colony days before an untouched item spoils
+FOOD_TRIES = 12
+# Tap to drop food (phase 5 block 3)
+FOOD_TAP_WAIT_S = 0.45      # real s after a tap; just over the gesture DOUBLE_S of 0.40
+FOOD_TAP_BELOW = 2          # cells under the surface a tap may be and still drop food
+FOOD_DROP_MAX = 4           # dropped items on the surface at once
+# The food store heap in the founding chamber (phase 5 block 3). Screen pixels.
+STORE_PELLETS = 12
+STORE_ROWS = (5, 4, 3)
+STORE_PATTERN = "SHSSHSHSSHSH"   # pellet i: S seed, H honeydew drop
+STORE_STEP = 4              # between pellets in a row; each row starts STEP // 2 further in
+STORE_IN = 2                # from the floor's near end to the first pellet
+
+# Trails (phase 5 block 2). Sim s, cells, or strength units.
+PHER_MAX = 4.0
+PHER_LAY = 1.0              # laid per cell at the food
+PHER_LAY_HALF_S = 60.0      # laid amount halves for each 60 s of the trip home
+PHER_HALF_S = 200.0         # grid half-life
+PHER_SPREAD = 0.08          # share passed to the four neighbours per step
+PHER_STEP_S = 2.0           # sim s between grid steps
+PHER_FLOOR = 0.01
+PHER_SENSE = 0.05
+PHER_K = 0.3                # Deneubourg: c**n / (c**n + k**n)
+PHER_N = 2
+PHER_HUNGER_MIN = 0.6       # follow factor at hunger 0; 1.0 at hunger 1
+PHER_LIBERTY_MAX = 0.6
+PHER_RECHECK_S = 30.0
+PHER_LEAVE_S = 600.0        # mean sim s before a follower of liberty 1 drifts off
+PHER_FOLLOW_S = 120.0       # search time a follower is given at least
+IDLE_S = (10.0, 40.0)
+
+# Hunger, death and the midden (phase 3 block 3). Days are colony days.
+WORKER_LIFE_D = (90.0, 150.0)   # nanitics half
+STARVE_D = 8.0              # base days (LIFE_DAY_BASE) from full to starved
+EAT_AT = 0.3                # hunger at which a worker goes to eat
+MEAL_FOOD = 0.05            # food (or reserve) per full meal
+CLEAN_N = 4                 # refuse items inside that make the clean stimulus 1
+DUMP_P = 0.03               # drop chance per sim s outside, alone
+DUMP_NEAR_P = 0.5           # drop chance per sim s near dropped refuse
+MIDDEN_NEAR = 3             # cells
+DUMP_MAX_S = 120.0          # sim s outside before dropping anyway
+DRY_D = 3.0                 # a body draws dried after this
+DECAY_D = {"body": 30.0, "case": 10.0, "husk": 10.0}
+REFUSE_MAX = 60             # dropped refuse items at most
+REFUSE = ("body", "case", "husk")
+
+# New chambers and brood by stage (phase 3 block 4). Cells unless noted.
+ROOM_ANT = 6                # room needed per born worker
+ROOM_BROOD = 2              # per brood item
+ROOM_QUEEN = 20
+ROOM_FILL = 0.8             # plan a chamber when need passes this share of the room
+ROOM_CHECK_S = 30.0         # sim s between checks
+ROOM_MAX = 8                # new chambers at most
+ROOM_W = (18, 28)
+ROOM_H = (4, 6)
+TUNNEL_W = 4
+ROOM_DROP = (9, 16)         # tunnel rows down
+ROOM_SLANT = (2, 4)         # tunnel rows per sideways step
+ROOM_BESIDE = (6, 12)       # sideways tunnel length
+ROOM_BESIDE_DROP = (0, 2)   # rows the beside chamber floor sits below its parent's
+ROOM_KINDS = {"chain": 1.0, "branch": 1.0, "beside": 1.0}
+ROOM_TRIES = 12
+ROOM_GAP = 3                # solid cells kept from other open cells
+ROOM_EDGE = 3               # columns kept from the screen edges
+ROOM_TOP = 12               # chamber top rows below the surface, at least
+ROOM_CLAY = 2               # rows kept above the clay start
+ROOM_PATH_MAX = 140         # estimated walk from the entrance to a far end
+DIG_ROOM_STIM = 0.6
+DIG_FACES = 3
+PILE_CAP = 12               # brood items per pile before nurses use the next chamber
+
+# Queen death and the end of a colony (phase 3 block 5).
+QUEEN_LIFE_D = (365.0, 730.0)   # owner: raise later when more is going on
+END_S = 3600.0              # sim s the end card shows
+HISTORY_MAX = 100           # colonies kept in colonies.jsonl
+
+# Deaths from each individual's state, with chances (phase 3 block 6). Days are colony
+# days; a rate is the chance per day as in brood.chance. Planner values, block 7 tunes.
+LARVA_STARVE_D = 6.0        # days from fed to fully hungry, a larva
+LARVA_SATED_D = 1.0         # days of feeding that take a larva's hunger from 1 to 0
+LARVA_DIE_D = 1.0           # larva death rate at hunger 1
+LARVA_DANGER = 0.5          # larval hunger from which a death chance starts; fed first
+LARVA_FOOD_BACK = 0.004     # food (or reserve) back from a starved larva
+BROOD_NEGLECT_D = 4.0       # days untended to full neglect, eggs and pupae
+BROOD_ROT_D = 0.5           # egg or pupa death rate at full neglect
+QUEEN_UPKEEP_D = 0.002      # the queen's reserve cost per base day (LIFE_DAY_BASE)
+QUEEN_LOW = 0.1             # reserve below which the queen may starve
+FOOD_SPARE = 0.2            # colony food kept back before the queen is fed (block 7)
+BROOD_PER_NURSE = 8         # brood items per nurse before the queen pauses laying
+COLONY_MAX = 120            # safety limit, workers plus brood: laying stops, nothing is lost
+QUEEN_DIE_D = 0.2           # queen death rate at reserve 0
+WORKER_HUNGRY = 0.7         # worker hunger from which death is possible
+WORKER_DIE_D = 1.0          # worker death rate at hunger 1 (then certain)
+
+# Camera (phase 4 block 1). Frame pixels; whole zoom steps.
+CAM_ZOOM_MAX = 4
+CAM_IDLE_S = 30.0        # back to auto after this long without a touch
+CAM_EASE_S = 0.5         # time constant of the ease toward the target
+CAM_STEP_S = 0.3         # while easing back, the zoom moves one step this often
+CAM_PINCH_STEP = 1.4     # pinch growth for one zoom step up (1/1.4 for one down)
+
+# Auto director events: kind -> (weight, decay in sim s, zoom). Later phases add kinds here.
+CAM_EVENTS = {
+    "arrive": (10.0, 120.0, 2),
+    "lay": (4.0, 60.0, 3),
+    "hatch": (6.0, 90.0, 3),
+    "prey": (7.0, 60.0, 2),
+    "dig": (2.0, 60.0, 3),
+    "refuse": (3.0, 60.0, 2),
+    "end": (100.0, 3600.0, 1),
+    "drop": (8.0, 60.0, 2),
+    "trail": (5.0, 90.0, 2),
+    "rain": (9.0, 120.0, 2),
+    "storm": (12.0, 180.0, 1),    # wide: the whole sky and farm
+    "wind": (6.0, 90.0, 2),
+    "plug": (9.0, 120.0, 3),
+    "unplug": (6.0, 90.0, 3),
+}
+CAM_EVENTS_MAX = 24
+CAM_MERGE_CELLS = 24     # same kind this close in cells, on both axes, is one event
+CAM_PREEMPT = ("end", "arrive", "drop", "storm")   # cut in without waiting for the hold
+
+# The auto director (sim s unless noted)
+CAM_HOLD_S = 20.0        # a shot lasts at least this
+CAM_WIDE_S = 30.0        # a wide shot lasts at least this
+CAM_WIDE_EVERY = 3       # close-ups between wide shots
+CAM_MIN_SCORE = 1.0
+CAM_REPEAT_S = 300.0     # a kind shot this recently scores CAM_REPEAT_K times as much
+CAM_REPEAT_K = 0.25
+CAM_DIRECT_S = 0.5       # sim s between director steps
+CAM_FOLLOW_BOX = 0.5     # middle part of the view a followed ant may move in
+
+# Rounded edges (phase 4 block 3): the ground is drawn at 2 px per cell from an edge layer.
+EDGE_LINE = True         # option D: a darker wall line on the tunnel side; False gives option C
+EDGE_TILE = 16           # tile side in cells (400x240 is 25 by 15 tiles)
+EDGE_PAD = 3             # cells of context read around a tile
+EDGE_FULL = 60           # more tiles than this at once: one full build instead
+
+# Weather (phase 7 block 1): simulated weather on the sky clock, deterministic from seed and date.
+WEATHER_STATES = ("clear", "cloudy", "rain", "wind")
+WEATHER_START = {"clear": 0.5, "cloudy": 0.3, "wind": 0.2}   # state at local midnight, never rain
+WEATHER_NEXT = {                 # next-state weights; rain only ever follows cloudy
+    "clear": {"cloudy": 0.65, "wind": 0.35},
+    "cloudy": {"rain": 0.45, "clear": 0.4, "wind": 0.15},
+    "rain": {"cloudy": 0.75, "wind": 0.25},
+    "wind": {"clear": 0.5, "cloudy": 0.5},
+}
+WEATHER_DUR_H = {"clear": (1.0, 5.0), "cloudy": (1.0, 3.0),   # segment length in hours
+                 "rain": (0.3, 1.5), "wind": (0.5, 2.0)}
+WEATHER_STRENGTH = {"rain": (0.3, 1.0), "wind": (0.5, 1.0)}   # other states 0
+WEATHER_LOOK = {"clear": (0.2, 0.0), "cloudy": (0.75, 0.25),  # (cloud cover, gloom)
+                "rain": (1.0, 0.7), "wind": (0.45, 0.1)}
+WEATHER_EASE_S = 600.0     # sky-clock s for a full 0 to 1 change of cover, gloom, rain, wind
+PRE_RAIN_S = 1200.0        # clouds thicken and darken this long before rain
+WET_UP_S = 1800.0          # full rain soaks the soil in this long
+WET_DRY_S = 10800.0        # soil dries from 1 to 0 in this long
+WEATHER_FIXED_STRENGTH = {"rain": 0.8, "wind": 1.0}   # strength under --weather
+# Live weather (phase 7 block 4): Open-Meteo samples mapped onto the four states
+LIVE_STALE_S = 2400.0      # wall s without a good sample before the simulated weather returns
+LIVE_SKEW_S = 900.0        # a sample up to this far in the future still counts (clock skew)
+LIVE_CLOUDY_PCT = 60       # cloud cover percent that reads as cloudy
+LIVE_WIND_KMH = 30.0       # mean wind for the wind state
+LIVE_GUST_KMH = 45.0       # or gusts this strong
+LIVE_THUNDER = (95, 96, 99)
+LIVE_DRIZZLE = (51, 53, 55, 56, 57)
+LIVE_CLOUDY_CODES = (2, 3, 45, 48, 71, 73, 75, 77, 85, 86)   # fog and snow show as cloudy
+WIND_SLANT = 0.5           # screen px sideways per px fallen at wind 1
+
+# Rain drops and wet soil (phase 7 block 1, looks A)
+RAIN_DROPS_MAX = 90
+RAIN_FALL_PX_S = 300.0     # screen px a real second
+RAIN_DROP = (1, 4)         # drop w, h in screen px
+WET_DARK = {"grass": 0.30, "topsoil": 0.30, "spoil": 0.30}   # darkening at wet 1; dirt, clay stay
+WET_STEPS = 4              # wetness steps for the colour table
+
+# Rain shelter and the storm plug (phase 7 block 2; rain is the eased weather rain, 0 to 1)
+WASH_RAIN = 0.2             # eased rain from which the spoil mound washes (as SHELTER_RAIN)
+WASH_S = 15.0               # sim s of full rain per moved grain; rain 0.5 takes 30 s
+SLIDE_STEP = 2              # a grain slides to a neighbour whose landing cell is this many rows lower
+SHELTER_RAIN = 0.2          # eased rain at which the shelter starts; drops show from about here
+SHELTER_END_RAIN = 0.1      # the shelter ends below this; the gap stops flicker
+SHELTER_MAX_S = 5400.0      # sim s one shelter may last: fast-forward and --weather rain
+                            # hold rain far longer than the colony can wait
+SHELTER_BRAVE_HUNGER = 0.7  # a worker this hungry with the store below one meal ends it
+STORM_AT = 0.7              # rain strength from which rain is a storm
+PLUG_RAIN = 0.5             # eased rain at which a storm plug starts
+PLUG_ANTS = 2               # workers that plug and unplug the entrance
+PLUG_HOLD_S = 120.0         # sim s after the shelter ends before the plug is opened
+WIND_EVENT_AT = 0.8         # wind for a strong-wind director event
+
+# Blended terrain (phase 4 block 4): solid materials merge with a wobbling line, as in Terraria.
+BLEND_WARP = 1.5         # edge wobble in cells (noise amplitudes 2.2 and 0.8 px)
+BLEND_OUTLINE = 0.72     # colour factor on the harder side where two solid materials meet
+BLEND_RIM = 0.8          # colour factor on solid pixels touching open space (not grass)
+BLEND_STONE_HI = 1.18    # colour factor on stone with a non-stone pixel above

@@ -1,0 +1,68 @@
+# The live farm on the Pi
+
+How the farm on the screen runs, saves and gets updated. Phase 6 (appliance) replaces the manual start with a systemd user service: autostart and crash restarts.
+
+## Where it runs
+
+- Code: `/home/pi/farm-live`, a git worktree of `/home/pi/modules` checked out at a fixed commit (detached), so work on `dev` never changes the running farm.
+- Data: `/home/pi/farm-data/antfarm/` (`save.json`, `save.prev.json`, `stats.jsonl`). The app log is `/home/pi/farm-data/farm.log` (start, stop and crash lines, 1 MB plus 2 older files, kept across reboots). Under the service, stdout goes to the journal, which is lost on reboot (volatile).
+- Settings: `/home/pi/modules/settings.local.json` (location only).
+- Until the service is installed: started by hand, detached, nothing restarts it. With the service: started by the desktop autostart after login, restarted 10 s after any exit or crash, memory capped at 400 MB.
+
+| Date | Commit | Build |
+| --- | --- | --- |
+| 2026-12-07 | ee77a09 | phase 3 block 4 |
+| 2026-12-08 | 152a423 | phase 3 block 6 (reviewed); the colony resumed (34 ants, queen life 547 days) |
+
+## Install the service
+
+1. Stop the hand-started farm (it saves on SIGTERM): `pkill -f "python3 main.py --settings"`
+2. Install (renders the unit, launcher and autostart entry; starts nothing): `bash /home/pi/modules/scripts/appliance-install.sh`
+3. Start it: `systemctl --user start antfarm`
+4. Remove it again: `bash /home/pi/modules/scripts/appliance-uninstall.sh`
+
+Defaults: `CODE_DIR=/home/pi/farm-live`, `DATA_DIR=/home/pi/farm-data`, `SETTINGS=/home/pi/modules/settings.local.json` (override in the environment).
+
+## Stop, start, logs (service)
+
+- Stop and keep it stopped: `systemctl --user stop antfarm`. Esc quits the farm, but the service starts it again after 10 s.
+- Start: `systemctl --user start antfarm`; state: `systemctl --user status antfarm`.
+- Logs: `tail /home/pi/farm-data/farm.log` (kept) and `journalctl --user -u antfarm` (this boot only).
+- Memory cap: `MemoryMax=400M`; past it the farm is killed and restarted.
+
+## Update it
+
+1. Back up the data: `cp -a /home/pi/farm-data /home/pi/farm-data.backup-$(date +%F)`
+2. Stop it cleanly (it saves on SIGTERM): `systemctl --user stop antfarm` (hand-started: `pkill -f "python3 main.py --settings"`)
+3. Check out the new commit: `cd /home/pi/farm-live && git checkout -q --detach COMMIT`
+4. Start it: `systemctl --user start antfarm`. Hand-started, without the service:
+
+```
+cd /home/pi/farm-live && WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 SDL_VIDEODRIVER=wayland setsid nohup python3 main.py --settings /home/pi/modules/settings.local.json --data-dir /home/pi/farm-data > /home/pi/farm-data/live.log 2>&1 < /dev/null &
+```
+
+5. Check that it resumed: the newest line of `stats.jsonl` shows the same `m_ants` as before, not 1.
+
+Use a reviewed commit, not one in the middle of a block. Newer code loads older saves (every saved field is additive and read with a default; tests load block 4, 5 and 6 saves).
+
+## How it saves
+
+- Every 300 sim seconds (5 minutes at speed 1) and once more on a clean stop (Esc or SIGTERM).
+- `runner/savefile.py` writes `save.json.tmp`, forces it to disk, moves the old save to `save.prev.json`, then renames the new file into place. A power cut mid-write never leaves a half-written save; at most 5 minutes are lost.
+- On start it loads `save.json`; if that fails it is renamed `save.bad.json` and `save.prev.json` is tried; if both fail, a new world starts. `--new-world` starts fresh on purpose.
+- `stats.jsonl` rotates at 5 MB and keeps 3 older files (about 20 MB at most).
+- The camera (zoom and view) is not saved; a restart starts on auto.
+- A colony that ends writes one line to `colonies.jsonl` (the last 100 are kept) and a new world starts after the end card.
+
+## Memory on the Pi (2 GB)
+
+- The farm itself uses about 40 to 130 MB. VS Code's server (about 750 MB), each Claude session (200 to 260 MB) and an unattended `run-block.ps1` (about 160 MB) are the big users.
+- zram swap (about 900 MB) plus a 512 MB swap file; earlyoom kills Chromium first.
+- Ollama is stopped and disabled at boot (2026-12-08). Start it by hand when needed: `sudo systemctl start ollama`.
+- Before opening Chromium demos: `free -m`, one demo at a time, `pkill -x chromium` after.
+
+## Health
+
+- `python3 tools/health.py /home/pi/farm-data --since <ISO time>` judges a multi-day run: memory slope and peak, objects slope, CPU, frame rate, gaps in `stats.jsonl`, crashes and unclean starts in `farm.log`. Exit 0 pass, 1 fail, 2 no stats or under 3 days.
+- The memory footprint is `rss_mb + swap_mb`: RSS alone falls when the Pi swaps the farm out, which can hide a leak or fake a drop.
+- Limits are the constants at the top of `tools/health.py`.
