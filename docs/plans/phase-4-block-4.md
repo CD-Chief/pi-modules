@@ -98,20 +98,8 @@ None saved. Per-world fields live in memory and are rebuilt from the seed.
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-4-block-4.md
-```
-
-Or unattended, in the terminal:
-
-```
-pwsh scripts/run-block.ps1 docs/plans/phase-4-block-4.md -OpusEffort medium
-```
-
-Or detached:
-
-```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-4-block-4.md -OpusEffort medium -NoQuestions > .run-block/phase-4-block-4.log 2>&1 &
+/review-block docs/plans/phase-4-block-4.md
 ```

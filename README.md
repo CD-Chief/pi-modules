@@ -129,7 +129,9 @@ grids, `QUEEN_WINGED_FINE_TEXT` and `WINGS_ITEM_FINE_TEXT`. The 2x grids are kep
 east or west, on a wall it faces up or down with the legs on the wall, and with nothing next to
 it (the back wall of a dug room) the top view shows its walking direction.
 The ground is drawn at 2 screen pixels per cell, with rounded edges between open and solid
-cells and a darker wall line on the tunnel side (`modules/antfarm/edges.py`).
+cells and a darker wall line on the tunnel side (`modules/antfarm/edges.py`). Where two soil
+materials meet the line wobbles and interlocks with a thin darker outline on the harder side, as
+in Terraria (`modules/antfarm/blend.py`, look B).
 
 ## Saving
 
