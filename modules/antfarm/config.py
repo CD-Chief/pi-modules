@@ -27,7 +27,9 @@ LIGHT_LEVELS = 8
 SKY_UPDATE_S = 1.0        # real seconds between sun recomputes
 
 # Clouds
-MAX_CLOUDS = 8
+MAX_CLOUDS = 12            # full cover needs more clouds; clear 0.2 gives 2
+WIND_CLOUD_K = 3.0        # clouds drift 1 + 3 * wind times faster
+GLOOM_STEP = 0.05         # gloom rounded to this, so easing rebuilds the gradient at most 20 times
 CLOUD_W = (24, 60)          # cells
 CLOUD_Y = (3, 29)           # top row
 CLOUD_SPEED = (0.2, 0.6)    # cells per real second

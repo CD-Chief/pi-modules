@@ -46,6 +46,8 @@ SKY = {
     "star": _rgb("#e8ecff"),
     "cloud": _rgb("#ffffff"),
     "gloom": _rgb("#7a8088"),
+    "rain_cloud": _rgb("#5d636c"),
+    "drop": _rgb("#c8d4e0"),
 }
 
 SPECIES = {
