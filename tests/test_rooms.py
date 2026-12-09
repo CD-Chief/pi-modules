@@ -155,12 +155,14 @@ def test_diggers_dig_the_room(monkeypatch, seed):
         a.role, a.task, a.life_d = "dig", "", 1e9
     col.food = C.FOOD_MAX
     grains0 = col.spoil + len(col.grains)
+    original = list(col.workers)
     t = 0.0
     while t < 6000.0 and not site["done"]:
         col.food = C.FOOD_MAX
         col.update(0.5)
         t += 0.5
-        for a in col.workers:
+        # hatchlings start idle by design, so only the original workers are checked
+        for a in original:
             assert a.role == "dig"
     assert site["done"], (len(n.work), RM.has_work(w, n))
     assert all(w.is_open(*c) for c in site["cells"])
