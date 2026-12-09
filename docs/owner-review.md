@@ -188,3 +188,21 @@ Logs: `.run-block/logs/overnight-20261207-1623` (git-ignored). Not run: the full
 - Files that depend on it: `modules/antfarm/colony.py`, `modules/antfarm/state.py`.
 - Work to change later: small (one saved key, read with `.get`).
 - Demo: none.
+
+## Plan phase 5 block 3, docs/plans/phase-5-block-3.md, 2026-12-09 (store look)
+
+- Question: how the food store looks in the founding chamber.
+- Options seen: A, a mixed heap of seeds and honeydew drops (rows 5, 4, 3, at most 12 pellets); B, a row of honeydew drops along the floor; C, a heap of seeds only. All at the near end of the chamber floor, the brood pile staying at the far end.
+- Chosen: A, provisional (overnight). It reads as "food" at a glance, uses the food colours already approved in block 1, and its size shows the store level in 12 steps.
+- Files that depend on it: `modules/antfarm/config.py` (`STORE_*`), `modules/antfarm/food.py` (`store_layout`), `modules/antfarm/sprites.py` (the drop grid), `modules/antfarm/render.py`, `tests/test_food.py`, `tests/test_render.py`.
+- Work to change later: small (B is a different layout function, C a pattern of all seeds: `STORE_PATTERN`).
+- Demo: `docs/design/phase-5-block-3.html` (not opened overnight).
+
+## Plan phase 5 block 3, docs/plans/phase-5-block-3.md, 2026-12-09 (tap rules)
+
+- Question: what a tap on the farm drops, and how often.
+- Options seen: a fixed kind (always a seed, or always an insect) or a kind by the spawn weights; no limit or a small cap; drop at once (a double tap to reset the camera would also drop food) or wait out the double tap window; director cuts to the drop or not.
+- Chosen, provisional (overnight): one item of a kind drawn by the spawn weights, full loads; at most 4 dropped items on the surface at once (natural food keeps its own cap of 8); the drop waits 0.45 s and a double tap cancels it; a tap more than 2 cells under the ground does nothing; the director cuts to a dropped item at once (zoom 2) and now and then follows an ant that takes up a trail. Safest: no gesture clash, the colony's food balance cannot be swamped, every value is one config line.
+- Files that depend on it: `modules/antfarm/config.py` (`FOOD_TAP_*`, `FOOD_DROP_MAX`, `CAM_EVENTS`, `CAM_PREEMPT`), `modules/antfarm/food.py`, `modules/antfarm/__init__.py`, `tests/test_food.py`, `tests/test_touch_wiring.py`, `tests/test_director.py`.
+- Work to change later: config values; a fixed kind is one line in `food.drop`.
+- Demo: none.
