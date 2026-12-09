@@ -404,6 +404,8 @@ class Colony:
         return R.decide(self)
 
     def pick_role(self, a):
+        if a.carrying in WK.FOOD_CARRIES:
+            return   # the trip home finishes first; role_t stays due, so it picks after unloading
         stim = self.decide()
         if self.nest is not None and self.nest.opened:
             stim = dict(stim, forage=max(stim["forage"], a.hunger))   # hungry ants go out

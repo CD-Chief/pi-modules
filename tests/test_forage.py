@@ -109,3 +109,23 @@ def test_full_store_lowers_forage(monkeypatch):
     assert col.decide()["forage"] == 1.0
     col.food = C.FOOD_MAX
     assert col.decide()["forage"] == 0
+
+
+def test_repick_waits_for_unload(monkeypatch):
+    w, col = foragers(monkeypatch, every=1e12)
+    a = col.workers[0]
+    WK.go_home(a, col)
+    a.carrying, a.role_t = "crop", 0.0
+    before = col.food
+    col.pick_role(a)
+    assert a.role == "forage" and a.task == "home" and a.carrying == "crop"
+    for _ in range(2400):
+        col.update(0.5)
+        if a.carrying is None:
+            break
+    assert a.carrying is None
+    assert col.finds >= 1
+    assert col.food >= before + C.FOOD_LOAD - 1e-9 or col.food == C.FOOD_MAX or col.food_back
+    a.role_t = 0.0
+    col.pick_role(a)
+    assert a.role_t > 0

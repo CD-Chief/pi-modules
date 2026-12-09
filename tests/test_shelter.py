@@ -283,7 +283,9 @@ def test_room_digging_in_storm(monkeypatch):
     for a in col.workers:
         if a.role != "test":
             WK.go_home(a, col)
-            a.role, a.role_t = "dig", 0.0
+            a.role_t = 0.0
+            if a.carrying is None:      # food in a crop is unloaded before a role change
+                a.role = "dig"
     rain(col, 0.9)
     for _ in range(1200):
         col.update(0.5)
@@ -293,7 +295,9 @@ def test_room_digging_in_storm(monkeypatch):
     assert R.decide(col)["dig"] == 0.0
     run(col, 600)
     born = [a for a in col.workers if a.role != "test"]
-    assert not any(a.task == "carry" or a.carrying is not None for a in born)
+    # Food in a crop is allowed only while the ant is on its way home.
+    assert not any(a.task == "carry" or a.carrying == "spoil" for a in born)
+    assert all(a.task == "home" for a in born if a.carrying is not None)
     rain(col, 0.0, state="clear")
     for _ in range(int((C.PLUG_HOLD_S + 600) / 0.5)):
         col.update(0.5)
