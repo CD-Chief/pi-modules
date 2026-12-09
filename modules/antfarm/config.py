@@ -342,3 +342,9 @@ PLUG_RAIN = 0.5             # eased rain at which a storm plug starts
 PLUG_ANTS = 2               # workers that plug and unplug the entrance
 PLUG_HOLD_S = 120.0         # sim s after the shelter ends before the plug is opened
 WIND_EVENT_AT = 0.8         # wind for a strong-wind director event
+
+# Blended terrain (phase 4 block 4): solid materials merge with a wobbling line, as in Terraria.
+BLEND_WARP = 1.5         # edge wobble in cells (noise amplitudes 2.2 and 0.8 px)
+BLEND_OUTLINE = 0.72     # colour factor on the harder side where two solid materials meet
+BLEND_RIM = 0.8          # colour factor on solid pixels touching open space (not grass)
+BLEND_STONE_HI = 1.18    # colour factor on stone with a non-stone pixel above
