@@ -424,7 +424,7 @@ def new_trip(a, col):
 
 def _run_trail(a, dt, col):
     """Follow a trail up its strength, at the usual stop-start pace, until food is touched,
-    the trail is lost, the range ends, the ant drifts off or its time runs out."""
+    the trail is lost, the ant drifts off or its time runs out."""
     world, rng = col.world, col.rng
     if a.follow(dt, world, rng, col.trails.grid) is None:
         _lost(a, col)
@@ -437,9 +437,6 @@ def _run_trail(a, dt, col):
         if a.carrying == "prey":
             col.events.emit("prey", a.x, a.y, a)
         go_home(a, col)
-        return
-    if abs(a.x - entrance_x(col.nest)) > forage_range(col):
-        _lost(a, col)
         return
     if a.liberty > 0 and rng.random() < dt * a.liberty / C.PHER_LEAVE_S:
         _lost(a, col)
@@ -462,6 +459,10 @@ def _run_forage(a, dt, col):
         f = out_field(col)
         a.seek(dt, world, rng, f.dist, a.speed)
     elif a.task == "search":
+        if not above_ground(world, a) and a.carrying is None:
+            # Wandered back down the entrance: walk out again, the same trip going on.
+            a.task = "out"
+            return
         cx = entrance_x(col.nest)
         reach = a.reach if a.reach > 0 else forage_range(col)
         off = abs(a.x - cx)

@@ -247,3 +247,25 @@ def test_turn_back_spread(monkeypatch):
                 points.add(a.x)
                 break
     assert len(points) > 10
+
+
+def test_searcher_walks_out_of_the_shaft(monkeypatch):
+    """A searcher 10 rows down the shaft goes back to task out, keeps its trip and
+    reaches the surface."""
+    w, col = foragers(monkeypatch)
+    col.foods = []
+    a = col.workers[0]
+    col.workers = [a]
+    cells = sorted((y, x) for x, y in col.nest.shaft
+                   if w.walk[y * C.GRID_W + x] and y - w.surface[x] >= 10)
+    a.y, a.x = cells[0]
+    assert not WK.above_ground(w, a)
+    a.task, a.timer, a.reach, a.trail_wait = "search", 500.0, 77.0, 1e6
+    WK._run_forage(a, 0.5, col)
+    assert a.task == "out" and a.timer == 500.0
+    for _ in range(600):
+        WK._run_forage(a, 0.5, col)
+        if a.task == "search":
+            break
+    assert a.task == "search" and WK.above_ground(w, a)
+    assert a.reach == 77.0 and a.timer <= 500.0 and a.timer > 400.0

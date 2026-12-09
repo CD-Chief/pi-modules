@@ -309,16 +309,29 @@ def test_lowered_surface_steps_uncovered_cells():
     assert tr.empty
 
 
-def test_range_turn_back_waits(monkeypatch):
+def test_follower_not_cut_off_at_range(monkeypatch):
+    """A trail running past the colony range is followed out there; a follower lost
+    there searches on with that spot as its reach and waits before following again."""
     w, col, a, it, cx = one_forager(monkeypatch, dx=40)
     col.foods = []
-    a.x, a.y = fall(w, cx + WK.forage_range(col) + 2, 0)
-    a.task, a.pause, a.bout, a.trail_wait = "trail", 0.0, 100.0, 0.0
-    for x in range(a.x - 3, a.x + 4):
-        for y in range(a.y - 3, a.y + 1):
-            col.trails.lay(x, y, 3.0)
+    monkeypatch.setattr(C, "PHER_HALF_S", 1e9)
+    monkeypatch.setattr(C, "PHER_SPREAD", 0.0)
+    rng_x = WK.forage_range(col)
+    start, end = cx + rng_x - 10, cx + rng_x + 30
+    lay_line(w, col, start, end)
+    a.x, a.y = fall(w, start, 0)
+    a.task, a.heading, a.timer, a.liberty = "trail", 0, 1e6, 0.0
+    far = 0
+    for _ in range(400):
+        col.update(0.5)
+        assert a.task == "trail"
+        far = max(far, a.x - cx)
+    assert far >= rng_x + 25
+    col.trails.grid[:] = 0.0            # the trail ends: the follower is lost here
+    a.pause, a.bout = 0.0, 100.0
     col.update(0.5)
     assert a.task == "search" and a.trail_wait == pytest.approx(C.PHER_RECHECK_S)
+    assert a.reach == pytest.approx(abs(a.x - cx))
 
 
 def full_step(tr):
