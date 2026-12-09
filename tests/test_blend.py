@@ -71,3 +71,35 @@ def test_incremental_equals_full_blend():
         sl = (slice(2 * y0, 2 * y1), slice(2 * x0, 2 * x1))
         m[sl], s[sl], fac[sl] = tm, ts, tf
     assert (m == fm).all() and (s == fs).all() and (fac == ff).all()
+
+
+def test_paint_factor_scales_every_pixel():
+    from modules.antfarm import palette
+    from modules.antfarm.render import build_lut, paint
+    m = np.full((4, 4), 3, np.uint8)
+    s = np.zeros((4, 4), np.uint8)
+    f = np.full((4, 4), 100, np.uint8)
+    f[0, 0], f[1, 1] = 72, 118
+    for light, wet in ((1.0, 0.0), (0.5, 0.0), (1.0, 1.0)):
+        lut = build_lut(palette.WORLD, light, wet)
+        base = lut[m, s].astype(int)
+        out = paint(lut, m, s, f).astype(int)
+        assert (out[2, 2] == base[2, 2]).all()
+        assert (out[0, 0] <= base[0, 0]).all() and (out[1, 1] >= base[1, 1]).all()
+        assert (out[0, 0] < base[0, 0]).any() or not base[0, 0].any()
+
+
+def test_outline_on_harder_side_and_rim_not_grass():
+    c = np.full((24, 24), 3, np.uint8)   # dirt
+    c[:, 12:] = STONE
+    c[:4] = AIR
+    c[4:6, :] = GRASS
+    sh = np.ones((24, 24), np.uint8)
+    f = B.make_fields(1)
+    f = (np.zeros_like(f[0]), np.zeros_like(f[1]), f[2])      # no wobble: straight seam
+    m, _, fac = E.build(c, sh, fields=f)
+    seam = m[30]                       # a row through dirt | stone
+    xs = np.nonzero(seam == STONE)[0].min()
+    assert fac[30, xs] == round(C.BLEND_OUTLINE * 100) and fac[30, xs - 1] == 100
+    gy, gx = np.nonzero(m == GRASS)
+    assert (fac[gy, gx] >= 100).all()

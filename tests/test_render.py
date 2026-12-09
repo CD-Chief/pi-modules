@@ -46,7 +46,7 @@ def test_size_and_blocks(screen):
     openm = np.pad((w.cells == W.AIR) | (w.cells == W.TUNNEL), 1, mode="edge")
     n = sum(openm[1 + dy:1 + dy + C.GRID_H, 1 + dx:1 + dx + C.GRID_W].astype(int)
             for dy in (-1, 0, 1) for dx in (-1, 0, 1))
-    flat = (n == 0) | (n == 9)
+    flat = n == 9          # open space stays flat; solid ground is textured per pixel
     assert same[flat].all()
     assert not same[~flat].all()            # rounding is really on
 
@@ -195,7 +195,9 @@ def test_spoil_shade_colour(screen):
     w.set_cell(50, 10, W.SPOIL, 1)
     r = make(w)
     r.draw(screen)
-    assert px(screen, 50, 10) == palette.WORLD["spoil"][1]
+    # a lone spoil cell is all rim: each pixel touches open space (BLEND_RIM)
+    want = tuple(int(v * C.BLEND_RIM + 0.5) for v in palette.WORLD["spoil"][1])
+    assert px(screen, 50, 10) == want
 
 
 def test_queen_pellet_drawn(screen):

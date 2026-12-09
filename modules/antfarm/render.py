@@ -11,10 +11,20 @@ from . import config as C
 from .palette import SKY, UI
 from . import world as W
 from . import edges as E
+from . import blend as BL
 from .config import COLORKEY  # noqa: F401
 from .brood import pile_layout
 from .food import store_count, store_layout
 from .sprites import SpriteBank, carry_pos, pellet_pos, place_fine
+
+
+def paint(lut, m, s, fac):
+    """Colours for edge layer pixels: the table colour times the per-pixel factor (percent)."""
+    rgb = lut[m, s]
+    if fac is None:
+        return rgb
+    out = (rgb.astype(np.uint16) * fac[..., None] + 50) // 100
+    return np.minimum(out, 255).astype(np.uint8)
 
 
 def build_lut(palette, light=1.0, wet=0.0):
@@ -173,7 +183,8 @@ class Renderer:
         self.wet = self._wet_step()
         self.lut = build_lut(palette, self.light, self.wet)
         self.base = pygame.Surface((C.GRID_W * C.SCALE, C.GRID_H * C.SCALE))
-        self.mat2 = self.shade2 = None   # the cached edge layer (2 px per cell)
+        self.mat2 = self.shade2 = self.fac2 = None   # the cached edge layer (2 px per cell)
+        self.fields = BL.make_fields(getattr(world, "seed", 0))   # fixed per world, not saved
         self.edge_builds = 0
         self.edge_ms = 0.0
         self.edge_tiles = 0
@@ -212,14 +223,14 @@ class Renderer:
 
     def full_redraw(self):
         w = self.world
-        self.mat2, self.shade2 = E.build(w.cells, w.shade)
+        self.mat2, self.shade2, self.fac2 = E.build(w.cells, w.shade, fields=self.fields)
         self.edge_builds += 1
         self.recolour()
         w.dirty.clear()
 
     def recolour(self):
         """Colour the cached edge layer into base; no geometry rebuild."""
-        rgb = self.lut[self.mat2, self.shade2]      # (480, 800, 3)
+        rgb = paint(self.lut, self.mat2, self.shade2, self.fac2)      # (480, 800, 3)
         pygame.surfarray.blit_array(self.base, rgb.transpose(1, 0, 2))
 
     def _redraw_tiles(self):
@@ -231,13 +242,14 @@ class Renderer:
         else:
             for tx, ty in tiles:
                 x0, y0, x1, y1 = E.tile_box(tx, ty)
-                m, s = E.build(w.cells, w.shade, x0, y0, x1, y1)
+                m, s, f = E.build(w.cells, w.shade, x0, y0, x1, y1, fields=self.fields)
                 sl = (slice(2 * y0, 2 * y1), slice(2 * x0, 2 * x1))
                 self.mat2[sl] = m
                 self.shade2[sl] = s
+                self.fac2[sl] = f
                 rect = (2 * x0, 2 * y0, 2 * (x1 - x0), 2 * (y1 - y0))
                 pygame.surfarray.blit_array(self.base.subsurface(rect),
-                                            self.lut[m, s].transpose(1, 0, 2))
+                                            paint(self.lut, m, s, f).transpose(1, 0, 2))
         self.edge_tiles += len(tiles)
         self.edge_ms += (time.perf_counter() - t0) * 1000
         w.dirty.clear()
