@@ -261,7 +261,7 @@ def test_refusal_waits(monkeypatch):
     monkeypatch.setattr(C, "PHER_HALF_S", 1e9)
     monkeypatch.setattr(A.Ant, "update", lambda self, dt, world, rng: False)
     monkeypatch.setattr(T, "follow_p", lambda c, h, lib: 0.0)
-    a.task, a.timer = "search", 1e6
+    a.task, a.timer, a.trail_wait = "search", 1e6, 0.0
     col.update(0.5)
     assert col.trail_ignores == 1 and a.trail_wait == C.PHER_RECHECK_S
     n = int(C.PHER_RECHECK_S / 0.5) - 2
