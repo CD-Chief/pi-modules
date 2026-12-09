@@ -260,3 +260,13 @@ Logs: `.run-block/logs/overnight-20261207-1623` (git-ignored). Not run: the full
 - Files that depend on it: `modules/antfarm/config.py`, `modules/antfarm/shelter.py`, `modules/antfarm/workers.py`, `modules/antfarm/roles.py`, `modules/antfarm/colony.py`, `modules/antfarm/state.py`, `tests/test_shelter.py`.
 - Work to change later: numbers small (constants); a different plug shape medium (`plug_tops` and its tests).
 - Demo: none (no new look; plug cells are spoil cells, rain looks from block 1).
+
+## Plan phase 7 block 3, docs/plans/phase-7-block-3.md, 2026-12-09 (rain washes the mound)
+
+- Question: how rain changes the spoil mound once the phase 3 wear is removed, and how fast.
+- Options seen: A wash from the top (highest grain removed, the mound shaved into a plateau); B slide then wash (a grain on a step of 2 or more rows slides to the lower side, otherwise it is washed away: the mound slumps lower and wider, then thins); C slide only (spreads, never shrinks).
+- Chosen, provisional (overnight): B, washing from eased rain 0.2, one grain per 15 sim s of full rain (30 s at rain 0.5), slide on a step of 2 rows. Dry weather leaves the mound alone. Stats key `worn` removed; `washed` and `slid` added.
+- Why: B reads most like wet soil slumping and still returns the ground to its old line; the rate moves about 100 grains in an hour of medium rain, near the old wear's 30 an hour averaged over a day with one or two showers.
+- Files that depend on it: `modules/antfarm/config.py` (`WASH_RAIN`, `WASH_S`, `SLIDE_STEP`), `modules/antfarm/colony.py` (`wash_step`), `modules/antfarm/state.py`, `modules/antfarm/__init__.py`, `tests/test_wash.py`.
+- Work to change later: numbers are one line each in config; A is the slide branch switched off (a few lines); keeping a dry wear would bring back a small timer.
+- Demo: `docs/design/phase-7-block-3.html` (A, B, C side by side, B marked built).

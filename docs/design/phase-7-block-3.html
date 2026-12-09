@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ant farm: phase 7 block 3, rain washes the mound</title>
+<style>
+  html, body { margin: 0; background: #15171c; color: #d8dce4; font: 14px/1.45 system-ui, sans-serif; }
+  .wrap { margin: 16px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p { margin: 4px 0; max-width: 900px; }
+  .built { color: #b3916a; font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; margin: 8px 0; }
+  figure { margin: 0; }
+  figcaption { color: #969ca8; font-size: 13px; margin-top: 3px; max-width: 400px; }
+  canvas { display: block; image-rendering: pixelated; width: 400px; height: 200px; }
+  button { background: #2a2e36; color: #d8dce4; border: 1px solid #444a55; padding: 4px 10px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Phase 7 block 3: rain washes the spoil mound</h1>
+<p>The spoil mound beside the entrance, one pixel per cell, four times enlarged. It is raining in every panel; the
+wash is sped up 20 times here (on the farm one grain moves about every 15 sim s at full rain, slower in light rain,
+and nothing happens when it is dry). The shaft and the cells around it (the keep, marked dark) are never touched.
+Without rain the mound now stays as it is: the phase 3 slow wear is removed.</p>
+<p><button id="again">Pile the mound again</button></p>
+<div class="row" id="opts"></div>
+<p><span class="built">Built: B</span> (provisional, overnight): the mound slumps into a lower, wider heap first, as
+wet soil does, then thins away; A looks like a plateau being shaved, C spreads forever and never shrinks.</p>
+</div>
+<script>
+const W = 100, H = 50, GROUND = 34, KEEP = [20, 30];
+const SKY = "#3d4a5c", GRASS = "#3a6b2b", TOP = "#2e1f13", DIRT = "#46301d";
+const SPOIL = ["#3a281b", "#523825", "#60482f"];
+const MODES = [
+  ["A", "Wash from the top: the highest grain is washed away, one at a time."],
+  ["B", "Slide then wash: a grain on a step of 2 or more slides to the lower side; on a gentle slope it is washed away."],
+  ["C", "Slide only: grains slide down, none are removed."],
+];
+let seed = 7;
+function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+
+function makeMound() {
+  const g = new Uint8Array(W * H);          // 0 air, 1 ground, 2..4 spoil shades
+  for (let x = 0; x < W; x++) for (let y = GROUND; y < H; y++) g[y * W + x] = 1;
+  for (let x = KEEP[0] + 2; x <= KEEP[1] - 2; x++) for (let y = GROUND; y < GROUND + 14; y++) g[y * W + x] = 0;
+  const peak = 52;
+  for (let x = KEEP[1] + 1; x < W; x++) {
+    const h = Math.max(0, Math.round(16 - Math.abs(x - peak) * 0.55 + (rnd() - 0.5) * 2));
+    for (let i = 0; i < h; i++) g[(GROUND - 1 - i) * W + x] = 2 + Math.floor(rnd() * 3);
+  }
+  return g;
+}
+function topOf(g, x) { let y = 0; while (y < GROUND && g[y * W + x] === 0) y++; return y; }
+function step(g, mode) {
+  let best = GROUND, cols = [];
+  for (let x = 1; x < W - 1; x++) {
+    if (x >= KEEP[0] && x <= KEEP[1]) continue;
+    const y = topOf(g, x);
+    if (y >= GROUND || g[y * W + x] < 2) continue;
+    if (y < best) { best = y; cols = [x]; } else if (y === best) cols.push(x);
+  }
+  if (!cols.length) return;
+  const x = cols[Math.floor(rnd() * cols.length)], y = best, v = g[y * W + x];
+  g[y * W + x] = 0;
+  if (mode === "A") return;
+  let to = null, low = y + 1;
+  for (const nx of (rnd() < 0.5 ? [x - 1, x + 1] : [x + 1, x - 1])) {
+    if (nx < 1 || nx > W - 2 || (nx >= KEEP[0] && nx <= KEEP[1])) continue;
+    const ny = topOf(g, nx) - 1;
+    if (ny - y >= 2 && ny > low - 1) { to = [nx, ny]; low = ny + 1; }
+  }
+  if (to) { g[to[1] * W + to[0]] = v; return; }
+  if (mode === "C") { g[y * W + x] = v; for (const nx of [x - 1, x + 1]) {
+      if (nx < 1 || nx > W - 2 || (nx >= KEEP[0] && nx <= KEEP[1])) continue;
+      const ny = topOf(g, nx) - 1; if (ny > y) { g[y * W + x] = 0; g[ny * W + nx] = v; return; } } }
+}
+function draw(ctx, g, t) {
+  ctx.fillStyle = SKY; ctx.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const v = g[y * W + x];
+    if (v === 1) { ctx.fillStyle = y === GROUND ? GRASS : (y < GROUND + 4 ? TOP : DIRT); ctx.fillRect(x, y, 1, 1); }
+    else if (v >= 2) { ctx.fillStyle = SPOIL[v - 2]; ctx.fillRect(x, y, 1, 1); }
+    else if (y >= GROUND && x >= KEEP[0] && x <= KEEP[1]) { ctx.fillStyle = "#120c08"; ctx.fillRect(x, y, 1, 1); }
+  }
+  ctx.fillStyle = "rgba(200,210,225,0.55)";
+  for (let i = 0; i < 25; i++) { const x = (i * 37 + t * 3) % W, y = (i * 53 + t * 5) % GROUND; ctx.fillRect(x, y, 1, 2); }
+}
+const panels = MODES.map(([m, text]) => {
+  const fig = document.createElement("figure"), c = document.createElement("canvas"), cap = document.createElement("figcaption");
+  c.width = W; c.height = H; cap.innerHTML = "<b>" + m + "</b>. " + text + (m === "B" ? ' <span class="built">Built.</span>' : "");
+  fig.append(c, cap); document.getElementById("opts").append(fig);
+  return { m, ctx: c.getContext("2d"), g: null };
+});
+function reset() { seed = 7; const base = makeMound(); for (const p of panels) p.g = base.slice(); }
+reset();
+document.getElementById("again").onclick = reset;
+let t = 0;
+setInterval(() => {
+  t++;
+  for (const p of panels) { for (let k = 0; k < 2; k++) step(p.g, p.m); draw(p.ctx, p.g, t); }
+}, 1000 / 15);
+</script>
+</body>
+</html>
