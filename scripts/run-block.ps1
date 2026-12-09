@@ -15,7 +15,7 @@
 # phase after phase, until the roadmap is done or -MaxBlocks (default 30) is reached. Nobody is asked anything:
 # Claude takes its recommended option and writes every such choice, with the demos to look at, into
 # docs/owner-review.md. A failed step (for example a usage limit) is retried every -RetryMinutes, at most
-# -MaxRetries times. Nothing is pushed or merged into main. Run it detached so closing the terminal does not stop it:
+# -MaxRetries times. Build and fix steps push dev (CI runs the full suite); nothing is merged into main. Run it detached so closing the terminal does not stop it:
 #   mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Autonomous -EndPhase 2 > .run-block/overnight.log 2>&1 &
 #   tail -f .run-block/overnight.log        (watch it; Ctrl+C stops only the watching)
 param(
@@ -261,8 +261,8 @@ Where a step tells you to ask the owner (a decision, a missing fact, approval of
 - Take the option you would recommend, preferring the one that is safest and easiest to change later, and carry on with the step.
 - Record each such choice in docs/owner-review.md (create it with the title "# Owner review" if it is missing; append, never rewrite earlier entries). One entry per choice, under a heading "## <step and plan file>, <date>": the question, the options you saw, what you chose and why, the files that depend on it, how much work it is to change later, and the demo to look at, if any. Mark the choice "provisional (overnight)" in the plan's Decisions section and add it to "Open owner decisions" in docs/status.md.
 - Design demos: write them in docs/design/ as the step says, but do not open a browser. Where the owner has to choose (a look, a sprite, colours, a layout), show every option side by side in the demo, labelled, and say which one you built. Name the demo path in the docs/owner-review.md entry.
-- Do not run sudo, change system settings, install packages, enable or start services, reboot, push, or touch main. Do not add paid services, accounts or new dependencies. If a step needs one of these, build what you can without it, and write the exact command or action for the owner in docs/owner-todo.md and in docs/owner-review.md.
-- Do not run long checks (the full suite, soak runs); note them as not run.
+- Do not run sudo, change system settings, install packages, enable or start services, reboot, or touch main. The only push allowed is `git push origin dev` at the end of a build or fix. Do not add paid services, accounts or new dependencies. If a step needs one of these, build what you can without it, and write the exact command or action for the owner in docs/owner-todo.md and in docs/owner-review.md.
+- Do not run long checks (the full suite, soak runs) on the Pi; the full suite runs on CI after the push.
 - Commit docs/owner-review.md together with the step's other files.
 '@
 
@@ -413,7 +413,7 @@ function Show-Summary([string]$Message, [string]$Color = 'Green') {
     $mins = [math]::Round(((Get-Date) - $RunStarted).TotalMinutes)
     $commits = @(git log --oneline "$StartHead..HEAD")
     Write-Host "`n$Message ($mins min in total)" -ForegroundColor $Color
-    Write-Host "Commits made by this run (nothing pushed, long tests not run):" -ForegroundColor DarkGray
+    Write-Host "Commits made by this run (dev pushed by build and fix steps; full suite on CI):" -ForegroundColor DarkGray
     $commits | ForEach-Object { Write-Host $_ }
     Write-Host "Logs: $LogDir" -ForegroundColor DarkGray
     if ($Autonomous) { Write-RunSummary $Message $mins $commits }
@@ -427,7 +427,7 @@ function Write-RunSummary([string]$Message, [int]$Mins, [string[]]$Commits) {
         }
         $lines = @('', "## Overnight run summary, $($RunStarted.ToString('yyyy-MM-dd HH:mm')) to $((Get-Date).ToString('HH:mm')) ($Mins min)", '',
             $Message, '', 'Commits:', '') + @($Commits | ForEach-Object { "- $_" }) + @('',
-            "Logs: ``$LogDir`` (git-ignored). Not run: the full test suite and soak runs. Nothing pushed, nothing merged into main.")
+            "Logs: ``$LogDir`` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.")
         Add-Content $OwnerReviewFile ($lines -join "`n") -Encoding UTF8
         if ((git branch --show-current).Trim() -eq $WorkBranch) {
             git add -- $OwnerReviewFile

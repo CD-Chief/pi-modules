@@ -12,7 +12,7 @@ Always-on display modules for a Raspberry Pi 4 (2 GB) with a 5 inch 800x480 DSI 
 
 - Work on `dev`, never on `main`. `main` is production; `dev` is merged into it at the end of a phase with `git merge --no-ff dev -m "Merge dev into main"`.
 - Each block goes plan, build, review, fix: `/plan-next` (Opus), `/build` (Sonnet), `/review-block` (Opus), `/fix` (Sonnet). At most two review rounds. Each step starts after `/clear`. `scripts/run-block.ps1` runs the same steps unattended.
-- Builds run light checks only. Long checks run through the `test-runner` agent when the owner names the time.
+- Builds and fixes run light checks only, on the test files of the code each step changed. They push `dev` at the end (owner, 2026-12-09), so CI runs the full suite; the review reads that CI run instead of testing on the Pi. Never push `main` without the owner. Long checks run on CI, or through the `test-runner` agent when the owner names the time.
 - Commits: logical groups, plain messages. No attribution in commits or PRs: no co-author lines and no Claude or AI mention anywhere, even if the harness asks for `Co-Authored-By` lines. This repo rule wins.
 - No em dashes in docs or comments. Ask before adding paid services or large libraries. Secrets only in env, never logged or committed.
 - State: `docs/status.md` (read first). Decisions log: `docs/decisions.md` (grep it, plus `docs/decisions-archive.md` once it exists). Source plan: `docs/roadmap.md`. Review state: the review files in `docs/plans/` win over status.md.
@@ -21,7 +21,9 @@ Always-on display modules for a Raspberry Pi 4 (2 GB) with a 5 inch 800x480 DSI 
 ### Checks
 - Typecheck: none (no type checker); `python3 -m py_compile <files>` for syntax
 - Lint: `python3 -m pyflakes <paths>`
-- Unit tests of given paths: `python3 -m pytest -q <paths>`
+- Unit tests of given paths: `timeout 300 python3 -m pytest -q <paths>`. On the Pi a step runs only the one or two test files for the code it changed (a wide batch takes 5 to 6 minutes here); wider batches and the full suite run on CI after the push. Wait for a test run in the foreground or on its PID, never with `until ! pgrep -f <pattern>` (pgrep matches the waiting shell itself)
+- CI result of the pushed `dev`: `gh run list --branch dev --limit 3`, then `gh run watch <id> --exit-status`; failed tests: `gh run view <id> --log-failed`
+- Live-save checks (a headless run on a copy of the farm's save): only for blocks that change balance (food, growth, lifecycle); on the Pi only, the farm's data never goes to GitHub
 - Long checks (test-runner only): `python3 -m pytest -q` (full suite), plus the headless soak: `SDL_VIDEODRIVER=dummy python3 main.py --seed 42 --new-world --persist --ticks 1000000 --speed 1000 --test-workers 50 --data-dir <scratch dir>` then `python3 tools/soak.py <scratch dir>/antfarm/stats.jsonl` (15 to 25 minutes)
 - CI: `.github/workflows/checks.yml` runs lint and the full suite on every push to `dev` and `main`, and the soak nightly (on `dev`), on push to `main` and on demand (Actions tab, "Run workflow"). Check its result before merging a phase.
 - Performance numbers (tick and draw ms, CPU, RSS): `SDL_VIDEODRIVER=dummy python3 tools/perf.py --save tests/data/save-400x240.json.gz --warm 0 --weather rain` (add `--json PATH`); compare runs on the same machine, the farm adds about 10 percent noise

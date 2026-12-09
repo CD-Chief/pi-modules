@@ -19,7 +19,8 @@ You plan; you do not build. Input: $ARGUMENTS
 7. Ask the owner now, with AskUserQuestion, everything only they can decide.
 8. Write `docs/plans/phase-N-block-X.md` (N the phase, X the block number) with:
    - Goal, and "Done when" (testable)
-   - Steps, numbered, one commit each: files, what to add, tests, the check to run
+   - Steps, numbered, one commit each: files, what to add, tests, the check to run (pyflakes plus only the one or two test files for the code the step changes; wider batches run on CI after the build pushes)
+   - A live-save check (headless run on a copy of the farm's save) only when the block changes balance: food, growth, lifecycle
    - Data model (exact structures, fields, keys; additive changes), or "none"
    - Effects on other areas (runner, other modules, autostart, performance), or "none"
    - Skills and rules the builder must load and keep
