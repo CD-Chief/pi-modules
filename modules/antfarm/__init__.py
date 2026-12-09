@@ -381,6 +381,7 @@ class AntFarm(Module):
             "pupae_moved": c.get("pupae_moved", 0),
             "rest_stack": c.get("rest_stack", 0),
             "pose_flips": c.get("pose_flips", 0),
+            "relaxed": c.get("relaxed", 0),
             "forage_range": c.get("forage_range", 0),
             "colony_n": c.get("colony_n", 0),
             "queen_age_d": c.get("queen_age_d", 0.0),

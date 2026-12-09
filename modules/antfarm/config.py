@@ -347,6 +347,7 @@ WET_STEPS = 4              # wetness steps for the colour table
 WASH_RAIN = 0.2             # eased rain from which the spoil mound washes (as SHELTER_RAIN)
 WASH_S = 15.0               # sim s of full rain per moved grain; rain 0.5 takes 30 s
 STEP_MAX = 2                # an ant keeps the floor pose beside a step this many rows tall or less
+RELAX_MAX = 8               # spoil grains per sim s that slide off a 2-row step (the mound relaxes)
 SLIDE_STEP = 2              # a grain slides to a neighbour whose landing cell is this many rows lower
 SHELTER_RAIN = 0.2          # eased rain at which the shelter starts; drops show from about here
 SHELTER_END_RAIN = 0.1      # the shelter ends below this; the gap stops flicker

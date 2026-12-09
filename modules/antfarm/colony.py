@@ -329,6 +329,8 @@ class Colony:
         self.rng = rng
         self.events = Events()
         self.pose_flips = 0
+        self.relax_cols, self.relax_acc, self.relaxed = set(), 0.0, 0   # not saved
+        self.relax_all()
         self.queen = Queen.arrive(world, rng)
         self.workers = []
         for _ in range(min(test_workers, C.MAX_TEST_WORKERS)):
@@ -731,6 +733,7 @@ class Colony:
                             nx, ny = cx, y + 1
                             break
                 if (nx, ny) == (x, y):
+                    self.relax_mark(x)
                     w.surface[x] = min(w.surface[x], y)
                     w.surface_rev += 1
                     self.spoil += 1
@@ -773,14 +776,7 @@ class Colony:
             self.wash_acc = self.wash_acc % C.WASH_S     # at most one per step
         if self.grains:
             return False
-        w = self.world
-        busy = {a.x for a in [self.queen] + self.workers}
-        busy.update(it["x"] for it in self.items)
-        busy.update(f["x"] for f in self.foods)
-
-        def free(x):
-            return not (nest.keep[0] <= x <= nest.keep[1]) and x not in busy
-
+        free = self._free_fn(nest)
         best, cols = None, []
         for x in range(C.GRID_W):
             if not free(x):
@@ -796,32 +792,105 @@ class Colony:
             return False
         x = cols[0] if len(cols) == 1 else self.rng.choice(cols)
         y = best
+        dest = self._slide(x, y, C.SLIDE_STEP, free, wash=True)
+        if dest is not None:
+            self.slid += 1
+        else:
+            self.washed += 1
+        self.relax_mark(x)
+        return True
+
+    def _free_fn(self, nest):
+        """A column test: not a keep column and no ant, item or food item on it."""
+        busy = {a.x for a in [self.queen] + self.workers}
+        busy.update(it["x"] for it in self.items)
+        busy.update(f["x"] for f in self.foods)
+
+        def free(x):
+            return not (nest.keep[0] <= x <= nest.keep[1]) and x not in busy
+        return free
+
+    def _land(self, x):
+        """Row of the open cell on top of column x."""
+        w = self.world
+        ly = 0
+        while ly < C.GRID_H and not w.is_solid(x, ly):
+            ly += 1
+        return ly - 1
+
+    def _slide(self, x, y, step, free, wash=False):
+        """Move the top grain (x, y) to the free neighbour whose landing cell is step
+        or more rows lower (the lowest). With wash the grain is removed even when no
+        neighbour takes it. Returns the column it went to, or None."""
+        w = self.world
+        sides = [x - 1, x + 1]
+        if wash:
+            self.rng.shuffle(sides)     # relax uses no rng: the colony's stream stays as before
+        dest, dest_y = None, None
+        for nx in sides:
+            if not (1 <= nx <= C.GRID_W - 2 and free(nx)):
+                continue
+            ly = self._land(nx)
+            if ly - y >= step and (dest_y is None or ly > dest_y):
+                dest, dest_y = nx, ly
+        if dest is None and not wash:
+            return None
         shade = int(w.shade[y, x])
         w.set_cell(x, y, W.AIR)
         yy = y + 1
         while yy < C.GRID_H and not w.is_solid(x, yy):
             yy += 1
         w.surface[x] = yy
-        sides = [x - 1, x + 1]
-        self.rng.shuffle(sides)
-        dest, dest_y = None, None
-        for nx in sides:
-            if not (1 <= nx <= C.GRID_W - 2 and free(nx)):
-                continue
-            ly = 0
-            while ly < C.GRID_H and not w.is_solid(nx, ly):
-                ly += 1
-            ly -= 1
-            if ly - y >= C.SLIDE_STEP and (dest_y is None or ly > dest_y):
-                dest, dest_y = nx, ly
         if dest is not None:
             w.set_cell(dest, dest_y, W.SPOIL, shade)
             w.surface[dest] = min(w.surface[dest], dest_y)
-            self.slid += 1
-        else:
-            self.washed += 1
+            self.relax_mark(dest)
         w.surface_rev += 1
-        return True
+        return dest
+
+    # The mound relaxes (phase 8 fix 4)
+
+    def relax_mark(self, x):
+        """Column x's spoil top changed: check it and its neighbours."""
+        self.relax_cols.update((x - 1, x, x + 1))
+
+    def relax_all(self):
+        """Check every column once (a world loaded or built)."""
+        self.relax_cols = set(range(C.GRID_W))
+
+    def relax(self, dt):
+        """A resting spoil grain on top of a column above the original ground slides
+        to a free neighbour whose top is 2 or more rows lower. Only marked columns are
+        checked; busy ones stay marked. At most RELAX_MAX grains per sim s. True when a
+        cell changed."""
+        nest = self.nest
+        if nest is None or not self.relax_cols:
+            self.relax_acc = 0.0
+            return False
+        self.relax_acc = min(self.relax_acc + dt * C.RELAX_MAX, float(C.RELAX_MAX))
+        if self.relax_acc < 1.0 or self.grains:
+            return False
+        free = self._free_fn(nest)
+        todo, self.relax_cols = sorted(self.relax_cols), set()
+        changed = False
+        for i, x in enumerate(todo):
+            if self.relax_acc < 1.0:
+                self.relax_cols.update(todo[i:])
+                break
+            if not 1 <= x <= C.GRID_W - 2:
+                continue
+            if not free(x):
+                self.relax_cols.add(x)
+                continue
+            y = self._mound_top(x, nest)
+            if y is None:
+                continue
+            if self._slide(x, y, 1, free) is not None:
+                self.relax_acc -= 1.0
+                self.relaxed += 1
+                self.relax_mark(x)
+                changed = True
+        return changed
 
     def lift(self):
         """Move ants and items out of solid cells, one row up at a time."""
@@ -917,6 +986,8 @@ class Colony:
             changed = True
         if self.wash_step(dt):
             changed = True
+        if self.relax(dt):
+            changed = True
         if self.lift():
             changed = True
         self.pose_flips += POSE_FLIPS[0] - flips
@@ -952,7 +1023,7 @@ class Colony:
                 "shelter": 1 if self.shelter else 0, "plugged": 1 if self.rain_plug else 0,
                 "plugs": self.plugs, "shelters": self.shelters, **self.brood_deaths(),
                 **self.level_stats(), "rest_stack": self.rest_stack(),
-                "pose_flips": self.pose_flips,
+                "pose_flips": self.pose_flips, "relaxed": self.relaxed,
                 "forage_range": WK.forage_range(self)}
 
     def rest_stack(self):

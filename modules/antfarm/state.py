@@ -163,6 +163,8 @@ def colony_from_dict(d, world):
     c.slid = d.get("slid", 0)
     c.wash_acc = d.get("wash_acc", 0.0)
     c.pose_flips = d.get("pose_flips", 0)
+    c.relax_cols, c.relax_acc, c.relaxed = set(), 0.0, 0
+    c.relax_all()
     c.version = d["version"]
     c.brood = [dict(b) for b in d.get("brood", [])]
     for b in c.brood:
