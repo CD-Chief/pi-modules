@@ -8,3 +8,9 @@
 Checked and fine: open pixels never move (test and code: the swap needs both own and sampled pixel solid); the swap reach (at most 2 cells) plus the 1 px outline fits `REACH` 3 and `EDGE_PAD` 3, and the incremental-equals-full test with digs at grid edges passes; outline on the harder side, rim skips grass, stone highlight; light and wet stay in the LUT and the factor applies after it; fields from `default_rng(seed)`, not saved. Pi dig timing over the 2 ms margin at the upper quartile is reported with numbers in decisions, as the plan allows. Light checks: 55 passed (blend, edges, render), pyflakes clean.
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed. Screenshots retaken in `.screenshots/phase-4-block-4/` on a seed 42 world run 60000 ticks with 20 test workers (190 tunnel cells): nest at 4x on the tunnels, deep at 4x on a stone field, plus full noon, night and wet of the same world. By eye against look B: soil merges with a wobbling line, the tunnel wall and chamber have the soil rim, stones have an outline and lit top. No change needed. No commit (screenshots are git-ignored).
+2. Fixed, see the commit "Scale blend offset amplitudes from BLEND_WARP" (`AMP` now shares of a total of 2 * `BLEND_WARP` px; same values at 1.5).
+3. Fixed: recorded in `docs/decisions.md` (recolour about 43 ms, was about 25 ms).
+

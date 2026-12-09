@@ -12,7 +12,7 @@ Next: push `dev`, CI green, a lifecycle run, the long checks, merge into `main` 
 
 ## Phase 4 block 4 (blended terrain, look B)
 
-Built on `dev` (`docs/plans/phase-4-block-4.md`). Review round 1: fix the findings (screenshots show no nest, tunnels or rim; `BLEND_WARP` unused; recolour 43 ms unrecorded). Solid materials merge with a wobbling line, a darker outline on the harder side, per-pixel texture, a soil rim and lit stone tops (`blend.py`, `edges.build(fields=)`, `render.paint`). Light checks pass (blend, edges, render, camera). Pi timing: dig frame 8.3 / 8.6 / 14.1 ms (block 3 5.8 / 8.7 / 9.2), upper quartile over the 2 ms margin; full rebuild 300 ms. Screenshots in `.screenshots/phase-4-block-4/`. Saved data: no change.
+Built on `dev` (`docs/plans/phase-4-block-4.md`). Review round 1 fixed: screenshots retaken on a dug world, `BLEND_WARP` now scales the offsets, recolour 43 ms recorded. Next: review round 2. Solid materials merge with a wobbling line, a darker outline on the harder side, per-pixel texture, a soil rim and lit stone tops (`blend.py`, `edges.build(fields=)`, `render.paint`). Light checks pass (blend, edges, render, camera). Pi timing: dig frame 8.3 / 8.6 / 14.1 ms (block 3 5.8 / 8.7 / 9.2), upper quartile over the 2 ms margin; full rebuild 300 ms. Screenshots in `.screenshots/phase-4-block-4/`. Saved data: no change.
 
 ## Phase 5 block 5 (laying within what the colony can feed)
 
