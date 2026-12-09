@@ -354,3 +354,14 @@ BLEND_WARP = 1.5         # edge wobble in cells (noise amplitudes 2.2 and 0.8 px
 BLEND_OUTLINE = 0.72     # colour factor on the harder side where two solid materials meet
 BLEND_RIM = 0.8          # colour factor on solid pixels touching open space (not grass)
 BLEND_STONE_HI = 1.18    # colour factor on stone with a non-stone pixel above
+
+# Plants on a back layer (phase 8 block 2, option D: true scale). Counts per 400 columns;
+# sizes in cells (a cell is 2 frame px); all from the world seed, nothing is saved.
+PLANT_CLUMPS_PER_400 = 11     # grass clumps, one per stratified slot
+PLANT_CLUMP_BLADES = (2, 5)   # blades in a clump
+PLANT_BLADE_W = (3, 9)        # clump blade width at the base
+PLANT_BLADE_H = (60, 130)     # clump blade height
+PLANT_TUFTS_PER_400 = 22      # short thin tufts
+PLANT_TUFT_H = (4, 12)        # tuft blade height
+PLANT_LOW_PER_400 = 3         # clover patches and dandelion leaf rosettes
+PLANT_EDGE = 6                # no roots this close to the world's sides
