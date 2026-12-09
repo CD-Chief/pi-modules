@@ -946,7 +946,16 @@ class Colony:
                 "ended": 1 if self.ended() else 0,
                 "shelter": 1 if self.shelter else 0, "plugged": 1 if self.rain_plug else 0,
                 "plugs": self.plugs, "shelters": self.shelters, **self.brood_deaths(),
-                **self.level_stats()}
+                **self.level_stats(), "rest_stack": self.rest_stack()}
+
+    def rest_stack(self):
+        """The most resting workers on one cell."""
+        n = {}
+        for a in self.workers:
+            if a.task == "rest":
+                k = (a.x, a.y)
+                n[k] = n.get(k, 0) + 1
+        return max(n.values(), default=0)
 
     def level_stats(self):
         nurses, workers = self.lay_counts()
