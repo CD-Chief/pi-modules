@@ -1,0 +1,11 @@
+# Phase 8 block 1 review
+
+Plan: `docs/plans/phase-8-block-1.md`.
+
+## Round 1, 2026-12-09, against main...HEAD (d73aed0)
+1. [minor] docs/decisions.md (row "Phase 8 block 1 against the baseline"), the zoom 1 draw median is over the planned budget (rain +34 percent, clear +12; a quieter A/B gave +10 to +19 percent, close to the 10 percent run to run noise). The plan left this to the review. Accepted, not blocking: the goal behind the budget holds (process CPU fell, 12.2 against 13.0 percent in rain; tick time equal; zoom 2 draws about 30 percent faster; steady RSS +30 MB, peak +16 MB, both within budget), and the absolute cost is about 1 ms per frame. Confirm on the device check (`tools/health.py` CPU median in rain, `docs/owner-todo.md`); no code change expected.
+2. [minor] modules/antfarm/world.py:153 (pinned surface passes), on a migrated save the new side land meets the old edge with a visible sharp ridge (`.screenshots/phase-8-block-1/migrated.png`, right of the nest): the step passes clamp the seed curve to the pinned edge one cell per column, as the plan asks. Within the plan (steps of at most `MAX_STEP`, tested); a softer blend of the side curve toward the pinned height can wait for a later block if the owner minds it.
+
+Checked and fine: grid and terrain constants, hills at the old width, pinned surface, strip builds of blend and edge layers (equal to one piece, tested); view-sized compose, sky layer and clouds cut to the view, sprites cut by rectangle, rain in view pixels, trails overlay cut to the view, lazy recolour and stale tiles (equal to a full recolour, tested), unchanged frame returns False; camera view size from the screen, `snap`, wide target on the entrance, queen or centre, director recompute during a wide shot, `to_cell` through the view, `end` event at the entrance; trail box (equal to a full step, tested; a box larger than the trail is harmless); migration tables against `Ant`, `Queen`, nest, room, item, food and brood fields, worker target by task, queen target as a cell, `nest.ground` and `keep`, grains; fixture tests (paste, materials under things, nest open, seams, 20000 ticks, round trip). Screenshots present (`wide`, `left-edge`, `right-edge`, `zoom2`, `migrated`, `migrated-seam`) and match the plan. pyflakes clean; the block's tests pass here (158 passed).
+
+Verdict: No blocking findings

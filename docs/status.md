@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-09 (phase 8 block 1 built, not yet reviewed).
+Updated 2026-12-09 (phase 8 block 1 reviewed, round 1: no blocking findings).
 
 ## Where we are
 
@@ -24,9 +24,9 @@ Full suite, lifecycle and soak on `main` passed on CI (phase 7 merge); soak RSS 
 
 Updated 2026-12-09 to ac0e178 (`docs/live-farm.md`). Backup of the data before the update: `/home/pi/farm-data.backup-2026-12-09`. It resumed the colony: 58 workers, 31 brood, queen day 172, live weather, camera on auto, 15 fps, RSS about 145 MB. Still started by hand (no service yet), so a reboot stops it.
 
-## Phase 8 block 1 (built, in review)
+## Phase 8 block 1 (done: review round 1, no blocking findings)
 
-World 1200x360 cells (`GRID_W`, `GRID_H`, `SKY_TOP` 120), drawn by view, wide shot on the nest entrance, trail work in a box, old 400x240 saves carried into the middle (offset 400, 120). Plan: `docs/plans/phase-8-block-1.md`. Steps 1 to 7 committed on `dev`, not pushed.
+World 1200x360 cells (`GRID_W`, `GRID_H`, `SKY_TOP` 120), drawn by view, wide shot on the nest entrance, trail work in a box, old 400x240 saves carried into the middle (offset 400, 120). Plan: `docs/plans/phase-8-block-1.md`. Steps 1 to 7 committed on `dev`, not pushed. Review: `docs/plans/phase-8-block-1-review.md`, round 1, no blocking findings; two minor ones wait (zoom 1 draw a little over its budget while CPU fell, accepted pending the device check; a sharp ridge at the migration seam).
 
 - Light checks pass: pyflakes, py_compile, the named tests of each step. Not run: full suite, soak, lifecycle (CI), the device check (`docs/owner-todo.md`).
 - Numbers (`tools/perf.py`, old colony migrated, farm running on the same Pi; decisions row "Phase 8 block 1 against the baseline"): tick time, CPU, steady RSS (+30 MB) and peak (+16 MB) within budget; zoom 2 draws faster; the zoom 1 draw is over the 10 percent budget (+34 percent median in rain, +12 clear; a quieter A/B gave +10 to +19). Left for the review.
@@ -36,7 +36,7 @@ World 1200x360 cells (`GRID_W`, `GRID_H`, `SKY_TOP` 120), drawn by view, wide sh
 
 ## Next
 
-1. `/review-block docs/plans/phase-8-block-1.md` (Opus).
+1. `/plan-next` for phase 8 block 2 (grass and small plants), Opus.
 2. Owner device checks in `docs/owner-todo.md`: the phase 8 block 1 section first (backup, update, edges, wide shot, CPU in rain), then install the phase 6 service and the touch checks.
 3. Read `docs/owner-review.md`: choices the overnight run made for the owner.
 4. Phase 9 (threats) follows phase 8; do not start it until the owner asks.
