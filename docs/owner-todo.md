@@ -118,3 +118,9 @@ Things the owner does by hand.
 - Close the browser. Run `cd /home/pi/modules && python3 main.py --weather rain` fullscreen.
 - In another terminal run `top` for 30 s and note the farm's CPU (target under 15 percent).
 - Look at the rain and the wet soil at arm's length. If drops or wet soil look wrong, pick B or C of each from `docs/design/phase-7-block-1.html`.
+
+## Phase 7 block 2: storm plug on the device
+
+- Run `cd /home/pi/modules && python3 main.py --weather rain` on a colony with an open nest (or wait for a real shower once block 4 is in).
+- Watch the entrance: ants come in, two workers close the shaft top with soil; after the rain (or after 1.5 sim hours under fixed rain) it is dug open again and grains appear beside it.
+- Note whether the camera visits the entrance for rain, storm, plug and unplug.
