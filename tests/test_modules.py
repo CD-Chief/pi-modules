@@ -82,3 +82,26 @@ def test_edge_stats():
         assert mod.stats()["edge_tiles"] == 0
     finally:
         pygame.quit()
+
+
+def test_weather_arg():
+    import pytest
+    from main import parse_args
+    assert parse_args(["--weather", "rain"]).weather == "rain"
+    assert parse_args([]).weather is None
+    with pytest.raises(SystemExit):
+        parse_args(["--weather", "snow"])
+
+
+def test_weather_fixed_stats():
+    import os
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    import pygame
+    pygame.init()
+    try:
+        mod = load_module("antfarm", {"seed": 4, "weather_fixed": "rain"})
+        mod.start()
+        s = mod.stats()
+        assert s["weather"] == "rain" and s["weather_src"] == "fixed" and s["rain"] == 0.8
+    finally:
+        pygame.quit()

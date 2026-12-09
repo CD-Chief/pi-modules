@@ -17,6 +17,7 @@ from .colony import Colony
 from .director import Director
 from .sky import Sky
 from .render import Renderer, build_badge
+from .weather import Weather
 from .world import World
 
 
@@ -47,6 +48,7 @@ class AntFarm(Module):
         self.badges = {}         # zoom step -> manual badge surface
         self.cam_seen = (0, 0)   # camera touches and backs at the last stats record
         self.director = None     # in memory only; a restart starts on a wide shot
+        self.weather = None      # simulated weather, not saved
         self.shots_seen = 0      # director shots at the last stats record
         if "brood_speed" in settings:      # checks and screenshots only; not saved
             C.LIFE_DAY_S = C.LIFE_DAY_BASE / float(settings["brood_speed"] or 1.0)
@@ -64,7 +66,9 @@ class AntFarm(Module):
         at = self.settings.get("camera_at")
         if at:
             self.camera.set_view(*at)
-        self.sky = Sky(self.seed, location, clock)
+        if self.weather is None:      # a new world keeps the weather and the sky
+            self.weather = Weather(self.seed, self.settings.get("weather_fixed"))
+        self.sky = Sky(self.seed, location, clock, weather=self.weather)
         self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony,
                                      trails=self.settings.get("trails", False))
 
@@ -328,6 +332,9 @@ class AntFarm(Module):
             "worn": c.get("worn", 0),
             "laying_ok": c.get("laying_ok", 0),
             "ended": 1 if self.summary is not None else 0,
+            **(self.weather.stats() if self.weather else
+               {"weather": "clear", "weather_src": "sim", "rain": 0.0, "wind": 0.0,
+                "cover": 0.0, "wet": 0.0}),
             "end_left": round(self.end_left, 1),
             "saves": self.saves,
             "save_ms": self.save_ms,

@@ -43,6 +43,8 @@ def parse_args(argv=None):
                    help="draw the trail pheromone over the farm (checks)")
     p.add_argument("--camera", default=None,
                    help="Z,X,Y: hold the camera at zoom Z on frame point X,Y (screenshots, checks)")
+    p.add_argument("--weather", default=None, choices=("clear", "cloudy", "rain", "wind"),
+                   help="hold this weather (checks, screenshots)")
     args = p.parse_args(argv)
     args.camera_at = None
     if args.camera is not None:
@@ -237,6 +239,7 @@ def main(argv=None):
     settings["brood_speed"] = args.brood_speed
     settings["camera_at"] = args.camera_at
     settings["trails"] = args.trails
+    settings["weather_fixed"] = args.weather
     settings["seed"] = args.seed if args.seed is not None else random.randrange(2**31)
     settings["save_path"] = save_settings(args, settings["data_dir"], args.module)
     persist = settings["save_path"] is not None
