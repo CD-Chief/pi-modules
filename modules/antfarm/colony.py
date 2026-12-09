@@ -565,16 +565,16 @@ class Colony:
         self.add_refuse("husk", x, y, False)
 
     def refuse_step(self, dt):
-        """Age refuse; dropped refuse decays after its days, at most REFUSE_MAX dropped.
+        """Age refuse and the shed wings; dropped refuse decays after its days, at most
+        REFUSE_MAX dropped; the wings fade after WINGS_D.
         True when anything went."""
         dry = C.DRY_D * C.LIFE_DAY_S
         dried = False
         for it in self.items:
-            if it["kind"] != "wings":
-                t = it.get("t", 0.0)
-                it["t"] = t + dt
-                if it["kind"] == "body" and t < dry <= t + dt:
-                    dried = True        # redraw in the dried colours
+            t = it.get("t", 0.0)
+            it["t"] = t + dt
+            if it["kind"] == "body" and t < dry <= t + dt:
+                dried = True        # redraw in the dried colours
         if dried:
             self.refuse_rev += 1
         self.refuse_acc += dt
@@ -584,9 +584,11 @@ class Colony:
         self.refuse_acc = 0.0
         n = len(self.items)
         surf = self.world.surface
+        wings = C.WINGS_D * C.LIFE_DAY_S
         self.items = [it for it in self.items
                       if not (on_midden(it, surf)
-                              and it.get("t", 0.0) >= C.DECAY_D[it["kind"]] * C.LIFE_DAY_S)]
+                              and it.get("t", 0.0) >= C.DECAY_D[it["kind"]] * C.LIFE_DAY_S)
+                      and not (it["kind"] == "wings" and it.get("t", 0.0) >= wings)]
         dumped = [it for it in self.items if on_midden(it, surf)]
         if len(dumped) > C.REFUSE_MAX:
             dumped.sort(key=lambda it: -it.get("t", 0.0))

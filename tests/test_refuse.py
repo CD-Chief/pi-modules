@@ -89,3 +89,15 @@ def test_undumped_inside_never_decays(opened):
     for _ in range(3):
         col.refuse_step(C.BROOD_STEP_S)
     assert it in col.items and it in refuse_inside(col)
+
+
+def test_shed_wings_fade(opened):
+    w, col = opened
+    x = col.nest.keep[1] + 10
+    it = {"kind": "wings", "x": x, "y": w.surface[x] - 1}
+    col.items.append(it)
+    col.refuse_step(C.BROOD_STEP_S)
+    assert it in col.items and it["t"] > 0
+    it["t"] = C.WINGS_D * C.LIFE_DAY_S - 1.0
+    col.refuse_step(C.BROOD_STEP_S)
+    assert it not in col.items

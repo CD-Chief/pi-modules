@@ -200,8 +200,9 @@ DUMP_NEAR_P = 0.5           # drop chance per sim s near dropped refuse
 MIDDEN_NEAR = 3             # cells
 DUMP_MAX_S = 120.0          # sim s outside before dropping anyway
 DRY_D = 3.0                 # a body draws dried after this
-DECAY_D = {"body": 30.0, "case": 10.0, "husk": 10.0}
-REFUSE_MAX = 60             # dropped refuse items at most
+DECAY_D = {"body": 10.0, "case": 3.0, "husk": 3.0}   # owner 2026-12-09: was 30, 10, 10
+WINGS_D = 10.0              # the queen's shed wings fade after this (they stayed for good before)
+REFUSE_MAX = 20             # dropped refuse items at most (owner 2026-12-09: was 60)
 REFUSE = ("body", "case", "husk")
 
 # New chambers and brood by stage (phase 3 block 4). Cells unless noted.
