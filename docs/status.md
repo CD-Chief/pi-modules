@@ -16,7 +16,7 @@ Full suite, lifecycle and soak on `main` passed on CI (phase 7 merge); soak RSS 
 
 ## Live farm
 
-Updated 2026-12-09 to 3ed613c on `dev` (phase 8 fix 2, reviewed) (`docs/live-farm.md`): phase 8 blocks 1 and 2, fixes 1 and 2, `ROOM_ANT` 10, and the evening backlight. The 400x240 save is in `/home/pi/farm-data.backup-2026-12-09-phase8`. Resumed with 69 ants. Started by hand, so a reboot stops it.
+Updated 2026-12-09 to 3ed613c on `dev` (phase 8 fix 2, reviewed) (`docs/live-farm.md`): phase 8 blocks 1 and 2, fixes 1 and 2, `ROOM_ANT` 10, and the evening backlight. The 400x240 save is in `/home/pi/farm-data.backup-2026-12-09-phase8`. Resumed with 69 ants. Started by hand.
 
 ## Phase 8 (done so far: blocks 1 and 2, fixes 1 and 2, all reviewed with no blocking findings)
 
@@ -30,7 +30,7 @@ Updated 2026-12-09 to 3ed613c on `dev` (phase 8 fix 2, reviewed) (`docs/live-far
 ## Next
 
 1. Review phase 8 fix 3 (`docs/plans/phase-8-fix-3.md`). Then build phase 8 fix 4 (`docs/plans/phase-8-fix-4.md`): ants keep the floor pose over 2-row steps, and the mound's loose top relaxes to steps of 1 (owner saw 90 degree flips on the live mound). Then merge phase 8 into `main` (CI first).
-2. Then, in order (owner, 2026-12-09, `docs/roadmap.md`): phase 9 food sharing, phase 10 nest digging (research done: `docs/research-digging.md`), phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
+2. Then, in order (`docs/roadmap.md`): phase 9 food sharing, phase 10 nest digging (research done: `docs/research-digging.md`), phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
 3. Owner: device checks in `docs/owner-todo.md` (phase 8 blocks 2 and 1, then the phase 6 service and touch), and `docs/owner-review.md`.
 
 ## Saved data
