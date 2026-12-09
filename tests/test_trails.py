@@ -313,3 +313,81 @@ def test_range_turn_back_waits(monkeypatch):
             col.trails.lay(x, y, 3.0)
     col.update(0.5)
     assert a.task == "search" and a.trail_wait == pytest.approx(C.PHER_RECHECK_S)
+
+
+def full_step(tr):
+    """The step as it was before the box: the whole band at once (reference)."""
+    import numpy as np
+    band = tr.band
+    g = tr.grid[:band]
+    g *= np.float32(0.5 ** (C.PHER_STEP_S / C.PHER_HALF_S))
+    s = C.PHER_SPREAD
+    nb = np.zeros_like(g)
+    nb[1:, :] += g[:-1, :]
+    nb[:-1, :] += g[1:, :]
+    nb[:, 1:] += g[:, :-1]
+    nb[:, :-1] += g[:, 1:]
+    g *= np.float32(1 - s)
+    g += np.float32(s * 0.25) * nb
+    walk = np.frombuffer(tr.world.walk, np.uint8).reshape(C.GRID_H, C.GRID_W)[:band]
+    g *= walk & tr.above
+    g[g < C.PHER_FLOOR] = 0.0
+
+
+def test_box_step_equals_full_step():
+    import numpy as np
+    rnd = random.Random(5)
+    w = FakeWorld(surface=60)
+    for _ in range(300):                      # some solid cells in the band
+        w.walk[rnd.randrange(55) * C.GRID_W + rnd.randrange(C.GRID_W)] = 0
+    a, b = Trails(w), Trails(w)
+    cells = [(0, 10), (C.GRID_W - 1, 12), (5, 0), (C.GRID_W - 1, 58), (600, 30)]
+    cells += [(rnd.randrange(C.GRID_W), rnd.randrange(59)) for _ in range(20)]
+    for step in range(200):
+        if step % 25 == 0:
+            for _ in range(8):
+                x, y = rnd.choice(cells + [(rnd.randrange(C.GRID_W), rnd.randrange(59))])
+                amt = rnd.uniform(0.5, 4.0)
+                a.lay(x, y, amt)
+                b.lay(x, y, amt)
+        a._step()
+        full_step(b)
+        assert np.allclose(a.grid, b.grid, atol=1e-6, rtol=0)
+        bx = a.box
+        if bx is not None:                    # every cell with trail is in the box
+            nz = np.argwhere(a.grid > 0)
+            assert nz[:, 0].min() >= bx[1] and nz[:, 0].max() < bx[3]
+            assert nz[:, 1].min() >= bx[0] and nz[:, 1].max() < bx[2]
+
+
+def test_box_empties_when_the_trail_fades():
+    tr = Trails(FakeWorld())
+    tr.lay(100, 30, C.PHER_MAX)
+    assert tr.box == (100, 30, 101, 31)
+    steps(tr, 3)
+    b = tr.box
+    assert b is not None and b[0] < 100 < b[2] and b[1] < 30 < b[3]
+    steps(tr, math.ceil(Trails.fade_s() / C.PHER_STEP_S) + 200)
+    assert tr.box is None and tr.empty and not tr.grid.any()
+    tr.lay(7, 7, 1.0)
+    assert tr.box == (7, 7, 8, 8) and not tr.empty
+
+
+def test_box_stays_small_for_a_short_trail():
+    tr = Trails(FakeWorld())
+    for x in range(500, 540):
+        tr.lay(x, 40, 1.0)
+    steps(tr, 5)
+    x0, y0, x1, y1 = tr.box
+    assert (x1 - x0) * (y1 - y0) < C.GRID_W * 60 / 10
+    assert x0 >= 500 - 6 and x1 <= 540 + 6
+
+
+def test_lay_at_the_grid_edge():
+    tr = Trails(FakeWorld())
+    tr.lay(0, 0, 2.0)
+    tr.lay(C.GRID_W - 1, 59, 2.0)
+    steps(tr, 4)
+    assert tr.at(0, 0) > 0 and tr.at(C.GRID_W - 1, 59) > 0
+    assert tr.box[0] == 0 and tr.box[2] == C.GRID_W
+    assert tr.stats()["trail_cells"] >= 0

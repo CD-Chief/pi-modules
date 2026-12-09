@@ -1,6 +1,7 @@
 """Trail pheromone: a grid that foragers lay on the way home, that fades and spreads.
 
-No pygame here. Only the band above ground is stepped (trail is laid above ground only).
+No pygame here. Only the band above ground is stepped (trail is laid above ground only),
+and within it only a box around the cells that hold trail (plus one cell for the spread).
 """
 import math
 import time
@@ -48,6 +49,7 @@ class Trails:
         self.ms = 0.0
         self.steps = 0          # bumped on every grid step (the overlay rebuilds on it)
         self.band = 0
+        self.box = None         # (x0, y0, x1, y1), end exclusive: every cell with trail is in it
         self._mask()
 
     def _mask(self):
@@ -67,6 +69,9 @@ class Trails:
             return
         self.grid[y, x] = min(C.PHER_MAX, float(self.grid[y, x]) + amount)
         self.empty = False
+        b = self.box
+        self.box = (x, y, x + 1, y + 1) if b is None else (
+            min(b[0], x), min(b[1], y), max(b[2], x + 1), max(b[3], y + 1))
 
     def at(self, x, y):
         if 0 <= x < C.GRID_W and 0 <= y < C.GRID_H:
@@ -87,8 +92,21 @@ class Trails:
         self.ms += (time.perf_counter() - t0) * 1000.0
 
     def _step(self):
+        """One fade and spread step over the box grown by one cell (spread reaches one cell
+        per step), clipped to the band and the grid; the box then shrinks to the cells that
+        still hold trail."""
         band = self.band
-        g = self.grid[:band]
+        b = self.box
+        if b is None:
+            self.empty = True
+            return
+        x0, y0 = max(0, b[0] - 1), max(0, b[1] - 1)
+        x1, y1 = min(C.GRID_W, b[2] + 1), min(band, b[3] + 1)
+        if y1 <= y0:
+            self.box = None
+            self.empty = True
+            return
+        g = self.grid[y0:y1, x0:x1]
         g *= np.float32(0.5 ** (C.PHER_STEP_S / C.PHER_HALF_S))
         s = C.PHER_SPREAD
         if s:
@@ -99,10 +117,18 @@ class Trails:
             nb[:, :-1] += g[:, 1:]
             g *= np.float32(1 - s)
             g += np.float32(s * 0.25) * nb
-        walk = np.frombuffer(self.world.walk, np.uint8).reshape(C.GRID_H, C.GRID_W)[:band]
-        g *= walk & self.above
+        walk = np.frombuffer(self.world.walk, np.uint8).reshape(C.GRID_H, C.GRID_W)
+        g *= walk[y0:y1, x0:x1] & self.above[y0:y1, x0:x1]
         g[g < C.PHER_FLOOR] = 0.0
-        self.empty = not g.any()
+        rows = np.flatnonzero(g.any(axis=1))
+        if len(rows) == 0:
+            self.box = None
+            self.empty = True
+        else:
+            cols = np.flatnonzero(g.any(axis=0))
+            self.box = (x0 + int(cols[0]), y0 + int(rows[0]),
+                        x0 + int(cols[-1]) + 1, y0 + int(rows[-1]) + 1)
+            self.empty = False
         self.steps += 1
 
     @staticmethod
