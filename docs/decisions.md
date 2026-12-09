@@ -193,3 +193,4 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-09 | Director kinds rain 9/120/2, storm 12/180/1 (cuts in), wind 6/90/2, plug 9/120/3, unplug 6/90/3; rain and wind fire before the nest opens too. Provisional (overnight) | Build, phase 7 block 2 |
 | 2026-12-09 | Save keys (colony, additive): `shelter`, `shelter_t`, `brave`, `rain_plug`, `plug_hold`, `plugs`, `shelters`; weather seen, edge flags and recruit timer in memory only | Build, phase 7 block 2 |
 | 2026-12-09 | Plug and unplug work uses its own walk-then-work helper in `shelter.py` (timer below 0 while walking) instead of `_dig_at`, whose sub-states are tied to dig task names | Build, phase 7 block 2 |
+| 2026-12-09 | Room digging pauses while the rain plug is in (dig stimulus 0, `_start_dig` goes home, a spoil carrier drops its grain inside); the plug waits until no digger carries spoil out | Fix, phase 7 block 2 review round 1 |

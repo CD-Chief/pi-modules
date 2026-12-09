@@ -117,10 +117,10 @@ Provisional (overnight); see `docs/owner-review.md`, "Plan phase 7 block 2".
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/fix docs/plans/phase-7-block-2-review.md
+/review-block docs/plans/phase-7-block-2.md
 ```
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 7" -MaxBlocks 1 -OpusEffort medium

@@ -5,3 +5,7 @@
 2. [minor] tests/test_shelter.py:259, `test_storm_preempts` only checks that `"storm"` is in `CAM_PREEMPT` and the five kinds are in `CAM_EVENTS`; the plan asked for a test that a storm preempts in the director (a current shot cut short by a `storm` event).
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed (e901074): dig stimulus 0 while the rain plug is in, `_start_dig` sends the ant home, a carrier drops its spoil where it is while plugged, and `everyone_in` waits for diggers carrying spoil; test `test_room_digging_in_storm` (room planned, storm, no one left carrying, plug reopens after the hold).
+2. Fixed (e901074): `test_storm_preempts` now runs the director: a storm cuts a held dig shot short.
