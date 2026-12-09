@@ -168,6 +168,8 @@ def colony_from_dict(d, world):
     c.wash_acc = d.get("wash_acc", 0.0)
     c.pose_flips = d.get("pose_flips", 0)
     c.scouts = 0                                   # not saved, as relaxed
+    c.reach_now = c.reach_last = 0
+    c.reach_t = 0.0
     c.relax_cols, c.relax_acc, c.relaxed = set(), 0.0, 0
     c.relax_all()
     c.version = d["version"]

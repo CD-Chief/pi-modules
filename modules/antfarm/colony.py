@@ -330,6 +330,8 @@ class Colony:
         self.events = Events()
         self.pose_flips = 0
         self.scouts = 0             # scout trips started (phase 8 fix 5)
+        self.reach_now = self.reach_last = 0   # farthest worker above ground, this and last minute
+        self.reach_t = 0.0
         self.relax_cols, self.relax_acc, self.relaxed = set(), 0.0, 0   # not saved
         self.relax_all()
         self.queen = Queen.arrive(world, rng)
@@ -948,6 +950,11 @@ class Colony:
         if (len(self.brood), q.laid, q.eaten) != before:
             changed = True
             self.brood_rev += 1
+        far = WK.entrance_x(self.nest) if self.nest is not None else None
+        self.reach_t += dt
+        if self.reach_t >= 60.0:
+            self.reach_t = 0.0
+            self.reach_last, self.reach_now = self.reach_now, 0
         for a in self.workers:
             if a.role == "test":
                 if a.update(dt, w, rng):
@@ -956,6 +963,10 @@ class Colony:
                     continue
             elif WK.update(a, dt, self):
                 changed = True
+            if far is not None and a.y < w.surface[a.x]:
+                d = abs(a.x - far)
+                if d > self.reach_now:
+                    self.reach_now = d
             lv = B.callow_level(a.age)
             a.age += dt
             if a.small and B.callow_level(a.age) != lv:
@@ -1026,7 +1037,18 @@ class Colony:
                 "plugs": self.plugs, "shelters": self.shelters, **self.brood_deaths(),
                 **self.level_stats(), "rest_stack": self.rest_stack(),
                 "pose_flips": self.pose_flips, "relaxed": self.relaxed,
-                "forage_range": WK.forage_range(self)}
+                "forage_range": WK.forage_range(self), **self.reach_stats()}
+
+    def reach_stats(self):
+        """Scout trips, the farthest worker above ground this minute, and searchers above
+        ground past the colony range now."""
+        far = 0
+        if self.nest is not None:
+            cx, r, surf = WK.entrance_x(self.nest), WK.forage_range(self), self.world.surface
+            far = sum(1 for a in self.workers
+                      if a.task == "search" and a.y < surf[a.x] and abs(a.x - cx) > r)
+        return {"scouts": self.scouts, "reach_max": max(self.reach_now, self.reach_last),
+                "forage_far": far}
 
     def rest_stack(self):
         """The most resting workers on one cell."""
