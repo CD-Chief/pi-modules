@@ -108,10 +108,10 @@ Thick true-scale grass clumps, short tufts and a few low plants stand on the sur
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
-/review-block docs/plans/phase-8-block-2.md
+/fix docs/plans/phase-8-block-2-review.md
 ```
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-8-block-2.md -OpusEffort medium
