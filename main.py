@@ -154,7 +154,9 @@ class Dimmer:
         now = time.monotonic()
         if now >= self.next_at:
             self.next_at = now + self.UPDATE_S
-            self.backlight.update(sun.solar_elevation(self.clock.now(), *self.location))
+            when = self.clock.now()
+            self.backlight.update(sun.solar_elevation(when, *self.location),
+                                  when.hour * 60 + when.minute)
 
 
 def make_dimmer(settings, args, headless):
@@ -162,7 +164,8 @@ def make_dimmer(settings, args, headless):
     if (args.windowed or headless or args.ticks is not None or args.screenshot
             or not cfg.get("enabled")):
         return None
-    bl = Backlight(cfg["path"], cfg["day"], cfg["night"], cfg["wake_seconds"])
+    bl = Backlight(cfg["path"], cfg["day"], cfg["night"], cfg["wake_seconds"],
+                   evening=cfg.get("evening"), night_from=cfg.get("night_from", "22:00"))
     if not bl.open():
         return None
     return Dimmer(settings, bl)
