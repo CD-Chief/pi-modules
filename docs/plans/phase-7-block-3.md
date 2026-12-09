@@ -92,6 +92,8 @@ Provisional (overnight); see `docs/owner-review.md`, "Plan phase 7 block 3".
 
 ## Next steps
 
+Review round 2: no blocking findings. Next: plan phase 7 block 4.
+
 ```
 /clear
 ```
@@ -99,7 +101,7 @@ Provisional (overnight); see `docs/owner-review.md`, "Plan phase 7 block 3".
 /model opus
 ```
 ```
-/review-block docs/plans/phase-7-block-3.md
+/plan-next phase 7
 ```
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 7" -MaxBlocks 1 -OpusEffort medium
