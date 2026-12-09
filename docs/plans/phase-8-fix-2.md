@@ -71,6 +71,8 @@ None saved. Task value `settle` (target a cell). Stat `rest_stack`. Config `SETT
 
 ## Next steps
 
+Review round 1: no blocking findings. Deploy to the live farm (`docs/live-farm.md`, "Update it"). Next: record the owner's order (fix 3 food, then nest digging) and plan phase 8 fix 3.
+
 ```
 /clear
 ```
@@ -78,11 +80,5 @@ None saved. Task value `settle` (target a cell). Stat `rest_stack`. Config `SETT
 /model opus
 ```
 ```
-/review-block docs/plans/phase-8-fix-2.md
-```
-```
-pwsh scripts/run-block.ps1 docs/plans/phase-8-fix-2.md -OpusEffort medium
-```
-```
-setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-8-fix-2.md -OpusEffort medium -NoQuestions > .run-block/phase-8-fix-2.log 2>&1 &
+/plan-next phase 8
 ```

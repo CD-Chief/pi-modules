@@ -47,13 +47,13 @@ True-scale grass on a back layer: `modules/antfarm/plants.py` (seeded clumps, tu
 - Screenshots: `.screenshots/phase-8-block-2/` (noon with nest, mound, night, rain, zoom3 with ants at the blade bases), all read.
 - Review: `docs/plans/phase-8-block-2-review.md`, round 2, no blocking findings; one minor waits (rain draw1 and the 42 ms repaint, for the device check).
 
-## Phase 8 fix 2 (built, not reviewed)
+## Phase 8 fix 2 (done)
 
-Ants rested on the first floor cell of their room, at the doorway. Now they settle on the least crowded of 6 sampled floor cells first (task `settle`, `Ant.walk_to`, `workers.rest_spot`; config `SETTLE_*`; stat `rest_stack`). Plan: `docs/plans/phase-8-fix-2.md`. On a copy of the live save, 1200 sim s: peak stack 5 to 1, room 6 rested on 3 of 28 floor cells before, 27 after. Save format unchanged (`settle` joins `state.CELL_TASKS`). Light checks pass. The live farm needs this deployed after review (`docs/live-farm.md`, "Update it").
+Ants rested on the first floor cell of their room, at the doorway. Now they settle on the least crowded of 6 sampled floor cells first (task `settle`, `Ant.walk_to`, `workers.rest_spot`; config `SETTLE_*`; stat `rest_stack`). Plan: `docs/plans/phase-8-fix-2.md`. On a copy of the live save, 1200 sim s: peak stack 5 to 1, room 6 rested on 3 of 28 floor cells before, 27 after. Save format unchanged (`settle` joins `state.CELL_TASKS`). Light checks pass. Review: `docs/plans/phase-8-fix-2-review.md`, round 1, no blocking findings (one minor: the half-floor check is read over the run). The live farm needs this deployed (`docs/live-farm.md`, "Update it").
 
 ## Next
 
-1. Review phase 8 fix 2, then plan phase 8 block 3 (climbing; `/plan-next`). Order after phase 8: nest digging (research done: `docs/research-digging.md`), phase 9, zoom 0.5 last.
+1. Deploy phase 8 fix 2 to the live farm. Owner order (2026-12-09, not yet in the roadmap): phase 8 fix 3 (food over the whole surface, forage range grows with the colony), then nest digging (research done: `docs/research-digging.md`); climbing joins aphids (block 5). Record that in `docs/roadmap.md` and `docs/decisions.md`, then plan fix 3 (`/plan-next`). Then phase 9, zoom 0.5 last.
 2. Owner device checks in `docs/owner-todo.md`: phase 8 block 2 (grass at arm's length, night, rain, CPU), then phase 8 block 1, then install the phase 6 service and the touch checks.
 3. Read `docs/owner-review.md`: choices the overnight run made for the owner.
 4. Phase 9 (threats) follows phase 8; do not start it until the owner asks.
