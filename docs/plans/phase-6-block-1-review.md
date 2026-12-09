@@ -1,0 +1,7 @@
+# Review: phase 6 block 1
+
+## Round 1, 2026-12-09, against main...HEAD (403d813)
+1. [blocking] tests/test_applog.py:10, the `farm` logger keeps its first handler for the whole process (`open_log` returns early when handlers exist) and the autouse fixture only clears it after each applog test, not before; `tests/test_recorder.py:76` (`test_main_persist`, `--persist`) opens the log and never closes it. Failure: `python3 -m pytest -q tests/test_recorder.py tests/test_applog.py` gives `test_rotation_bounded` failing (farm.log written into the earlier test's folder, `[] == ['farm.log', ...]`); any order where a persisting `main()` runs first breaks the applog tests. Fix expected: clear and close the `farm` logger's handlers before and after every test that can open it (an autouse fixture in `tests/conftest.py`, or clear before the yield in `test_applog.py` and close after `test_main_persist`), then rerun that order.
+2. [minor] main.py:256, `import pygame`, `from modules import load_module` and `pygame.init()` run after the start line but outside the `try`, so a failure there (or a SIGTERM during them) exits with no crash or stop line in `farm.log`. Rare; can wait, or move them inside the `try`.
+
+Verdict: fix the findings above
