@@ -90,18 +90,35 @@ None outside the laying rule. The live farm is unchanged until it is updated.
 
 ## Next steps
 
+Review round 1: no blocking findings. Owner: push and run the lifecycle check:
+
+```
+git push origin dev
+```
+```
+gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle
+```
+
+Next block (phase 4 block 4, terrain look B, planned and not built):
+
 ```
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
-/review-block docs/plans/phase-5-block-5.md
+/build docs/plans/phase-4-block-4.md
 ```
 
 Or unattended, in the terminal:
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-5-block-5.md -OpusEffort medium
+pwsh scripts/run-block.ps1 docs/plans/phase-4-block-4.md -OpusEffort medium
+```
+
+Detached:
+
+```
+Start-Process pwsh -ArgumentList '-NoExit','-File','scripts/run-block.ps1','docs/plans/phase-4-block-4.md','-OpusEffort','medium'
 ```
