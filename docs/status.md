@@ -34,4 +34,4 @@ Provisional, from the overnight run, all in `docs/owner-review.md`: phase 7 (liv
 
 ## Not yet run
 
-Full suite, soak, the lifecycle result, the device check with the cable pulled and the 3 day run (`docs/owner-todo.md`). Block 5 light checks passed: director, modules, rooms, applog, live weather, appliance, health (136 tests).
+Full suite, soak, the lifecycle result, the device check and the 3 day run (`docs/owner-todo.md`).
