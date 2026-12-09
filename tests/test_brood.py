@@ -305,11 +305,11 @@ def test_want_lay_open():
 def test_lay_per_nurse_at_the_edge():
     q = queen(phase="colony", sealed_t=50 * DAY, next_lay=0.0)
     n = C.BROOD_PER_NURSE
-    assert B.want_lay_open(q, [B.new_egg()] * (2 * n - 1), 2, 10)
-    assert not B.want_lay_open(q, [B.new_egg()] * (2 * n), 2, 10)
+    assert B.want_lay_open(q, [B.new_egg()] * (2 * n - 1), 2, 100)
+    assert not B.want_lay_open(q, [B.new_egg()] * (2 * n), 2, 100)
     # No nurse yet counts as one.
-    assert B.want_lay_open(q, [B.new_egg()] * (n - 1), 0, 10)
-    assert not B.want_lay_open(q, [B.new_egg()] * n, 0, 10)
+    assert B.want_lay_open(q, [B.new_egg()] * (n - 1), 0, 100)
+    assert not B.want_lay_open(q, [B.new_egg()] * n, 0, 100)
 
 
 def test_lay_safety_limit_at_the_edge():

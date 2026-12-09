@@ -80,8 +80,10 @@ def want_lay(queen, brood):
 
 def brood_ok(brood, nurses, workers):
     """The brood and safety rules for laying: brood under BROOD_PER_NURSE per nurse (at
-    least one), workers plus brood under COLONY_MAX."""
+    least one), brood within BROOD_PER_WORKER * workers + BROOD_BASE, workers plus brood
+    under COLONY_MAX."""
     return (len(brood) < C.BROOD_PER_NURSE * max(1, nurses)
+            and len(brood) <= C.BROOD_PER_WORKER * workers + C.BROOD_BASE
             and workers + len(brood) < C.COLONY_MAX)
 
 
@@ -108,9 +110,10 @@ def food_ok(brood_n, food, food_in_d, food_use_d):
     """The food gate for laying in an open colony."""
     if food < C.LAY_FOOD_MIN:
         return False
+    intake = food_in_d
     if food >= C.FOOD_SURPLUS * C.FOOD_MAX:
-        return True     # a near full store is surplus; foragers slow down there
-    return food_in_d >= food_need_d(brood_n, food_use_d)
+        intake *= C.FULL_HEADROOM   # foragers rest at a full store: idle ones could bring a little more
+    return intake >= food_need_d(brood_n, food_use_d)
 
 
 def want_lay_open(queen, brood, nurses, workers, food=None, food_in_d=0.0, food_use_d=0.0):

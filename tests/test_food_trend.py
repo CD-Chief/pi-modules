@@ -76,5 +76,4 @@ def test_full_store_steady_intake_still_lays():
         B._step_trend(col)
     assert col.food_in_d == pytest.approx(use, rel=0.06)
     assert B.food_ok(3, C.FOOD_MAX, col.food_in_d, col.food_use_d)
-    assert B.food_ok(3, 0.95 * C.FOOD_MAX, 0.0, use)
     assert not B.food_ok(3, 0.5 * C.FOOD_MAX, 0.0, use)

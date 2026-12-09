@@ -63,3 +63,42 @@ def test_hatch_makes_a_worker_for_every_pupa(monkeypatch):
 def test_sealed_laying_takes_no_food_rates():
     import inspect
     assert list(inspect.signature(B.want_lay).parameters) == ["queen", "brood"]
+
+
+def test_full_store_below_need_does_not_lay():
+    use = 0.4
+    need = B.food_need_d(3, use)
+    assert not B.food_ok(3, C.FOOD_MAX, need / C.FULL_HEADROOM * 0.95, use)
+    assert not B.food_ok(3, C.FOOD_MAX, 0.0, use)
+
+
+def test_full_store_above_need_lays():
+    use = 0.4
+    need = B.food_need_d(3, use)
+    assert B.food_ok(3, C.FOOD_MAX, need / C.FULL_HEADROOM * 1.05, use)
+    assert B.food_ok(3, C.FOOD_SURPLUS * C.FOOD_MAX, need, use)
+
+
+def test_full_store_headroom_only_when_near_full():
+    use = 0.4
+    need = B.food_need_d(3, use)
+    inn = need / C.FULL_HEADROOM * 1.05      # enough only with the headroom
+    assert B.food_ok(3, C.FOOD_MAX, inn, use)
+    assert not B.food_ok(3, 0.5 * C.FOOD_MAX, inn, use)
+
+
+def test_full_store_stall_case_lays_through_headroom():
+    """Intake measured equal to use (idle foragers) still lays a small brood."""
+    use = 0.375
+    assert B.food_ok(3, C.FOOD_MAX, use, use)
+    assert not B.food_ok(60, C.FOOD_MAX, use, use)
+
+
+def test_brood_cap_edge():
+    workers = 10
+    cap = int(C.BROOD_PER_WORKER * workers + C.BROOD_BASE)
+    nurses = 1000                                  # the nurse rule must not bind
+    assert B.brood_ok([{}] * cap, nurses, workers)
+    assert not B.brood_ok([{}] * (cap + 1), nurses, workers)
+    assert B.brood_ok([{}] * C.BROOD_BASE, nurses, 0)
+    assert not B.brood_ok([{}] * (C.BROOD_BASE + 1), nurses, 0)
