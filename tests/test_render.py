@@ -14,6 +14,23 @@ from modules.antfarm.sky import Sky  # noqa: E402
 from runner.sun import SkyClock  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def legacy_size(monkeypatch):
+    """These tests were written for the 400x240 world whose frame is the screen: they read
+    pixels at frame coordinates. Run them at that size; the view tests of the real size are
+    in test_render_view.py."""
+    from modules.antfarm import blend, camera
+    for name, value in (("GRID_W", 400), ("GRID_H", 240), ("GROUND_W", 400),
+                        ("GROUND_H", 240), ("SKY_TOP", 0), ("SKY_H", 72),
+                        ("CLAY_ROW", 0.82 * 240), ("STONE_COUNT", 70), ("STAR_COUNT", 40),
+                        ("MAX_CLOUDS", 12), ("CLOUD_Y", (3, 29)), ("QUEEN_FLY_Y", (8, 24))):
+        monkeypatch.setattr(C, name, value)
+    monkeypatch.setattr(camera, "FRAME_W", 800)
+    monkeypatch.setattr(camera, "FRAME_H", 480)
+    monkeypatch.setattr(blend, "PX_H", 480)
+    monkeypatch.setattr(blend, "PX_W", 800)
+
+
 @pytest.fixture
 def screen():
     pygame.init()

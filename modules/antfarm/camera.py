@@ -1,4 +1,5 @@
-"""The camera: a view rectangle of the 800x480 frame at whole zoom steps 1 to 4."""
+"""The camera: a view rectangle of the world frame (2 px per cell) at whole zoom steps 1 to 4.
+The view is screen sized at zoom 1 (800x480 px, 400x240 cells) and shrinks as the zoom grows."""
 import math
 import time
 
@@ -6,12 +7,13 @@ from . import config as C
 
 FRAME_W = C.GRID_W * C.SCALE
 FRAME_H = C.GRID_H * C.SCALE
+SCREEN_W, SCREEN_H = 800, 480      # the screen; a view shows this much at zoom 1
 AUTO_TARGET = (1, FRAME_W / 2, FRAME_H / 2)
 DT_CAP = 0.25
 
 
 def view_size(zoom):
-    return math.ceil(FRAME_W / zoom), math.ceil(FRAME_H / zoom)
+    return math.ceil(SCREEN_W / zoom), math.ceil(SCREEN_H / zoom)
 
 
 class Camera:

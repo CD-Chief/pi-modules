@@ -290,10 +290,10 @@ class AntFarm(Module):
         """Edge layer cost since the last record: mean ms per drawn frame, tiles rebuilt."""
         r = self.renderer
         if r is None:
-            return {"edge_ms": 0.0, "edge_tiles": 0}
+            return {"edge_ms": 0.0, "edge_tiles": 0, "recolour_tiles": 0}
         ms = round(r.edge_ms / r.frames, 2) if r.frames else 0.0
-        out = {"edge_ms": ms, "edge_tiles": r.edge_tiles}
-        r.edge_ms, r.edge_tiles, r.frames = 0.0, 0, 0
+        out = {"edge_ms": ms, "edge_tiles": r.edge_tiles, "recolour_tiles": r.recolour_tiles}
+        r.edge_ms, r.edge_tiles, r.recolour_tiles, r.frames = 0.0, 0, 0, 0
         return out
 
     def stats(self):

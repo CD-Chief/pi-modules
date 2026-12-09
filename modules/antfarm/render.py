@@ -1,5 +1,6 @@
-"""Draws the world: a 400x240 sky scaled once per change, the ground from the 800x480 edge
-layer on top, then fine ants at screen pixels."""
+"""Draws the world by view: the sky layer (one cell per pixel, scaled 2x for the cells the
+view covers), the ground from the edge layer (2 px per cell) on top, then fine ants at frame
+pixels. Only the camera's view is composed; the rest of the world is not touched."""
 import math
 import random
 import time
@@ -7,6 +8,7 @@ import time
 import numpy as np
 import pygame
 
+from . import camera
 from . import config as C
 from .palette import SKY, UI
 from . import world as W
@@ -53,31 +55,34 @@ def mix(a, b, t):
 
 
 class Rain:
-    """A fixed list of drops [x, y] in frame pixels, stepped by real time."""
+    """A fixed list of drops [x, y] in view pixels, stepped by real time."""
 
     def __init__(self, seed, mono=time.monotonic):
         self.rng = random.Random(seed ^ 0x8A1)
         self.mono = mono
-        w, h = C.GRID_W * C.SCALE, C.GRID_H * C.SCALE
+        w, h = camera.SCREEN_W, camera.SCREEN_H
         self.drops = [[self.rng.uniform(0, w), self.rng.uniform(-20, h)]
                       for _ in range(C.RAIN_DROPS_MAX)]
         self.active = 0
         self.last = None
 
-    def step(self, world, rain, wind):
+    def step(self, world, rain, wind, view=None):
+        """Move the drops; view is (x, y, w, h) of the frame on screen. The number of drops
+        follows the view's area, so a zoomed view is no denser than a whole one."""
+        vx, vy, vw, vh = view or (0, 0, camera.SCREEN_W, camera.SCREEN_H)
         now = self.mono()
         dt = 0.0 if self.last is None else max(0.0, min(0.2, now - self.last))
         self.last = now
-        self.active = round(rain * C.RAIN_DROPS_MAX)
+        share = min(1.0, vw * vh / (camera.SCREEN_W * camera.SCREEN_H))
+        self.active = round(rain * C.RAIN_DROPS_MAX * share)
         fall = C.RAIN_FALL_PX_S * dt
         side = C.WIND_SLANT * wind * fall
-        w = C.GRID_W * C.SCALE
         surf = world.surface
         for d in self.drops[:self.active]:
-            d[0] = (d[0] + side) % w
+            d[0] = (d[0] + side) % vw
             d[1] += fall
-            if d[1] + C.RAIN_DROP[1] >= surf[int(d[0]) // C.SCALE] * C.SCALE:
-                d[0] = self.rng.uniform(0, w)
+            if d[1] >= vh or d[1] + vy + C.RAIN_DROP[1] >= surf[(vx + int(d[0])) // C.SCALE] * C.SCALE:
+                d[0] = self.rng.uniform(0, vw)
                 d[1] = self.rng.uniform(-20, 0)
         return self.active > 0
 
@@ -174,8 +179,10 @@ class Renderer:
         self.store_blits = []
         self.drawn_store = None
         self.pile_blits = []
-        self.scene = None
+        self.scene = None            # the sky layer: gradient and clouds, one cell per pixel
+        self.sky_big = None          # the covered part of it scaled 2x, reused
         self.scene_builds = 0
+        self.cur_view = None         # the frame rectangle (x, y, w, h) being drawn
         self.palette = palette
         self.sky = sky
         sky.refresh(force=True)
@@ -189,14 +196,16 @@ class Renderer:
         self.edge_ms = 0.0
         self.edge_tiles = 0
         self.frames = 0                  # frames drawn, for edge_ms per frame
+        self.recolour_tiles = 0          # tiles repainted by recolour and stale repaints
+        self.stale = None                # tiles whose pixels in base are out of date
         self.base.set_colorkey(COLORKEY)
-        self.big = None              # the scene scaled to the screen, rebuilt only on change
+        self.big = None              # the view's sky and ground, rebuilt only on change
         self.big_size = None
         self.card = None             # the end card surface while it shows
         self.card_key = None
         self.card_dirty = False
         self.card_builds = 0
-        self.frame = None            # off-screen compose while zoomed
+        self.frame = None            # off-screen compose of the view while zoomed
         self.zoomed = None           # the scaled view, rebuilt only when its size changes
         self.drawn_view = None
         self.drawn_badge = None
@@ -221,26 +230,64 @@ class Renderer:
             self.card_dirty = True
             self.card_builds += 1
 
-    def full_redraw(self):
+    def full_redraw(self, lazy=False):
+        """Rebuild the edge layer; paint all of base, or with lazy only the tiles in the
+        current view (the rest are marked stale)."""
         w = self.world
         out = None if self.mat2 is None else (self.mat2, self.shade2, self.fac2)
         self.mat2, self.shade2, self.fac2 = E.build_strips(w.cells, w.shade, self.fields,
                                                            out=out)
         self.edge_builds += 1
-        self.recolour()
+        self.recolour(lazy)
         w.dirty.clear()
 
-    def recolour(self):
-        """Colour the cached edge layer into base; no geometry rebuild."""
-        rgb = paint(self.lut, self.mat2, self.shade2, self.fac2)      # (480, 800, 3)
-        pygame.surfarray.blit_array(self.base, rgb.transpose(1, 0, 2))
+    def _tile_range(self, rect):
+        """Tile index ranges (tx0, tx1, ty0, ty1), end exclusive, meeting a frame rectangle
+        (x, y, w, h) in px."""
+        tp = C.EDGE_TILE * C.SCALE
+        nx, ny = -(-C.GRID_W // C.EDGE_TILE), -(-C.GRID_H // C.EDGE_TILE)
+        x, y, w, h = rect
+        return (max(0, x // tp), min(nx, -(-(x + w) // tp)),
+                max(0, y // tp), min(ny, -(-(y + h) // tp)))
+
+    def _paint_tiles(self, tx0, tx1, ty0, ty1):
+        """Colour the edge layer of a block of tiles into base, and clear their stale mark."""
+        tp = C.EDGE_TILE * C.SCALE
+        if tx1 <= tx0 or ty1 <= ty0:
+            return
+        x0, x1 = tx0 * tp, min(C.GRID_W * C.SCALE, tx1 * tp)
+        y0, y1 = ty0 * tp, min(C.GRID_H * C.SCALE, ty1 * tp)
+        sl = (slice(y0, y1), slice(x0, x1))
+        rgb = paint(self.lut, self.mat2[sl], self.shade2[sl], self.fac2[sl])
+        pygame.surfarray.blit_array(self.base.subsurface((x0, y0, x1 - x0, y1 - y0)),
+                                    rgb.transpose(1, 0, 2))
+        self.stale[ty0:ty1, tx0:tx1] = False
+        self.recolour_tiles += (tx1 - tx0) * (ty1 - ty0)
+
+    def recolour(self, lazy=False):
+        """Colour the cached edge layer into base; no geometry rebuild. Not lazy: all of it,
+        a tile row at a time. Lazy: only the tiles meeting the current view; every other
+        tile is marked stale and painted when it comes into view."""
+        nx, ny = -(-C.GRID_W // C.EDGE_TILE), -(-C.GRID_H // C.EDGE_TILE)
+        self.stale = np.ones((ny, nx), bool)
+        if lazy and self.cur_view is not None:
+            self._paint_tiles(*self._tile_range(self.cur_view))
+            return
+        for ty in range(ny):
+            self._paint_tiles(0, nx, ty, ty + 1)
+
+    def _paint_stale(self, rect):
+        """Paint the stale tiles that meet the frame rectangle."""
+        tx0, tx1, ty0, ty1 = self._tile_range(rect)
+        if self.stale[ty0:ty1, tx0:tx1].any():
+            self._paint_tiles(tx0, tx1, ty0, ty1)
 
     def _redraw_tiles(self):
         w = self.world
         t0 = time.perf_counter()
         tiles = E.tiles_for(w.dirty)
         if len(tiles) > C.EDGE_FULL:
-            self.full_redraw()
+            self.full_redraw(lazy=True)
         else:
             for tx, ty in tiles:
                 x0, y0, x1, y1 = E.tile_box(tx, ty)
@@ -252,6 +299,7 @@ class Renderer:
                 rect = (2 * x0, 2 * y0, 2 * (x1 - x0), 2 * (y1 - y0))
                 pygame.surfarray.blit_array(self.base.subsurface(rect),
                                             paint(self.lut, m, s, f).transpose(1, 0, 2))
+                self.stale[ty, tx] = False
         self.edge_tiles += len(tiles)
         self.edge_ms += (time.perf_counter() - t0) * 1000
         w.dirty.clear()
@@ -266,15 +314,20 @@ class Renderer:
             return False
         self.light, self.wet = light, wet
         self.lut = build_lut(self.palette, light, wet)
-        self.recolour()
+        self.recolour(lazy=True)
         return True
 
     def draw(self, screen, view=None, badge=None):
-        """view: (x, y, w, h, zoom) of the frame to show, or None for the whole frame; badge:
-        a surface for the top right, or None. Returns False when nothing changed and the
-        screen was left alone."""
-        if view is not None and view[4] <= 1:
-            view = None
+        """view: (x, y, w, h, zoom) of the frame to show (frame pixels, 2 per cell), or None
+        for the screen-sized view at zoom 1 on the frame centre; badge: a surface for the top
+        right, or None. Only that view is composed. Returns False when nothing changed and
+        the screen was left alone."""
+        if view is None:
+            vw, vh = camera.SCREEN_W, camera.SCREEN_H
+            view = ((C.GRID_W * C.SCALE - vw) // 2, (C.GRID_H * C.SCALE - vh) // 2, vw, vh, 1)
+        vx, vy, vw, vh, z = view
+        rect = (vx, vy, vw, vh)
+        self.cur_view = rect
         w = self.world
         changed = self.sky.refresh()
         if self.sky.move():
@@ -284,12 +337,16 @@ class Renderer:
         if w.dirty:
             self._redraw_tiles()
             changed = True
-        size = screen.get_size()
+        if self.stale is not None and self.stale.any():
+            self._paint_stale(rect)
+        size = (vw, vh)
         if (self.big is None or self.big_size != size
                 or self.big.get_bitsize() != screen.get_bitsize()):
             self.big = pygame.Surface(size, 0, screen)
-            self.scene = pygame.Surface((C.GRID_W, C.GRID_H), 0, screen)
             self.big_size = size
+            changed = True
+        if self.scene is None or self.scene.get_bitsize() != screen.get_bitsize():
+            self.scene = pygame.Surface((C.GRID_W, C.SKY_H), 0, screen)
             changed = True
         col = self.colony
         ants_changed = col is not None and col.version != self.drawn_version
@@ -298,7 +355,7 @@ class Renderer:
         if self.show_trails and self._trail_key() != self.trail_key:
             ants_changed = True
         wx = self.sky.weather
-        raining = wx is not None and self.rain.step(w, wx.rain, wx.wind)
+        raining = wx is not None and self.rain.step(w, wx.rain, wx.wind, rect)
         if raining:
             ants_changed = True
         if self.card_dirty:
@@ -311,18 +368,12 @@ class Renderer:
         if not changed and not ants_changed:
             return False
         if changed:
-            sc = self.scene
-            sc.blit(self.sky.surface, (0, 0))
-            for c in self.sky.visible_clouds():
-                sc.blit(c.sprite, (c.ix, c.y))
-            pygame.transform.scale(sc, size, self.big)
-            self.big.blit(self.base, (0, 0))
-            self.scene_builds += 1
+            self._compose_big(rect)
         if col is not None and (ants_changed or not self.blit_list
                                 or self.blits_light != self.light):
             self._build_blits()
-        t0 = time.perf_counter() if view is not None else 0.0
-        if view is None:
+        t0 = time.perf_counter() if z > 1 else 0.0
+        if z <= 1 and size == screen.get_size():
             target = screen
         else:
             if self.frame is None or self.frame.get_size() != size \
@@ -333,44 +384,70 @@ class Renderer:
         if raining:
             self.rain.draw(target, mix(self.sky.low, SKY["drop"], 0.7))
         if self.blit_list:
-            target.blits(self.blit_list, False)
+            ex, ey = vx + vw, vy + vh
+            seen = [(sp, (x - vx, y - vy)) for sp, (x, y) in self.blit_list
+                    if x < ex and y < ey and x + sp.get_width() > vx and y + sp.get_height() > vy]
+            if seen:
+                target.blits(seen, False)
         if self.show_trails:
-            self._draw_trails(target, size)
-        if view is not None:
-            x, y, vw, vh, z = view
+            self._draw_trails(target, rect)
+        if z > 1:
             zsize = (vw * z, vh * z)
             if self.zoomed is None or self.zoomed.get_size() != zsize \
                     or self.zoomed.get_bitsize() != screen.get_bitsize():
                 self.zoomed = pygame.Surface(zsize, 0, screen)
-            pygame.transform.scale(self.frame.subsurface((x, y, vw, vh)), zsize, self.zoomed)
+            pygame.transform.scale(self.frame, zsize, self.zoomed)
             screen.blit(self.zoomed, (0, 0))
             self.zoom_ms += (time.perf_counter() - t0) * 1000
             self.zoom_draws += 1
+        elif target is not screen:
+            screen.blit(target, (0, 0))
         if self.card is not None:
             screen.blit(self.card, (CARD_X, CARD_Y))
         elif badge is not None:
-            screen.blit(badge, (size[0] - BADGE_IN - badge.get_width(), BADGE_IN))
+            screen.blit(badge, (screen.get_width() - BADGE_IN - badge.get_width(), BADGE_IN))
         if col is not None:
             self.drawn_version = col.version
             self.drawn_store = store_count(col.food)
         self.frames += 1
         return True
 
+    def _compose_big(self, rect):
+        """The view's sky (the covered cells scaled 2x) and ground into big."""
+        vx, vy, vw, vh = rect
+        sc = self.scene
+        sc.blit(self.sky.surface, (0, 0))
+        for c in self.sky.visible_clouds():
+            sc.blit(c.sprite, (c.ix, c.y))
+        S = C.SCALE
+        cx0, cx1 = vx // S, -(-(vx + vw) // S)
+        cy0, cy1 = vy // S, min(C.SKY_H, -(-(vy + vh) // S))
+        if cy1 > cy0:
+            sub = sc.subsurface((cx0, cy0, cx1 - cx0, cy1 - cy0))
+            bsize = (S * (cx1 - cx0), S * (cy1 - cy0))
+            if self.sky_big is None or self.sky_big.get_size() != bsize \
+                    or self.sky_big.get_bitsize() != sc.get_bitsize():
+                self.sky_big = pygame.Surface(bsize, 0, sc)
+            pygame.transform.scale(sub, bsize, self.sky_big)
+            self.big.blit(self.sky_big, (S * cx0 - vx, S * cy0 - vy))
+        self.big.blit(self.base, (0, 0), rect)
+        self.scene_builds += 1
+
     def _trail_key(self):
         tr = self.colony.trails
         return (id(tr), tr.steps, tr.empty)
 
-    def _draw_trails(self, target, size):
-        """Cells at or above PHER_SENSE in UI["trail"], alpha by strength (checks only)."""
+    def _draw_trails(self, target, rect):
+        """Cells at or above PHER_SENSE in UI["trail"], alpha by strength, cut to the view
+        (checks only)."""
         key = self._trail_key()
-        cell = size[0] // C.GRID_W
+        cell = C.SCALE
+        full = (C.GRID_W * cell, C.GRID_H * cell)
         if key != self.trail_key or self.trail_surf is None \
-                or self.trail_surf.get_size() != (C.GRID_W * cell, C.GRID_H * cell):
+                or self.trail_surf.get_size() != full:
             self.trail_key = key
-            if self.trail_surf is None \
-                    or self.trail_surf.get_size() != (C.GRID_W * cell, C.GRID_H * cell):
-                self.trail_surf = pygame.Surface((C.GRID_W * cell, C.GRID_H * cell),
-                                                 pygame.SRCALPHA)
+            if self.trail_surf is None or self.trail_surf.get_size() != full:
+                self.trail_surf = pygame.Surface(full, pygame.SRCALPHA)
                 self.trail_surf.fill(UI["trail"] + (0,))
             g = self.colony.trails.grid
             a = np.where(g >= C.PHER_SENSE,
@@ -379,7 +456,7 @@ class Renderer:
             px = pygame.surfarray.pixels_alpha(self.trail_surf)
             px[:, :] = a.T
             del px
-        target.blit(self.trail_surf, (0, 0))
+        target.blit(self.trail_surf, (0, 0), rect)
 
     def _build_blits(self):
         """Sprites at screen pixels (the world is drawn 2x)."""
