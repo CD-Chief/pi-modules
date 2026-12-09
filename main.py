@@ -249,14 +249,15 @@ def main(argv=None):
         log.info("start pid=%d commit=%s args=%s", os.getpid(), applog.commit(),
                  list(sys.argv[1:] if argv is None else argv))
 
-    import pygame
-    from modules import load_module
-
-    pygame.init()
+    pygame = None
     module = None
     dimmer = None
     clean = False
     try:
+        import pygame
+        from modules import load_module
+
+        pygame.init()
         headless = os.environ.get("SDL_VIDEODRIVER") == "dummy"
         flags = 0 if (args.windowed or headless) else pygame.FULLSCREEN
         screen = pygame.display.set_mode(SCREEN, flags)
@@ -307,7 +308,8 @@ def main(argv=None):
             if persist and clean:
                 module.save()
             module.stop()
-        pygame.quit()
+        if pygame is not None:
+            pygame.quit()
 
 
 if __name__ == "__main__":
