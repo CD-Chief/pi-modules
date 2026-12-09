@@ -206,7 +206,7 @@ REFUSE_MAX = 20             # dropped refuse items at most (owner 2026-12-09: wa
 REFUSE = ("body", "case", "husk")
 
 # New chambers and brood by stage (phase 3 block 4). Cells unless noted.
-ROOM_ANT = 6                # room needed per born worker
+ROOM_ANT = 10               # room needed per born worker (6 until 2026-12-09: too crowded)
 ROOM_BROOD = 2              # per brood item
 ROOM_QUEEN = 20
 ROOM_FILL = 0.8             # plan a chamber when need passes this share of the room

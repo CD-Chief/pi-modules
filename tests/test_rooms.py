@@ -127,7 +127,7 @@ class _Col:
 
 def test_need():
     col = _Col(8, 18)
-    assert RM.room_need(col) == C.ROOM_QUEEN + 6 * 8 + 2 * 18 == 104
+    assert RM.room_need(col) == C.ROOM_QUEEN + C.ROOM_ANT * 8 + C.ROOM_BROOD * 18
 
 
 @pytest.mark.parametrize("share,plans", [(0.79, False), (0.81, True)])

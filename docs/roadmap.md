@@ -126,11 +126,11 @@ Goal: a wider, busier world above ground, with grass and trees the ants can clim
 
 Done when: the camera pans across a world wider than the screen; grass and trees stand on the surface with ants walking past and climbing them; aphids are milked; creatures and blowing leaves show up now and then; the lifecycle and soak checks still pass; CPU and memory are no higher than before the phase.
 
-## Nest digging (owner, 2026-12-09; place in the order at planning, before or after phase 9)
+## Nest digging (owner, 2026-12-09: after phase 8, before phase 9)
 
 Goal: each nest grows differently and looks like a real one: irregular chambers, more room as the colony grows, no stamped rectangles.
 
-The live colony shows the problem: 69 ants in 669 dug cells and 4 chambers. A new chamber is planned only when the room needed (6 cells per worker, 2 per brood, 20 for the queen) passes 80 percent of the dug cells, so it feels crowded and nothing is dug.
+The live colony showed the problem: 69 ants in 669 dug cells and 4 chambers, crowded, and nothing dug, because a new chamber is planned only when the room needed (then 6 cells per worker, 2 per brood, 20 for the queen) passes 80 percent of the dug cells. `ROOM_ANT` went to 10 on 2026-12-09 as a stopgap.
 
 - Research first (one job, no code): read nest digging models and open-source ant and falling-sand projects, and write `docs/research-digging.md` with what to take, ranked, each with a source link and a cost on the Pi. Questions: what real Lasius niger nests look like (casts: flat chambers joined by shafts, size by depth, by colony size); the rules that make shapes emerge (digging where others dug, crowding, soil moisture and hardness, the pellet templates of Khuong et al. 2016, Buhl et al. 2004 on dug area per ant); how open-source sims make tunnels (ant colony sims, Noita and falling-sand engines, cave generators, cellular automata, Perlin worms). Extends `docs/research.md` ("Projects read"); claims stay unverified until checked.
 - Room by crowding: diggers start when ants per open cell nearby pass a level, so space follows colony size (replaces or retunes `ROOM_ANT`, `ROOM_FILL`).
@@ -150,6 +150,16 @@ Goal: rare attacks, panic and defence.
 - Larger workers for defence: Lasius niger has no true majors (workers vary only a little in size), so this comes with the species switch or as a slightly larger worker class. Owner decision at planning.
 
 Done when: in a long fast-forward run, raids are rare, alarm spreads and calms down, and the colony survives most attacks.
+
+## Zoom out to 0.5 (owner, 2026-12-09: last on the road)
+
+Goal: one zoom step out, showing about twice the width and height of zoom 1.
+
+- The camera works in whole steps 1 to 4 (`camera.py`); 0.5 needs fractional zoom through the camera, director, pinch, double tap and the badge.
+- The view at 0.5 is 1600x960 frame pixels, four times the drawing; draw it at 1 px per cell instead of composing at 2 and scaling down, or it costs too much CPU.
+- The world is 720 frame pixels tall, less than the 960 the view needs: fill above with sky or clamp the zoom where the world fits.
+
+Done when: pinch and the director reach 0.5; CPU, draw time and RSS at 0.5 stay within the phase 8 budget.
 
 ## Later and parked
 
