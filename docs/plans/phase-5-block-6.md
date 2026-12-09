@@ -46,6 +46,23 @@ Anything else in foraging or the storm rules.
 
 ## Next steps
 
+Review round 1: no blocking findings. Push `dev` and check CI (full suite):
+
+```
+git push origin dev
+```
+```
+gh run list --branch dev --workflow checks.yml --limit 1
+```
+
+Then the lifecycle run for phase 5 block 5:
+
+```
+gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle
+```
+
+When CI and the lifecycle run are green, the next phase:
+
 ```
 /clear
 ```
@@ -53,5 +70,5 @@ Anything else in foraging or the storm rules.
 /model opus
 ```
 ```
-/review-block docs/plans/phase-5-block-6.md
+/plan-next phase 8
 ```

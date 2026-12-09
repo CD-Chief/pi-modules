@@ -12,7 +12,7 @@ Next: push `dev`, CI green, a lifecycle run, the long checks, merge into `main` 
 
 ## Phase 5 block 6 (food unloaded before a role change)
 
-Built on `dev` (`docs/plans/phase-5-block-6.md`). `Colony.pick_role` leaves a worker carrying food alone, so it unloads at home and picks after. Fixes `test_room_digging_in_storm` (its setup also forced `dig` on carriers). Light checks pass (shelter, forage, roles, trails). Waiting: full suite on CI after the push. Saved data: no change.
+Built on `dev` (`docs/plans/phase-5-block-6.md`). Review round 1: no blocking findings (two minor: status.md over 500 words; an old save with a non-forage food carrier would keep its role). `Colony.pick_role` leaves a worker carrying food alone, so it unloads at home and picks after. Fixes `test_room_digging_in_storm` (its setup also forced `dig` on carriers). Light checks pass (shelter, forage, roles, trails). Waiting: full suite on CI after the push. Saved data: no change.
 
 ## Phase 4 block 4 (blended terrain, look B)
 
