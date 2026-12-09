@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Ant farm
+Exec=@LAUNCHER@
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
