@@ -277,3 +277,24 @@ EDGE_LINE = True         # option D: a darker wall line on the tunnel side; Fals
 EDGE_TILE = 16           # tile side in cells (400x240 is 25 by 15 tiles)
 EDGE_PAD = 3             # cells of context read around a tile
 EDGE_FULL = 60           # more tiles than this at once: one full build instead
+
+# Weather (phase 7 block 1): simulated weather on the sky clock, deterministic from seed and date.
+WEATHER_STATES = ("clear", "cloudy", "rain", "wind")
+WEATHER_START = {"clear": 0.5, "cloudy": 0.3, "wind": 0.2}   # state at local midnight, never rain
+WEATHER_NEXT = {                 # next-state weights; rain only ever follows cloudy
+    "clear": {"cloudy": 0.65, "wind": 0.35},
+    "cloudy": {"rain": 0.45, "clear": 0.4, "wind": 0.15},
+    "rain": {"cloudy": 0.75, "wind": 0.25},
+    "wind": {"clear": 0.5, "cloudy": 0.5},
+}
+WEATHER_DUR_H = {"clear": (1.0, 5.0), "cloudy": (1.0, 3.0),   # segment length in hours
+                 "rain": (0.3, 1.5), "wind": (0.5, 2.0)}
+WEATHER_STRENGTH = {"rain": (0.3, 1.0), "wind": (0.5, 1.0)}   # other states 0
+WEATHER_LOOK = {"clear": (0.2, 0.0), "cloudy": (0.75, 0.25),  # (cloud cover, gloom)
+                "rain": (1.0, 0.7), "wind": (0.45, 0.1)}
+WEATHER_EASE_S = 600.0     # sky-clock s for a full 0 to 1 change of cover, gloom, rain, wind
+PRE_RAIN_S = 1200.0        # clouds thicken and darken this long before rain
+WET_UP_S = 1800.0          # full rain soaks the soil in this long
+WET_DRY_S = 10800.0        # soil dries from 1 to 0 in this long
+WEATHER_FIXED_STRENGTH = {"rain": 0.8, "wind": 1.0}   # strength under --weather
+WIND_SLANT = 0.5           # screen px sideways per px fallen at wind 1
