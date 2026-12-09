@@ -78,6 +78,29 @@ class World:
         w._derive()
         return w
 
+    @classmethod
+    def carried(cls, d, ox, oy):
+        """A world of the current size holding the saved world d (a smaller one, same seed)
+        with its top left corner at cell (ox, oy). The seed builds the land around it with
+        the surface pinned to d's so the sides meet it in steps of at most MAX_STEP."""
+        ow, oh = d["w"], d["h"]
+        w = cls(d["seed"], pin=(ox, [int(v) + oy for v in d["surface"]]))
+
+        def unpack(s):
+            try:
+                raw = zlib.decompress(base64.b64decode(s))
+            except (zlib.error, ValueError) as e:
+                raise ValueError("bad world array") from e
+            if len(raw) != ow * oh:
+                raise ValueError("world array size")
+            return np.frombuffer(raw, dtype=np.uint8).reshape(oh, ow)
+
+        w.cells[oy:oy + oh, ox:ox + ow] = unpack(d["cells"])
+        w.shade[oy:oy + oh, ox:ox + ow] = unpack(d["shade"])
+        w.version = d["version"]
+        w._derive()
+        return w
+
     def _build_walk(self):
         op = np.frombuffer(bytes(self.open), dtype=np.uint8).reshape(C.GRID_H, C.GRID_W) == 1
         solid = ~op

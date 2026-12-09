@@ -12,6 +12,15 @@ def roundtrip(snap):
     return json.loads(json.dumps(snap))
 
 
+def clear_trails(col):
+    """The trail grid is not saved (a restored colony starts without trail): a test that
+    compares a run with its restored copy starts both from the same, empty, grid."""
+    col.trails.grid[:] = 0.0
+    col.trails.empty = True
+    col.trails.box = None
+    col.trails.acc = 0.0
+
+
 def moments(seed):
     w = W.World(seed)
     col = Colony(w, random.Random(seed ^ 0x5A17), 3)
@@ -289,6 +298,7 @@ def _mid_dig(monkeypatch):
 
 def test_roundtrip_mid_dig(monkeypatch):
     w, col = _mid_dig(monkeypatch)
+    clear_trails(col)
     snap = roundtrip(state.snapshot(w, col, 1.0))
     w2, c2, _ = state.restore(snap)
     assert state.snapshot(w2, c2, 1.0) == snap
@@ -335,6 +345,7 @@ def test_roundtrip_queen_dead(monkeypatch):
     col.kill_queen("age")
     for _ in range(200):
         col.update(0.5)
+    clear_trails(col)
     snap = roundtrip(state.snapshot(w, col, 1.0))
     w2, c2, _ = state.restore(snap)
     assert state.snapshot(w2, c2, 1.0) == snap

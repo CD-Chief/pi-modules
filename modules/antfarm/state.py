@@ -222,9 +222,122 @@ def end_of(d):
     return float(d.get("end_left", 0.0)), dict(s) if s else None
 
 
+# Older, smaller saves (400x240) are carried into the middle of the current world: every
+# saved position moves by (OX, OY). The tables list, per owner of the field, what moves.
+# SHIFT_X: a column (x only). SHIFT_Y: a row. SHIFT_PAIRS: a cell (x, y) or a list of cells.
+# NOT_COORD: everything else (headings, speeds, timers, counters, indexes, flags). A new
+# field must be put in one of them: tests/test_migrate.py fails until it is.
+OLD_W, OLD_H = 400, 240
+
+SHIFT_X = {
+    "ant": ("x",),
+    "queen": ("x", "fx", "sx", "lx", "dx"),
+    "nest": ("x0", "x1", "back"),
+    "room": ("near", "far"),
+    "item": ("x",), "food": ("x",),
+}
+SHIFT_Y = {
+    "ant": ("y",),
+    "queen": ("y", "fy", "sy", "ly"),
+    "nest": ("base", "ctop", "plug_below"),
+    "room": ("floor_y",),
+    "item": ("y",), "food": ("y",),
+}
+SHIFT_PAIRS = {
+    "ant": (),                      # target is task dependent, see _shift_target
+    "queen": ("site", "shed_at", "target"),
+    "nest": ("shaft", "chamber", "plug", "floor", "todo", "work"),
+    "room": ("cells", "floor"),
+}
+SPECIAL = {                         # moved by code in migrate()
+    "ant": ("target",),
+    "nest": ("keep", "ground"),
+    "grain": ("x", "y"),            # [x, y, shade]
+}
+NOT_COORD = {
+    "ant": ("kind", "heading", "dir", "frame", "normal", "speed", "acc", "pause", "bout",
+            "hist", "hface", "vface", "age", "small", "task", "timer", "carrying", "role",
+            "role_t", "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait"),
+    "queen": ("phase", "side", "winged", "wing_frame", "extra", "delay", "t", "task_speed",
+              "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause"),
+    "nest": ("side", "shift", "dug", "opened", "rooms"),
+    "room": ("kind", "side", "path", "done", "tunnel"),
+    "item": ("kind", "t", "dumped", "dir", "small", "queen"),
+    "food": ("kind", "left", "t", "dropped"),
+    "brood": ("stage", "age", "fed", "pile", "small", "hunger", "neglect"),
+}
+# Tasks whose worker target is a cell; "carry" has (column, -1); "move" has (index, -1);
+# a target left over from an earlier task is not read before the task sets it again.
+CELL_TASKS = ("go", "face", "dig", "cut", "plug", "corner")
+
+
+def _pair(v, ox, oy):
+    return None if v is None else [v[0] + ox, v[1] + oy]
+
+
+def _shift_target(task, t, ox, oy):
+    if t is None:
+        return None
+    if task in CELL_TASKS:
+        return [t[0] + ox, t[1] + oy]
+    if task == "carry":
+        return [t[0] + ox, t[1]]
+    return list(t)
+
+
+def _shift_owner(obj, owner, ox, oy):
+    for k in SHIFT_X.get(owner, ()):
+        if k in obj:
+            obj[k] = obj[k] + ox
+    for k in SHIFT_Y.get(owner, ()):
+        if k in obj:
+            obj[k] = obj[k] + oy
+    for k in SHIFT_PAIRS.get(owner, ()):
+        v = obj.get(k)
+        if v is None:
+            continue
+        if not v or isinstance(v[0], (list, tuple)):      # a list of cells (maybe empty)
+            obj[k] = [[c[0] + ox, c[1] + oy] for c in v]
+        else:
+            obj[k] = _pair(v, ox, oy)
+
+
+def migrate(d):
+    """A 400x240 save as a save of the current world size: the old land in the middle (at
+    OX, OY), the rest from the seed, every position shifted. Works on and returns d."""
+    ow = d["world"]
+    ox, oy = (C.GRID_W - OLD_W) // 2, C.GRID_H - OLD_H
+    world = World.carried(ow, ox, oy)
+    d["world"] = world.to_state()
+    col = d["colony"]
+    for a in [col["queen"]] + col["workers"]:
+        owner = "queen" if a["cls"] == "queen" else "ant"
+        task = a.get("task", "")
+        if owner == "ant":
+            a["target"] = _shift_target(task, a.get("target"), ox, oy)
+        _shift_owner(a, owner, ox, oy)
+    for key, owner in (("items", "item"), ("foods", "food")):
+        for it in col[key]:
+            _shift_owner(it, owner, ox, oy)
+    col["grains"] = [[g[0] + ox, g[1] + oy] + list(g[2:]) for g in col["grains"]]
+    n = col["nest"]
+    if n is not None:
+        _shift_owner(n, "nest", ox, oy)
+        n["keep"] = [n["keep"][0] + ox, n["keep"][1] + ox]
+        ground = list(world.surface)
+        ground[ox:ox + OLD_W] = [g + oy for g in n["ground"]]
+        n["ground"] = ground
+        for r in n["rooms"]:
+            _shift_owner(r, "room", ox, oy)
+    return d
+
+
 def restore(d):
     if d.get("format") != FORMAT or d.get("module") != "antfarm":
         raise ValueError("not an ant farm save of this format")
+    w = d.get("world") or {}
+    if (w.get("w"), w.get("h")) == (OLD_W, OLD_H) and (C.GRID_W, C.GRID_H) != (OLD_W, OLD_H):
+        d = migrate(d)
     world = World.from_state(d["world"])
     colony = colony_from_dict(d["colony"], world)
     return world, colony, float(d["sim_time"])
