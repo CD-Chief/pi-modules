@@ -271,3 +271,20 @@ def test_refusal_waits(monkeypatch):
     for _ in range(4):
         col.update(0.5)
     assert col.trail_ignores == 2 and a.task == "search"
+
+
+def test_trail_fades_when_food_gone(monkeypatch):
+    w, col, a, it, cx = one_forager(monkeypatch)
+    trip(col, a)
+    assert col.stats()["trail_cells"] > 0
+    col.foods = []
+    monkeypatch.setattr(C, "FOOD_EVERY_S", 1e12)
+    col.food_next = 1e12
+    for _ in range(int((Trails.fade_s() + 10) / 0.5)):
+        col.update(0.5)
+    s = col.stats()
+    assert s["trail_cells"] == 0
+    assert not any(b.task == "trail" for b in col.workers)
+    for k in ("trail_max", "trail_cells", "followers", "trail_follows", "trail_ignores",
+              "trail_ms"):
+        assert k in s
