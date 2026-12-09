@@ -13,6 +13,7 @@ How the farm on the screen runs, saves and gets updated. Phase 6 (appliance) rep
 | --- | --- | --- |
 | 2026-12-07 | ee77a09 | phase 3 block 4 |
 | 2026-12-08 | 152a423 | phase 3 block 6 (reviewed); the colony resumed (34 ants, queen life 547 days) |
+| 2026-12-09 | ac0e178 | `main` after phases 3 to 7 (lifecycle and soak passed); the colony resumed (58 workers, queen day 172); backup `/home/pi/farm-data.backup-2026-12-09` |
 
 ## Install the service
 
