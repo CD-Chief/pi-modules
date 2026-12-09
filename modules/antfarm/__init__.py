@@ -379,6 +379,7 @@ class AntFarm(Module):
             "room_work": c.get("room_work", 0),
             "room_fails": c.get("room_fails", 0),
             "pupae_moved": c.get("pupae_moved", 0),
+            "rest_stack": c.get("rest_stack", 0),
             "colony_n": c.get("colony_n", 0),
             "queen_age_d": c.get("queen_age_d", 0.0),
             "queen_life_d": c.get("queen_life_d", 0.0),
