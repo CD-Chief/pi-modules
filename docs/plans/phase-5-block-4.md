@@ -122,16 +122,16 @@ Additive; the save `FORMAT` stays 1.
 
 ## Next steps
 
-Fix the review findings:
+Round 1 fixed. Review round 2:
 
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/fix docs/plans/phase-5-block-4-review.md
+/review-block docs/plans/phase-5-block-4.md
 ```
 
 Or unattended, in the terminal:

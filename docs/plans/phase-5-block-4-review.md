@@ -5,3 +5,7 @@
 2. [minor] .screenshots/phase-5-block-4/store.png shows the surface only, not the food store heap at `FOOD_MAX` 3.0 (plan step 3). `store_count` scales with `FOOD_MAX` and is tested, so the heap now shows a third of the pellets it used to at the same food. Take the screenshot with food in the store when the lifecycle run is read.
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed, 0284ec6: the intake trend now counts gross finds (`food_in + food_over`), and a store at `FOOD_SURPLUS` (0.9) of `FOOD_MAX` passes the gate. Test: a full store with intake equal to use passes.
+2. Skipped: a screenshot, not code. Take it with food in the store when the lifecycle run is read.
