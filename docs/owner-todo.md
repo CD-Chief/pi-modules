@@ -124,3 +124,8 @@ Things the owner does by hand.
 - Run `cd /home/pi/modules && python3 main.py --weather rain` on a colony with an open nest (or wait for a real shower once block 4 is in).
 - Watch the entrance: ants come in, two workers close the shaft top with soil; after the rain (or after 1.5 sim hours under fixed rain) it is dug open again and grains appear beside it.
 - Note whether the camera visits the entrance for rain, storm, plug and unplug.
+
+## Phase 7 block 3: rain washes the mound on the device
+
+- After a shower (or `cd /home/pi/modules && python3 main.py --weather rain` for half an hour), the spoil mound beside the entrance is lower and, where it had a steep step, wider.
+- On dry days the mound stays as it is.
