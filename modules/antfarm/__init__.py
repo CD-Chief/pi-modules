@@ -62,7 +62,8 @@ class AntFarm(Module):
         if at:
             self.camera.set_view(*at)
         self.sky = Sky(self.seed, location, clock)
-        self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony)
+        self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony,
+                                     trails=self.settings.get("trails", False))
 
     def _build_world(self):
         if self.save_path and not self.settings.get("new_world"):
@@ -96,7 +97,8 @@ class AntFarm(Module):
         if self.director is not None:
             self.director.reset()
         if self.sky is not None:
-            self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony)
+            self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony,
+                                     trails=self.settings.get("trails", False))
 
     def history_path(self):
         return os.path.join(os.path.dirname(os.path.abspath(self.save_path)), "colonies.jsonl") \

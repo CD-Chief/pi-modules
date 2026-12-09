@@ -555,3 +555,24 @@ def test_carried_seed_pellet(screen):
     assert p.get_size() == (3, 2)
     px_, py_ = _pellet_box(r, a)
     assert tuple(screen.get_at((px_ + 1, py_ + 1)))[:3] == tuple(p.get_at((0, 0)))[:3]
+
+
+def test_trail_overlay(screen):
+    import random
+    from modules.antfarm.colony import Colony
+    w = W.World(1)
+    col = Colony(w, random.Random(1))
+    x = 30
+    y = w.surface[x] - 3
+    col.trails.lay(x, y, 3.0)
+    off = make(w, colony=col)
+    off.draw(screen)
+    plain = px(screen, x, y)
+    on = make(w, colony=col)
+    on.show_trails = True
+    on.draw(screen)
+    green = px(screen, x, y)
+    assert green[1] - max(green[0], green[2]) > plain[1] - max(plain[0], plain[2])
+    off2 = make(w, colony=col)
+    off2.draw(screen)
+    assert px(screen, x, y) == plain and off2.trail_surf is None

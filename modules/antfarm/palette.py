@@ -34,6 +34,7 @@ UI = {
     "text": _rgb("#d8dce4"),
     "dim": _rgb("#969ca8"),
     "accent": _rgb("#b3916a"),
+    "trail": (120, 255, 120),     # the --trails check overlay
 }
 
 SKY = {

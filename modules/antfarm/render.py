@@ -104,8 +104,11 @@ def build_card(summary, minutes):
 
 
 class Renderer:
-    def __init__(self, world, palette, sky, colony=None):
+    def __init__(self, world, palette, sky, colony=None, trails=False):
         self.world = world
+        self.show_trails = trails and colony is not None
+        self.trail_surf = None           # the cached overlay (checks only, --trails)
+        self.trail_key = None
         self.colony = colony
         self.bank = SpriteBank() if colony is not None else None
         self.drawn_version = None
@@ -223,6 +226,8 @@ class Renderer:
             changed = True
         col = self.colony
         ants_changed = col is not None and col.version != self.drawn_version
+        if self.show_trails and self._trail_key() != self.trail_key:
+            ants_changed = True
         if self.card_dirty:
             self.card_dirty = False
             changed = True
@@ -254,6 +259,8 @@ class Renderer:
         target.blit(self.big, (0, 0))
         if self.blit_list:
             target.blits(self.blit_list, False)
+        if self.show_trails:
+            self._draw_trails(target, size)
         if view is not None:
             x, y, vw, vh, z = view
             zsize = (vw * z, vh * z)
@@ -272,6 +279,31 @@ class Renderer:
             self.drawn_version = col.version
         self.frames += 1
         return True
+
+    def _trail_key(self):
+        tr = self.colony.trails
+        return (id(tr), tr.steps, tr.empty)
+
+    def _draw_trails(self, target, size):
+        """Cells at or above PHER_SENSE in UI["trail"], alpha by strength (checks only)."""
+        key = self._trail_key()
+        cell = size[0] // C.GRID_W
+        if key != self.trail_key or self.trail_surf is None \
+                or self.trail_surf.get_size() != (C.GRID_W * cell, C.GRID_H * cell):
+            self.trail_key = key
+            if self.trail_surf is None \
+                    or self.trail_surf.get_size() != (C.GRID_W * cell, C.GRID_H * cell):
+                self.trail_surf = pygame.Surface((C.GRID_W * cell, C.GRID_H * cell),
+                                                 pygame.SRCALPHA)
+                self.trail_surf.fill(UI["trail"] + (0,))
+            g = self.colony.trails.grid
+            a = np.where(g >= C.PHER_SENSE,
+                         np.minimum(200.0, 60.0 + 140.0 * g / C.PHER_MAX), 0.0).astype(np.uint8)
+            a = np.repeat(np.repeat(a, cell, axis=0), cell, axis=1)
+            px = pygame.surfarray.pixels_alpha(self.trail_surf)
+            px[:, :] = a.T
+            del px
+        target.blit(self.trail_surf, (0, 0))
 
     def _build_blits(self):
         """Sprites at screen pixels (the world is drawn 2x)."""
