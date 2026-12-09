@@ -9,6 +9,7 @@ from modules.base import Module
 from runner import savefile, sun
 
 from . import config as C
+from . import food as FD
 from . import palette
 from . import state
 from .camera import Camera
@@ -23,8 +24,10 @@ class AntFarm(Module):
     stats_interval = C.STATS_INTERVAL
     save_interval = C.SAVE_INTERVAL
 
-    def __init__(self, settings):
+    def __init__(self, settings, mono=time.monotonic):
         self.settings = settings
+        self.mono = mono         # real clock for the tap-to-drop wait (injectable for tests)
+        self.drop_at = None      # (cell x, cell y, tap time) of a pending food drop
         self.seed = settings.get("seed", 0)
         self.sim_time = 0.0
         self.world = None
@@ -145,6 +148,7 @@ class AntFarm(Module):
 
     def update(self, dt):
         self.sim_time += dt
+        self._drop_pending()
         if self.summary is not None:
             self.end_left = max(0.0, self.end_left - dt)
             if self.end_left <= 0:
@@ -179,10 +183,36 @@ class AntFarm(Module):
                 badge = self.badges[cam.zoom] = build_badge(cam.zoom)
         return self.renderer.draw(surface, view, badge)
 
+    def _drop_pending(self):
+        if self.drop_at is None:
+            return
+        cx, cy, t = self.drop_at
+        if self.mono() - t < C.FOOD_TAP_WAIT_S:
+            return
+        self.drop_at = None
+        if self.summary is None and self.colony is not None:
+            FD.drop(self.colony, cx, cy)
+
+    def to_cell(self, sx, sy):
+        """A screen point to the cell under it, through the camera's view (zoom and pan)."""
+        cam = self.camera
+        if cam is None or cam.zoom <= 1:
+            fx, fy = sx, sy
+        else:
+            vx, vy, _, _ = cam.view()
+            fx, fy = vx + sx / cam.zoom, vy + sy / cam.zoom
+        return int(fx // C.SCALE), int(fy // C.SCALE)
+
     def handle_touch(self, x, y):
         self.last_tap = (x // C.SCALE, y // C.SCALE)
+        if self.summary is not None:
+            return
+        cx, cy = self.to_cell(x, y)
+        self.drop_at = (cx, cy, self.mono())
 
     def handle_gesture(self, kind, *args):
+        if kind == "double_tap":
+            self.drop_at = None
         cam = self.camera
         if cam is None:
             return
@@ -288,6 +318,10 @@ class AntFarm(Module):
             "dead_larvae": c.get("dead_larvae", 0),
             "dead_pupae": c.get("dead_pupae", 0),
             "food_back": c.get("food_back", 0.0),
+            "food_in": c.get("food_in", 0.0),
+            "food_used": c.get("food_used", 0.0),
+            "food_over": c.get("food_over", 0.0),
+            "food_dropped": c.get("food_dropped", 0),
             "larva_hunger": c.get("larva_hunger", 0.0),
             "workers": c.get("workers", 0),
             "born": c.get("born", 0),

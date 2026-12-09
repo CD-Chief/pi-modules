@@ -70,3 +70,22 @@ def test_worker_cutting_a_face_emits_dig(monkeypatch):
     a.task, a.target, a.timer = "cut", c, 0.0
     WK._run_dig(a, 0.1, col)
     assert [(ev["kind"], ev["x"], ev["y"]) for ev in col.events.items] == [("dig", c[0], c[1])]
+
+
+def test_follow_emits_trail(monkeypatch):
+    from test_trails import one_forager
+    w, col, a, it, cx = one_forager(monkeypatch, dx=40)
+    col.foods = []
+    monkeypatch.setattr(C, "PHER_HALF_S", 1e9)
+    for x in range(a.x - 3, a.x + 4):
+        for y in range(a.y - 3, a.y + 1):
+            col.trails.lay(x, y, 3.0)
+    a.liberty, a.hunger, a.trail_wait = 0.0, 1.0, 0.0
+    col.events.clear()
+    for _ in range(40):
+        col.update(0.5)
+        if col.trail_follows:
+            break
+    assert col.trail_follows >= 1
+    ev = [e for e in col.events.items if e["kind"] == "trail"]
+    assert len(ev) == 1 and ev[0]["ant"] is a

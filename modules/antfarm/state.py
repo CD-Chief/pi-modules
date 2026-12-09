@@ -131,6 +131,8 @@ def colony_to_dict(c):
             "refuse_acc": c.refuse_acc,
             "dead_eggs": c.dead_eggs, "dead_larvae": c.dead_larvae,
             "dead_pupae": c.dead_pupae, "food_back": c.food_back,
+            "food_in": c.food_in, "food_used": c.food_used, "food_over": c.food_over,
+            "food_dropped": c.food_dropped,
             "room_fails": c.room_fails, "pupae_moved": c.pupae_moved, "room_acc": c.room_acc,
             "number": c.number, "peak": c.peak, "start_t": c.start_t, "t": c.t,
             "rng": [s[0], list(s[1]), s[2]]}
@@ -173,6 +175,10 @@ def colony_from_dict(d, world):
     c.dead_larvae = d.get("dead_larvae", 0)
     c.dead_pupae = d.get("dead_pupae", 0)
     c.food_back = d.get("food_back", 0.0)
+    c.food_in = d.get("food_in", 0.0)
+    c.food_used = d.get("food_used", 0.0)
+    c.food_over = d.get("food_over", 0.0)
+    c.food_dropped = d.get("food_dropped", 0)
     c.refuse_rev = 0
     c.room_fails = d.get("room_fails", 0)
     c.pupae_moved = d.get("pupae_moved", 0)

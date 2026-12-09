@@ -84,6 +84,7 @@ def eat(a, col):
     if col.nest.opened:
         got = min(col.food, want)
         col.food = max(0.0, col.food - got)
+        col.food_used += got
     else:
         q = col.queen
         got = max(0.0, min(q.reserve - C.FEED_MIN_RESERVE, want))
@@ -397,6 +398,7 @@ def _run_forage(a, dt, col):
                     a.task = "trail"
                     a.timer = max(a.timer, C.PHER_FOLLOW_S)
                     col.trail_follows += 1
+                    col.events.emit("trail", a.x, a.y, a)
                     return
                 a.trail_wait = C.PHER_RECHECK_S
                 col.trail_ignores += 1
@@ -409,6 +411,9 @@ def _run_forage(a, dt, col):
         if a.task == "home" and a.carrying is not None:
             f = chamber_field(col)
             if arrived(world, f.dist, a.x, a.y):
+                room = max(0.0, C.FOOD_MAX - col.food)
+                col.food_in += min(room, C.FOOD_LOAD)
+                col.food_over += max(0.0, C.FOOD_LOAD - room)
                 col.food = min(C.FOOD_MAX, col.food + C.FOOD_LOAD)
                 col.finds += 1
                 if a.carrying == "prey":

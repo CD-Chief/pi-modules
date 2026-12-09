@@ -185,3 +185,37 @@ def test_an_hour_of_a_fast_colony(monkeypatch):
             kinds.append(d.kind)
     close = set(kinds) - {"wide"}
     assert len(close) >= 3 and "wide" in kinds, kinds
+
+
+def test_drop_cuts_in_at_next_step():
+    import random
+    from modules.antfarm import food as FD
+    from modules.antfarm.colony import Colony
+    from modules.antfarm.world import World
+    w = World(1)
+    col = Colony(w, random.Random(1 ^ 0x5A17))
+    while col.nest is None:
+        col.update(0.5)
+    col.foods = []
+    col.events.clear()
+    d = Director()
+    now = col.events.t
+    ev(col.events, "dig", 50, 100, now)
+    d.step(now, col.events, always)
+    assert d.kind == "dig"
+    it = FD.drop(col, col.nest.keep[1] + 20, 0)
+    assert it is not None
+    d.step(now + C.CAM_DIRECT_S, col.events, always)
+    assert d.kind == "drop"
+    z, cx, cy = d.target()
+    assert z == C.CAM_EVENTS["drop"][2]
+
+
+def test_trail_event_one_per_ant():
+    e = Events()
+    a, b = Ant(10, 10), Ant(12, 10)
+    for t in range(5):
+        ev(e, "trail", 10 + t, 10, float(t), a)
+    ev(e, "trail", 12, 10, 5.0, b)
+    trails = [x for x in e.items if x["kind"] == "trail"]
+    assert len(trails) == 2 and {x["ant"] for x in trails} == {a, b}

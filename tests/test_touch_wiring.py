@@ -54,3 +54,85 @@ def test_drag_no_tap():
     calls = press([ev(pygame.MOUSEBUTTONDOWN, 10, 20), ev(pygame.MOUSEMOTION, 60, 20),
                    ev(pygame.MOUSEBUTTONUP, 60, 20)], None)
     assert calls == [("drag", 50, 0), ("release",)]
+
+
+# Tap to drop food (phase 5 block 3)
+
+class Clock:
+    def __init__(self):
+        self.t = 100.0
+
+    def __call__(self):
+        return self.t
+
+
+def farm_with_nest():
+    import random
+    from modules.antfarm import AntFarm
+    from modules.antfarm.camera import Camera
+    from modules.antfarm.colony import Colony
+    from modules.antfarm.world import World
+    clock = Clock()
+    m = AntFarm({"seed": 1}, mono=clock)
+    m.world = World(1)
+    m.colony = Colony(m.world, random.Random(1 ^ 0x5A17))
+    while m.colony.nest is None:
+        m.colony.update(0.5)
+    m.colony.foods = []
+    m.colony.food_next = 1e12
+    m.camera = Camera(mono=clock)
+    return m, clock
+
+
+def tap_x(m):
+    return (m.colony.nest.keep[1] + 20) * 2
+
+
+def test_tap_to_cell_mapping():
+    from modules.antfarm.camera import view_size
+    m, clock = farm_with_nest()
+    assert m.to_cell(101, 51) == (50, 25)
+    m.camera.zoom = 3
+    w, h = view_size(3)
+    m.camera.cx, m.camera.cy = 500.0, 300.0
+    vx, vy, _, _ = m.camera.view()
+    assert m.to_cell(90, 60) == (int((vx + 30) // 2), int((vy + 20) // 2))
+
+
+def test_tap_drops_after_wait():
+    from modules.antfarm import config as C
+    m, clock = farm_with_nest()
+    m.handle_touch(tap_x(m), 4)
+    assert m.last_tap == (tap_x(m) // 2, 2)
+    m.update(0.1)
+    assert m.colony.foods == []                       # wait not passed yet
+    clock.t += C.FOOD_TAP_WAIT_S
+    m.update(0.1)
+    assert len(m.colony.foods) == 1 and m.colony.foods[0]["dropped"]
+    assert m.drop_at is None
+
+
+def test_double_tap_cancels():
+    from modules.antfarm import config as C
+    m, clock = farm_with_nest()
+    m.handle_gesture("tap", tap_x(m), 4)
+    m.handle_touch(tap_x(m), 4)
+    clock.t += 0.2
+    m.handle_gesture("tap", tap_x(m), 4)
+    m.handle_touch(tap_x(m), 4)
+    m.handle_gesture("double_tap", tap_x(m), 4)
+    clock.t += C.FOOD_TAP_WAIT_S + 1
+    m.update(0.1)
+    assert m.colony.foods == []
+
+
+def test_no_drop_on_end_card():
+    from modules.antfarm import config as C
+    m, clock = farm_with_nest()
+    m.summary = {"colony": 1}
+    m.end_left = 100.0
+    m.handle_touch(tap_x(m), 4)
+    clock.t += C.FOOD_TAP_WAIT_S + 1
+    m.colony.foods = []
+    m._drop_pending()
+    assert m.colony.foods == []

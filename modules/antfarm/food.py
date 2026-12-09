@@ -25,7 +25,8 @@ def step(col, dt):
     if col.nest is not None:
         col.food_next -= dt
         if col.food_next <= 0:
-            if len(col.foods) < C.FOOD_ITEMS_MAX and spawn(col):
+            spawned = sum(1 for it in col.foods if not it.get("dropped"))
+            if spawned < C.FOOD_ITEMS_MAX and spawn(col):
                 changed = True
             col.food_next += col.rng.expovariate(1.0 / C.FOOD_EVERY_S)
             if col.food_next <= 0:
@@ -44,12 +45,49 @@ def step(col, dt):
     return changed
 
 
+def _kind(rng):
+    names = list(C.FOOD_KINDS)
+    return rng.choices(names, weights=[C.FOOD_KINDS[k][1] for k in names])[0]
+
+
+def drop(col, x, y):
+    """A tap at cell (x, y): one item dropped on the surface of column x when the tap is in
+    the sky or at most FOOD_TAP_BELOW cells under the surface. A column in the nest's keep
+    moves to the nearest column outside it; nothing within FOOD_GAP of an item, nothing past
+    FOOD_DROP_MAX dropped items. Returns the item or None."""
+    world, nest = col.world, col.nest
+    if nest is None or not 0 <= x < C.GRID_W:
+        return None
+    if y >= world.surface[x] + C.FOOD_TAP_BELOW:
+        return None
+    k0, k1 = nest.keep
+    if k0 <= x <= k1:
+        x = k0 - 1 if x - k0 < k1 - x or k1 + 1 >= C.GRID_W else k1 + 1
+    if not 0 <= x < C.GRID_W:
+        return None
+    if sum(1 for it in col.foods if it.get("dropped")) >= C.FOOD_DROP_MAX:
+        return None
+    if any(abs(it["x"] - x) < C.FOOD_GAP for it in col.foods):
+        return None
+    if not world.is_open(x, 0):
+        return None
+    x, y = fall(world, x, 0)
+    if not walkable(world, x, y):
+        return None
+    kind = _kind(col.rng)
+    it = {"kind": kind, "x": x, "y": y, "left": loads(kind), "t": 0.0, "dropped": True}
+    col.foods.append(it)
+    col.food_dropped += 1
+    col.version += 1
+    col.events.emit("drop", x, y)
+    return it
+
+
 def spawn(col):
     """One item within FOOD_RANGE of the entrance, outside the keep, FOOD_GAP from others,
     resting on the ground on a walkable cell. Returns the item or None."""
     rng, world, nest = col.rng, col.world, col.nest
-    names = list(C.FOOD_KINDS)
-    kind = rng.choices(names, weights=[C.FOOD_KINDS[k][1] for k in names])[0]
+    kind = _kind(rng)
     cx = entrance(nest)
     lo = max(3, cx - C.FOOD_RANGE)
     hi = min(C.GRID_W - 4, cx + C.FOOD_RANGE)

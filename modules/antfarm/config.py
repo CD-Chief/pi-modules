@@ -146,6 +146,10 @@ FOOD_GAP = 4                # cells between items
 FOOD_TOUCH = 1              # cells, both axes, between an ant and an item
 FOOD_LIFE_D = 3.0           # base colony days before an untouched item spoils
 FOOD_TRIES = 12
+# Tap to drop food (phase 5 block 3)
+FOOD_TAP_WAIT_S = 0.45      # real s after a tap; just over the gesture DOUBLE_S of 0.40
+FOOD_TAP_BELOW = 2          # cells under the surface a tap may be and still drop food
+FOOD_DROP_MAX = 4           # dropped items on the surface at once
 # The food store heap in the founding chamber (phase 5 block 3). Screen pixels.
 STORE_PELLETS = 12
 STORE_ROWS = (5, 4, 3)
@@ -251,10 +255,12 @@ CAM_EVENTS = {
     "dig": (2.0, 60.0, 3),
     "refuse": (3.0, 60.0, 2),
     "end": (100.0, 3600.0, 1),
+    "drop": (8.0, 60.0, 2),
+    "trail": (5.0, 90.0, 2),
 }
 CAM_EVENTS_MAX = 24
 CAM_MERGE_CELLS = 24     # same kind this close in cells, on both axes, is one event
-CAM_PREEMPT = ("end", "arrive")   # cut in without waiting for the hold
+CAM_PREEMPT = ("end", "arrive", "drop")   # cut in without waiting for the hold
 
 # The auto director (sim s unless noted)
 CAM_HOLD_S = 20.0        # a shot lasts at least this

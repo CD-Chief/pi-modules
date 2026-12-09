@@ -362,6 +362,10 @@ class Colony:
         self.dead_larvae = 0
         self.dead_pupae = 0
         self.food_back = 0.0
+        self.food_in = 0.0
+        self.food_dropped = 0
+        self.food_used = 0.0
+        self.food_over = 0.0
         self.refuse_rev = 0       # bumped on every refuse change (not saved)
         self.refuse_acc = 0.0
         self.room_fails = 0
@@ -877,6 +881,8 @@ class Colony:
         larvae = [b.get("hunger", 0.0) for b in self.brood if b["stage"] == "larva"]
         return {"dead_eggs": self.dead_eggs, "dead_larvae": self.dead_larvae,
                 "dead_pupae": self.dead_pupae, "food_back": round(self.food_back, 3),
+                "food_in": round(self.food_in, 3), "food_used": round(self.food_used, 3),
+                "food_over": round(self.food_over, 3), "food_dropped": self.food_dropped,
                 "larva_hunger": round(sum(larvae) / len(larvae), 2) if larvae else 0.0}
 
     def room_stats(self):

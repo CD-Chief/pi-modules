@@ -153,3 +153,78 @@ def test_store_layout_both_sides():
             assert heap[0][1] == 200 + C.STORE_IN
         else:
             assert heap[0][1] + FD.STORE_W[heap[0][0]] - 1 == 223 - C.STORE_IN
+
+
+# Tap to drop food (phase 5 block 3)
+
+def free_column(col, start, step=1):
+    """A column outside the keep, start or beyond, FOOD_GAP clear of every item."""
+    k0, k1 = col.nest.keep
+    x = start
+    while k0 <= x <= k1 or any(abs(it["x"] - x) < C.FOOD_GAP for it in col.foods):
+        x += step
+    return x
+
+
+def test_drop_rules():
+    w, col = nested_colony(1)
+    k0, k1 = col.nest.keep
+    x = free_column(col, k1 + 10)
+    # A tap in the sky lands on the ground.
+    it = FD.drop(col, x, 0)
+    assert it is not None and it["dropped"] and it["x"] == x
+    assert walkable(w, it["x"], it["y"]) and it["y"] < w.surface[x]
+    assert it["kind"] in C.FOOD_KINDS and it["left"] == FD.loads(it["kind"])
+    assert col.food_dropped == 1
+    # Gap: next to that item, nothing.
+    assert FD.drop(col, x + 1, 0) is None
+    # Under the ground: at most FOOD_TAP_BELOW cells under the surface.
+    x2 = free_column(col, x + C.FOOD_GAP)
+    assert FD.drop(col, x2, w.surface[x2] + C.FOOD_TAP_BELOW) is None
+    assert FD.drop(col, x2, w.surface[x2] + C.FOOD_TAP_BELOW - 1) is not None
+    # The keep: the nearest column outside it.
+    col.foods = []
+    it = FD.drop(col, k0 + 1, 0)
+    assert it is not None and it["x"] == k0 - 1
+    it = FD.drop(col, k1 - 1, 0)
+    assert it is not None and it["x"] == k1 + 1
+    # The cap on dropped items.
+    col.foods = []
+    xs = [k1 + 10 + i * (C.FOOD_GAP + 2) for i in range(C.FOOD_DROP_MAX + 1)]
+    got = [FD.drop(col, xx, 0) for xx in xs]
+    assert all(got[:C.FOOD_DROP_MAX]) and got[-1] is None
+
+
+def test_drop_needs_nest():
+    w = W.World(1)
+    col = Colony(w, random.Random(1))
+    assert col.nest is None
+    assert FD.drop(col, 50, 0) is None and col.foods == []
+
+
+def test_spawns_go_on_with_drops(monkeypatch):
+    w, col = nested_colony(2)
+    k1 = col.nest.keep[1]
+    for i in range(C.FOOD_DROP_MAX):
+        assert FD.drop(col, k1 + 10 + i * (C.FOOD_GAP + 2), 0) is not None
+    monkeypatch.setattr(C, "FOOD_ITEMS_MAX", 2)
+    col.food_next = 0.0
+    n = len(col.foods)
+    for _ in range(200):
+        col.food_next = min(col.food_next, 0.0)
+        FD.step(col, 0.5)
+    spawned = [it for it in col.foods if not it.get("dropped")]
+    assert len(spawned) == 2 and len(col.foods) == n + 2
+
+
+def test_dropped_found_by_touch(monkeypatch):
+    from test_forage import foragers, run
+    w, col = foragers(monkeypatch, every=1e12)
+    col.foods = []
+    cx = FD.entrance(col.nest)
+    for dx in (-30, -15, 15, 30):
+        FD.drop(col, cx + dx, 0)
+    assert any(it.get("dropped") for it in col.foods)
+    log = []
+    run(w, col, 600, log)
+    assert col.finds > 0 and log

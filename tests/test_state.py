@@ -101,7 +101,7 @@ def test_roundtrip_mid_brood(monkeypatch):
         col.update(0.5)
         c2.update(0.5)
     a, b = col.stats(), c2.stats()
-    for k in ("nav_builds", "nav_ms"):
+    for k in ("nav_builds", "nav_ms", "trail_ms"):
         del a[k], b[k]
     assert a == b
     assert [(x.x, x.y) for x in col.workers] == [(x.x, x.y) for x in c2.workers]
@@ -159,7 +159,7 @@ def test_roundtrip_after_opening(monkeypatch):
         col.update(0.5)
         c2.update(0.5)
     a, b = col.stats(), c2.stats()
-    for k in ("nav_builds", "nav_ms"):
+    for k in ("nav_builds", "nav_ms", "trail_ms"):
         del a[k], b[k]
     assert a == b
     assert [(x.x, x.y, x.role) for x in col.workers] == [(x.x, x.y, x.role) for x in c2.workers]
@@ -221,7 +221,7 @@ def test_roundtrip_hunger_and_midden(monkeypatch):
         col.update(0.5)
         c2.update(0.5)
     a, b = col.stats(), c2.stats()
-    for k in ("nav_builds", "nav_ms"):
+    for k in ("nav_builds", "nav_ms", "trail_ms"):
         del a[k], b[k]
     assert a == b
     assert c2.items == col.items
@@ -295,7 +295,7 @@ def test_roundtrip_mid_dig(monkeypatch):
         col.update(0.5)
         c2.update(0.5)
     a, b = col.stats(), c2.stats()
-    for k in ("nav_builds", "nav_ms"):
+    for k in ("nav_builds", "nav_ms", "trail_ms"):
         del a[k], b[k]
     assert a == b
     assert a["room_work"] < len(snap["colony"]["nest"]["work"]) or a["rooms"] >= 2
@@ -339,7 +339,7 @@ def test_roundtrip_queen_dead(monkeypatch):
         col.update(0.5)
         c2.update(0.5)
     a, b = col.stats(), c2.stats()
-    for k in ("nav_builds", "nav_ms"):
+    for k in ("nav_builds", "nav_ms", "trail_ms"):
         del a[k], b[k]
     assert a == b and c2.ended() == col.ended()
 
@@ -384,7 +384,7 @@ def test_roundtrip_hungry_and_neglected_brood(monkeypatch):
         col.update(0.5)
         c2.update(0.5)
     a, b = col.stats(), c2.stats()
-    for k in ("nav_builds", "nav_ms"):
+    for k in ("nav_builds", "nav_ms", "trail_ms"):
         del a[k], b[k]
     assert a == b
 

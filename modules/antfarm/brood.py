@@ -163,6 +163,7 @@ def feed_open(colony, dt, nurses):
     queen's reserve while food is above FOOD_SPARE, all from colony.food, which stays within 0 to FOOD_MAX."""
     days = dt / C.LIFE_DAY_S
     q = colony.queen
+    before = colony.food
     food = min(C.FOOD_MAX, max(0.0, colony.food))
     if nurses > 0:
         for b in feed_order(colony.brood)[:C.NURSE_LARVAE * nurses]:
@@ -175,6 +176,8 @@ def feed_open(colony, dt, nurses):
             q.reserve += g
             food -= g
     colony.food = min(C.FOOD_MAX, max(0.0, food))
+    if colony.food != before:
+        colony.food_used = getattr(colony, "food_used", 0.0) + (before - colony.food)
 
 
 def _born(colony):
@@ -190,6 +193,7 @@ def _eat_starved(colony, n):
     if is_open and _born(colony):
         g = min(g, max(0.0, C.FOOD_MAX - colony.food))
         colony.food += g
+        colony.food_in = getattr(colony, "food_in", 0.0) + g
     elif q.phase not in ("flying", "dead"):
         g = min(g, max(0.0, 1.0 - q.reserve))
         q.reserve += g
