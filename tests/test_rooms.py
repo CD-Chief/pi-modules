@@ -285,7 +285,7 @@ def test_loaded_forager_delivers_before_resting(monkeypatch, seed):
     a.y = w.surface[a.x] - 1
     col.food = 0.0
     t = 0.0
-    while t < 600.0 and a.task == "home":
+    while t < 600.0 and a.task in ("home", "settle"):
         WK.update(a, 0.5, col)
         t += 0.5
     assert a.task == "rest"

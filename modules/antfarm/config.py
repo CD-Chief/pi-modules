@@ -188,6 +188,9 @@ PHER_RECHECK_S = 30.0
 PHER_LEAVE_S = 600.0        # mean sim s before a follower of liberty 1 drifts off
 PHER_FOLLOW_S = 120.0       # search time a follower is given at least
 IDLE_S = (10.0, 40.0)
+SETTLE_SAMPLE = 6          # floor cells an ant arriving at its room weighs for a resting spot
+SETTLE_R = 3               # columns either side (and 2 rows) counted as crowding a spot
+SETTLE_MAX_S = 30.0        # sim s an ant walks to its spot before resting where it is
 
 # Hunger, death and the midden (phase 3 block 3). Days are colony days.
 WORKER_LIFE_D = (90.0, 150.0)   # nanitics half

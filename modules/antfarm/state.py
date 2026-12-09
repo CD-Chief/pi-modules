@@ -268,7 +268,7 @@ NOT_COORD = {
 }
 # Tasks whose worker target is a cell; "carry" has (column, -1); "move" has (index, -1);
 # a target left over from an earlier task is not read before the task sets it again.
-CELL_TASKS = ("go", "face", "dig", "cut", "plug", "corner")
+CELL_TASKS = ("go", "face", "dig", "cut", "plug", "corner", "settle")
 
 
 def _pair(v, ox, oy):

@@ -127,17 +127,70 @@ def _start_idle(a, col):
     go_home(a, col)
 
 
+def room_floor(col, i):
+    """Walkable floor cells of room i (0, or a room not finished: the founding chamber)."""
+    rooms = col.nest.rooms
+    if 0 < i <= len(rooms) and rooms[i - 1]["done"]:
+        floor = rooms[i - 1]["floor"]
+    else:
+        floor = col.nest.floor
+    walk = col.world.walk
+    return [(x, y) for x, y in floor if walk[y * C.GRID_W + x]]
+
+
+def rest_spot(a, col):
+    """The least crowded of SETTLE_SAMPLE floor cells of the ant's room (ties at random):
+    crowding counts workers resting or settling within SETTLE_R columns and 2 rows, then
+    those on the cell itself."""
+    floor = room_floor(col, a.room)
+    if not floor:
+        return (a.x, a.y)
+    rng = col.rng
+    picks = rng.sample(floor, min(C.SETTLE_SAMPLE, len(floor)))
+    spots = []
+    for b in col.workers:
+        if b is a:
+            continue
+        if b.task == "rest":
+            spots.append((b.x, b.y))
+        elif b.task == "settle" and b.target is not None:
+            spots.append(tuple(b.target))
+    best, best_n = [], None
+    for x, y in picks:
+        n = (sum(1 for sx, sy in spots if abs(sx - x) <= C.SETTLE_R and abs(sy - y) <= 2),
+             sum(1 for s in spots if s == (x, y)))
+        if best_n is None or n < best_n:
+            best, best_n = [(x, y)], n
+        elif n == best_n:
+            best.append((x, y))
+    return rng.choice(best)
+
+
+def _rest(a, col):
+    a.task = "rest"
+    a.frame = 0
+    a.pause = 0
+    a.target = None
+    a.timer = col.rng.uniform(*C.IDLE_S)
+
+
 def _go_rest(a, dt, col):
-    """Walk to the chamber, then rest IDLE_S. Returns True when the rest is over."""
+    """Walk to the chamber, settle on a quiet floor cell, then rest IDLE_S. Returns True
+    when the rest is over."""
     if a.task == "home":
         f = room_field(col, a.room)
         if arrived(col.world, f.dist, a.x, a.y):
-            a.task = "rest"
-            a.frame = 0
-            a.pause = 0
-            a.timer = col.rng.uniform(*C.IDLE_S)
+            a.task = "settle"
+            a.target = list(rest_spot(a, col))
+            a.timer = C.SETTLE_MAX_S
         else:
             a.seek(dt, col.world, col.rng, f.dist, a.speed)
+        return False
+    if a.task == "settle":
+        a.timer -= dt
+        tx, ty = a.target if a.target is not None else (a.x, a.y)
+        if a.timer <= 0 or a.walk_to(dt, col.world, col.rng, tx, ty, a.speed) is None:
+            _rest(a, col)
         return False
     a.timer -= dt
     return a.timer <= 0

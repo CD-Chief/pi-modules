@@ -179,6 +179,44 @@ class Ant:
             changed = True
         return changed
 
+    def walk_to(self, dt, world, rng, tx, ty, speed):
+        """Greedy walk to (tx, ty) with seek's stop-start bouts: each step lowers the
+        Chebyshev distance, weighted by turn. None when there or no step gets closer;
+        else True when x, y, dir or frame changed."""
+        if self.pause > 0:
+            self.pause -= dt
+            if self.pause <= 0:
+                self.pause = 0
+                self.bout = rng.expovariate(1 / C.TASK_BOUT_S)
+            return False
+        self.bout -= dt
+        if self.bout <= 0:
+            self.pause = rng.uniform(*C.TASK_PAUSE_S)
+            changed = self.frame != 0
+            self.frame = 0
+            self.acc = 0.0
+            return changed
+        self.acc += speed * dt
+        changed = False
+        while self.acc >= 1.0 and self.pause <= 0:
+            self.acc -= 1.0
+            here = max(abs(tx - self.x), abs(ty - self.y))
+            if here == 0:
+                return None
+            total = 0.0
+            cands = []
+            for d in moves(world, self.x, self.y):
+                nx, ny = self.x + DX[d], self.y + DY[d]
+                if max(abs(tx - nx), abs(ty - ny)) < here:
+                    total += _weight(world, self.x, self.y, d,
+                                     C.TURN_WEIGHTS[turn(self.heading, d)])
+                    cands.append((total, d))
+            if not cands:
+                return None
+            self._take(world, self._pick(cands, total, rng))
+            changed = True
+        return changed
+
     def follow(self, dt, world, rng, grid):
         """Walk up a trail grid with seek's stop-start bouts: one cell a step, no reversal,
         weighted by turn and strength squared. None when no cell ahead or under it holds
