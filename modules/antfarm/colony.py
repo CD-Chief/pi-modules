@@ -266,7 +266,7 @@ class Queen(Ant):
             if self.timer > 0:
                 return
             if self.phase == "colony":
-                if B.want_lay_open(self, col.brood, *col.lay_counts()):
+                if B.want_lay_open(self, col.brood, *col.lay_counts(), *col.lay_food()):
                     self._visit("lay")
                 else:
                     self.dir = 4 if self.dir == 0 else 0
@@ -367,6 +367,8 @@ class Colony:
         self.food_in = 0.0
         self.food_dropped = 0
         self.food_used = 0.0
+        self.food_in_d = 0.0      # smoothed food per colony day brought in
+        self.food_use_d = 0.0     # smoothed food per colony day eaten
         self.food_over = 0.0
         self.refuse_rev = 0       # bumped on every refuse change (not saved)
         self.refuse_acc = 0.0
@@ -449,6 +451,13 @@ class Colony:
                 count[a.target[0]] = count.get(a.target[0], 0) + 1
         ok = [i for i in self.finished() if count.get(i, 0) < C.PILE_CAP]
         return min(ok, key=lambda i: (n.rooms[i - 1]["path"], i)) if ok else None
+
+    def lay_food(self):
+        """(store, food_in_d, food_use_d) for the laying gate."""
+        return self.food, self.food_in_d, self.food_use_d
+
+    def food_need_d(self):
+        return B.food_need_d(len(self.brood), self.food_use_d)
 
     def lay_counts(self):
         """(nurses, born workers) for the laying rules; test workers left out."""
@@ -938,7 +947,10 @@ class Colony:
     def level_stats(self):
         nurses, workers = self.lay_counts()
         return {"workers": workers, "born": self.born, "washed": self.washed, "slid": self.slid,
-                "laying_ok": 1 if B.brood_ok(self.brood, nurses, workers) else 0}
+                "laying_ok": 1 if B.brood_ok(self.brood, nurses, workers)
+                and B.food_ok(len(self.brood), *self.lay_food()) else 0,
+                "food_in_d": round(self.food_in_d, 3), "food_use_d": round(self.food_use_d, 3),
+                "food_need_d": round(self.food_need_d(), 3)}
 
     def brood_deaths(self):
         larvae = [b.get("hunger", 0.0) for b in self.brood if b["stage"] == "larva"]

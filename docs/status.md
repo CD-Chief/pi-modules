@@ -2,13 +2,17 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-09 (phase 7 block 5 reviewed).
+Updated 2026-12-09 (phase 5 block 4 built).
 
 ## Where we are
 
 Phases 1 and 2 are on `main` (7fa788c). On `dev`: phase 3 blocks 1 to 7, phases 4 (action camera, rounded edges), 5 (foraging, trails, food store), 6 (appliance: systemd service, farm.log, health tool) and 7 (weather, shelter, wash, live Open-Meteo) from the overnight run 2026-12-08 to 09; every block reviewed with no blocking findings. Per-block detail is in `docs/decisions.md` and the review files in `docs/plans/`.
 
 Phase 7 block 5 (`docs/plans/phase-7-block-5.md`) is built: the three tests that failed on CI (run 48242329789, 3 of 731) are fixed in the tests (weather fixed to clear in module tests, digger test checks the original workers, farm logger reset between tests). Review round 1: no blocking findings. CI confirms on the next push. Next: push `dev`, CI green, a passing lifecycle run, the long checks, merge into `main` (owner).
+
+## Phase 5 block 4 (food balance)
+
+Built on `dev` (`docs/plans/phase-5-block-4.md`): the colony keeps smoothed `food_in_d` and `food_use_d`, and the queen lays in an open colony only while intake covers use plus the brood on the way (`FOOD_MAX` now 3.0). Light checks pass. The lifecycle run is waiting for a push: `git push origin dev`, then `gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle`. The numbers are planner values for the fix round to tune. Saved data: colony gains `food_in_d`, `food_use_d` (read with `.get`); stats gain `food_in_d`, `food_use_d`, `food_need_d`.
 
 ## Lifecycle run
 

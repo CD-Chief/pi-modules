@@ -61,6 +61,7 @@ def test_stats():
                       "dead_pupae", "food_back", "larva_hunger", "food_items", "food_loads",
                       "food_spawned", "food_expired", "born", "workers", "washed", "slid", "laying_ok",
                       "followers", "food_dropped", "food_in", "food_over", "food_used",
+                      "food_in_d", "food_use_d", "food_need_d",
                       "plugged", "plugs", "shelter", "shelters", "trail_cells",
                       "trail_follows", "trail_ignores", "trail_max", "trail_ms"}
     assert s["ants"] == 3 and s["queen"] == "flying" and s["items"] == 0

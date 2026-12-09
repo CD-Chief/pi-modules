@@ -235,3 +235,5 @@ too and prints one PASS or FAIL line per check.
 python3 -m pytest -q tests
 python3 -m pyflakes main.py runner modules tests tools
 ```
+
+The colony limits itself: once the nest is open the queen lays only while the food coming in covers what the workers eat plus what the brood on the way will eat as workers.

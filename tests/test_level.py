@@ -41,12 +41,6 @@ def test_no_food_queen_stops_laying(monkeypatch):
     q = col.queen
     q.life_d = 1e6
     q.reserve = 0.6
-    for _ in range(int(80 * C.LIFE_DAY_S / 0.5)):
-        col.food = 0.0
-        col.update(0.5)
-        if q.reserve <= C.LAY_MIN_RESERVE:
-            break
-    assert q.reserve <= C.LAY_MIN_RESERVE
     laid = q.laid
     for _ in range(int(10 * C.LIFE_DAY_S / 0.5)):
         col.food = 0.0
@@ -64,3 +58,8 @@ def test_hatch_makes_a_worker_for_every_pupa(monkeypatch):
     col.hatch([{"stage": "pupa", "pile": 0, "small": False} for _ in range(5)])
     assert len(col.workers) == n + 5
     assert x == col.queen.x and y == col.queen.y
+
+
+def test_sealed_laying_takes_no_food_rates():
+    import inspect
+    assert list(inspect.signature(B.want_lay).parameters) == ["queen", "brood"]

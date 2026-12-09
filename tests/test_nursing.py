@@ -15,7 +15,8 @@ def test_open_colony_raises_full_size_workers(monkeypatch, seed):
     laid0, born0 = q.laid, col.born
     pupated = False
     for _ in range(int(60 * C.LIFE_DAY_S / 0.5)):
-        col.food = max(col.food, 0.3)      # foragers come in step 4; keep food here
+        col.food = max(col.food, 1.0)      # stand-in for foragers: keep food and intake up
+        col.food_in_d = 1.0
         col.update(0.5)
         assert 0 <= col.food <= C.FOOD_MAX
         if any(b["stage"] == "pupa" and not b.get("small", True) for b in col.brood):

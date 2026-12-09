@@ -122,19 +122,19 @@ Additive; the save `FORMAT` stays 1.
 
 ## Next steps
 
-Build this block:
+Review this block:
 
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-5-block-4.md
+/review-block docs/plans/phase-5-block-4.md
 ```
 
-Or run build, review and fix unattended, in the terminal:
+Or unattended, in the terminal:
 
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-5-block-4.md -OpusEffort medium

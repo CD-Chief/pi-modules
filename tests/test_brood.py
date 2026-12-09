@@ -358,3 +358,15 @@ def test_small_piles_keep_layout(side, k):
     n = _nest(side)
     items = _brood_mix()[:k]
     assert B.pile_layout(items, n) == _old_layout(items, n)
+
+
+def test_want_lay_open_food_gate():
+    q = queen(phase="colony", sealed_t=50 * DAY, next_lay=0.0)
+    n = 10
+    brood = [B.new_egg()] * n
+    need = B.food_need_d(n, 0.3)
+    assert B.want_lay_open(q, brood, 5, 10, 1.0, need, 0.3)
+    assert not B.want_lay_open(q, brood, 5, 10, 1.0, need - 0.001, 0.3)
+    assert not B.want_lay_open(q, brood, 5, 10, C.LAY_FOOD_MIN - 0.01, need, 0.3)
+    # More brood on the way, same intake and use: no laying.
+    assert not B.want_lay_open(q, [B.new_egg()] * 30, 10, 10, 1.0, need, 0.3)

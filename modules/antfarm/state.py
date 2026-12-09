@@ -132,6 +132,7 @@ def colony_to_dict(c):
             "dead_eggs": c.dead_eggs, "dead_larvae": c.dead_larvae,
             "dead_pupae": c.dead_pupae, "food_back": c.food_back,
             "food_in": c.food_in, "food_used": c.food_used, "food_over": c.food_over,
+            "food_in_d": c.food_in_d, "food_use_d": c.food_use_d,
             "food_dropped": c.food_dropped,
             "shelter": c.shelter, "shelter_t": c.shelter_t, "brave": c.brave,
             "rain_plug": c.rain_plug, "plug_hold": c.plug_hold, "plugs": c.plugs,
@@ -182,6 +183,8 @@ def colony_from_dict(d, world):
     c.food_in = d.get("food_in", 0.0)
     c.food_used = d.get("food_used", 0.0)
     c.food_over = d.get("food_over", 0.0)
+    c.food_in_d = d.get("food_in_d", 0.0)
+    c.food_use_d = d.get("food_use_d", 0.0)
     c.food_dropped = d.get("food_dropped", 0)
     c.shelter = d.get("shelter", False)
     c.shelter_t = d.get("shelter_t", 0.0)

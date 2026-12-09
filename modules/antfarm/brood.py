@@ -85,9 +85,36 @@ def brood_ok(brood, nurses, workers):
             and workers + len(brood) < C.COLONY_MAX)
 
 
-def want_lay_open(queen, brood, nurses, workers):
+def trend(old, amount_per_step, days):
+    """Exponential moving average of a rate in food per colony day, one BROOD_STEP_S step
+    of amount_per_step, smoothed over days colony days."""
+    step_d = C.BROOD_STEP_S / C.LIFE_DAY_S
+    k = 1.0 - math.exp(-step_d / days)
+    return old + k * (amount_per_step / step_d - old)
+
+
+def worker_day_cost():
+    """Food a worker eats per colony day: one meal over the days from full to starved."""
+    return C.MEAL_FOOD / C.STARVE_D
+
+
+def food_need_d(brood_n, food_use_d):
+    """Food per day the colony must bring in to lay: present use, what the brood on the
+    way will eat as workers, and a margin."""
+    return food_use_d + brood_n * worker_day_cost() + C.LAY_MARGIN_D
+
+
+def food_ok(brood_n, food, food_in_d, food_use_d):
+    """The food gate for laying in an open colony."""
+    return food >= C.LAY_FOOD_MIN and food_in_d >= food_need_d(brood_n, food_use_d)
+
+
+def want_lay_open(queen, brood, nurses, workers, food=None, food_in_d=0.0, food_use_d=0.0):
     """After opening: lay while the reserve allows, on schedule, while the nurses can care
-    for the brood and under the safety limit."""
+    for the brood, under the safety limit and (when food is given) while the food coming
+    in covers use plus the brood on the way."""
+    if food is not None and not food_ok(len(brood), food, food_in_d, food_use_d):
+        return False
     return (queen.reserve > C.LAY_MIN_RESERVE and day(queen) >= queen.next_lay
             and brood_ok(brood, nurses, workers))
 
@@ -217,6 +244,17 @@ def _count(colony, name, n):
     setattr(colony, name, getattr(colony, name, 0) + n)
 
 
+def _step_trend(colony):
+    """Step the smoothed food in and use rates from the counters' change since last step."""
+    fin, fuse = getattr(colony, "food_in", 0.0), getattr(colony, "food_used", 0.0)
+    pin = getattr(colony, "_trend_in", fin)
+    puse = getattr(colony, "_trend_use", fuse)
+    colony.food_in_d = trend(getattr(colony, "food_in_d", 0.0), max(0.0, fin - pin), C.FOOD_TREND_D)
+    colony.food_use_d = trend(getattr(colony, "food_use_d", 0.0), max(0.0, fuse - puse),
+                              C.FOOD_TREND_D)
+    colony._trend_in, colony._trend_use = fin, fuse
+
+
 def step(colony, dt):
     """Advance the brood on BROOD_STEP_S steps. Returns (pupae that came out, changed).
     Sealed: the queen feeds larvae from her reserve. Open: nurses feed from colony.food.
@@ -235,6 +273,7 @@ def step(colony, dt):
         colony.brood_acc -= C.BROOD_STEP_S
         if is_open:
             feed_open(colony, C.BROOD_STEP_S, nurses)
+            _step_trend(colony)
         if not colony.brood:
             continue
         dead = []
