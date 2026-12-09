@@ -877,7 +877,7 @@ class Colony:
             if self.relax_acc < 1.0:
                 self.relax_cols.update(todo[i:])
                 break
-            if not 1 <= x <= C.GRID_W - 2:
+            if not 1 <= x <= min(C.GRID_W - 2, len(nest.ground) - 1):
                 continue
             if not free(x):
                 self.relax_cols.add(x)
