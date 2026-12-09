@@ -145,3 +145,9 @@ Then the next phase (phase 9, food sharing):
 ```
 /plan-next phase 9
 ```
+```
+pwsh scripts/run-block.ps1 -Phase "phase 9" -MaxBlocks 1 -OpusEffort medium
+```
+```
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 9" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-9.log 2>&1 &
+```
