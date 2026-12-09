@@ -119,7 +119,22 @@ Per worker, saved and additive: `reach` (float, cells, default 0.0) and `side` (
 
 ## Next steps
 
-Fix round 1 done (3 blocking fixed, minor 4 left to watch on the live farm). Review round 2.
+Review round 2: no blocking findings (CI 48434226919 green). One minor to watch: nav ms on the live farm. Phase 8 is done. Deploy fixes 4 and 5 to the live farm (`docs/live-farm.md`, "Update it", commit 07272fe or later), then merge phase 8 into `main` with the owner:
+
+```
+git checkout main
+```
+```
+git merge --no-ff dev -m "Merge dev into main"
+```
+```
+git push origin main
+```
+```
+git checkout dev
+```
+
+Then the next phase (phase 9, food sharing):
 
 ```
 /clear
@@ -128,11 +143,5 @@ Fix round 1 done (3 blocking fixed, minor 4 left to watch on the live farm). Rev
 /model opus
 ```
 ```
-/review-block docs/plans/phase-8-fix-5.md
-```
-```
-pwsh scripts/run-block.ps1 docs/plans/phase-8-fix-5.md -OpusEffort medium
-```
-```
-setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-8-fix-5.md -OpusEffort medium -NoQuestions > .run-block/phase-8-fix-5.log 2>&1 &
+/plan-next phase 9
 ```

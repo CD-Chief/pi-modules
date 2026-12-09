@@ -15,3 +15,9 @@ Verdict: fix the findings above
 2. Fixed in ffb557d: `test_stats` gains `scouts`, `reach_max`, `forage_far`.
 3. Fixed in ffb557d: `prev_n` added to `NOT_COORD["ant"]`.
 4. Skipped: minor, recorded in decisions; watch nav ms on the live farm after deploying.
+
+## Round 2, 2026-12-09, against main...HEAD (07272fe)
+
+Verdict: No blocking findings
+
+Checked and fine: finding 1, `colony_to_dict` writes `scouts`, `reach_now`, `reach_last`, `reach_t` and `colony_from_dict` reads them with defaults 0 (additive, old saves load), decisions row replaces build choice (3), status.md "Saved data" lists them; finding 2, `test_stats` expects `scouts`, `reach_max`, `forage_far`; finding 3, `prev_n` in `NOT_COORD["ant"]`; minor 4 skipped with reason (watch nav ms on the live farm). CI run 48434226919 on 07272fe: passed, 837 passed, lint green.
