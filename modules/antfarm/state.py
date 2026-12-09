@@ -17,7 +17,8 @@ ANT_DEFAULTS = {"age": 0.0, "small": False, "reserve": 1.0, "laid": 0, "eaten": 
                 "next_lay": 0.0, "sealed_t": 0.0,
                 "task": "", "timer": 0.0, "target": None, "carrying": None,
                 "role": None, "role_t": 0.0, "hunger": 0.0, "life_d": None,
-                "held": None, "room": 0, "alone_t": 0.0, "cause": ""}
+                "held": None, "room": 0, "alone_t": 0.0, "cause": "",
+                "liberty": 0.0, "trail_t": 0.0, "trail_wait": 0.0}
 
 
 def _slots(cls):
@@ -125,6 +126,7 @@ def colony_to_dict(c):
             "food": c.food, "finds": c.finds,
             "foods": [dict(f) for f in c.foods], "food_next": c.food_next,
             "food_spawned": c.food_spawned, "food_expired": c.food_expired,
+            "trail_follows": c.trail_follows, "trail_ignores": c.trail_ignores,
             "deaths_age": c.deaths_age, "deaths_hunger": c.deaths_hunger,
             "refuse_acc": c.refuse_acc,
             "dead_eggs": c.dead_eggs, "dead_larvae": c.dead_larvae,
@@ -161,6 +163,8 @@ def colony_from_dict(d, world):
     c.food_next = d.get("food_next", C.FOOD_EVERY_S)
     c.food_spawned = d.get("food_spawned", 0)
     c.food_expired = d.get("food_expired", 0)
+    c.trail_follows = d.get("trail_follows", 0)
+    c.trail_ignores = d.get("trail_ignores", 0)
     c.finds = d.get("finds", 0)
     c.deaths_age = d.get("deaths_age", 0)
     c.deaths_hunger = d.get("deaths_hunger", 0)

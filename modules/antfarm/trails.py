@@ -47,6 +47,10 @@ class Trails:
         self.empty = True
         self.ms = 0.0
         self.steps = 0          # bumped on every grid step (the overlay rebuilds on it)
+        band = min(C.GRID_H, max(world.surface) + 1)
+        rows = np.arange(band).reshape(band, 1)
+        self.band = band
+        self.above = (rows < np.asarray(world.surface).reshape(1, C.GRID_W)).astype(np.uint8)
 
     def lay(self, x, y, amount):
         if amount <= 0 or not (0 <= x < C.GRID_W and 0 <= y < C.GRID_H):
@@ -71,7 +75,7 @@ class Trails:
         self.ms += (time.perf_counter() - t0) * 1000.0
 
     def _step(self):
-        band = min(C.GRID_H, max(self.world.surface) + 1)
+        band = self.band
         g = self.grid[:band]
         g *= np.float32(0.5 ** (C.PHER_STEP_S / C.PHER_HALF_S))
         s = C.PHER_SPREAD
@@ -84,7 +88,7 @@ class Trails:
             g *= np.float32(1 - s)
             g += np.float32(s * 0.25) * nb
         walk = np.frombuffer(self.world.walk, np.uint8).reshape(C.GRID_H, C.GRID_W)[:band]
-        g *= walk
+        g *= walk & self.above
         g[g < C.PHER_FLOOR] = 0.0
         self.empty = not g.any()
         self.steps += 1

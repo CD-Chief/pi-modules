@@ -2,6 +2,7 @@
 from . import brood as B
 from . import config as C
 from . import food as FD
+from . import trails as TR
 from . import world as W
 from .ants import DX, Ant, quantise, walkable
 from .nav import arrived
@@ -315,6 +316,51 @@ def _start_forage(a, col):
         go_home(a, col)
 
 
+FOOD_CARRIES = ("seed", "prey", "crop")
+
+
+def _lay_trail(col, a, x0, y0):
+    amount = C.PHER_LAY * 0.5 ** (a.trail_t / C.PHER_LAY_HALF_S)
+    if amount <= 0:
+        return
+    surf = col.world.surface
+    for x, y in TR.line(x0, y0, a.x, a.y)[1:]:
+        if y < surf[x]:
+            col.trails.lay(x, y, amount)
+
+
+def _lost(a):
+    a.task = "search"
+    a.trail_wait = C.PHER_RECHECK_S
+
+
+def _run_trail(a, dt, col):
+    """Follow a trail up its strength, at the usual stop-start pace, until food is touched,
+    the trail is lost, the range ends, the ant drifts off or its time runs out."""
+    world, rng = col.world, col.rng
+    if a.follow(dt, world, rng, col.trails.grid) is None:
+        _lost(a)
+        return
+    item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
+    if item is not None:
+        a.carrying = FD.take(col, item)
+        a.trail_t = 0.0
+        col.version += 1
+        if a.carrying == "prey":
+            col.events.emit("prey", a.x, a.y, a)
+        go_home(a, col)
+        return
+    if abs(a.x - entrance_x(col.nest)) > C.FORAGE_RANGE:
+        a.task = "search"
+        return
+    if a.liberty > 0 and rng.random() < dt * a.liberty / C.PHER_LEAVE_S:
+        _lost(a)
+        return
+    a.timer -= dt
+    if a.timer <= 0:
+        go_home(a, col)
+
+
 def _run_forage(a, dt, col):
     world, rng = col.world, col.rng
     if a.task == "out":
@@ -337,14 +383,28 @@ def _run_forage(a, dt, col):
         item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
         if item is not None:
             a.carrying = FD.take(col, item)
+            a.trail_t = 0.0
             col.version += 1
             if a.carrying == "prey":
                 col.events.emit("prey", a.x, a.y, a)
             go_home(a, col)
             return
+        a.trail_wait -= dt
+        if (a.role == "forage" and a.trail_wait <= 0 and above_ground(world, a)):
+            c = col.trails.at(a.x, a.y)
+            if c >= C.PHER_SENSE:
+                if rng.random() < TR.follow_p(c, a.hunger, a.liberty):
+                    a.task = "trail"
+                    a.timer = max(a.timer, C.PHER_FOLLOW_S)
+                    col.trail_follows += 1
+                    return
+                a.trail_wait = C.PHER_RECHECK_S
+                col.trail_ignores += 1
         a.timer -= dt
         if a.timer <= 0:
             go_home(a, col)
+    elif a.task == "trail":
+        _run_trail(a, dt, col)
     else:
         if a.task == "home" and a.carrying is not None:
             f = chamber_field(col)
@@ -358,7 +418,14 @@ def _run_forage(a, dt, col):
                     eat(a, col)
             else:
                 # Food goes to the founding chamber first, then the ant walks on to its room.
+                # On the way it lays trail on the cells above ground it steps on.
+                lay = a.carrying in FOOD_CARRIES
+                if lay:
+                    a.trail_t += dt
+                    x0, y0 = a.x, a.y
                 a.seek(dt, world, rng, f.dist, a.speed)
+                if lay and (a.x, a.y) != (x0, y0):
+                    _lay_trail(col, a, x0, y0)
                 return
         if _go_rest(a, dt, col):
             done(a, col)

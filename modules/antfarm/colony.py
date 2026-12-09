@@ -353,6 +353,8 @@ class Colony:
         self.food_next = C.FOOD_EVERY_S
         self.food_spawned = 0
         self.food_expired = 0
+        self.trail_follows = 0
+        self.trail_ignores = 0
         self.finds = 0
         self.deaths_age = 0
         self.deaths_hunger = 0
@@ -446,6 +448,7 @@ class Colony:
             a.hunger = 0.0
             a.role = "idle"
             a.role_t = 0.0
+            a.liberty = (self.born * 0.618034) % 1.0 * C.PHER_LIBERTY_MAX
             self.workers.append(a)
             self.born += 1
             self.events.emit("hatch", x, y)
