@@ -5,7 +5,8 @@ import numpy as np
 from . import config as C
 
 PX_H, PX_W = 2 * C.GRID_H, 2 * C.GRID_W
-AMP = ((5, 2.2), (2, 0.8))      # (scale in px, amplitude in px), as in the prototype
+# (scale in px, share of the total); the total offset is 2 * BLEND_WARP px (1 cell = 2 px)
+AMP = ((5, 2.2 / 3.0), (2, 0.8 / 3.0))
 
 
 def _noise(rng, scale, amp):
@@ -22,7 +23,8 @@ def _noise(rng, scale, amp):
 def make_fields(seed):
     """(wx, wy, tex): float32 offsets in pixels and uint8 texture variants 0..2."""
     rng = np.random.default_rng(int(seed or 0))
-    wx = sum(_noise(rng, s, a) for s, a in AMP).astype(np.float32)
-    wy = sum(_noise(rng, s, a) for s, a in AMP).astype(np.float32)
+    k = 2.0 * C.BLEND_WARP
+    wx = sum(_noise(rng, s, a * k) for s, a in AMP).astype(np.float32)
+    wy = sum(_noise(rng, s, a * k) for s, a in AMP).astype(np.float32)
     tex = rng.integers(0, 3, (PX_H, PX_W)).astype(np.uint8)
     return wx, wy, tex
