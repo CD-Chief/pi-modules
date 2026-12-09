@@ -740,3 +740,15 @@ def test_layer_stays_in_its_band(screen):
     r = make(w)
     assert r.flora.get_height() < 2 * (max(C.PLANT_BLADE_H) + 40)
     assert r.flora.get_width() == C.GRID_W * C.SCALE
+
+
+def test_view_moving_out_of_the_painted_part_repaints(screen):
+    """Only the plants near the view are painted (the layer is a window on the world)."""
+    w = W.World(1)
+    r = make(w)
+    r.draw(screen)
+    a, b = r.flora_span
+    builds = r.flora_builds
+    r.draw(screen, view=(0, 0, 800, 480, 1))
+    assert r.flora_builds >= builds
+    assert r.flora_span[0] <= 0 and r.flora_span[1] >= 800

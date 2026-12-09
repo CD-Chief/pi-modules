@@ -163,6 +163,10 @@ def build_card(summary, minutes):
     return s
 
 
+FLORA_REACH = 70      # px a plant's shapes reach past its root columns (lean, leaves)
+FLORA_MARGIN = 400    # px of plants painted either side of the view
+
+
 class Renderer:
     def __init__(self, world, palette, sky, colony=None, trails=False, mono=time.monotonic):
         self.world = world
@@ -208,9 +212,12 @@ class Renderer:
         self.flora_ms = 0.0
         self.flora_builds = 0
         self.flora_shown = 0
+        self.flora_span = (0, 0)     # frame x range of the plants painted into the layer
         self.plant_cols = np.zeros(C.GRID_W, bool)
+        self.plant_box = []          # per plant: frame x range its shapes can reach
         for p in self.plants:
             self.plant_cols[p["roots"][0]:p["roots"][1] + 1] = True
+            self.plant_box.append((2 * p["roots"][0] - FLORA_REACH, 2 * p["roots"][1] + FLORA_REACH))
         self.big = None              # the view's sky and ground, rebuilt only on change
         self.big_size = None
         self.card = None             # the end card surface while it shows
@@ -374,6 +381,13 @@ class Renderer:
             self.flora = pygame.Surface(size)
             self.flora.set_colorkey(COLORKEY)
         self.flora_y0 = y0
+        if self.cur_view is None:
+            vw = camera.SCREEN_W
+            vx = (C.GRID_W * C.SCALE - vw) // 2
+        else:
+            vx, vw = self.cur_view[0], self.cur_view[2]
+        span = (max(0, vx - FLORA_MARGIN), min(size[0], vx + vw + FLORA_MARGIN))
+        self.flora_span = span
         fl = self.flora
         fl.fill(COLORKEY)
         pal = self.palette
@@ -382,10 +396,12 @@ class Renderer:
         stalk = self._tone(pal["stalk"])
         sf = w.surface
         n = 0
-        for p in self.plants:
+        for p, box in zip(self.plants, self.plant_box):
             if not PL.shown(w, p):
                 continue
             n += 1
+            if box[1] < span[0] or box[0] > span[1]:
+                continue
             x = p["x"]
             if "blades" in p:
                 for b in p["blades"]:
@@ -443,6 +459,7 @@ class Renderer:
         rect = (vx, vy, vw, vh)
         self.cur_view = rect
         w = self.world
+        moved = not (self.flora_span[0] <= vx and vx + vw <= self.flora_span[1])
         changed = self.sky.refresh()
         if self.sky.move((vx // C.SCALE, -(-(vx + vw) // C.SCALE))):
             changed = True
@@ -455,6 +472,10 @@ class Renderer:
             self._redraw_tiles()
             changed = True
         if self._flora_check(touched):
+            changed = True
+        elif moved and self.flora_span != (max(0, vx - FLORA_MARGIN),
+                                           min(C.GRID_W * C.SCALE, vx + vw + FLORA_MARGIN)):
+            self._paint_flora()      # the view left the painted part of the world
             changed = True
         if self.stale is not None and self.stale.any():
             self._paint_stale(rect)
