@@ -110,6 +110,8 @@ On the live farm the weather state follows the real weather outside within about
 
 ## Next steps
 
+Review round 1: no blocking findings. Phase 7 is done on `dev`. Next: phase 8.
+
 ```
 /clear
 ```
@@ -117,11 +119,11 @@ On the live farm the weather state follows the real weather outside within about
 /model opus
 ```
 ```
-/review-block docs/plans/phase-7-block-4.md
+/plan-next phase 8
 ```
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-7-block-4.md -OpusEffort medium
+pwsh scripts/run-block.ps1 -Phase "phase 8" -MaxBlocks 1 -OpusEffort medium
 ```
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-7-block-4.md -NoQuestions -OpusEffort medium > .run-block/phase-7-block-4.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 8" -MaxBlocks 1 -NoQuestions -OpusEffort medium > .run-block/phase-8.log 2>&1 &
 ```
