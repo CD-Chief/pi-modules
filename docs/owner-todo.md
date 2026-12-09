@@ -137,3 +137,10 @@ Things the owner does by hand.
 - Pull the network cable (on Wi-Fi: `nmcli radio wifi off`, you run it). Wait 45 minutes: `"weather_src": "sim"`, no traceback in `data/farm.log`, one `weather offline` line.
 - Plug back in (or `nmcli radio wifi on`). Within 5 minutes `"weather_src": "live"` again, and one `weather live` line.
 - To turn live weather off: `"weather": {"live": false}` in `settings.local.json`.
+
+## Phase 8 block 1: device checks (not run overnight)
+
+- Take a backup of the data folder first (`docs/live-farm.md`, "Update it"), then update the farm to the commit of this block. The first start migrates the 400x240 save into the middle of the 1200x360 world and writes it back at the new size; an older build cannot read it (the backup is the way back).
+- Swipe to both world edges (they stop at the edge), pinch to zoom, double tap: the wide shot should return to the nest within 30 s, centred on the entrance.
+- CPU in rain against the baseline: `python3 tools/health.py` (CPU median); the baseline before this block was 16 to 18 percent in rain on the farm, 13 percent in `tools/perf.py`.
+- The live colony carried over: workers, brood, rooms, items and the food store as before; new land on both sides and more sky above.

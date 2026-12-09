@@ -24,6 +24,7 @@ Always-on display modules for a Raspberry Pi 4 (2 GB) with a 5 inch 800x480 DSI 
 - Unit tests of given paths: `python3 -m pytest -q <paths>`
 - Long checks (test-runner only): `python3 -m pytest -q` (full suite), plus the headless soak: `SDL_VIDEODRIVER=dummy python3 main.py --seed 42 --new-world --persist --ticks 1000000 --speed 1000 --test-workers 50 --data-dir <scratch dir>` then `python3 tools/soak.py <scratch dir>/antfarm/stats.jsonl` (15 to 25 minutes)
 - CI: `.github/workflows/checks.yml` runs lint and the full suite on every push to `dev` and `main`, and the soak nightly (on `dev`), on push to `main` and on demand (Actions tab, "Run workflow"). Check its result before merging a phase.
+- Performance numbers (tick and draw ms, CPU, RSS): `SDL_VIDEODRIVER=dummy python3 tools/perf.py --save tests/data/save-400x240.json.gz --warm 0 --weather rain` (add `--json PATH`); compare runs on the same machine, the farm adds about 10 percent noise
 - Run the app for screenshots: `SDL_VIDEODRIVER=dummy python3 main.py --screenshot <path>` (added in phase 1 block 1; until then, none)
 - Screenshots folder (not inside a folder a test runner empties): `.screenshots/<plan-name>/` (git-ignored)
 - Design tokens: none yet; the palette module created in phase 1 becomes the tokens file

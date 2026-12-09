@@ -221,6 +221,9 @@ class AntFarm(Module):
     def draw(self, surface):
         self.renderer.set_end(self.summary, self.end_left)
         cam = self.camera
+        if cam.last_tick is None and cam.mode == "auto" and self.director is not None:
+            cam.set_target(*self.director.target())     # the first frame is on the shot,
+            cam.snap()                                  # not easing toward it from the start
         cam.tick()
         view = cam.view() + (cam.zoom,)
         badge = None

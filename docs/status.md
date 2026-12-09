@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-09 (phase 8 block 1 planned).
+Updated 2026-12-09 (phase 8 block 1 built, not yet reviewed).
 
 ## Where we are
 
@@ -14,30 +14,36 @@ Updated 2026-12-09 (phase 8 block 1 planned).
 - Phase 6: appliance (systemd user service, farm.log, `tools/health.py`). Built, not installed on the Pi.
 - Phase 7: weather (rain, storm plug, wash, live Open-Meteo), weather drives the camera.
 
-Per-block detail is in `docs/decisions.md` and the review files in `docs/plans/`. `dev` is one commit ahead of `main` (19bd34b, the live-farm table row), not pushed.
+Detail: `docs/decisions.md`, review files in `docs/plans/`. `dev` is ahead of `main`, not pushed.
 
 ## Checks on the merged code
 
-- Full suite on CI: run 48294034099, pass.
-- Lifecycle (whole life of seed 42, 6,000,000 ticks): run 48297444915, pass. Hunger deaths 0 of 140 born, peak 65 workers, mean 50.8, limit never reached.
-- Soak on `main`: run 48299894763, pass. RSS 73.61 to 73.87 MB, objects 41510 to 41502.
+Full suite, lifecycle and soak on `main` passed on CI (phase 7 merge); soak RSS 73.6 MB.
 
 ## Live farm
 
 Updated 2026-12-09 to ac0e178 (`docs/live-farm.md`). Backup of the data before the update: `/home/pi/farm-data.backup-2026-12-09`. It resumed the colony: 58 workers, 31 brood, queen day 172, live weather, camera on auto, 15 fps, RSS about 145 MB. Still started by hand (no service yet), so a reboot stops it.
 
+## Phase 8 block 1 (built, in review)
+
+World 1200x360 cells (`GRID_W`, `GRID_H`, `SKY_TOP` 120), drawn by view, wide shot on the nest entrance, trail work in a box, old 400x240 saves carried into the middle (offset 400, 120). Plan: `docs/plans/phase-8-block-1.md`. Steps 1 to 7 committed on `dev`, not pushed.
+
+- Light checks pass: pyflakes, py_compile, the named tests of each step. Not run: full suite, soak, lifecycle (CI), the device check (`docs/owner-todo.md`).
+- Numbers (`tools/perf.py`, old colony migrated, farm running on the same Pi; decisions row "Phase 8 block 1 against the baseline"): tick time, CPU, steady RSS (+30 MB) and peak (+16 MB) within budget; zoom 2 draws faster; the zoom 1 draw is over the 10 percent budget (+34 percent median in rain, +12 clear; a quieter A/B gave +10 to +19). Left for the review.
+- Old save fixture `tests/data/save-400x240.json.gz` (38 workers, 2 rooms): made at normal brood speed, because `--brood-speed 200` kills the colony before it has workers.
+- Screenshots: `.screenshots/phase-8-block-1/`. A small ridge shows at the seam where new land meets the old surface (steps of 1).
+- Tests of `test_render.py` run at the legacy 400x240 size (fixture); the view tests are in `test_render_view.py`.
+
 ## Next
 
-1. Owner device checks in `docs/owner-todo.md`, most useful first:
-   - install the phase 6 service (start on boot, restart after a crash), then the 3 day run judged by `tools/health.py`;
-   - touch on the real screen: run the touch probe, then swipe, pinch, double tap and the 30 s return (first real use of touch);
-   - terrain look B, weather and camera pace at arm's length.
-2. Read `docs/owner-review.md`: choices the overnight run made for the owner.
-3. Phase 8 (living surface), block 1 planned: `docs/plans/phase-8-block-1.md` (world 1200x360, drawn by view, wide shot on the nest, live colony carried in; demo `docs/design/phase-8-block-1.html`). Next: build it. The farm already runs 16 to 18 percent CPU in rain against a 10 percent target, so every block holds the load (budget in the plan). Phase 9 (threats) follows; do not start it until the owner asks.
+1. `/review-block docs/plans/phase-8-block-1.md` (Opus).
+2. Owner device checks in `docs/owner-todo.md`: the phase 8 block 1 section first (backup, update, edges, wide shot, CPU in rain), then install the phase 6 service and the touch checks.
+3. Read `docs/owner-review.md`: choices the overnight run made for the owner.
+4. Phase 9 (threats) follows phase 8; do not start it until the owner asks.
 
 ## Saved data
 
-Save file format stays 1; every field added in phases 3 to 7 is additive and read with a default, so older saves load (the live farm resumed this way). Fields by block are in `docs/decisions.md`.
+Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by it is 1200x360, and a 400x240 save is migrated on load (an older build cannot read the new size). Every field added in phases 3 to 7 is additive and read with a default, so older saves load (the live farm resumed this way). Fields by block are in `docs/decisions.md`.
 
 ## Open owner decisions
 

@@ -141,10 +141,10 @@ The world is 1200 by 360 cells. The screen shows the same 400 by 240 cells at zo
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-8-block-1.md
+/review-block docs/plans/phase-8-block-1.md
 ```
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-8-block-1.md -OpusEffort medium

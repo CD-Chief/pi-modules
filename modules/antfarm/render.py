@@ -330,7 +330,7 @@ class Renderer:
         self.cur_view = rect
         w = self.world
         changed = self.sky.refresh()
-        if self.sky.move():
+        if self.sky.move((vx // C.SCALE, -(-(vx + vw) // C.SCALE))):
             changed = True
         if self.set_tone(self.sky.light, self._wet_step()):
             changed = True
@@ -413,18 +413,21 @@ class Renderer:
         return True
 
     def _compose_big(self, rect):
-        """The view's sky (the covered cells scaled 2x) and ground into big."""
+        """The view's sky (the covered cells scaled 2x) and ground into big. Only the covered
+        part of the sky layer is drawn: the gradient rows, then the clouds that reach it."""
         vx, vy, vw, vh = rect
-        sc = self.scene
-        sc.blit(self.sky.surface, (0, 0))
-        for c in self.sky.visible_clouds():
-            sc.blit(c.sprite, (c.ix, c.y))
         S = C.SCALE
         cx0, cx1 = vx // S, -(-(vx + vw) // S)
         cy0, cy1 = vy // S, min(C.SKY_H, -(-(vy + vh) // S))
         if cy1 > cy0:
-            sub = sc.subsurface((cx0, cy0, cx1 - cx0, cy1 - cy0))
-            bsize = (S * (cx1 - cx0), S * (cy1 - cy0))
+            sc = self.scene
+            area = (cx0, cy0, cx1 - cx0, cy1 - cy0)
+            sc.blit(self.sky.surface, (cx0, cy0), area)
+            for c in self.sky.visible_clouds():
+                if c.ix < cx1 and c.ix + c.w > cx0 and c.y < cy1 and c.y + c.sprite.get_height() > cy0:
+                    sc.blit(c.sprite, (c.ix, c.y), None)
+            sub = sc.subsurface(area)
+            bsize = (S * area[2], S * area[3])
             if self.sky_big is None or self.sky_big.get_size() != bsize \
                     or self.sky_big.get_bitsize() != sc.get_bitsize():
                 self.sky_big = pygame.Surface(bsize, 0, sc)
