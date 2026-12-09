@@ -6,7 +6,8 @@ How the farm on the screen runs, saves and gets updated. Phase 6 (appliance) rep
 
 - Code: `/home/pi/farm-live`, a git worktree of `/home/pi/modules` checked out at a fixed commit (detached), so work on `dev` never changes the running farm.
 - Data: `/home/pi/farm-data/antfarm/` (`save.json`, `save.prev.json`, `stats.jsonl`). The app log is `/home/pi/farm-data/farm.log` (start, stop and crash lines, 1 MB plus 2 older files, kept across reboots). Under the service, stdout goes to the journal, which is lost on reboot (volatile).
-- Settings: `/home/pi/modules/settings.local.json` (location only).
+- Settings: `/home/pi/modules/settings.local.json` (location, and `"touch": {"gestures": "pinch"}` since 2026-12-09).
+- Touch: labwc passes real touch to apps only with `mouseEmulation="no"` on the screen's `<touch>` line in `~/.config/labwc/rc.xml` (set 2026-12-09; backup `rc.xml.bak-2026-12-09`; reload with `kill -HUP $(pgrep -x labwc)`). With `"yes"` (the Raspberry Pi OS default) every touch arrives as a mouse and pinch cannot work: the touch probe showed 0 finger events before and 2 fingers, `pinch: yes` after.
 - Until the service is installed: started by hand, detached, nothing restarts it. With the service: started by the desktop autostart after login, restarted 10 s after any exit or crash, memory capped at 400 MB.
 
 | Date | Commit | Build |
