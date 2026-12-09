@@ -79,6 +79,8 @@ class Recorder:
         self.draw_s = 0.0
         self.draws = 0
         self.frames_t0 = time.monotonic()
+        self.cpu_t0 = time.process_time()
+        self.wall_t0 = time.monotonic()
         self.live = False
         interval = getattr(module, "save_interval", None)
         self.save_ticks = max(1, round(interval * tps)) if (interval and persist) else None
@@ -109,13 +111,18 @@ class Recorder:
     def flush(self):
         now = time.monotonic()
         fps = self.draws / (now - self.frames_t0) if self.live and now > self.frames_t0 else 0
+        cpu = time.process_time()
+        dwall = now - self.wall_t0
+        cpu_pct = round(100 * (cpu - self.cpu_t0) / dwall, 1) if dwall > 0 else 0.0
+        self.cpu_t0 = cpu
+        self.wall_t0 = now
         rec = build_record(
             time.strftime("%Y-%m-%dT%H:%M:%S"), self.sim_time, self.speed, self.tps,
             self.ticks,
             self.tick_s / self.ticks * 1000 if self.ticks else 0,
             self.draw_s / self.draws * 1000 if self.draws else 0,
             fps, self.module.stats(),
-            extra={"flips": self.flips,
+            extra={"flips": self.flips, "cpu_pct": cpu_pct,
                    "brightness": self.brightness() if self.brightness else None})
         self.flips = 0
         self.writer.write(rec)

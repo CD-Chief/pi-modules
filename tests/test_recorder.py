@@ -77,3 +77,16 @@ def test_main_persist(tmp_path, monkeypatch):
     assert (d1 / "antfarm" / "save.json").exists()
     main(base + ["--data-dir", str(d2)])
     assert not (d2 / "antfarm" / "save.json").exists()
+
+
+def test_cpu_pct(tmp_path, monkeypatch):
+    import main as main_mod
+    cpu = iter([0.0, 3.0, 4.0])
+    wall = iter([100.0, 100.0, 110.0, 120.0])
+    monkeypatch.setattr(main_mod.time, "process_time", lambda: next(cpu))
+    monkeypatch.setattr(main_mod.time, "monotonic", lambda: next(wall))
+    p = tmp_path / "s.jsonl"
+    rec = Recorder(Stub(), str(p), 1, 10)
+    rec.run_ticks(1200, 0.1)
+    rows = [json.loads(l) for l in p.read_text().splitlines()]
+    assert [r["cpu_pct"] for r in rows] == [30.0, 10.0]
