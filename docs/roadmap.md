@@ -126,6 +126,20 @@ Goal: a wider, busier world above ground, with grass and trees the ants can clim
 
 Done when: the camera pans across a world wider than the screen; grass and trees stand on the surface with ants walking past and climbing them; aphids are milked; creatures and blowing leaves show up now and then; the lifecycle and soak checks still pass; CPU and memory are no higher than before the phase.
 
+## Nest digging (owner, 2026-12-09; place in the order at planning, before or after phase 9)
+
+Goal: each nest grows differently and looks like a real one: irregular chambers, more room as the colony grows, no stamped rectangles.
+
+The live colony shows the problem: 69 ants in 669 dug cells and 4 chambers. A new chamber is planned only when the room needed (6 cells per worker, 2 per brood, 20 for the queen) passes 80 percent of the dug cells, so it feels crowded and nothing is dug.
+
+- Research first (one job, no code): read nest digging models and open-source ant and falling-sand projects, and write `docs/research-digging.md` with what to take, ranked, each with a source link and a cost on the Pi. Questions: what real Lasius niger nests look like (casts: flat chambers joined by shafts, size by depth, by colony size); the rules that make shapes emerge (digging where others dug, crowding, soil moisture and hardness, the pellet templates of Khuong et al. 2016, Buhl et al. 2004 on dug area per ant); how open-source sims make tunnels (ant colony sims, Noita and falling-sand engines, cave generators, cellular automata, Perlin worms). Extends `docs/research.md` ("Projects read"); claims stay unverified until checked.
+- Room by crowding: diggers start when ants per open cell nearby pass a level, so space follows colony size (replaces or retunes `ROOM_ANT`, `ROOM_FILL`).
+- Emergent chamber shapes: a planned chamber is a seed and a rough size; diggers pick the next face by a stimulus (recent digging near it, crowding, distance from the seed, softness), so outlines come out lobed and lopsided, seeded per world.
+- Variety by chance and depth: wide flat chambers near the top, smaller and further apart deeper; side galleries and dead ends; soil layers, stones and (phase 8 block 4) roots bend tunnels.
+- Keeps: saves load (rooms already dug stay), navigation rebuilds and CPU within today's numbers.
+
+Done when: three seeded worlds grown to 60 workers show clearly different nests with irregular chambers; the dug area grows with the colony; lifecycle and soak pass.
+
 ## Phase 9: Threats, alarm and defence
 
 Goal: rare attacks, panic and defence.

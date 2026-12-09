@@ -16,6 +16,7 @@ How the farm on the screen runs, saves and gets updated. Phase 6 (appliance) rep
 | 2026-12-08 | 152a423 | phase 3 block 6 (reviewed); the colony resumed (34 ants, queen life 547 days) |
 | 2026-12-09 | ac0e178 | `main` after phases 3 to 7 (lifecycle and soak passed); the colony resumed (58 workers, queen day 172); backup `/home/pi/farm-data.backup-2026-12-09` |
 | 2026-12-09 | ac0e178 | same build; save tidied by hand (owner): 449 spoil cells above the original ground removed, 61 refuse pieces and the shed wings removed, 5 ants set down onto the ground; resumed with 62 workers; backup `/home/pi/farm-data.backup-2026-12-09-tidy` |
+| 2026-12-09 | 729a826 | `dev`: phase 8 blocks 1 and 2, fix 1 (reviewed), plus the evening backlight (CI passed, not reviewed); save migrated to 1200x360, so ac0e178 cannot read it; resumed with 69 ants; backlight 160 after sunset; backup `/home/pi/farm-data.backup-2026-12-09-phase8` (400x240 save) |
 
 ## Install the service
 
