@@ -91,18 +91,20 @@ Nothing new is saved and the save format stays 1. `col.foods` keeps its item dic
 
 ## Next steps
 
+Review round 1: no blocking findings. Next, build phase 8 fix 4.
+
 ```
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
-/review-block docs/plans/phase-8-fix-3.md
+/build docs/plans/phase-8-fix-4.md
 ```
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-8-fix-3.md -OpusEffort medium
+pwsh scripts/run-block.ps1 docs/plans/phase-8-fix-4.md -OpusEffort medium
 ```
 ```
-setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-8-fix-3.md -NoQuestions -OpusEffort medium > .run-block/phase-8-fix-3.log 2>&1 &
+setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-8-fix-4.md -NoQuestions -OpusEffort medium > .run-block/phase-8-fix-4.log 2>&1 &
 ```
