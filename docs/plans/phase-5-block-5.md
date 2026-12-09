@@ -94,20 +94,14 @@ None outside the laying rule. The live farm is unchanged until it is updated.
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-5-block-5.md
+/review-block docs/plans/phase-5-block-5.md
 ```
 
 Or unattended, in the terminal:
 
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-5-block-5.md -OpusEffort medium
-```
-
-Or detached:
-
-```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-5-block-5.md -OpusEffort medium -NoQuestions > .run-block/phase-5-block-5.log 2>&1 &
 ```
