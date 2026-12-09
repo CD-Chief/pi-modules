@@ -108,9 +108,21 @@ class AntFarm(Module):
                 self.resumed = True
                 name = "save" if src == "save" else "save.prev"
                 print(f"resumed from {name}, sim time {self.sim_time:.0f} s")
+                self._realign_clock()
         if not self.resumed:
             self.sim_time = 0.0
             self.new_world(self.seed)
+
+    def _realign_clock(self):
+        """Events are stamped on start_t + t but the director ages them on sim_time. A
+        colony whose save lacked t (or lags otherwise) would score every event as old."""
+        col = self.colony
+        if self.summary is not None or col is None:
+            return
+        off = col.start_t + col.t - self.sim_time
+        if abs(off) > 1.0:
+            col.start_t = self.sim_time - col.t
+            logging.getLogger("farm").info("colony clock realigned by %.0f s", -off)
 
     def new_world(self, seed, number=1):
         """A fresh world and colony (a new queen flying in); the sky stays. The old world,

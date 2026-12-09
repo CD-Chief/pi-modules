@@ -66,10 +66,10 @@ None. `start_t` is already saved; the next save writes the realigned value.
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-8-fix-1.md
+/review-block docs/plans/phase-8-fix-1.md
 ```
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-8-fix-1.md -OpusEffort medium
