@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-09 (phase 8 block 1 reviewed, round 1: no blocking findings).
+Updated 2026-12-09 (phase 8 block 1 reviewed and fixed after CI; block 2 planned; the live colony tidied by hand).
 
 ## Where we are
 
@@ -36,7 +36,7 @@ World 1200x360 cells (`GRID_W`, `GRID_H`, `SKY_TOP` 120), drawn by view, wide sh
 
 ## Next
 
-1. `/plan-next` for phase 8 block 2 (grass and small plants), Opus.
+1. Phase 8 block 2 planned: `docs/plans/phase-8-block-2.md` (true-scale thick grass on a back layer, demo `docs/design/phase-8-block-2.html` option D). Next: build it. Block 1 CI fixes pushed 2026-12-09 (decisions rows "CI run ..."); check the CI result first.
 2. Owner device checks in `docs/owner-todo.md`: the phase 8 block 1 section first (backup, update, edges, wide shot, CPU in rain), then install the phase 6 service and the touch checks.
 3. Read `docs/owner-review.md`: choices the overnight run made for the owner.
 4. Phase 9 (threats) follows phase 8; do not start it until the owner asks.

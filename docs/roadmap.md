@@ -116,8 +116,8 @@ Done when: the sky roughly matches the weather outside, the colony visibly chang
 Goal: a wider, busier world above ground, with grass and trees the ants can climb, as in Terraria (owner, 2026-12-09).
 
 - Wider and taller world (block 1): the world grows past one screen, wider for more surface and nest room, taller for trees. Size chosen at planning against memory and CPU. The camera pans across it (swipe, the auto director). Only what is on screen is drawn; navigation and trail work stay limited to where ants are. Older saves (400x240) still load.
-- Grass and plants (block 2): grass tufts and small plants grow on the surface from the seed, drawn on a layer behind the ants, not as soil cells. Ants walk past in front of them.
-- Climbing (block 3): stems, blades, trunks and branches are walkable for an ant that chooses to climb (a searching forager, an ant going to aphids), with sprites facing up and down. An ant can stand on a blade or a branch and come back down.
+- Grass and plants (block 2): true-scale grass (thick blades 3 to 9 cells wide, 60 to 130 tall) and small plants grow on the surface from the seed, drawn on a layer behind the ants, not as soil cells. Ants walk past in front of them (owner, 2026-12-09). Flowers and seasons later.
+- Climbing (block 3): stems, blades, trunks and branches are walkable for an ant that chooses to climb (a searching forager, an ant going to aphids), with sprites facing up and down. An ant can stand on a blade or a branch and come back down. Climbing is rare, mostly exploring foragers; whatever is up a blade or tree is found by an ant that climbs and meets it (owner, 2026-12-09).
 - Trees with roots (block 4): a few trees per world, trunk and branches on the back layer, roots drawn into the soil; digging passes through roots.
 - Aphids (block 5): aphid clusters on grass stems and branches that ants climb to, tend and milk for honeydew; this joins the food store of phase 5 and keeps the colony's food intake about the same.
 - Passing creatures (block 6): now and then a beetle, springtail, ladybird or woodlouse crosses the surface; some can become prey. Threats stay in phase 9.
