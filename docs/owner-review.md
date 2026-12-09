@@ -251,3 +251,12 @@ Logs: `.run-block/logs/overnight-20261207-1623` (git-ignored). Not run: the full
 - Files that depend on it: `modules/antfarm/weather.py`, `modules/antfarm/config.py`, `modules/antfarm/sky.py`, `modules/antfarm/__init__.py`, `main.py`, `tests/test_weather.py`.
 - Work to change later: numbers small (constants); moving weather to sim time medium (the update call and the tests).
 - Demo: `docs/design/phase-7-block-1.html` (the four states).
+
+## Plan phase 7 block 2, docs/plans/phase-7-block-2.md, 2026-12-09 (ants in rain)
+
+- Question: how the colony reacts to rain: when ants shelter and for how long, when and how they plug the entrance, and how the director weighs weather events.
+- Options seen: rain as a role stimulus (slow, roles change every few minutes) or a colony shelter flag (at once); shelter for the whole rain or capped (weather runs on the real clock, so fast-forward and `--weather rain` hold rain for thousands of sim hours); plug the whole plug depth or one row; reopen by the normal dig role or by the pluggers after a hold; storm as a normal event or one that cuts in.
+- Chosen, provisional (overnight): a colony shelter flag; starts at eased rain 0.2, ends below 0.1, at most 5400 sim s, ended early when the store is under one meal and a worker is at hunger 0.7; in a storm (strength 0.7 or more, eased rain 0.5) 2 workers fill one cell per shaft column once every worker is inside, and reopen it 120 sim s after the shelter ends; events rain 9/120/2, storm 12/180/1 (cuts in), wind 6/90/2, plug 9/120/3, unplug 6/90/3.
+- Files that depend on it: `modules/antfarm/config.py`, `modules/antfarm/shelter.py`, `modules/antfarm/workers.py`, `modules/antfarm/roles.py`, `modules/antfarm/colony.py`, `modules/antfarm/state.py`, `tests/test_shelter.py`.
+- Work to change later: numbers small (constants); a different plug shape medium (`plug_tops` and its tests).
+- Demo: none (no new look; plug cells are spoil cells, rain looks from block 1).
