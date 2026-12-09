@@ -34,7 +34,7 @@ Save file format stays 1; all additive, read with `.get` or `state.ANT_DEFAULTS`
 
 ## Open owner decisions
 
-Provisional, all in `docs/owner-review.md` (phases 4 to 7 looks and numbers, `FEED_COST_D`, phase 2 block 3 save rules). Majors: species switch or larger worker class. Parked: faster tests.
+All in `docs/owner-review.md`.
 
 ## Not yet run
 
