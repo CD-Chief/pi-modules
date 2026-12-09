@@ -4,4 +4,4 @@ __pycache__/
 .run-block/
 .screenshots/
 settings.local.json
-data/
+/data/
