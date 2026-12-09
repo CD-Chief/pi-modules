@@ -103,6 +103,7 @@ class AntFarm(Module):
             self.camera.to_auto()
         if self.director is not None:
             self.director.reset()
+        self._feed_weather()
         if self.sky is not None:
             self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony,
                                      trails=self.settings.get("trails", False))
@@ -161,10 +162,17 @@ class AntFarm(Module):
             self._direct()
             return
         if self.colony:
+            self._feed_weather()
             self.colony.update(dt)
             if self.colony.ended():
                 self.end_colony()
             self._direct()
+
+    def _feed_weather(self):
+        """The colony sees the weather (it moves only when the sky refreshes, on draw)."""
+        w = self.weather
+        if w is not None and self.colony is not None:
+            self.colony.set_weather(w.state, w.strength, w.rain, w.wind)
 
     def _direct(self):
         if self.director is None or self.colony is None:
@@ -331,6 +339,10 @@ class AntFarm(Module):
             "born": c.get("born", 0),
             "worn": c.get("worn", 0),
             "laying_ok": c.get("laying_ok", 0),
+            "shelter": c.get("shelter", 0),
+            "plugged": c.get("plugged", 0),
+            "plugs": c.get("plugs", 0),
+            "shelters": c.get("shelters", 0),
             "ended": 1 if self.summary is not None else 0,
             **(self.weather.stats() if self.weather else
                {"weather": "clear", "weather_src": "sim", "rain": 0.0, "wind": 0.0,

@@ -105,3 +105,30 @@ def test_weather_fixed_stats():
         assert s["weather"] == "rain" and s["weather_src"] == "fixed" and s["rain"] == 0.8
     finally:
         pygame.quit()
+
+
+def _shelter_after(fixed):
+    import os
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    import pygame
+    pygame.init()
+    try:
+        mod = load_module("antfarm", {"seed": 4, "weather_fixed": fixed})
+        mod.start()
+        mod.colony.nest = mod.colony.nest or __import__(
+            "modules.antfarm.nest", fromlist=["Nest"]).Nest()
+        mod.colony.nest.opened = True
+        mod.colony.food = 1.0
+        for _ in range(4):
+            mod.update(0.5)
+        s = mod.stats()
+        for k in ("shelter", "plugged", "plugs", "shelters"):
+            assert k in s
+        return s["shelter"]
+    finally:
+        pygame.quit()
+
+
+def test_weather_shelter_stats():
+    assert _shelter_after("rain") == 1
+    assert _shelter_after("clear") == 0
