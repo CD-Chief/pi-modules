@@ -27,7 +27,6 @@ def nested_colony(seed):
 def test_spawn_place_rules(monkeypatch, seed):
     monkeypatch.setattr(C, "FOOD_ITEMS_MAX", 10 ** 6)
     w, col = nested_colony(seed)
-    cx = FD.entrance(col.nest)
     n = 0
     for _ in range(200):
         if len(col.foods) >= 12:
@@ -37,7 +36,7 @@ def test_spawn_place_rules(monkeypatch, seed):
             continue
         n += 1
         x, y = it["x"], it["y"]
-        assert abs(x - cx) <= C.FOOD_RANGE and 3 <= x <= C.GRID_W - 4
+        assert 3 <= x <= C.GRID_W - 4
         assert not col.nest.keep[0] <= x <= col.nest.keep[1]
         assert all(abs(o["x"] - x) >= C.FOOD_GAP for o in col.foods if o is not it)
         assert w.is_open(x, y) and not w.is_open(x, y + 1)
@@ -228,3 +227,55 @@ def test_dropped_found_by_touch(monkeypatch):
     log = []
     run(w, col, 600, log)
     assert col.finds > 0 and log
+
+
+def test_spawn_spreads_over_the_surface(monkeypatch):
+    monkeypatch.setattr(C, "FOOD_ITEMS_MAX", 10 ** 6)
+    w, col = nested_colony(1)
+    cx = FD.entrance(col.nest)
+    xs = []
+    for _ in range(2000):
+        if len(col.foods) >= 40:
+            col.foods = []
+        it = FD.spawn(col)
+        if it is not None:
+            xs.append(it["x"])
+    # The founding entrance need not be central (seed 1: x 221), so both sides, and far.
+    assert any(x < cx for x in xs) and any(x > cx for x in xs)
+    assert any(abs(x - cx) > 300 for x in xs)
+    assert min(xs) < 50 and max(xs) > C.GRID_W - 50
+
+
+def test_density_config():
+    assert C.FOOD_ITEMS_MAX == 8 * C.FOOD_SPAN // C.FOOD_REF_SPAN == 59
+    assert abs(C.FOOD_EVERY_S - 200.0 * 161 / C.FOOD_SPAN) < 1e-9
+
+
+def _linear(col, x, y):
+    return [it for it in col.foods
+            if abs(it["x"] - x) <= C.FOOD_TOUCH and abs(it["y"] - y) <= C.FOOD_TOUCH]
+
+
+def test_index_matches_linear_scan(monkeypatch):
+    monkeypatch.setattr(C, "FOOD_EVERY_S", 3.0)
+    monkeypatch.setattr(C, "FOOD_LIFE_D", 0.02)
+    w, col = nested_colony(4)
+    rng = random.Random(9)
+    for i in range(3000):
+        r = rng.random()
+        if r < 0.3:
+            FD.spawn(col)
+        elif r < 0.5 and col.foods:
+            FD.take(col, rng.choice(col.foods))
+        elif r < 0.6:
+            FD.drop(col, rng.randrange(C.GRID_W), 0)
+        else:
+            FD.step(col, 5.0)
+        if i % 10 == 0:
+            FD.lift(col)
+        assert sorted(map(id, sum(col.food_at.values(), []))) == sorted(map(id, col.foods))
+        for it in col.foods[:5]:
+            for dx in (-1, 0, 1, 2):
+                got = FD.touching(col, it["x"] + dx, it["y"])
+                lin = _linear(col, it["x"] + dx, it["y"])
+                assert (got is None) == (not lin) and (got is None or got in lin)

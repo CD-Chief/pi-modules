@@ -5,6 +5,7 @@ from . import config as C
 from .ants import Ant
 from .colony import Colony, Queen
 from .events import Events
+from . import food as FD
 from .nav import Nav
 from .nest import Nest
 from .trails import Trails
@@ -167,6 +168,7 @@ def colony_from_dict(d, world):
     c.brood_rev = 0
     c.food = d.get("food", 0.0)
     c.foods = [dict(f) for f in d.get("foods", [])]
+    FD.reindex(c)
     c.food_next = d.get("food_next", C.FOOD_EVERY_S)
     c.food_spawned = d.get("food_spawned", 0)
     c.food_expired = d.get("food_expired", 0)

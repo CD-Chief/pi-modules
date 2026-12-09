@@ -148,14 +148,17 @@ BROOD_BASE = 8              # ... plus this many (so a small colony cannot stack
 LAY_FOOD_MIN = 0.5          # store at least this full to lay in an open colony
 FOOD_LOAD = 0.02
 SEARCH_S = (120.0, 300.0)
-FORAGE_RANGE = 90
+FORAGE_RANGE = 90           # cells each side of the entrance: the floor of the forage range
 
 # Food on the surface (phase 5 block 1). Kind: (loads, spawn weight, what a forager carries).
 FOOD_KINDS = {"seed": (1, 0.40, "seed"), "insect": (6, 0.25, "prey"),
               "honeydew": (8, 0.35, "crop")}
-FOOD_EVERY_S = 200.0        # mean sim s between spawns (sim clock, not --brood-speed)
-FOOD_ITEMS_MAX = 8
-FOOD_RANGE = 80             # cells from the entrance
+# Food spawns over the whole surface (phase 8 fix 3) at the density it had within 80 cells
+# of the entrance: 8 items and one spawn per 200 sim s per FOOD_REF_SPAN cells.
+FOOD_REF_SPAN = 161         # the old spawn span, 2 x 80 + 1 cells
+FOOD_SPAN = GRID_W - 7      # x from 3 to GRID_W - 4
+FOOD_ITEMS_MAX = 8 * FOOD_SPAN // FOOD_REF_SPAN
+FOOD_EVERY_S = 200.0 * FOOD_REF_SPAN / FOOD_SPAN   # mean sim s between spawns (sim clock)
 FOOD_GAP = 4                # cells between items
 FOOD_TOUCH = 1              # cells, both axes, between an ant and an item
 FOOD_LIFE_D = 3.0           # base colony days before an untouched item spoils

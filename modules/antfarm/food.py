@@ -42,7 +42,25 @@ def step(col, dt):
             keep.append(it)
     if len(keep) != len(col.foods):
         col.foods = keep
+        reindex(col)
     return changed
+
+
+def reindex(col):
+    """Rebuild col.food_at, {x: [items]}, from col.foods. Runtime only, never saved."""
+    at = {}
+    for it in col.foods:
+        at.setdefault(it["x"], []).append(it)
+    col.food_at = at
+    col.food_key = (id(col.foods), len(col.foods))
+
+
+def _index_add(col, it):
+    if getattr(col, "food_key", None) != (id(col.foods), len(col.foods) - 1):
+        reindex(col)
+        return
+    col.food_at.setdefault(it["x"], []).append(it)
+    col.food_key = (id(col.foods), len(col.foods))
 
 
 def _kind(rng):
@@ -77,6 +95,7 @@ def drop(col, x, y):
     kind = _kind(col.rng)
     it = {"kind": kind, "x": x, "y": y, "left": loads(kind), "t": 0.0, "dropped": True}
     col.foods.append(it)
+    _index_add(col, it)
     col.food_dropped += 1
     col.version += 1
     col.events.emit("drop", x, y)
@@ -84,13 +103,11 @@ def drop(col, x, y):
 
 
 def spawn(col):
-    """One item within FOOD_RANGE of the entrance, outside the keep, FOOD_GAP from others,
-    resting on the ground on a walkable cell. Returns the item or None."""
+    """One item anywhere on the surface (x 3 to GRID_W - 4), outside the keep, FOOD_GAP from
+    others, resting on the ground on a walkable cell. Returns the item or None."""
     rng, world, nest = col.rng, col.world, col.nest
     kind = _kind(rng)
-    cx = entrance(nest)
-    lo = max(3, cx - C.FOOD_RANGE)
-    hi = min(C.GRID_W - 4, cx + C.FOOD_RANGE)
+    lo, hi = 3, C.GRID_W - 4
     for _ in range(C.FOOD_TRIES):
         x = rng.randint(lo, hi)
         if nest.keep[0] <= x <= nest.keep[1]:
@@ -104,15 +121,22 @@ def spawn(col):
             continue
         it = {"kind": kind, "x": x, "y": y, "left": loads(kind), "t": 0.0}
         col.foods.append(it)
+        _index_add(col, it)
         col.food_spawned += 1
         return it
     return None
 
 
 def touching(col, x, y):
-    for it in col.foods:
-        if abs(it["x"] - x) <= C.FOOD_TOUCH and abs(it["y"] - y) <= C.FOOD_TOUCH:
-            return it
+    """The item within FOOD_TOUCH of (x, y), looked up in the column index. The index is
+    rebuilt when col.foods was replaced or resized outside this module (tests, loads)."""
+    if getattr(col, "food_key", None) != (id(col.foods), len(col.foods)):
+        reindex(col)
+    at = col.food_at
+    for cx in range(x - C.FOOD_TOUCH, x + C.FOOD_TOUCH + 1):
+        for it in at.get(cx, ()):
+            if abs(it["y"] - y) <= C.FOOD_TOUCH:
+                return it
     return None
 
 
@@ -121,6 +145,14 @@ def take(col, item):
     item["left"] -= 1
     if item["left"] <= 0:
         col.foods.remove(item)
+        lst = col.food_at.get(item["x"]) if hasattr(col, "food_at") else None
+        if lst is not None and item in lst:
+            lst.remove(item)
+            if not lst:
+                del col.food_at[item["x"]]
+            col.food_key = (id(col.foods), len(col.foods))
+        else:
+            reindex(col)
     return C.FOOD_KINDS[item["kind"]][2]
 
 
@@ -136,6 +168,8 @@ def lift(col):
         if y != it["y"]:
             it["y"] = y
             changed = True
+    if changed:
+        reindex(col)
     return changed
 
 

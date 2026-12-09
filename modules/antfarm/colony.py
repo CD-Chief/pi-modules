@@ -352,6 +352,8 @@ class Colony:
         self.brood_rev = 0        # bumped on every drawn brood change (not saved)
         self.food = 0.0
         self.foods = []
+        self.food_at = {}         # {x: [items]}, runtime index of foods (food.reindex)
+        self.food_key = (id(self.foods), 0)
         self.food_next = C.FOOD_EVERY_S
         self.food_spawned = 0
         self.food_expired = 0
