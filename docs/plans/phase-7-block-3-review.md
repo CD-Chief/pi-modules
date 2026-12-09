@@ -5,3 +5,7 @@
 2. [minor] tests/test_wash.py:76, the flat-layer half of test_tall_pile_slides_flat_layer_washes sits under an `if`, so it passes without asserting anything when the ground at columns 340 to 344 is not flat; build the layer on a column pair that is known flat (or assert the condition) so the wash path is always checked.
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed: screenshots redone (seed 42, `--brood-speed 200`, 16000 ticks clear for `before.png`, before the queen dies at about 17000; then normal ageing and rain 0.8 for 30000 ticks, 3000 sim s, for `after.png`). The colony keeps running, no end overlay; 160 grains washed, spoil 141 to 31, the mound right of the entrance is gone to a low rise. It is no wider: 0 slid, since this mound has no step of 2 rows or more; the slide is covered by `tests/test_wash.py`. Status says so. Screenshots are git-ignored, so no commit.
+2. Fixed: the flat layer is now built on the first run of five flat, bare columns right of the keep, and always asserts washed 1, slid 0 (commit "Flat-layer wash test always asserts on a known flat run").
