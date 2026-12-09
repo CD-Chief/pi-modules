@@ -14,3 +14,10 @@ Verdict: fix the findings above
 2. Fixed, see the commit "Scale blend offset amplitudes from BLEND_WARP" (`AMP` now shares of a total of 2 * `BLEND_WARP` px; same values at 1.5).
 3. Fixed: recorded in `docs/decisions.md` (recolour about 43 ms, was about 25 ms).
 
+
+## Round 2, 2026-12-09, against main...HEAD (e0e60ce)
+No findings.
+
+Round 1 checked: (1) screenshots retaken on a dug seed 42 world: nest at 4x shows the tunnel, chamber, rim and the wobbling grass, topsoil and dirt lines; deep at 4x shows a stone field with outlines and lit tops; full noon, night and wet are of the same world; they match the intent of `docs/design/phase-4-block-4-b.png`. (2) `blend.AMP` now holds shares scaled by `2 * BLEND_WARP` px, giving the same 2.2 and 0.8 px at 1.5, and the test bound follows the constant. (3) recolour 43 ms recorded in decisions. Light checks: 55 passed (blend, edges, render), pyflakes clean.
+
+Verdict: No blocking findings

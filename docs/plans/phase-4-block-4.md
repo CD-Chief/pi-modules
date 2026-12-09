@@ -94,18 +94,14 @@ None saved. Per-world fields live in memory and are rebuilt from the seed.
 
 ## Next steps
 
+Block done (review round 2, no blocking findings). Phase 4 has no planned block left; the next step is the merge of `dev` into `main` by the owner, after `git push origin dev`, CI green and the long checks:
+
 ```
-/clear
-```
-```
-/model opus
-```
-```
-/review-block docs/plans/phase-4-block-4.md
+git push origin dev
 ```
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-4-block-4.md -From review -OpusEffort medium
+gh run list --branch dev --limit 3
 ```
 ```
-setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-4-block-4.md -From review -OpusEffort medium -NoQuestions > .run-block/phase-4-block-4.log 2>&1 &
+git checkout main && git merge --no-ff dev -m "Merge dev into main" && git checkout dev
 ```
