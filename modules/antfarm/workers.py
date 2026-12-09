@@ -181,7 +181,7 @@ def _go_rest(a, dt, col):
         f = room_field(col, a.room)
         if arrived(col.world, f.dist, a.x, a.y):
             a.task = "settle"
-            a.target = list(rest_spot(a, col))
+            a.target = tuple(rest_spot(a, col))
             a.timer = C.SETTLE_MAX_S
         else:
             a.seek(dt, col.world, col.rng, f.dist, a.speed)
