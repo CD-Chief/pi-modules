@@ -224,3 +224,12 @@ Logs: `.run-block/logs/overnight-20261207-1623` (git-ignored). Not run: the full
 - Files that depend on it: `deploy/antfarm.service`, `runner/applog.py`, `main.py`, `tests/test_applog.py`, `tests/test_appliance.py`.
 - Work to change later: one line each in the unit file or `open_log` defaults, then rerun the installer.
 - Demo: none.
+
+## Plan phase 6 block 2, docs/plans/phase-6-block-2.md, 2026-12-09 (health limits)
+
+- Question: what counts as a healthy multi-day run on the device, and how memory is measured.
+- Options seen: extend `tools/soak.py` (sim time, no restarts or log) or a new `tools/health.py` on wall time with `farm.log`; memory as `rss_mb` alone (falls when the Pi swaps the farm out, as the live stats of 2026-12-07 to 09 show: 128, 83, 39 MB with objects flat) or `rss_mb + swap_mb` (new stat from `VmSwap`); limits strict or loose.
+- Chosen, provisional (overnight): a new `tools/health.py`; footprint `rss_mb + swap_mb`; memory slope at most 4 MB a day per run of 12 h or more (first hour left out), peak footprint 300 MB (three quarters of the 400 MB cap), objects at most 1000 a day, CPU median 25 and 95th percentile 50 percent of one core, median fps at least 13, no gap over 10 minutes, no crash and no unclean start in `farm.log`. Every measured value is printed, so a limit can be moved after the first real run.
+- Files that depend on it: `runner/telemetry.py`, `tools/health.py`, `tests/test_health.py`, `tests/test_telemetry.py`, `docs/owner-todo.md`, `docs/live-farm.md`.
+- Work to change later: small (constants at the top of `tools/health.py`).
+- Demo: none (no screen change).
