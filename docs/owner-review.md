@@ -233,3 +233,21 @@ Logs: `.run-block/logs/overnight-20261207-1623` (git-ignored). Not run: the full
 - Files that depend on it: `runner/telemetry.py`, `tools/health.py`, `tests/test_health.py`, `tests/test_telemetry.py`, `docs/owner-todo.md`, `docs/live-farm.md`.
 - Work to change later: small (constants at the top of `tools/health.py`).
 - Demo: none (no screen change).
+
+## Plan phase 7 block 1, docs/plans/phase-7-block-1.md, 2026-12-09 (rain and wet soil looks)
+
+- Question: how rain drops and wet soil look.
+- Options seen: drops A (short pale streaks, 1 by 4 screen pixels), B (long faint streaks, 1 by 7, near the sky colour), C (round drops, 2 by 2); wet soil A (grass, topsoil and spoil darken up to 30 percent), B (every soil layer 20 percent), C (A plus the dirt at half).
+- Chosen, provisional (overnight): drops A and wet soil A. A streak reads as rain at arm's length on a 5 inch screen; darkening only the top layers matches rain soaking the surface and leaves the tunnels as they are.
+- Files that depend on it: `modules/antfarm/config.py` (`RAIN_DROP`, `WET_DARK`), `modules/antfarm/render.py`, `modules/antfarm/palette.py`, `tests/test_render.py`.
+- Work to change later: small (constants in `config.py`).
+- Demo: `docs/design/phase-7-block-1.html` (all options side by side; not opened overnight, Pi memory).
+
+## Plan phase 7 block 1, docs/plans/phase-7-block-1.md, 2026-12-09 (simulated weather and block split)
+
+- Question: how the simulated weather behaves, which clock it runs on, whether it is saved, and how phase 7 is split.
+- Options seen: weather on sim time (fast-forward sees rain) or on the sky clock (follows the real day, like the sun, and matches the real weather of block 4); saved in the save file or rebuilt from seed and date; Open-Meteo first or a simulated model first.
+- Chosen, provisional (overnight): sky clock; deterministic from seed and local date, not saved; four states with rain only after cloudy; clear 1 to 5 h, cloudy 1 to 3 h, rain 20 to 90 min, wind 30 min to 2 h; changes ease over 10 minutes, clouds build for 20 minutes before rain; soil wet after 30 minutes of full rain, dry 3 hours after. Blocks: 1 model and sky, 2 ants in rain and director events, 3 rain washes the mound (wear removed), 4 Open-Meteo with the simulated fallback.
+- Files that depend on it: `modules/antfarm/weather.py`, `modules/antfarm/config.py`, `modules/antfarm/sky.py`, `modules/antfarm/__init__.py`, `main.py`, `tests/test_weather.py`.
+- Work to change later: numbers small (constants); moving weather to sim time medium (the update call and the tests).
+- Demo: `docs/design/phase-7-block-1.html` (the four states).
