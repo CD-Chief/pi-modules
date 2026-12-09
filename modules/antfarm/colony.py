@@ -328,7 +328,7 @@ class Colony:
         self.world = world
         self.rng = rng
         self.events = Events()
-        self.flips0 = POSE_FLIPS[0]     # pose_flips counts from here (not saved)
+        self.pose_flips = 0
         self.queen = Queen.arrive(world, rng)
         self.workers = []
         for _ in range(min(test_workers, C.MAX_TEST_WORKERS)):
@@ -863,6 +863,7 @@ class Colony:
 
     def update(self, dt):
         w, rng = self.world, self.rng
+        flips = POSE_FLIPS[0]
         self.t += dt
         self.events.t = self.start_t + self.t
         self.nav.tick(dt)
@@ -918,6 +919,7 @@ class Colony:
             changed = True
         if self.lift():
             changed = True
+        self.pose_flips += POSE_FLIPS[0] - flips
         if changed:
             self.version += 1
 
@@ -950,7 +952,7 @@ class Colony:
                 "shelter": 1 if self.shelter else 0, "plugged": 1 if self.rain_plug else 0,
                 "plugs": self.plugs, "shelters": self.shelters, **self.brood_deaths(),
                 **self.level_stats(), "rest_stack": self.rest_stack(),
-                "pose_flips": POSE_FLIPS[0] - self.flips0,
+                "pose_flips": self.pose_flips,
                 "forage_range": WK.forage_range(self)}
 
     def rest_stack(self):
