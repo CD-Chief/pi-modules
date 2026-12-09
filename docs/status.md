@@ -22,7 +22,7 @@ Full suite, lifecycle and soak on `main` passed on CI (phase 7 merge); soak RSS 
 
 ## Live farm
 
-Updated 2026-12-09 to 1dd923d on `dev` (`ROOM_ANT` 10, after 729a826) (`docs/live-farm.md`): phase 8 blocks 1 and 2, fix 1, and the evening backlight (160 after sunset, down to 40 by 22:00). The save is now 1200x360; the 400x240 save is in `/home/pi/farm-data.backup-2026-12-09-phase8`. Resumed with 69 ants. Still started by hand (no service yet), so a reboot stops it.
+Updated 2026-12-09 to 3ed613c on `dev` (phase 8 fix 2, reviewed) (`docs/live-farm.md`): phase 8 blocks 1 and 2, fixes 1 and 2, `ROOM_ANT` 10, and the evening backlight (160 after sunset, down to 40 by 22:00). The save is now 1200x360; the 400x240 save is in `/home/pi/farm-data.backup-2026-12-09-phase8`. Resumed with 69 ants. Still started by hand (no service yet), so a reboot stops it.
 
 ## Phase 8 fix 1 (done: review round 1, no blocking findings)
 
