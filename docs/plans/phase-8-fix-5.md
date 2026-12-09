@@ -119,16 +119,16 @@ Per worker, saved and additive: `reach` (float, cells, default 0.0) and `side` (
 
 ## Next steps
 
-Review round 1 found 3 blocking findings (CI failures). Fix them.
+Fix round 1 done (3 blocking fixed, minor 4 left to watch on the live farm). Review round 2.
 
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/fix docs/plans/phase-8-fix-5-review.md
+/review-block docs/plans/phase-8-fix-5.md
 ```
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-8-fix-5.md -OpusEffort medium

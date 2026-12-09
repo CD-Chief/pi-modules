@@ -9,3 +9,9 @@
 Checked and fine: reach draw, scout share and search timer as planned; soft turn-back with chance `TURN_BACK_P * dt` and the backstop at `reach + REACH_SLACK`; trail followers no longer cut off, `_lost` sets the reach; side alternating at hatch and on load, kept with `SIDE_KEEP`; the shaft rule keeps timer and reach (`_start_forage` sets `timer = 0`, `out` draws only when no trip runs); rain wash in `Trails.step` with `colony.py` passing the eased rain; `reach` and `side` in `ANT_DEFAULTS` and `NOT_COORD`, loaded searchers get the range; stats passed through `__init__.py`; fix 4 minors: busy columns wait in `relax_busy` and come back once a sim s, the pass is skipped while all marked columns are busy, `relax_all` marks only columns above `nest.ground`; live-save check and perf numbers recorded (intake 0.536 to 0.774 a day, 77 loads past the range, 0 searchers underground, right share 59 percent). CI run 48432382111 on aa769db: failed, 5 failed, 832 passed (findings 1 to 3).
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed in ffb557d: `scouts`, `reach_now`, `reach_last`, `reach_t` saved (additive, default 0).
+2. Fixed in ffb557d: `test_stats` gains `scouts`, `reach_max`, `forage_far`.
+3. Fixed in ffb557d: `prev_n` added to `NOT_COORD["ant"]`.
+4. Skipped: minor, recorded in decisions; watch nav ms on the live farm after deploying.
