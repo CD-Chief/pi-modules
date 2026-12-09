@@ -165,6 +165,7 @@ def build_card(summary, minutes):
 
 FLORA_REACH = 70      # px a plant's shapes reach past its root columns (lean, leaves)
 FLORA_MARGIN = 400    # px of plants painted either side of the view
+FOOD_MARGIN = 200     # px of food blits built either side of the view (phase 8 fix 3)
 
 
 class Renderer:
@@ -227,6 +228,7 @@ class Renderer:
         self.frame = None            # off-screen compose of the view while zoomed
         self.zoomed = None           # the scaled view, rebuilt only when its size changes
         self.drawn_view = None
+        self.food_span = (0, -1)     # frame px range the food blits were built for
         self.drawn_badge = None
         self.zoom_ms = 0.0
         self.zoom_draws = 0
@@ -509,8 +511,10 @@ class Renderer:
             return False
         if changed:
             self._compose_big(rect)
+        lo, hi = self.food_span
         if col is not None and (ants_changed or not self.blit_list
-                                or self.blits_light != self.light):
+                                or self.blits_light != self.light
+                                or not lo <= vx or vx + vw > hi):
             self._build_blits()
         t0 = time.perf_counter() if z > 1 else 0.0
         if z <= 1 and size == screen.get_size():
@@ -612,7 +616,16 @@ class Renderer:
         for it in col.items:
             s = bank.wings_item if it["kind"] == "wings" else bank.refuse_sprite(it, self.light)
             out.append((s, place_fine(s.get_width(), s.get_height(), it["x"], it["y"], (0, -1))))
+        # Food only in the view plus FOOD_MARGIN; draw rebuilds when the view leaves it.
+        if self.cur_view is not None:
+            vx, vw = self.cur_view[0], self.cur_view[2]
+            lo, hi = vx - FOOD_MARGIN, vx + vw + FOOD_MARGIN
+        else:
+            lo, hi = -10 ** 9, 10 ** 9
+        self.food_span = (lo, hi)
         for it in col.foods:
+            if not lo <= 2 * it["x"] < hi:
+                continue
             s = bank.food_sprite(it, self.light)
             out.append((s, place_fine(s.get_width(), s.get_height(), it["x"], it["y"], (0, -1))))
         n = store_count(col.food) if col.nest is not None else 0

@@ -184,3 +184,27 @@ def test_default_view_is_the_frame_centre(screen):
     r2 = make(W.World(3))
     r2.draw(screen, ((FW - 800) // 2, (FH - 480) // 2, 800, 480, 1))
     assert pygame.image.tostring(screen, "RGB") == a
+
+
+def test_food_blits_follow_the_view(screen):
+    """Food blits are built only for the view plus FOOD_MARGIN, and rebuilt on a pan."""
+    from modules.antfarm.render import FOOD_MARGIN
+    w = W.World(1)
+    col = Colony(w, random.Random(1))
+    col.queen.x, col.queen.y = 5, 130
+    col.foods = [{"kind": "seed", "x": x, "y": w.surface[x] - 1, "left": 1, "t": 0.0}
+                 for x in (100, 600, 1100)]
+    r = make(w, colony=col)
+
+    def food_xs():
+        return sorted(it["x"] for it in col.foods
+                      if any(sp is r.bank.food_sprite(it, r.light) and abs(px - 2 * it["x"]) < 8
+                             for sp, (px, py) in r.blit_list))
+
+    y = 2 * w.surface[100] - 200
+    r.draw(screen, view(0, y))
+    assert r.food_span == (-FOOD_MARGIN, 800 + FOOD_MARGIN)
+    assert food_xs() == [100]
+    r.draw(screen, view(FW - 800, y))                     # pan: no ant moved
+    assert food_xs() == [1100]
+    assert r.food_span[0] <= FW - 800 and r.food_span[1] >= FW
