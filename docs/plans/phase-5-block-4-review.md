@@ -9,3 +9,8 @@ Verdict: fix the findings above
 ### Fixes
 1. Fixed, 0284ec6: the intake trend now counts gross finds (`food_in + food_over`), and a store at `FOOD_SURPLUS` (0.9) of `FOOD_MAX` passes the gate. Test: a full store with intake equal to use passes.
 2. Skipped: a screenshot, not code. Take it with food in the store when the lifecycle run is read.
+
+## Round 2, 2026-12-09, against main...HEAD (04cbb99)
+Round 1 finding 1 is fixed in 0284ec6: `_step_trend` counts gross finds (`food_in + food_over`, workers.py:421-422), and `food_ok` passes a store at `FOOD_SURPLUS` 0.9 of `FOOD_MAX`; the new test covers a full store with intake equal to use, and the decision is logged. Finding 2 (store screenshot with food) stays open for the lifecycle read, as noted. Lint and the block's tests pass (61).
+
+Verdict: No blocking findings

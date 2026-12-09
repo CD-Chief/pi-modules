@@ -122,7 +122,16 @@ Additive; the save `FORMAT` stays 1.
 
 ## Next steps
 
-Round 1 fixed. Review round 2:
+Review round 2: no blocking findings. Push `dev` and start the lifecycle run (owner):
+
+```
+git push origin dev
+```
+```
+gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle
+```
+
+Then the next block:
 
 ```
 /clear
@@ -131,17 +140,17 @@ Round 1 fixed. Review round 2:
 /model opus
 ```
 ```
-/review-block docs/plans/phase-5-block-4.md
+/plan-next phase 5
 ```
 
 Or unattended, in the terminal:
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-5-block-4.md -OpusEffort medium
+pwsh scripts/run-block.ps1 -Phase "phase 5" -MaxBlocks 1 -OpusEffort medium
 ```
 
 Or detached, stopping instead of asking:
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-5-block-4.md -OpusEffort medium -NoQuestions > .run-block/phase-5-block-4.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 5" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-5-next.log 2>&1 &
 ```
