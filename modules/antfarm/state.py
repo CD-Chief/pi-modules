@@ -6,6 +6,7 @@ from .ants import Ant
 from .colony import Colony, Queen
 from .events import Events
 from . import food as FD
+from . import workers as WK
 from .nav import Nav
 from .nest import Nest
 from .trails import Trails
@@ -20,7 +21,7 @@ ANT_DEFAULTS = {"age": 0.0, "small": False, "reserve": 1.0, "laid": 0, "eaten": 
                 "role": None, "role_t": 0.0, "hunger": 0.0, "life_d": None,
                 "held": None, "room": 0, "alone_t": 0.0, "cause": "",
                 "liberty": 0.0, "trail_t": 0.0, "trail_wait": 0.0,
-                "prev_n": None}
+                "prev_n": None, "reach": 0.0, "side": 0}
 
 
 def _slots(cls):
@@ -153,6 +154,9 @@ def colony_from_dict(d, world):
     c.events = Events()
     c.queen = ant_from_dict(d["queen"])
     c.workers = [ant_from_dict(a) for a in d["workers"]]
+    for i, a in enumerate(c.workers):
+        if a.side == 0 and a.role != "test":       # a save from before phase 8 fix 5
+            a.side = 1 if i % 2 == 0 else -1
     c.items = [dict(i) for i in d["items"]]
     c.nest = nest_from_dict(d["nest"]) if d["nest"] else None
     c.grains = [list(g) for g in d["grains"]]
@@ -163,6 +167,7 @@ def colony_from_dict(d, world):
     c.slid = d.get("slid", 0)
     c.wash_acc = d.get("wash_acc", 0.0)
     c.pose_flips = d.get("pose_flips", 0)
+    c.scouts = 0                                   # not saved, as relaxed
     c.relax_cols, c.relax_acc, c.relaxed = set(), 0.0, 0
     c.relax_all()
     c.version = d["version"]
@@ -216,6 +221,10 @@ def colony_from_dict(d, world):
     c.rng.setstate((s[0], tuple(s[1]), s[2]))
     c.nav = Nav(world)
     c.trails = Trails(world)
+    rng_x = WK.forage_range(c)
+    for a in c.workers:
+        if a.reach <= 0 and a.task in ("search", "trail"):   # a save from before fix 5
+            a.reach = float(rng_x)
     return c
 
 
@@ -266,7 +275,8 @@ SPECIAL = {                         # moved by code in migrate()
 NOT_COORD = {
     "ant": ("kind", "heading", "dir", "frame", "normal", "speed", "acc", "pause", "bout",
             "hist", "hface", "vface", "age", "small", "task", "timer", "carrying", "role",
-            "role_t", "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait"),
+            "role_t", "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait",
+            "reach", "side"),
     "queen": ("phase", "side", "winged", "wing_frame", "extra", "delay", "t", "task_speed",
               "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause"),
     "nest": ("side", "shift", "dug", "opened", "rooms"),

@@ -86,7 +86,8 @@ class Ant:
     __slots__ = ("kind", "x", "y", "heading", "dir", "frame", "normal", "speed",
                  "acc", "pause", "bout", "hist", "hface", "vface", "age", "small",
                  "task", "timer", "target", "carrying", "role", "role_t",
-                 "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait", "prev_n")
+                 "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait", "prev_n",
+                 "reach", "side")
 
     def __init__(self, kind, x, y, heading, base_speed, rng, world=None):
         self.kind = kind
@@ -119,6 +120,8 @@ class Ant:
         self.liberty = 0.0      # 0 to PHER_LIBERTY_MAX: how readily it ignores a trail
         self.trail_t = 0.0      # sim s since it took its load
         self.trail_wait = 0.0   # sim s before it may choose to follow again
+        self.reach = 0.0        # cells from the entrance this foraging trip goes
+        self.side = 0           # +1 or -1: the side of the entrance it forages (0 unset)
 
     @property
     def walking(self):

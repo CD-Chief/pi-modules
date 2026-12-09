@@ -152,6 +152,13 @@ FORAGE_RANGE = 90           # cells each side of the entrance: the floor of the 
 FORAGE_PER_WORKER = 2.0     # range cells per worker (phase 8 fix 3)
 FORAGE_MAX = 200            # the range never goes past this
 FORAGE_STEP = 10            # the range moves in steps, so few out fields are built
+# Reach per foraging trip (phase 8 fix 5): times the colony range above
+REACH_F = (0.5, 1.2)        # a usual trip goes this far
+SCOUT_P = 0.05              # chance a trip is a scout trip ...
+SCOUT_REACH = (2.0, 3.0)    # ... reaching this far
+TURN_BACK_P = 0.5           # per sim s: chance a searcher past its reach turns toward the entrance
+REACH_SLACK = 20            # cells past its reach where a searcher always turns back
+SIDE_KEEP = 0.8             # chance a forager keeps its side of the entrance on a new trip
 
 # Food on the surface (phase 5 block 1). Kind: (loads, spawn weight, what a forager carries).
 FOOD_KINDS = {"seed": (1, 0.40, "seed"), "insect": (6, 0.25, "prey"),

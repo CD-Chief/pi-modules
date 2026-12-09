@@ -427,3 +427,22 @@ def test_block5_save_loads(monkeypatch):
     for _ in range(200):
         c2.update(0.5)
     assert "larva_hunger" in c2.stats()
+
+
+def test_fix3_save_loads(monkeypatch):
+    """A save from before phase 8 fix 5 (no reach, no side) loads: born workers get a
+    side, searchers the colony range, and the colony runs."""
+    from modules.antfarm import workers as WK
+    w, col = _opened(monkeypatch)
+    col.workers[0].task = "search"
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    c = snap["colony"]
+    for a in c["workers"]:
+        del a["reach"], a["side"]
+    del c["queen"]["reach"]
+    w2, c2, _ = state.restore(snap)
+    born = [a for a in c2.workers if a.role != "test"]
+    assert born and all(a.side in (1, -1) for a in born)
+    assert c2.workers[0].reach == WK.forage_range(c2)
+    for _ in range(200):
+        c2.update(0.5)

@@ -380,6 +380,7 @@ def above_ground(world, a):
 def _start_forage(a, col):
     if col.nest.opened and not col.shelter and not col.rain_plug:
         a.task = "out"
+        a.timer = 0.0                   # no trip running: task out draws one
     else:
         go_home(a, col)
 
@@ -397,9 +398,28 @@ def _lay_trail(col, a, x0, y0):
             col.trails.lay(x, y, amount)
 
 
-def _lost(a):
+def _lost(a, col):
+    """Off the trail: search on from here, with this spot as the trip's reach."""
     a.task = "search"
     a.trail_wait = C.PHER_RECHECK_S
+    a.reach = float(abs(a.x - entrance_x(col.nest)))
+
+
+def new_trip(a, col):
+    """A searcher's trip starts: keep the side or switch, draw the reach (now and then a
+    scout's) and the search time, longer for a trip past the colony range."""
+    rng = col.rng
+    rng_x = forage_range(col)
+    if a.side == 0:
+        a.side = rng.choice((1, -1))
+    elif rng.random() >= C.SIDE_KEEP:
+        a.side = -a.side
+    if rng.random() < C.SCOUT_P:
+        a.reach = rng_x * rng.uniform(*C.SCOUT_REACH)
+        col.scouts += 1
+    else:
+        a.reach = rng_x * rng.uniform(*C.REACH_F)
+    a.timer = rng.uniform(*C.SEARCH_S) * max(1.0, a.reach / rng_x)
 
 
 def _run_trail(a, dt, col):
@@ -407,7 +427,7 @@ def _run_trail(a, dt, col):
     the trail is lost, the range ends, the ant drifts off or its time runs out."""
     world, rng = col.world, col.rng
     if a.follow(dt, world, rng, col.trails.grid) is None:
-        _lost(a)
+        _lost(a, col)
         return
     item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
     if item is not None:
@@ -419,10 +439,10 @@ def _run_trail(a, dt, col):
         go_home(a, col)
         return
     if abs(a.x - entrance_x(col.nest)) > forage_range(col):
-        _lost(a)
+        _lost(a, col)
         return
     if a.liberty > 0 and rng.random() < dt * a.liberty / C.PHER_LEAVE_S:
-        _lost(a)
+        _lost(a, col)
         return
     a.timer -= dt
     if a.timer <= 0:
@@ -434,19 +454,26 @@ def _run_forage(a, dt, col):
     if a.task == "out":
         if above_ground(world, a) and not col.nest.keep[0] <= a.x <= col.nest.keep[1]:
             a.task = "search"
-            a.timer = rng.uniform(*C.SEARCH_S)
-            a.heading = 0 if a.x >= entrance_x(col.nest) else 4
+            if a.timer <= 0:
+                new_trip(a, col)
+            # Its side, not where it came out: it may walk back over the mound.
+            a.heading = 0 if a.side > 0 else 4
             return
         f = out_field(col)
         a.seek(dt, world, rng, f.dist, a.speed)
     elif a.task == "search":
         cx = entrance_x(col.nest)
-        if abs(a.x - cx) > forage_range(col):
-            # Turn back: heading flipped, and walk back inside the range.
+        reach = a.reach if a.reach > 0 else forage_range(col)
+        off = abs(a.x - cx)
+        if off > reach + C.REACH_SLACK:
+            # Backstop: heading flipped, and walk back toward the range.
             if DX[a.heading] * (a.x - cx) > 0:
                 a.heading = (a.heading + 4) % 8
             a.seek(dt, world, rng, out_field(col).dist, a.speed)
         else:
+            if (off > reach and DX[a.heading] * (a.x - cx) >= 0
+                    and rng.random() < C.TURN_BACK_P * dt):
+                a.heading = 4 if a.x > cx else 0     # turn toward the entrance
             Ant.update(a, dt, world, rng)
         item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
         if item is not None:

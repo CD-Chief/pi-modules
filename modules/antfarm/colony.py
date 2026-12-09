@@ -329,6 +329,7 @@ class Colony:
         self.rng = rng
         self.events = Events()
         self.pose_flips = 0
+        self.scouts = 0             # scout trips started (phase 8 fix 5)
         self.relax_cols, self.relax_acc, self.relaxed = set(), 0.0, 0   # not saved
         self.relax_all()
         self.queen = Queen.arrive(world, rng)
@@ -491,6 +492,7 @@ class Colony:
             a.role = "idle"
             a.role_t = 0.0
             a.liberty = (self.born * 0.618034) % 1.0 * C.PHER_LIBERTY_MAX
+            a.side = 1 if self.born % 2 == 0 else -1
             self.workers.append(a)
             self.born += 1
             self.events.emit("hatch", x, y)
