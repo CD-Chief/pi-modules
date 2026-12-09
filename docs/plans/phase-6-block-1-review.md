@@ -5,3 +5,7 @@
 2. [minor] main.py:256, `import pygame`, `from modules import load_module` and `pygame.init()` run after the start line but outside the `try`, so a failure there (or a SIGTERM during them) exits with no crash or stop line in `farm.log`. Rare; can wait, or move them inside the `try`.
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed in b2e0e16: autouse fixture in `tests/conftest.py` clears and closes the `farm` logger's handlers before and after every test; `pytest tests/test_recorder.py tests/test_applog.py` passes (14).
+2. Fixed in 73fe7b8: pygame import, `load_module` import and `pygame.init()` moved inside the logged `try`; `pygame.quit()` only when imported.

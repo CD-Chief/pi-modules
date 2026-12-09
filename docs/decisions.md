@@ -177,3 +177,4 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 | 2026-12-09 | Memory cap `MemoryMax=400M` (3x the largest RSS seen). Provisional (overnight) | Plan, phase 6 block 1 |
 | 2026-12-09 | Log: `farm.log` in the data folder, 1 MB, 2 older files; stdout to the volatile journal. Provisional (overnight) | Plan, phase 6 block 1 |
 | 2026-12-09 | A SystemExit not caused by SIGTERM logs `stop exit`; the clean stop line is written at the end of the try, before the final save in `finally`. `tools/stats.py` lists no columns, unchanged | Build, phase 6 block 1 |
+| 2026-12-09 | The `farm` logger is cleared before and after every test by an autouse fixture in `tests/conftest.py` | Fix, phase 6 block 1 round 1 |
