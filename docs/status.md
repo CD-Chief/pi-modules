@@ -2,15 +2,15 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-09 (phase 7 block 4 built).
+Updated 2026-12-09 (phase 7 block 5 planned).
 
 ## Where we are
 
-Phases 1 and 2 are on `main` (7fa788c). Phase 3 blocks 1 to 7 are on `dev`, reviewed with no blocking findings. Left for phase 3: push `dev`, a passing lifecycle run, then merge into `main`.
+Phases 1 and 2 are on `main` (7fa788c). On `dev`, pushed (356a216): phase 3 blocks 1 to 7, and phases 4 (action camera, smoother look), 5 (foraging, pheromones), 6 (appliance) and 7 (weather) from the overnight run 2026-12-08 to 09, every block reviewed with no blocking findings. The push run 48242329789 failed 3 of 731 tests (date-dependent weather, a hatchling in a digger test, logger state between tests); block 5 of phase 7 fixes them: `docs/plans/phase-7-block-5.md`. Then: a passing lifecycle run, the long checks, and merge into `main`.
 
 ## Lifecycle run
 
-Not yet run for block 7. After the push: `git push origin dev`, then `gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle` (about 3 hours).
+Run 48180694933 (block 7 code, 590ae4f): levels off (mean 57.6 workers, halves 4 percent apart), grows (peak 80), the queen dies of age at day 408, the colony ends, a new world starts; FAILED no hunger spiral (66 of 206 born starved, 20 in 10 days; 29 of 237 laid died as larvae) and the safety limit (121 of 120): it overshoots to 80 and starves back. Phase 5 replaced the stopgap food since, so run 48242319616 on 356a216 (in progress) judges the current balance.
 
 ## Next block
 
