@@ -146,16 +146,16 @@ Additive, save format stays 1.
 
 ## Next steps
 
-Built. Next: review it.
+Review round 1: one blocking finding (store screenshot). Next: fix it.
 
 ```
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
-/review-block docs/plans/phase-5-block-3.md
+/fix docs/plans/phase-5-block-3-review.md
 ```
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 5" -MaxBlocks 1 -OpusEffort medium
