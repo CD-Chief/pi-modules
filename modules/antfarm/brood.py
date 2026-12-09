@@ -106,7 +106,11 @@ def food_need_d(brood_n, food_use_d):
 
 def food_ok(brood_n, food, food_in_d, food_use_d):
     """The food gate for laying in an open colony."""
-    return food >= C.LAY_FOOD_MIN and food_in_d >= food_need_d(brood_n, food_use_d)
+    if food < C.LAY_FOOD_MIN:
+        return False
+    if food >= C.FOOD_SURPLUS * C.FOOD_MAX:
+        return True     # a near full store is surplus; foragers slow down there
+    return food_in_d >= food_need_d(brood_n, food_use_d)
 
 
 def want_lay_open(queen, brood, nurses, workers, food=None, food_in_d=0.0, food_use_d=0.0):
@@ -246,7 +250,9 @@ def _count(colony, name, n):
 
 def _step_trend(colony):
     """Step the smoothed food in and use rates from the counters' change since last step."""
-    fin, fuse = getattr(colony, "food_in", 0.0), getattr(colony, "food_used", 0.0)
+    # Gross finds (what fit plus what the full store turned away) count as intake.
+    fin = getattr(colony, "food_in", 0.0) + getattr(colony, "food_over", 0.0)
+    fuse = getattr(colony, "food_used", 0.0)
     pin = getattr(colony, "_trend_in", fin)
     puse = getattr(colony, "_trend_use", fuse)
     colony.food_in_d = trend(getattr(colony, "food_in_d", 0.0), max(0.0, fin - pin), C.FOOD_TREND_D)

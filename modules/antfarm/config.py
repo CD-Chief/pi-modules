@@ -136,6 +136,7 @@ LAY_OPEN_D = (0.5, 1.0)
 FOOD_MAX = 3.0              # colony store; a bigger buffer for bad spells (phase 5 block 4)
 FOOD_TREND_D = 5.0          # days the food in and use rates are smoothed over
 LAY_MARGIN_D = 0.02         # food per day the intake must exceed need by before the queen lays
+FOOD_SURPLUS = 0.9          # store at this share of FOOD_MAX counts as surplus for laying
 LAY_FOOD_MIN = 0.5          # store at least this full to lay in an open colony
 FOOD_LOAD = 0.02
 SEARCH_S = (120.0, 300.0)

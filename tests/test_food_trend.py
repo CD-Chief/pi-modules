@@ -62,3 +62,19 @@ def test_save_round_trip_and_old_save():
     d.pop("food_use_d")
     c3 = state.colony_from_dict(d, w)
     assert c3.food_in_d == 0.0 and c3.food_use_d == 0.0
+
+
+def test_full_store_steady_intake_still_lays():
+    """Review finding 1: a full store with intake equal to use must pass the gate."""
+    use = 0.375
+    col = stub()
+    col.food_over = 0.0
+    B._step_trend(col)
+    for _ in range(int(3 * C.FOOD_TREND_D / STEP_D)):
+        col.food_over += use * STEP_D     # store full: every find is turned away
+        col.food_used += use * STEP_D
+        B._step_trend(col)
+    assert col.food_in_d == pytest.approx(use, rel=0.06)
+    assert B.food_ok(3, C.FOOD_MAX, col.food_in_d, col.food_use_d)
+    assert B.food_ok(3, 0.95 * C.FOOD_MAX, 0.0, use)
+    assert not B.food_ok(3, 0.5 * C.FOOD_MAX, 0.0, use)
