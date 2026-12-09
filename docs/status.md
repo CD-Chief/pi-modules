@@ -22,7 +22,7 @@ Waiting for the owner: `git push origin dev`, then `gh workflow run checks.yml -
 
 ## Lifecycle run
 
-Run 48255191991 (dev 3264650) failed as above. Run 48180694933 (block 7 code): levels off, grows, queen dies of age, a new world starts; failed no hunger spiral (66 of 206 born starved) and the safety limit (121 of 120). Phase 5 replaced the stopgap food since. Run 48242319616 on 356a216 judges the current balance (result not yet read).
+Run 48255191991 (dev 3264650) failed (hunger deaths, limit reached); block 5 of phase 5 is the fix, to be judged by the next run.
 
 ## Saved-data changes on dev, not on main
 
