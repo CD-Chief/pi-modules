@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-09 (phase 8 block 2, review round 1 fixed; round 2 next).
+Updated 2026-12-09 (phase 8 block 2, review round 2: no blocking findings).
 
 ## Where we are
 
@@ -34,18 +34,18 @@ World 1200x360 cells (`GRID_W`, `GRID_H`, `SKY_TOP` 120), drawn by view, wide sh
 - Screenshots: `.screenshots/phase-8-block-1/`. A small ridge shows at the seam where new land meets the old surface (steps of 1).
 - Tests of `test_render.py` run at the legacy 400x240 size (fixture); the view tests are in `test_render_view.py`.
 
-## Phase 8 block 2 (review round 1 fixed; round 2 next)
+## Phase 8 block 2 (done: review round 2, no blocking findings)
 
 True-scale grass on a back layer: `modules/antfarm/plants.py` (seeded clumps, tufts, clover, rosettes; `blade_outline`; `shown`), `Renderer._paint_flora` (layer between sky and ground, colourkeyed, painted only near the view), stats `plants`, `flora_ms`, `flora_builds`. Nothing saved. Plan: `docs/plans/phase-8-block-2.md`. Steps committed on `dev`, not pushed.
 
 - Light checks pass: pyflakes, `test_plants`, `test_render`, `test_render_view`, `test_modules`. Not run: full suite, soak (CI on push).
 - Numbers (decisions rows "Phase 8 block 2 against the baseline"): the farm on the same Pi makes them noisy; rain draw1 reads +16 to +38 percent and CPU up to +1.6 points against baselines that differ by 25 percent among themselves. A plant repaint is about 42 ms (once per light or wet step). For the review.
 - Screenshots: `.screenshots/phase-8-block-2/` (noon with nest, mound, night, rain, zoom3 with ants at the blade bases), all read.
-- Review: `docs/plans/phase-8-block-2-review.md`, round 1 fixed (findings 1 and 2 fixed, 3 left for the device check).
+- Review: `docs/plans/phase-8-block-2-review.md`, round 2, no blocking findings; one minor waits (rain draw1 and the 42 ms repaint, for the device check).
 
 ## Next
 
-1. Review phase 8 block 2, round 2 (`/review-block docs/plans/phase-8-block-2.md`). Check the CI result of the last push first.
+1. Plan phase 8 block 3 (`/plan-next`). Push `dev` and check the CI result first.
 2. Owner device checks in `docs/owner-todo.md`: phase 8 block 2 (grass at arm's length, night, rain, CPU), then phase 8 block 1, then install the phase 6 service and the touch checks.
 3. Read `docs/owner-review.md`: choices the overnight run made for the owner.
 4. Phase 9 (threats) follows phase 8; do not start it until the owner asks.

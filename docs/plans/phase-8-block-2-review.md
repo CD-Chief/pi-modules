@@ -14,3 +14,10 @@ Verdict: fix the findings above
 2. Fixed: the test now paints for a narrow view, moves out of the span and asserts `== builds + 1` (commit "Repaint test asserts exactly one repaint after the view leaves the painted span").
 3. Skipped: draw and repaint numbers are noisy with the farm running and are already on the device check in `docs/owner-todo.md` (dusk stall, CPU); no code change without a device reading.
 
+
+## Round 2, 2026-12-09, against main...HEAD (fc4b324)
+Round 1 fixes checked: finding 1 fixed (`noon.png` shows the nest and entrance, `mound.png` clumps either side with bare ground near the entrance, `zoom3.png` blade bases on the soil with ants walking in front; decisions row corrected and the fixture-save method written down). Finding 2 fixed (`tests/test_render.py` paints for a narrow view, leaves the span and asserts `== builds + 1`; passes, pyflakes clean). Finding 3 skipped with a reason that holds (noisy numbers, on the device check in `docs/owner-todo.md`).
+
+1. [minor] docs/decisions.md, rain draw1 over budget and a 42 ms plant repaint stay open until the device check (carried from round 1, finding 3).
+
+Verdict: No blocking findings

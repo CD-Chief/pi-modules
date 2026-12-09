@@ -104,6 +104,8 @@ Thick true-scale grass clumps, short tufts and a few low plants stand on the sur
 
 ## Next steps
 
+Review round 2: no blocking findings. Next: plan phase 8 block 3 (climbing).
+
 ```
 /clear
 ```
@@ -111,11 +113,11 @@ Thick true-scale grass clumps, short tufts and a few low plants stand on the sur
 /model opus
 ```
 ```
-/review-block docs/plans/phase-8-block-2.md
+/plan-next
 ```
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-8-block-2.md -OpusEffort medium
+pwsh scripts/run-block.ps1 -Phase "phase 8" -MaxBlocks 1 -OpusEffort medium
 ```
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-8-block-2.md -NoQuestions -OpusEffort medium > .run-block/phase-8-block-2.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 8" -MaxBlocks 1 -NoQuestions -OpusEffort medium > .run-block/phase-8-block-3.log 2>&1 &
 ```
