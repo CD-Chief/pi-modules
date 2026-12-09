@@ -146,6 +146,12 @@ FOOD_GAP = 4                # cells between items
 FOOD_TOUCH = 1              # cells, both axes, between an ant and an item
 FOOD_LIFE_D = 3.0           # base colony days before an untouched item spoils
 FOOD_TRIES = 12
+# The food store heap in the founding chamber (phase 5 block 3). Screen pixels.
+STORE_PELLETS = 12
+STORE_ROWS = (5, 4, 3)
+STORE_PATTERN = "SHSSHSHSSHSH"   # pellet i: S seed, H honeydew drop
+STORE_STEP = 4              # between pellets in a row; each row starts STEP // 2 further in
+STORE_IN = 2                # from the floor's near end to the first pellet
 
 # Trails (phase 5 block 2). Sim s, cells, or strength units.
 PHER_MAX = 4.0

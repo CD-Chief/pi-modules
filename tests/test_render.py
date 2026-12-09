@@ -576,3 +576,21 @@ def test_trail_overlay(screen):
     off2 = make(w, colony=col)
     off2.draw(screen)
     assert px(screen, x, y) == plain and off2.trail_surf is None
+
+
+def test_store_heap_drawn(screen):
+    from modules.antfarm.food import store_layout
+    w, col = _sealed_with_brood()
+    col.brood = []
+    col.queen.x, col.queen.y = 2, 2
+    col.food = 1.0
+    col.version += 1
+    r = make(w, colony=col)
+    r.draw(screen)
+    kind, left, top = store_layout(col.nest, 12)[0]
+    assert kind == "S"
+    at = (left + 2, top)
+    assert tuple(screen.get_at(at))[:3] != palette.WORLD["tunnel"]
+    col.food = 0.0
+    assert r.draw(screen)                   # count changed: redrawn with no ant moving
+    assert tuple(screen.get_at(at))[:3] == palette.WORLD["tunnel"]

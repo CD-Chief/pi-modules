@@ -430,6 +430,11 @@ W W W W . .
 """
 
 # Food on the surface (phase 5 block 1, option B), facing E, bottom row on the ground.
+STORE_DROP_FINE_TEXT = """
+w H .
+H H d
+"""
+
 SEED_FINE_TEXT = """
 . h S S
 s S S s
@@ -676,7 +681,7 @@ class SpriteBank:
         fc = {"S": W_["seed"], "s": W_["seed_shade"], "h": W_["seed_hi"],
               "G": W_["grub"], "g": W_["grub_shade"], "k": W_["grub_dark"],
               "H": W_["honeydew"], "d": W_["honeydew_shade"], "w": W_["honeydew_hi"]}
-        fgrids = {("seed", 0): parse(SEED_FINE_TEXT)}
+        fgrids = {("seed", 0): parse(SEED_FINE_TEXT), ("drop", 0): parse(STORE_DROP_FINE_TEXT)}
         for i in range(3):
             fgrids[("insect", i)] = parse(INSECT_FINE_TEXT[i])
             fgrids[("honeydew", i)] = parse(HONEYDEW_FINE_TEXT[i])
@@ -734,6 +739,11 @@ class SpriteBank:
         lv = max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))
         k = item["kind"]
         return self.food[lv][(k, 0 if k == "seed" else food_size(item))]
+
+    def store_sprite(self, kind, light=1.0):
+        """A store heap pellet: kind "S" the seed, "H" the honeydew drop."""
+        lv = max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))
+        return self.food[lv][("seed", 0) if kind == "S" else ("drop", 0)]
 
     @staticmethod
     def brood_key(item):

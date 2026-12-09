@@ -12,6 +12,7 @@ from . import world as W
 from . import edges as E
 from .config import COLORKEY  # noqa: F401
 from .brood import pile_layout
+from .food import store_count, store_layout
 from .sprites import SpriteBank, carry_pos, pellet_pos, place_fine
 
 
@@ -115,6 +116,9 @@ class Renderer:
         self.blit_list = []
         self.blits_light = None
         self.pile_key = None
+        self.store_key = None
+        self.store_blits = []
+        self.drawn_store = None
         self.pile_blits = []
         self.scene = None
         self.scene_builds = 0
@@ -226,6 +230,8 @@ class Renderer:
             changed = True
         col = self.colony
         ants_changed = col is not None and col.version != self.drawn_version
+        if col is not None and store_count(col.food) != self.drawn_store:
+            ants_changed = True
         if self.show_trails and self._trail_key() != self.trail_key:
             ants_changed = True
         if self.card_dirty:
@@ -277,6 +283,7 @@ class Renderer:
             screen.blit(badge, (size[0] - BADGE_IN - badge.get_width(), BADGE_IN))
         if col is not None:
             self.drawn_version = col.version
+            self.drawn_store = store_count(col.food)
         self.frames += 1
         return True
 
@@ -315,6 +322,13 @@ class Renderer:
         for it in col.foods:
             s = bank.food_sprite(it, self.light)
             out.append((s, place_fine(s.get_width(), s.get_height(), it["x"], it["y"], (0, -1))))
+        n = store_count(col.food) if col.nest is not None else 0
+        skey = (n, self.light)
+        if skey != self.store_key:
+            self.store_key = skey
+            self.store_blits = [(bank.store_sprite(k, self.light), (left, top))
+                                for k, left, top in store_layout(col.nest, n)] if n else []
+        out.extend(self.store_blits)
         key = (col.brood_rev, len(col.brood), self.light)
         if key != self.pile_key:
             self.pile_key = key

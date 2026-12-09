@@ -2,7 +2,10 @@
 
 No pygame here. Items are dicts {"kind", "x", "y", "left", "t"} in colony.foods.
 """
+import math
+
 from . import config as C
+from .brood import chamber_top, pile_floor
 from .ants import walkable
 from .nest import fall
 
@@ -96,3 +99,44 @@ def lift(col):
             it["y"] = y
             changed = True
     return changed
+
+
+STORE_W = {"S": 4, "H": 3}      # pellet widths in screen pixels (seed, honeydew drop)
+STORE_H = 2
+
+
+def store_count(food):
+    """Pellets in the heap: ceil(STORE_PELLETS * food / FOOD_MAX), 0 only at food 0."""
+    if food <= 0:
+        return 0
+    return max(0, min(C.STORE_PELLETS, math.ceil(C.STORE_PELLETS * food / C.FOOD_MAX)))
+
+
+def store_layout(nest, n):
+    """[(kind, left, top)] in screen pixels for n pellets: rows of STORE_ROWS from the near
+    end of the founding chamber floor (the end opposite the brood pile), bottom row first.
+    Rows that do not fit the floor or the chamber are cut, from the top."""
+    floor, side = pile_floor(nest, 0)
+    nx, ny = min(floor, key=lambda c: c[0] * side)
+    xs = [c[0] for c in floor]
+    max_w = 2 * (max(xs) - min(xs) + 1)
+    limit = 2 * chamber_top(nest, 0)
+    bottom = 2 * ny + 2
+    out = []
+    i = 0
+    for r, per in enumerate(C.STORE_ROWS):
+        top = bottom - STORE_H - 2 * r
+        if top < limit:
+            break
+        for j in range(per):
+            if i >= n:
+                return out
+            kind = C.STORE_PATTERN[i % len(C.STORE_PATTERN)]
+            w = STORE_W[kind]
+            off = C.STORE_IN + r * (C.STORE_STEP // 2) + j * C.STORE_STEP
+            if off + w > max_w:
+                break
+            left = 2 * nx + off if side > 0 else 2 * nx + 1 - (off + w - 1)
+            out.append((kind, left, top))
+            i += 1
+    return out

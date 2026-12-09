@@ -106,3 +106,50 @@ def test_old_save_loads(monkeypatch):
     assert not hasattr(c2, "supply")
     for _ in range(100):
         c2.update(0.5)
+
+
+def test_store_count():
+    assert FD.store_count(0.0) == 0
+    assert FD.store_count(-0.1) == 0
+    assert FD.store_count(1e-6) == 1
+    assert FD.store_count(C.FOOD_MAX / 2) == C.STORE_PELLETS // 2
+    assert FD.store_count(C.FOOD_MAX) == C.STORE_PELLETS
+    assert FD.store_count(C.FOOD_MAX * 2) == C.STORE_PELLETS
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3, 4, 5])
+def test_store_layout_inside(seed):
+    from modules.antfarm import brood as B
+    w, col = nested_colony(seed)
+    nest = col.nest
+    floor, side = B.pile_floor(nest, 0)
+    xs = [c[0] for c in floor]
+    lo, hi = 2 * min(xs), 2 * max(xs) + 1
+    bottom = 2 * floor[0][1] + 2
+    heap = FD.store_layout(nest, C.STORE_PELLETS)
+    assert heap and heap == FD.store_layout(nest, C.STORE_PELLETS)
+    for kind, left, top in heap:
+        wd = FD.STORE_W[kind]
+        assert lo <= left and left + wd - 1 <= hi
+        assert top >= 2 * nest.ctop and top + FD.STORE_H <= bottom
+    # The near end: the first pellet sits by the floor end opposite the brood anchor.
+    ax = B.pile_anchor(nest, 0)[0]
+    near = min(floor, key=lambda c: c[0] * side)[0]
+    assert abs(heap[0][1] - 2 * near) < abs(heap[0][1] - 2 * ax)
+    assert [k for k, _, _ in FD.store_layout(nest, 5)] == list(C.STORE_PATTERN[:5])
+    assert len(FD.store_layout(nest, 0)) == 0
+
+
+def test_store_layout_both_sides():
+    from types import SimpleNamespace
+    floor = [(x, 50) for x in range(100, 112)]
+    for side in (1, -1):
+        nest = SimpleNamespace(floor=floor, side=side, ctop=46, rooms=[])
+        heap = FD.store_layout(nest, C.STORE_PELLETS)
+        assert len(heap) == C.STORE_PELLETS
+        for kind, left, top in heap:
+            assert 200 <= left and left + FD.STORE_W[kind] - 1 <= 223 and top >= 92
+        if side > 0:
+            assert heap[0][1] == 200 + C.STORE_IN
+        else:
+            assert heap[0][1] + FD.STORE_W[heap[0][0]] - 1 == 223 - C.STORE_IN
