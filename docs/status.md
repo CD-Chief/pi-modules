@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-09 (phase 8 block 2, review round 2: no blocking findings).
+Updated 2026-12-09 (phase 8 fix 2 planned).
 
 ## Where we are
 
@@ -47,9 +47,13 @@ True-scale grass on a back layer: `modules/antfarm/plants.py` (seeded clumps, tu
 - Screenshots: `.screenshots/phase-8-block-2/` (noon with nest, mound, night, rain, zoom3 with ants at the blade bases), all read.
 - Review: `docs/plans/phase-8-block-2-review.md`, round 2, no blocking findings; one minor waits (rain draw1 and the 42 ms repaint, for the device check).
 
+## Phase 8 fix 2 (planned)
+
+Ants reach their room but rest on the first floor cell, at the doorway (live save: room 6's 8 ants on one cell, floor empty to x 403). They will walk to the least crowded of a few floor cells first. Plan: `docs/plans/phase-8-fix-2.md`. Owner: before block 3.
+
 ## Next
 
-1. Plan phase 8 block 3 (`/plan-next`). Order after phase 8: nest digging (research done: `docs/research-digging.md`), phase 9, zoom 0.5 last.
+1. Build phase 8 fix 2, then plan phase 8 block 3 (climbing; `/plan-next`). Order after phase 8: nest digging (research done: `docs/research-digging.md`), phase 9, zoom 0.5 last.
 2. Owner device checks in `docs/owner-todo.md`: phase 8 block 2 (grass at arm's length, night, rain, CPU), then phase 8 block 1, then install the phase 6 service and the touch checks.
 3. Read `docs/owner-review.md`: choices the overnight run made for the owner.
 4. Phase 9 (threats) follows phase 8; do not start it until the owner asks.
