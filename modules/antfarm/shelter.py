@@ -38,11 +38,13 @@ def storm(col):
 
 
 def everyone_in(col):
-    """No born worker or queen above ground and no worker standing in a plug top cell."""
+    """No born worker or queen above ground, no worker standing in a plug top cell and no
+    digger carrying spoil out."""
     w = col.world
     tops = set(plug_tops(col.nest))
     for a in [col.queen] + _born(col):
-        if a.y < w.surface[a.x] or (a.x, a.y) in tops:
+        if (a.y < w.surface[a.x] or (a.x, a.y) in tops
+                or (a.task == "carry" and a.carrying is not None)):
             return False
     return True
 

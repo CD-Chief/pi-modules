@@ -151,7 +151,10 @@ def _run_idle(a, dt, col):
 # Dig: open the plug from below, then dig the planned chamber and carry the spoil out.
 
 def _start_dig(a, col):
-    c = None if col.rain_plug else next_plug(col.world, col.nest)
+    if col.rain_plug:                   # no spoil trips while the rain plug is in
+        go_home(a, col)
+        return
+    c = next_plug(col.world, col.nest)
     if c is not None:
         a.target = c
         a.task = "go"
@@ -219,7 +222,7 @@ def _run_dig(a, dt, col):
             a.task = "carry"
     elif a.task == "carry":
         f = col.drop_field(a.target[0])
-        if arrived(world, f.dist, a.x, a.y):
+        if col.rain_plug or arrived(world, f.dist, a.x, a.y):
             col.spawn_grain(a.x, a.y, a.carrying)
             a.carrying = None
             a.heading = (a.heading + 4) % 8

@@ -1,10 +1,12 @@
 from modules.antfarm import config as C
 from modules.antfarm import roles as R
+from modules.antfarm import rooms as RM
 from modules.antfarm import shelter as SH
 from modules.antfarm import state as ST
 from modules.antfarm import world as W
 from modules.antfarm import workers as WK
 from modules.antfarm.director import Director
+from modules.antfarm.events import Events
 from modules.antfarm.nest import plug_open_column
 
 from test_opening import fast, opened_colony
@@ -257,10 +259,47 @@ def test_events_once_per_edge(monkeypatch):
 
 
 def test_storm_preempts():
-    assert "storm" in C.CAM_PREEMPT
     for k in ("rain", "storm", "wind", "plug", "unplug"):
         assert k in C.CAM_EVENTS
-    assert Director is not None
+    d, e = Director(), Events()
+    e.t = 100.0
+    e.emit("dig", 50, 100)
+    d.step(100.0, e, lambda a: True)
+    assert d.kind == "dig"
+    e.t = 101.0
+    e.emit("storm", 200, 120)
+    d.step(101.0, e, lambda a: True)     # inside the hold: the storm cuts the dig short
+    assert d.kind == "storm"
+
+
+def test_room_digging_in_storm(monkeypatch):
+    w, col = colony(monkeypatch)
+    site = None
+    while site is None:
+        site = RM.plan_room(w, col.nest, col.rng)
+    col.nest.rooms.append(site)
+    col.nest.work = RM.work_cells(w, site)
+    assert RM.has_work(w, col.nest)
+    for a in col.workers:
+        if a.role != "test":
+            WK.go_home(a, col)
+            a.role, a.role_t = "dig", 0.0
+    rain(col, 0.9)
+    for _ in range(1200):
+        col.update(0.5)
+        if col.rain_plug:
+            break
+    assert col.rain_plug
+    assert R.decide(col)["dig"] == 0.0
+    run(col, 600)
+    born = [a for a in col.workers if a.role != "test"]
+    assert not any(a.task == "carry" or a.carrying is not None for a in born)
+    rain(col, 0.0, state="clear")
+    for _ in range(int((C.PLUG_HOLD_S + 600) / 0.5)):
+        col.update(0.5)
+        if not col.rain_plug:
+            break
+    assert not col.rain_plug and plug_open_column(w, col.nest)
 
 
 def test_save_keeps_plug(monkeypatch):

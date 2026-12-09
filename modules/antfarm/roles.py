@@ -41,8 +41,8 @@ def decide(colony):
     dig = 0.0
     if n is not None and q.phase in ("sealed", "colony", "dead"):
         share = plug_solid_share(colony)
-        if share > 0 and getattr(colony, "rain_plug", False):
-            dig = C.DIG_ROOM_STIM if has_work(colony.world, n) else 0.0
+        if getattr(colony, "rain_plug", False):
+            dig = 0.0                   # spoil cannot go out while the rain plug is in
         elif share > 0:
             if any(age_days(a) >= C.OPEN_AGE_D for a in workers):
                 dig = share
