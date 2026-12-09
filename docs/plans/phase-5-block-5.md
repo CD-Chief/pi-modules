@@ -117,8 +117,8 @@ Or unattended, in the terminal:
 pwsh scripts/run-block.ps1 docs/plans/phase-4-block-4.md -OpusEffort medium
 ```
 
-Detached:
+Detached, no questions:
 
 ```
-Start-Process pwsh -ArgumentList '-NoExit','-File','scripts/run-block.ps1','docs/plans/phase-4-block-4.md','-OpusEffort','medium'
+setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-4-block-4.md -NoQuestions -OpusEffort medium > .run-block/phase-4-block-4.log 2>&1 &
 ```
