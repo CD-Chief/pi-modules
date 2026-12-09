@@ -6,7 +6,6 @@ import pygame  # noqa: E402
 import pytest  # noqa: E402
 
 from modules.antfarm import AntFarm  # noqa: E402
-from modules.antfarm import state  # noqa: E402
 
 
 @pytest.fixture
