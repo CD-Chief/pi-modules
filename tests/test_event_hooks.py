@@ -77,10 +77,12 @@ def test_follow_emits_trail(monkeypatch):
     w, col, a, it, cx = one_forager(monkeypatch, dx=40)
     col.foods = []
     monkeypatch.setattr(C, "PHER_HALF_S", 1e9)
-    for x in range(a.x - 3, a.x + 4):
+    # A patch wider than one update's walk (3 cells), so the ant checks inside it; hunger
+    # high but short of starving (1.0 dies on the next hunger check).
+    for x in range(a.x - 12, a.x + 13):
         for y in range(a.y - 3, a.y + 1):
             col.trails.lay(x, y, 3.0)
-    a.liberty, a.hunger, a.trail_wait = 0.0, 1.0, 0.0
+    a.liberty, a.hunger, a.trail_wait = 0.0, 0.95, 0.0
     col.events.clear()
     for _ in range(40):
         col.update(0.5)
