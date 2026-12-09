@@ -54,6 +54,8 @@ def px(screen, gx, gy):
 def test_size_and_blocks(screen):
     w = W.World(1)
     r = make(w)
+    r.plants = []                  # blades are not flat: this test is about the ground
+    r._paint_flora()
     r.draw(screen)
     assert screen.get_size() == (800, 480)
     assert r.base.get_size() == (800, 480)
@@ -655,3 +657,86 @@ def test_clear_second_draw_false(screen):
     r = make_wx(W.World(1), "clear")
     assert r.draw(screen) is True
     assert r.draw(screen) is False
+
+
+def clump_blade(w, r):
+    """A tall clump blade's middle: (plant, frame x, frame y) in sky, well above the surface."""
+    from modules.antfarm import plants as PL
+    p = next(p for p in r.plants if p["kind"] == "clump" and PL.shown(w, p))
+    b = p["blades"][0]
+    bx = 2 * p["x"] + b["dx"]
+    by = 2 * w.surface[bx // 2] + 1
+    return p, bx + int(b["lean"] * 0.1), by - b["h"] // 3
+
+
+def blade_colours(light=1.0):
+    return {tuple(c) for c in palette.WORLD["blade"]}
+
+
+def test_blade_shows_in_the_sky(screen):
+    w = W.World(1)
+    r = make(w)
+    r.draw(screen)
+    p, x, y = clump_blade(w, r)
+    got = tuple(screen.get_at((x, y)))[:3]
+    assert got != palette.SKY["day"][0]
+    assert got in blade_colours() or got[1] > got[0]      # a green, not the sky or soil
+
+
+def test_ant_draws_in_front_of_a_blade(screen):
+    w = W.World(1)
+    r = make(w)
+    r.draw(screen)
+    p, x, y = clump_blade(w, r)
+    sp = pygame.Surface((6, 6))
+    sp.fill((250, 10, 10))
+    r.blit_list = [(sp, (x - 3, y - 3))]
+    r.card_dirty = True
+    assert r.draw(screen)
+    assert tuple(screen.get_at((x, y)))[:3] == (250, 10, 10)
+
+
+def test_light_step_darkens_blade_and_counts_a_build(screen):
+    w = W.World(1)
+    r = make(w, hour=12)
+    r.draw(screen)
+    p, x, y = clump_blade(w, r)
+    fy = y - r.flora_y0
+    before = tuple(r.flora.get_at((x, fy)))[:3]
+    assert before != tuple(r.flora.get_colorkey())[:3]
+    builds = r.flora_builds
+    assert r.set_tone(0.5, 0.0)
+    after = tuple(r.flora.get_at((x, fy)))[:3]
+    assert sum(after) < sum(before)
+    assert r.flora_builds == builds + 1
+
+
+def test_spoil_over_a_clump_hides_it(screen):
+    w = W.World(1)
+    r = make(w)
+    r.draw(screen)
+    p, x, y = clump_blade(w, r)
+    n = r.flora_shown
+    cx = p["roots"][0]
+    top = w.surface[cx]
+    w.set_cell(cx, top - 1, W.SPOIL)
+    w.surface[cx] = top - 1
+    w.surface_rev += 1
+    assert r.draw(screen)
+    assert r.flora_shown == n - 1
+
+
+def test_nothing_changed_returns_false_without_repaint(screen):
+    w = W.World(1)
+    r = make(w)
+    assert r.draw(screen)
+    builds = r.flora_builds
+    assert r.draw(screen) is False
+    assert r.flora_builds == builds
+
+
+def test_layer_stays_in_its_band(screen):
+    w = W.World(1)
+    r = make(w)
+    assert r.flora.get_height() < 2 * (max(C.PLANT_BLADE_H) + 40)
+    assert r.flora.get_width() == C.GRID_W * C.SCALE

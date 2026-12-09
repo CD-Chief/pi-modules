@@ -14,6 +14,7 @@ from .palette import SKY, UI
 from . import world as W
 from . import edges as E
 from . import blend as BL
+from . import plants as PL
 from .config import COLORKEY  # noqa: F401
 from .brood import pile_layout
 from .food import store_count, store_layout
@@ -199,6 +200,17 @@ class Renderer:
         self.recolour_tiles = 0          # tiles repainted by recolour and stale repaints
         self.stale = None                # tiles whose pixels in base are out of date
         self.base.set_colorkey(COLORKEY)
+        self.plants = PL.make(getattr(world, "seed", 0) or 0)   # fixed per world, not saved
+        self.flora = None            # the plants' band layer (frame px), colorkeyed
+        self.flora_y0 = 0
+        self.flora_key = None
+        self.flora_rev = None
+        self.flora_ms = 0.0
+        self.flora_builds = 0
+        self.flora_shown = 0
+        self.plant_cols = np.zeros(C.GRID_W, bool)
+        for p in self.plants:
+            self.plant_cols[p["roots"][0]:p["roots"][1] + 1] = True
         self.big = None              # the view's sky and ground, rebuilt only on change
         self.big_size = None
         self.card = None             # the end card surface while it shows
@@ -212,6 +224,7 @@ class Renderer:
         self.zoom_ms = 0.0
         self.zoom_draws = 0
         self.full_redraw()
+        self._paint_flora()
 
     def set_end(self, summary, left):
         """Show the end card for summary (None hides it); rebuilt when the minutes shown
@@ -315,6 +328,107 @@ class Renderer:
         self.light, self.wet = light, wet
         self.lut = build_lut(self.palette, light, wet)
         self.recolour(lazy=True)
+        self._paint_flora()
+        return True
+
+    def _tone(self, rgb):
+        """A plant colour at the ground's light and the grass wet factor (as build_lut)."""
+        k = C.WET_DARK.get("grass", 0.0) * self.wet
+        c = np.array(rgb, dtype=np.float64)
+        if k:
+            c = np.rint(c * (1 - k))
+        if self.light != 1.0:
+            c = np.rint(c * self.light)
+        return tuple(int(v) for v in np.clip(c, 0, 255))
+
+    def _flora_state(self):
+        """What the layer shows: per plant, whether it shows and the surface rows under its
+        blade bases."""
+        w = self.world
+        sf = w.surface
+        out = []
+        for p in self.plants:
+            if not PL.shown(w, p):
+                out.append(None)
+            elif "blades" in p:
+                out.append(tuple(sf[(2 * p["x"] + b["dx"]) // 2] for b in p["blades"]))
+            else:
+                out.append(sf[p["x"]])
+        return tuple(out)
+
+    def _flora_band(self):
+        """Frame rows (top, height) of the plant band: the tallest blade above the highest
+        surface to just under the lowest."""
+        sf = self.world.surface
+        top = max(0, 2 * min(sf) - 2 * C.PLANT_BLADE_H[1] - 4)
+        bottom = min(C.GRID_H * C.SCALE, 2 * max(sf) + 2)
+        return top, bottom - top
+
+    def _paint_flora(self):
+        """Draw every shown plant into the band layer (colorkey elsewhere)."""
+        t0 = time.perf_counter()
+        w = self.world
+        y0, h = self._flora_band()
+        size = (C.GRID_W * C.SCALE, h)
+        if self.flora is None or self.flora.get_size() != size:
+            self.flora = pygame.Surface(size)
+            self.flora.set_colorkey(COLORKEY)
+        self.flora_y0 = y0
+        fl = self.flora
+        fl.fill(COLORKEY)
+        pal = self.palette
+        blade = [self._tone(c) for c in pal["blade"]]
+        clover, hi = self._tone(pal["clover"]), self._tone(pal["clover_hi"])
+        stalk = self._tone(pal["stalk"])
+        sf = w.surface
+        n = 0
+        for p in self.plants:
+            if not PL.shown(w, p):
+                continue
+            n += 1
+            x = p["x"]
+            if "blades" in p:
+                for b in p["blades"]:
+                    bx = 2 * x + b["dx"]
+                    by = 2 * sf[bx // 2] + 1 - y0
+                    poly, mid = PL.blade_outline(b, bx, by)
+                    pygame.draw.polygon(fl, blade[b["shade"]], [(round(a), round(c)) for a, c in poly])
+                    if b["w"] >= 4:
+                        pygame.draw.lines(fl, blade[min(3, b["shade"] + 1)], False,
+                                          [(round(a), round(c)) for a, c in mid])
+                continue
+            bx, by = 2 * x, 2 * sf[x] + 1 - y0
+            if p["kind"] == "clover":
+                r = p["r"]
+                for i, st in enumerate(p["stems"]):
+                    sx, top = bx + st["dx"], by - st["h"]
+                    pygame.draw.line(fl, stalk, (bx, by), (sx, top), 2)
+                    col = hi if i % 2 else clover
+                    for dx, dy in ((-9, 0), (9, 0), (0, -10)):
+                        pygame.draw.circle(fl, col, (sx + dx, top + dy), r)
+            else:
+                for i, lf in enumerate(p["leaves"]):
+                    sd, ln, rise = lf["side"], lf["len"], lf["rise"]
+                    pts = [(bx, by), (bx + sd * ln * 0.4, by - rise - 5),
+                           (bx + sd * ln, by - rise), (bx + sd * ln * 0.4, by - rise + 3)]
+                    pygame.draw.polygon(fl, hi if i % 2 else clover,
+                                        [(round(a), round(c)) for a, c in pts])
+        self.flora_shown = n
+        self.flora_key = self._flora_state()
+        self.flora_rev = w.surface_rev
+        self.flora_builds += 1
+        self.flora_ms += (time.perf_counter() - t0) * 1000
+
+    def _flora_check(self, touched):
+        """Repaint the layer when a plant appeared, vanished or moved with the surface.
+        True when it was repainted."""
+        w = self.world
+        if not touched and w.surface_rev == self.flora_rev:
+            return False
+        self.flora_rev = w.surface_rev
+        if self._flora_state() == self.flora_key:
+            return False
+        self._paint_flora()
         return True
 
     def draw(self, screen, view=None, badge=None):
@@ -334,8 +448,13 @@ class Renderer:
             changed = True
         if self.set_tone(self.sky.light, self._wet_step()):
             changed = True
+        touched = False
         if w.dirty:
+            sf, cols = w.surface, self.plant_cols
+            touched = any(cols[x] and abs(y - sf[x]) <= 1 for x, y in w.dirty)
             self._redraw_tiles()
+            changed = True
+        if self._flora_check(touched):
             changed = True
         if self.stale is not None and self.stale.any():
             self._paint_stale(rect)
@@ -433,6 +552,10 @@ class Renderer:
                 self.sky_big = pygame.Surface(bsize, 0, sc)
             pygame.transform.scale(sub, bsize, self.sky_big)
             self.big.blit(self.sky_big, (S * cx0 - vx, S * cy0 - vy))
+        fl = self.flora
+        ya, yb = max(vy, self.flora_y0), min(vy + vh, self.flora_y0 + fl.get_height())
+        if yb > ya:
+            self.big.blit(fl, (0, ya - vy), (vx, ya - self.flora_y0, vw, yb - ya))
         self.big.blit(self.base, (0, 0), rect)
         self.scene_builds += 1
 
