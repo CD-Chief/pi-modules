@@ -280,3 +280,110 @@ Logs: `.run-block/logs/overnight-20261207-1623` (git-ignored). Not run: the full
 - Work to change later: numbers small (constants); turning it off is one setting.
 - Demo: none (no new look).
 - Owner action: set the real location in `settings.local.json` if it is still the placeholder; device check "Phase 7 block 4" in `docs/owner-todo.md` (added by the build).
+
+## Overnight run summary, 2026-12-08 22:49 to 02:02 (192 min)
+
+Phases up to 7 done (the -EndPhase limit); later phases not started. This run: docs/plans/phase-4-block-1.md (review round 1 clean); docs/plans/phase-4-block-2.md (review round 1 clean); docs/plans/phase-4-block-3.md (review round 1 clean); phase 4 done (run the long tests, then merge dev into main); docs/plans/phase-5-block-1.md (review round 1 clean); docs/plans/phase-5-block-2.md (review round 1 clean); docs/plans/phase-5-block-3.md (review round 2 clean); phase 5 done (run the long tests, then merge dev into main); docs/plans/phase-6-block-1.md (review round 2 clean); docs/plans/phase-6-block-2.md (review round 2 clean); phase 6 done (run the long tests, then merge dev into main); docs/plans/phase-7-block-1.md (review round 1 clean); docs/plans/phase-7-block-2.md (review round 2 clean); docs/plans/phase-7-block-3.md (review round 2 clean); docs/plans/phase-7-block-4.md (review round 1 clean); phase 7 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- 601e6e2 Review phase 7 block 4, round 1: no blocking findings
+- 75ded43 Phase 7 block 4 docs: device check, decisions, status, README
+- 7ad6eaa Live weather on the real-clock live farm, --weather sim, weather.live setting
+- 4d83fdd Weather follows a live sample when fresh, simulated otherwise
+- 981c2fc Open-Meteo client: rounded request, parsed sample, daemon fetcher
+- e9bfc8e Plan phase 7 block 4: live weather from Open-Meteo, simulated when offline
+- 1667dc5 Review phase 7 block 3, round 2: no blocking findings
+- 3949818 Fix phase 7 block 3 round 1: screenshots redone, status and next steps
+- 2c63250 Flat-layer wash test always asserts on a known flat run
+- c2f0123 Review phase 7 block 3, round 1: fix the findings
+- 44ae20a Status and next steps after building phase 7 block 3
+- 53d6aca Decisions and device check for phase 7 block 3
+- d9d1d00 Rain washes the spoil mound down; mound wear removed
+- 4dbc098 Plan phase 7 block 3: rain washes the mound, wear removed
+- a73e326 Review phase 7 block 2, round 2: no blocking findings
+- d45a5c0 Docs for phase 7 block 2 review round 1 fixes
+- e901074 No spoil trips while the rain plug is in; storm preempt test in the director
+- a3356a9 Review phase 7 block 2, round 1: fix the findings
+- 69748b9 Docs for phase 7 block 2 build
+- ce3e7e6 Feed weather to the colony; shelter and plug stats
+- 602b0c1 Rain shelter, storm plug, weather events and save keys
+- 048ed77 Plan phase 7 block 2: ants in rain and weather events
+- c7e971e Review phase 7 block 1, round 1: no blocking findings
+- ec81067 Docs for phase 7 block 1 build
+- caf808f Weather flag, module wiring and stats
+- b882f46 Rain drops and wet soil in the renderer
+- b618a09 Sky follows the weather: cover, gloom, darker clouds, wind drift
+- 0b88927 Weather model: simulated day plan, easing, wet soil
+- e57dbd3 Plan phase 7 block 1: simulated weather in the sky
+- 647405e Review phase 6 block 2, round 2: no blocking findings
+- d173349 Fixes for phase 6 block 2 review round 1
+- dddb3c1 health: accept --since with a UTC offset
+- f2a7e6c Review phase 6 block 2, round 1: one blocking finding
+- 885b05e Docs for phase 6 block 2: 3 day run, health tool, decisions, status
+- cd57b62 Add tools/health.py: multi-day stats and farm.log checks
+- da28f3c Add swap_mb to stats records
+- 095c82a Plan phase 6 block 2: multi-day health judge
+- 2fa778f Review phase 6 block 1, round 2: no blocking findings
+- 2c78d43 Fixes for phase 6 block 1 review round 1
+- 73fe7b8 Log pygame import and init failures inside the logged try
+- b2e0e16 Clear the farm logger before and after every test
+- a5de4a6 Review phase 6 block 1, round 1: logger leaks between tests
+- 403d813 Docs for phase 6 block 1
+- 50d0ebd Appliance install and uninstall scripts with tests
+- c7286f7 Service unit, autostart entry and session launcher templates
+- ca0babc cpu_pct in every stats record
+- d835e8b Rotating farm.log with start, stop and crash lines on persisting runs
+- e20cf8b Plan phase 6 block 1: autostart service, crash restart, bounded log
+- 22b7591 Review phase 5 block 3, round 2: no blocking findings
+- 6cbfc0d Fix phase 5 block 3 round 1: store screenshot retaken in daylight with the heap clear
+- 8ee83bd Review phase 5 block 3, round 1: retake the store screenshot
+- 71c126b Docs for phase 5 block 3
+- cf7b661 Store counters: food in, used and over; tap on the surface drops food; director cuts to dropped food and follows trail recruits
+- 3f57bb9 Food store heap in the founding chamber
+- bbc68b8 Trail mask follows the surface; range turn-back waits before a new choice
+- 9d9177f Plan phase 5 block 3: food store and tap to drop food
+- eb55db8 Review phase 5 block 2, round 1: no blocking findings
+- c64da03 Docs for phase 5 block 2
+- d2fb59a Trail overlay for checks
+- cdbd048 Trail stats; trails fade when the food is gone
+- f6c8f26 Foragers lay trail on the way home; searching foragers choose whether to follow
+- f4a279d Trail pheromone grid that fades and spreads
+- 27624f5 Plan phase 5 block 2: pheromone trails
+- 4fbe8b5 Review phase 5 block 1, round 1: no blocking findings
+- 66eb121 Trim status
+- a5ba98b Docs for phase 5 block 1
+- aaf7da2 Food stats: items, loads, spawned, spoiled
+- af4083e Draw seeds, insects and honeydew on the surface
+- 1644cea Foragers find food only by touching it
+- 8b111bf Food items on the surface: kinds, spawning, spoiling, saved
+- e2c0a84 Baseline numbers before surface food
+- c72a03f Plan phase 5 block 1: food on the surface, found by touch, with the food demo
+- 3919607 Review phase 4 block 3, round 1: no blocking findings
+- 4a115c0 Docs for phase 4 block 3: decisions, status, device check
+- 402c259 Edge stats: edge_ms and edge_tiles
+- db0de3a Edge layer: pad each array once
+- 0107f9d Draw the ground from the edge layer: rounded edges and the wall line
+- e411f56 Edge layer: smoothed open and solid quarters, wall line, tiles
+- aed4343 Rooms test: a digger with no face may rest at once
+- ac2da04 Status: phase 4 block 3 planned
+- 3136f37 Plan phase 4 block 3: rounded edges, with the edge demo
+- 0a91770 Review phase 4 block 2, round 1: no blocking findings
+- 6ef9344 Docs for phase 4 block 2: decisions, status, README, device check
+- d013990 Camera follows the director's target in auto; cam_kind, cam_shots, cam_events stats
+- 797709a The auto director
+- ac5bf01 The simulation emits director events
+- a9f8cac Event list for the auto director
+- d857ff9 Status under 500 words
+- 2bc1418 Plan phase 4 block 2: the auto director
+- 107e6ec Review phase 4 block 1, round 1: no blocking findings
+- d41be84 Status under 500 words
+- 0936e73 Docs for phase 4 block 1: decisions, status, README touch and camera, device checks
+- d48dae2 Zoomed drawing, manual badge, camera stats and --camera
+- 8bc9c34 Ant farm camera: whole-step zoom, pan, pinch, double tap, back to auto
+- c48c835 Runner: gestures to modules, wake press used up, touch.gestures setting
+- 8b58d7d Gesture recognizer in the runner: tap, double tap, drag, pinch
+- 8effef2 Touch probe tool: records touch and mouse events, reports whether pinch arrives
+- 6798667 Plan phase 4 block 1: touch gestures, camera pan and zoom, zoomed drawing
+
+Logs: `.run-block/logs/overnight-20261208-2249` (git-ignored). Not run: the full test suite and soak runs. Nothing pushed, nothing merged into main.
