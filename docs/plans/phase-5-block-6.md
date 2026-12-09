@@ -50,20 +50,8 @@ Anything else in foraging or the storm rules.
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-5-block-6.md
-```
-
-Or unattended, in the terminal:
-
-```
-pwsh scripts/run-block.ps1 docs/plans/phase-5-block-6.md -OpusEffort medium
-```
-
-Or detached:
-
-```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-5-block-6.md -OpusEffort medium -NoQuestions > .run-block/phase-5-block-6.log 2>&1 &
+/review-block docs/plans/phase-5-block-6.md
 ```

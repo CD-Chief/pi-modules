@@ -2,13 +2,17 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-09 (phase 4 block 4 built).
+Updated 2026-12-09 (phase 5 block 6 built).
 
 ## Where we are
 
 Phases 1 and 2 are on `main` (7fa788c). On `dev`: phase 3 blocks 1 to 7, phases 4 (action camera, rounded edges), 5 (foraging, trails, food store), 6 (appliance: systemd service, farm.log, health tool) and 7 (weather, shelter, wash, live Open-Meteo) from the overnight run 2026-12-08 to 09; every block reviewed with no blocking findings. Per-block detail is in `docs/decisions.md` and the review files in `docs/plans/`.
 
 Next: push `dev`, CI green, a lifecycle run, the long checks, merge into `main` (owner).
+
+## Phase 5 block 6 (food unloaded before a role change)
+
+Built on `dev` (`docs/plans/phase-5-block-6.md`). `Colony.pick_role` leaves a worker carrying food alone, so it unloads at home and picks after. Fixes `test_room_digging_in_storm` (its setup also forced `dig` on carriers). Light checks pass (shelter, forage, roles, trails). Waiting: full suite on CI after the push. Saved data: no change.
 
 ## Phase 4 block 4 (blended terrain, look B)
 
