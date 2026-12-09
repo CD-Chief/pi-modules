@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ant farm: phase 8 block 1, a wider and taller world</title>
+<style>
+  html, body { margin: 0; background: #15171c; color: #d8dce4; font: 14px/1.45 system-ui, sans-serif; }
+  .wrap { margin: 16px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p { margin: 4px 0; max-width: 980px; }
+  .dim { color: #969ca8; }
+  .built { color: #b3916a; font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; align-items: center; }
+  button { background: #2a2e36; color: #d8dce4; border: 1px solid #444a55; padding: 5px 12px; border-radius: 4px; cursor: pointer; }
+  button.on { border-color: #b3916a; color: #b3916a; }
+  canvas { display: block; image-rendering: pixelated; border: 1px solid #444a55; cursor: grab; }
+  .screen { margin-top: 12px; }
+  .screen canvas { cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Phase 8 block 1: the world grows past one screen</h1>
+<p>Top: the whole world, one pixel per cell (about half the size the screen shows it). The bright box is what the
+screen shows at zoom 1 (400 by 240 cells, as today); drag it to pan, as a swipe would. Below: that view at screen
+size (2 pixels per cell). The dashed outline is today's 400 by 240 world: the live colony is carried into the
+middle of the new one, with new land on both sides and more sky on top.</p>
+<p class="dim">For scale: the ant is 6 cells long (about 4 mm), the grey trunk is a 120-cell tree (about 8 cm), the
+green tufts are 6 to 14 cells. Trees, grass and roots come in later blocks; here they only show how much sky each
+size leaves.</p>
+<div class="row" id="opts"></div>
+<p><span class="built">Chosen: D, 1200 x 360</span> (owner, 2026-12-09, from screenshots of A, B and C).</p>
+<canvas id="world"></canvas>
+<div class="screen"><canvas id="view" width="800" height="480"></canvas></div>
+<p id="note" class="dim"></p>
+</div>
+<script>
+const SIZES = [
+  {key: "A", w: 800, h: 320, label: "A: 800 x 320 (2 screens wide, +80 rows of sky)"},
+  {key: "B", w: 1200, h: 320, label: "B: 1200 x 320 (3 screens wide, +80 rows of sky)"},
+  {key: "C", w: 800, h: 360, label: "C: 800 x 360 (2 screens wide, +120 rows of sky)"},
+  {key: "D", w: 1200, h: 360, label: "D: 1200 x 360 (3 screens wide, +120 rows of sky)"},
+];
+const NOTES = {
+  A: "A: ground layers, memory about 25 MB more, a full terrain build about 0.8 s once per new world.",
+  B: "B: ground layers, memory about 40 MB more, a full terrain build about 1.2 s once per new world.",
+  C: "C: ground layers, memory about 30 MB more, a full terrain build about 0.9 s once per new world.",
+  D: "D: ground layers, memory about 45 MB more, a full terrain build about 1.4 s once per new world.",
+};
+const C = {sky0: "#6fa8dc", sky1: "#a9d0ef", grass: "#4f8f3a", top: "#3f2a1a", dirt: "#5e3f27",
+  clay: "#6f4d33", stone: "#7d7872", tunnel: "#b3916a", ant: "#1a1310", trunk: "#6b665f",
+  crown: "#3d6e2c", tuft: "#5fa046"};
+const OLD_W = 400, OLD_H = 240;
+
+function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+function makeWorld(W, H) {
+  const top = H - OLD_H, ox = (W - OLD_W) / 2;
+  const r = rng(42), ph = [r() * 6, r() * 6, r() * 6];
+  const surf = [];
+  for (let x = 0; x < W; x++) {
+    const f = (x - ox) / OLD_W;   // the old world's curve, continued on both sides
+    const v = 0.24 * OLD_H + OLD_H * (0.035 * Math.sin(f * 6.3 + ph[0]) + 0.02 * Math.sin(f * 17 + ph[1])
+              + 0.008 * Math.sin(f * 41 + ph[2]));
+    surf.push(top + Math.max(0.18 * OLD_H, Math.min(0.30 * OLD_H, Math.round(v))));
+  }
+  const stones = [];
+  for (let i = 0; i < 70 * W / OLD_W; i++) stones.push([r() * W, top + 70 + r() * (OLD_H - 70), 1 + r() * 3]);
+  return {W, H, top, ox, surf, stones};
+}
+
+function paint(ctx, wd, s) {   // s: px per cell
+  const {W, H, top, surf} = wd;
+  const g = ctx.createLinearGradient(0, 0, 0, (top + 58) * s);
+  g.addColorStop(0, C.sky0); g.addColorStop(1, C.sky1);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W * s, H * s);
+  for (let x = 0; x < W; x++) {
+    const y = surf[x], clay = top + Math.round(0.82 * OLD_H);
+    ctx.fillStyle = C.grass; ctx.fillRect(x * s, y * s, s, s);
+    ctx.fillStyle = C.top; ctx.fillRect(x * s, (y + 1) * s, s, 17 * s);
+    ctx.fillStyle = C.dirt; ctx.fillRect(x * s, (y + 18) * s, s, (clay - y - 18) * s);
+    ctx.fillStyle = C.clay; ctx.fillRect(x * s, clay * s, s, (H - clay) * s);
+  }
+  ctx.fillStyle = C.stone;
+  for (const [x, y, rr] of wd.stones) { ctx.beginPath(); ctx.arc(x * s, y * s, rr * s, 0, 7); ctx.fill(); }
+  // a sample nest under the old world's middle
+  const nx = Math.round(wd.ox + 200), ny = surf[nx];
+  ctx.fillStyle = C.tunnel;
+  ctx.fillRect((nx - 2) * s, ny * s, 6 * s, 16 * s);
+  ctx.fillRect((nx - 8) * s, (ny + 16) * s, 18 * s, 7 * s);
+  ctx.fillRect((nx + 8) * s, (ny + 30) * s, 4 * s, 20 * s);
+  ctx.fillRect((nx - 4) * s, (ny + 50) * s, 22 * s, 6 * s);
+  // tree for scale, left of the nest
+  const tx = Math.round(wd.ox + 120), ty = surf[tx];
+  ctx.fillStyle = C.trunk; ctx.fillRect((tx - 5) * s, (ty - 120) * s, 10 * s, 120 * s);
+  ctx.fillStyle = C.crown; ctx.beginPath(); ctx.ellipse(tx * s, (ty - 125) * s, 38 * s, 22 * s, 0, 0, 7); ctx.fill();
+  // tufts
+  ctx.fillStyle = C.tuft;
+  const r = rng(7);
+  for (let x = 6; x < W - 6; x += 9 + Math.floor(r() * 14)) {
+    const h = 6 + Math.floor(r() * 9);
+    ctx.fillRect(x * s, (surf[x] - h) * s, s, h * s);
+    ctx.fillRect((x + 2) * s, (surf[x + 2] - h + 3) * s, s, (h - 3) * s);
+  }
+  // an ant on the surface right of the nest
+  const ax = nx + 30;
+  ctx.fillStyle = C.ant; ctx.fillRect(ax * s, (surf[ax] - 2) * s, 6 * s, 2 * s);
+  // today's world
+  ctx.setLineDash([6, 4]); ctx.strokeStyle = "#d8dce4"; ctx.lineWidth = 1;
+  ctx.strokeRect(wd.ox * s + 0.5, top * s + 0.5, OLD_W * s - 1, OLD_H * s - 1); ctx.setLineDash([]);
+}
+
+let wd, view = {x: 0, y: 0}, base = document.createElement("canvas");
+const wc = document.getElementById("world"), vc = document.getElementById("view");
+
+function choose(sz) {
+  wd = makeWorld(sz.w, sz.h);
+  wc.width = sz.w; wc.height = sz.h;
+  base.width = sz.w * 2; base.height = sz.h * 2;
+  paint(base.getContext("2d"), wd, 2);
+  view.x = wd.ox; view.y = wd.top;    // the wide shot: today's picture
+  document.querySelectorAll("#opts button").forEach(b => b.classList.toggle("on", b.dataset.k === sz.key));
+  document.getElementById("note").textContent = NOTES[sz.key];
+  draw();
+}
+
+function draw() {
+  const ctx = wc.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(base, 0, 0, wd.W, wd.H);
+  ctx.strokeStyle = "#ffe066"; ctx.lineWidth = 2;
+  ctx.strokeRect(view.x + 1, view.y + 1, 398, 238);
+  const v = vc.getContext("2d");
+  v.imageSmoothingEnabled = false;
+  v.drawImage(base, view.x * 2, view.y * 2, 800, 480, 0, 0, 800, 480);
+}
+
+let drag = null;
+wc.addEventListener("pointerdown", e => { drag = {x: e.offsetX - view.x, y: e.offsetY - view.y}; wc.setPointerCapture(e.pointerId); });
+wc.addEventListener("pointermove", e => {
+  if (!drag) return;
+  view.x = Math.max(0, Math.min(wd.W - 400, Math.round(e.offsetX - drag.x)));
+  view.y = Math.max(0, Math.min(wd.H - 240, Math.round(e.offsetY - drag.y)));
+  draw();
+});
+wc.addEventListener("pointerup", () => drag = null);
+
+const opts = document.getElementById("opts");
+for (const sz of SIZES) {
+  const b = document.createElement("button");
+  b.textContent = sz.label; b.dataset.k = sz.key; b.onclick = () => choose(sz);
+  opts.appendChild(b);
+}
+choose(SIZES.find(s => "#" + s.key === location.hash) || SIZES[3]);
+</script>
+</body>
+</html>

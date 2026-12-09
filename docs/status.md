@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-09 (phases 3 to 7 merged into `main`, live farm updated).
+Updated 2026-12-09 (phase 8 block 1 planned).
 
 ## Where we are
 
@@ -33,7 +33,7 @@ Updated 2026-12-09 to ac0e178 (`docs/live-farm.md`). Backup of the data before t
    - touch on the real screen: run the touch probe, then swipe, pinch, double tap and the 30 s return (first real use of touch);
    - terrain look B, weather and camera pace at arm's length.
 2. Read `docs/owner-review.md`: choices the overnight run made for the owner.
-3. Phase 8 (living surface: wider world, grass, climbing, trees, aphids, creatures, wind) is next in `docs/roadmap.md` (owner, 2026-12-09). The farm already runs 16 to 18 percent CPU in rain against a 10 percent target, so every block holds the load. Phase 9 (threats) follows; do not start it until the owner asks.
+3. Phase 8 (living surface), block 1 planned: `docs/plans/phase-8-block-1.md` (world 1200x360, drawn by view, wide shot on the nest, live colony carried in; demo `docs/design/phase-8-block-1.html`). Next: build it. The farm already runs 16 to 18 percent CPU in rain against a 10 percent target, so every block holds the load (budget in the plan). Phase 9 (threats) follows; do not start it until the owner asks.
 
 ## Saved data
 
