@@ -7,15 +7,6 @@ import main as main_mod
 from runner import applog
 
 
-@pytest.fixture(autouse=True)
-def reset_log():
-    yield
-    log = logging.getLogger(applog.NAME)
-    for h in list(log.handlers):
-        h.close()
-        log.removeHandler(h)
-
-
 def test_rotation_bounded(tmp_path):
     log = applog.open_log(str(tmp_path), max_bytes=200, keep=2)
     for i in range(200):
