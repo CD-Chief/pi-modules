@@ -3,6 +3,8 @@ cover, gloom, rain, wind and soil wetness on the sky clock. Not saved."""
 import datetime
 import random
 
+from runner.openmeteo import RAIN_CODES
+
 from . import config as C
 
 _plans = {}
@@ -67,39 +69,84 @@ def _toward(v, target, step):
     return max(target, v - step)
 
 
+def live_state(sample):
+    """(state, strength) for an Open-Meteo sample."""
+    if sample.code in RAIN_CODES:
+        if sample.code in C.LIVE_THUNDER:
+            strength = 1.0
+        elif sample.code in C.LIVE_DRIZZLE:
+            strength = 0.3
+        else:
+            strength = _clamp(0.3 + sample.precip / 4, 0.3, 1.0)
+        return "rain", round(strength, 2)
+    if sample.wind >= C.LIVE_WIND_KMH or sample.gust >= C.LIVE_GUST_KMH:
+        k = max((sample.wind - 20) / 30, (sample.gust - 30) / 40)
+        return "wind", round(_clamp(k, 0.5, 1.0), 2)
+    if sample.code in C.LIVE_CLOUDY_CODES or sample.cloud >= C.LIVE_CLOUDY_PCT:
+        return "cloudy", 0.0
+    return "clear", 0.0
+
+
+def _look(state, strength, rain_left):
+    """(cover, gloom, rain, wind) for a state; clouds build up when rain is rain_left s away."""
+    cover, gloom = C.WEATHER_LOOK[state]
+    rain = strength if state == "rain" else 0.0
+    wind = strength if state == "wind" else (0.15 * strength if state == "rain" else 0.0)
+    if state == "cloudy" and rain_left is not None and 0 <= rain_left < C.PRE_RAIN_S:
+        k = 1 - rain_left / C.PRE_RAIN_S
+        rc, rg = C.WEATHER_LOOK["rain"]
+        cover += (rc - cover) * k
+        gloom += (rg - gloom) * k
+    return cover, gloom, rain, wind
+
+
 class Weather:
-    def __init__(self, seed, fixed=None):
+    def __init__(self, seed, fixed=None, live=None):
         self.seed = seed
         self.fixed = fixed
+        self.live = live
+        self.age = None          # s since the live sample at the last targets(), or None
         self.state = fixed or "clear"
         self.strength = 0.0
         self.src = "fixed" if fixed else "sim"
         self.cover = self.gloom = self.rain = self.wind = self.wet = 0.0
         self.last = None
 
+    def _live_sample(self, when):
+        if self.fixed or self.live is None:
+            return None
+        sample = self.live.latest()
+        if sample is None:
+            self.age = None
+            return None
+        age = when.timestamp() - sample.t
+        self.age = age
+        if -C.LIVE_SKEW_S < age < C.LIVE_STALE_S:
+            return sample
+        return None
+
     def targets(self, when):
         """(state, strength, cover, gloom, rain, wind) the weather moves toward at `when`."""
+        sample = self._live_sample(when)
+        rain_left = None
         if self.fixed:
             state = self.fixed
             strength = C.WEATHER_FIXED_STRENGTH.get(state, 0.0)
-            nxt = None
-            seg_end = None
+            self.src = "fixed"
+        elif sample is not None:
+            state, strength = live_state(sample)
+            if sample.rain_at is not None:
+                rain_left = sample.rain_at - when.timestamp()
+            self.src = "live"
         else:
             seg, nxt = segment_at(self.seed, when)
-            state, strength, seg_end = seg[0], seg[3], seg[2]
-        cover, gloom = C.WEATHER_LOOK[state]
-        rain = strength if state == "rain" else 0.0
-        wind = strength if state == "wind" else (0.15 * strength if state == "rain" else 0.0)
-        if state == "cloudy" and nxt is not None and nxt[0] == "rain":
-            start = datetime.datetime.combine(when.date(), datetime.time(), when.tzinfo) \
-                + datetime.timedelta(hours=seg_end)
-            left = (start - when).total_seconds()
-            if 0 <= left < C.PRE_RAIN_S:
-                k = 1 - left / C.PRE_RAIN_S
-                rc, rg = C.WEATHER_LOOK["rain"]
-                cover += (rc - cover) * k
-                gloom += (rg - gloom) * k
-        return state, strength, cover, gloom, rain, wind
+            state, strength = seg[0], seg[3]
+            if nxt[0] == "rain":
+                start = datetime.datetime.combine(when.date(), datetime.time(), when.tzinfo) \
+                    + datetime.timedelta(hours=seg[2])
+                rain_left = (start - when).total_seconds()
+            self.src = "sim"
+        return (state, strength) + _look(state, strength, rain_left)
 
     def update(self, when):
         """Move toward the targets at `when`. True when any value changed."""
@@ -127,4 +174,7 @@ class Weather:
     def stats(self):
         return {"weather": self.state, "weather_src": self.src, "rain": round(self.rain, 2),
                 "wind": round(self.wind, 2), "cover": round(self.cover, 2),
-                "wet": round(self.wet, 2)}
+                "wet": round(self.wet, 2),
+                "wx_ok": getattr(self.live, "ok", 0) if self.live else 0,
+                "wx_fail": getattr(self.live, "fail", 0) if self.live else 0,
+                "wx_age": int(self.age) if (self.live and self.age is not None) else -1}

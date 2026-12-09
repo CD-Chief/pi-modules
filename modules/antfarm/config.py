@@ -303,6 +303,15 @@ PRE_RAIN_S = 1200.0        # clouds thicken and darken this long before rain
 WET_UP_S = 1800.0          # full rain soaks the soil in this long
 WET_DRY_S = 10800.0        # soil dries from 1 to 0 in this long
 WEATHER_FIXED_STRENGTH = {"rain": 0.8, "wind": 1.0}   # strength under --weather
+# Live weather (phase 7 block 4): Open-Meteo samples mapped onto the four states
+LIVE_STALE_S = 2400.0      # wall s without a good sample before the simulated weather returns
+LIVE_SKEW_S = 900.0        # a sample up to this far in the future still counts (clock skew)
+LIVE_CLOUDY_PCT = 60       # cloud cover percent that reads as cloudy
+LIVE_WIND_KMH = 30.0       # mean wind for the wind state
+LIVE_GUST_KMH = 45.0       # or gusts this strong
+LIVE_THUNDER = (95, 96, 99)
+LIVE_DRIZZLE = (51, 53, 55, 56, 57)
+LIVE_CLOUDY_CODES = (2, 3, 45, 48, 71, 73, 75, 77, 85, 86)   # fog and snow show as cloudy
 WIND_SLANT = 0.5           # screen px sideways per px fallen at wind 1
 
 # Rain drops and wet soil (phase 7 block 1, looks A)
