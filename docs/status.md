@@ -20,10 +20,10 @@ Updated 2026-12-09 to 3ed613c on `dev` (phase 8 fix 2, reviewed) (`docs/live-far
 
 ## Phase 8 (done so far: blocks 1 and 2, fixes 1 and 2, all reviewed with no blocking findings)
 
-- Block 1: world 1200x360, drawn by view, old 400x240 saves carried into the middle. Minor left: zoom 1 draw over budget (device check), a ridge at the migration seam.
-- Block 2: true-scale grass on a back layer (`plants.py`), nothing saved. Minor left: rain draw1 and the 42 ms plant repaint (device check).
+- Block 1: world 1200x360, drawn by view. Minor left: zoom 1 draw budget (device check), a seam ridge.
+- Block 2: true-scale grass (`plants.py`). Minor left: rain draw1, 42 ms plant repaint (device check).
 - Fix 1: the camera clock realigned on resume, so close-ups show again.
-- Fix 2: ants settle on a quiet floor cell instead of the doorway (live-save copy: peak stack 5 to 1). Stat `rest_stack` reaches stats.jsonl from aa9bcee (not yet on the live farm).
+- Fix 2: ants settle on a quiet floor cell instead of the doorway. Stat `rest_stack`.
 - Fix 3 (built, not reviewed): food over the whole surface at the old density, forage range 90 growing 2 cells per worker to 200, a column index for the touch check, food blits culled to the view. Live-save copy, 3 days: intake 0.507 a day against need 0.477, 46 items left (before: 0.273 against 0.343, none). 150 workers: tick +10 percent. Stat `forage_range`. Needs deploying to the live farm after review (`docs/live-farm.md`, "Update it").
 - Not run: full suite, soak (CI on push). Plans, reviews and numbers: `docs/plans/phase-8-*`, `docs/decisions.md`.
 
