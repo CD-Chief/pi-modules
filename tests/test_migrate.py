@@ -1,9 +1,11 @@
 """A 400x240 save carried into the 1200x360 world (phase 8 block 1)."""
+import base64
 import copy
 import gzip
 import json
 import os
 import random
+import zlib
 
 import pytest
 
@@ -48,8 +50,6 @@ def test_restore_gives_the_new_size(migrated):
 
 
 def test_pasted_block_equals_the_old_cells(old, migrated):
-    import base64
-    import zlib
     import numpy as np
     world = migrated[0]
     raw = zlib.decompress(base64.b64decode(old["world"]["cells"]))
@@ -67,8 +67,6 @@ def test_surface_meets_the_seams_in_steps(migrated):
 
 
 def test_things_sit_on_the_old_material(old, migrated):
-    import base64
-    import zlib
     import numpy as np
     world, colony, _ = migrated
     cells = np.frombuffer(zlib.decompress(base64.b64decode(old["world"]["cells"])),
@@ -198,8 +196,6 @@ def test_a_colony_without_a_nest_migrates():
     w = W.World(3)
     # build a 400x240 save by hand from the old shape: a flying queen, no nest
     d = {"format": 1, "module": "antfarm", "sim_time": 5.0, "end_left": 0.0, "summary": None}
-    import base64
-    import zlib
     import numpy as np
     cells = np.zeros((240, 400), np.uint8)
     surf = [60] * 400
@@ -215,3 +211,39 @@ def test_a_colony_without_a_nest_migrates():
     world, colony, _ = S.restore(d)
     assert colony.nest is None
     assert colony.queen.sx == q["sx"] + OX and colony.queen.fy == q["fy"] + OY
+
+
+def _topsoil_end(world, x):
+    y = world.surface[x]
+    while y < C.GRID_H and int(world.cells[y, x]) in (W.GRASS, W.TOPSOIL, W.SPOIL, W.AIR):
+        y += 1
+    return y
+
+
+def test_side_land_continues_the_old_world_at_both_seams(migrated):
+    """No ridge: the new land follows the old world's own hill and layer curves, so at each
+    seam the ground and the topsoil line meet within a cell or two."""
+    world, _, _ = migrated
+    s = world.surface
+    for a, b in ((OX - 1, OX), (OX + 399, OX + 400)):
+        assert abs(s[a] - s[b]) <= C.MAX_STEP
+        assert abs(_topsoil_end(world, a) - _topsoil_end(world, b)) <= 2
+    side = list(range(0, OX)) + list(range(OX + 400, C.GRID_W))
+    span = [s[x] for x in side[OX - C.SEAM_BLEND:OX] + side[OX:OX + C.SEAM_BLEND]]
+    assert max(span) - min(span) <= 12     # no climb to a peak at the seam
+
+
+def test_spoil_heaped_on_an_old_edge_is_not_followed(old):
+    """A spoil heap at the old world's edge column does not pull the side land up to it."""
+    d = copy.deepcopy(old)
+    w = d["world"]
+    cells = W.World.carried(w, OX, OY).cells[OY:OY + 240, OX:OX + 400].copy()
+    surf = list(w["surface"])
+    top = surf[0]
+    for y in range(top - 10, top):
+        cells[y, 0] = W.SPOIL
+    surf[0] = top - 10
+    w["cells"] = base64.b64encode(zlib.compress(cells.tobytes(), 6)).decode("ascii")
+    w["surface"] = surf
+    world = W.World.carried(w, OX, OY)
+    assert abs(world.surface[OX - 1] - (top + OY)) <= C.MAX_STEP

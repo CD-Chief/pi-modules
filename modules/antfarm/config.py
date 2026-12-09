@@ -13,6 +13,7 @@ SURFACE_MIN = 0.18
 SURFACE_MAX = 0.30
 SURFACE_MID = 0.24
 MAX_STEP = 1              # cells between neighbouring columns, so ants can walk it
+SEAM_BLEND = 40           # columns over which carried-in side land eases to the old edge
 TOPSOIL_DEPTH = 17        # rows below the grass row
 TOPSOIL_WAVE = 2          # boundary wobble in rows
 CLAY_START = 0.82         # fraction of the ground height where clay begins
