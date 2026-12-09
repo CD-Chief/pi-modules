@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-09 (phase 8 block 1 reviewed and fixed after CI; block 2 planned; the live colony tidied by hand).
+Updated 2026-12-09 (phase 8 block 2 built, not reviewed).
 
 ## Where we are
 
@@ -34,10 +34,18 @@ World 1200x360 cells (`GRID_W`, `GRID_H`, `SKY_TOP` 120), drawn by view, wide sh
 - Screenshots: `.screenshots/phase-8-block-1/`. A small ridge shows at the seam where new land meets the old surface (steps of 1).
 - Tests of `test_render.py` run at the legacy 400x240 size (fixture); the view tests are in `test_render_view.py`.
 
+## Phase 8 block 2 (built, not reviewed)
+
+True-scale grass on a back layer: `modules/antfarm/plants.py` (seeded clumps, tufts, clover, rosettes; `blade_outline`; `shown`), `Renderer._paint_flora` (layer between sky and ground, colourkeyed, painted only near the view), stats `plants`, `flora_ms`, `flora_builds`. Nothing saved. Plan: `docs/plans/phase-8-block-2.md`. Steps committed on `dev`, not pushed.
+
+- Light checks pass: pyflakes, `test_plants`, `test_render`, `test_render_view`, `test_modules`. Not run: full suite, soak (CI on push).
+- Numbers (decisions rows "Phase 8 block 2 against the baseline"): the farm on the same Pi makes them noisy; rain draw1 reads +16 to +38 percent and CPU up to +1.6 points against baselines that differ by 25 percent among themselves. A plant repaint is about 42 ms (once per light or wet step). For the review.
+- Screenshots: `.screenshots/phase-8-block-2/` (noon, night, rain, zoom3). No ant-at-base or mound shot.
+
 ## Next
 
-1. Phase 8 block 2 planned: `docs/plans/phase-8-block-2.md` (true-scale thick grass on a back layer, demo `docs/design/phase-8-block-2.html` option D). Next: build it. Block 1 CI fixes pushed 2026-12-09 (decisions rows "CI run ..."); check the CI result first.
-2. Owner device checks in `docs/owner-todo.md`: the phase 8 block 1 section first (backup, update, edges, wide shot, CPU in rain), then install the phase 6 service and the touch checks.
+1. Review phase 8 block 2, then the fixes. Check the CI result of the last push first.
+2. Owner device checks in `docs/owner-todo.md`: phase 8 block 2 (grass at arm's length, night, rain, CPU), then phase 8 block 1, then install the phase 6 service and the touch checks.
 3. Read `docs/owner-review.md`: choices the overnight run made for the owner.
 4. Phase 9 (threats) follows phase 8; do not start it until the owner asks.
 

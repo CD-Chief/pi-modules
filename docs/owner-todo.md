@@ -144,3 +144,11 @@ Things the owner does by hand.
 - Swipe to both world edges (they stop at the edge), pinch to zoom, double tap: the wide shot should return to the nest within 30 s, centred on the entrance.
 - CPU in rain against the baseline: `python3 tools/health.py` (CPU median); the baseline before this block was 16 to 18 percent in rain on the farm, 13 percent in `tools/perf.py`.
 - The live colony carried over: workers, brood, rooms, items and the food store as before; new land on both sides and more sky above.
+
+## Phase 8 block 2: device checks (not run overnight)
+
+- Look at the grass at arm's length: are the blades thick enough, and do they hide too much of the sky or the ants? Tell the planner if clumps should be fewer or thinner (`PLANT_CLUMPS_PER_400`, `PLANT_BLADE_W` in `config.py`).
+- The mound and the entrance should be bare of grass; after rain washes the mound, grass should come back there.
+- Night: the grass is dim, not bright green. Rain: it is darker, with the ground.
+- Dusk and dawn: watch for a brief stall (a plant repaint is about 42 ms on the Pi) when the light steps.
+- CPU against the block 1 numbers: `python3 tools/health.py` (CPU median, rain and clear).
