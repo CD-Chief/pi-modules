@@ -145,6 +145,8 @@ Built 2026-12-09. Steps 2 and 3 share one commit. Tuning run: no values changed 
 
 ## Next steps
 
+Review round 1: no blocking findings (two minor, can wait). Next: plan phase 5 block 3 (food store and touch).
+
 ```
 /clear
 ```
@@ -152,11 +154,11 @@ Built 2026-12-09. Steps 2 and 3 share one commit. Tuning run: no values changed 
 /model opus
 ```
 ```
-/review-block docs/plans/phase-5-block-2.md
+/plan-next phase 5
 ```
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 5" -MaxBlocks 1 -OpusEffort medium
 ```
 ```
-setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 5" -MaxBlocks 1 -NoQuestions -OpusEffort medium > .run-block/phase-5-block-2.log 2>&1 &
+setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 5" -MaxBlocks 1 -NoQuestions -OpusEffort medium > .run-block/phase-5-block-3.log 2>&1 &
 ```
