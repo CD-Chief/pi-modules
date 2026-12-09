@@ -20,6 +20,7 @@ How the farm on the screen runs, saves and gets updated. Phase 6 (appliance) rep
 | 2026-12-09 | 1dd923d | `ROOM_ANT` 10 (CI passed, not reviewed); resumed with 70 ants; backup `/home/pi/farm-data.backup-2026-12-09-roomant` |
 | 2026-12-09 | 3ed613c | phase 8 fix 2 (reviewed): ants settle on a quiet floor cell instead of resting at the doorway; resumed with 69 ants; backup `/home/pi/farm-data.backup-2026-12-09-fix2` |
 | 2026-12-09 | 0c0c357 | phase 8 fix 3 (reviewed): food over the whole surface, forage range grows with the colony (140 at resume); resumed with 74 ants; backup `/home/pi/farm-data.backup-2026-12-09-fix3` |
+| 2026-12-09 | f59c550 | phase 8 fix 4 (reviewed; CI failed only `test_every_field_is_classified`, `prev_n` not classified for migration, no runtime effect): ants keep the floor pose on low mound steps, the mound relaxes; resumed with 73 ants; backup `/home/pi/farm-data.backup-2026-12-09-fix4` |
 
 ## Install the service
 
