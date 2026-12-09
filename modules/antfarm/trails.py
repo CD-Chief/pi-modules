@@ -47,10 +47,20 @@ class Trails:
         self.empty = True
         self.ms = 0.0
         self.steps = 0          # bumped on every grid step (the overlay rebuilds on it)
-        band = min(C.GRID_H, max(world.surface) + 1)
+        self.band = 0
+        self._mask()
+
+    def _mask(self):
+        """Band and above-ground mask from the world's surface; cells left outside the new
+        band are zeroed so nothing lies outside the stepped rows."""
+        w = self.world
+        self.rev = getattr(w, "surface_rev", 0)
+        band = min(C.GRID_H, max(w.surface) + 1)
+        if band < self.band:
+            self.grid[band:self.band] = 0.0
         rows = np.arange(band).reshape(band, 1)
         self.band = band
-        self.above = (rows < np.asarray(world.surface).reshape(1, C.GRID_W)).astype(np.uint8)
+        self.above = (rows < np.asarray(w.surface).reshape(1, C.GRID_W)).astype(np.uint8)
 
     def lay(self, x, y, amount):
         if amount <= 0 or not (0 <= x < C.GRID_W and 0 <= y < C.GRID_H):
@@ -64,6 +74,8 @@ class Trails:
         return 0.0
 
     def step(self, dt):
+        if getattr(self.world, "surface_rev", 0) != self.rev:
+            self._mask()
         self.acc += dt
         if self.empty:
             self.acc = min(self.acc, C.PHER_STEP_S)

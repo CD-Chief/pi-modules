@@ -690,6 +690,7 @@ class Colony:
                             break
                 if (nx, ny) == (x, y):
                     w.surface[x] = min(w.surface[x], y)
+                    w.surface_rev += 1
                     self.spoil += 1
                     continue
                 w.set_cell(x, y, W.AIR)
@@ -739,6 +740,7 @@ class Colony:
         while y < C.GRID_H and not w.is_solid(x, y):
             y += 1
         w.surface[x] = y
+        w.surface_rev += 1
         self.worn += 1
         return True
 

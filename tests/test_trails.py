@@ -288,3 +288,28 @@ def test_trail_fades_when_food_gone(monkeypatch):
     for k in ("trail_max", "trail_cells", "followers", "trail_follows", "trail_ignores",
               "trail_ms"):
         assert k in s
+
+
+def test_lowered_surface_steps_uncovered_cells():
+    w = FakeWorld(surface=40)
+    w.surface_rev = 0
+    tr = Trails(w)
+    w.surface[70] = 45                      # worn: cells 40..44 of column 70 now above ground
+    w.surface_rev += 1
+    tr.lay(70, 44, C.PHER_MAX)
+    steps(tr, math.ceil(Trails.fade_s() / C.PHER_STEP_S) + 1)
+    assert tr.stats()["trail_cells"] == 0
+    steps(tr, 200)
+    assert tr.empty
+
+
+def test_range_turn_back_waits(monkeypatch):
+    w, col, a, it, cx = one_forager(monkeypatch, dx=40)
+    col.foods = []
+    a.x, a.y = fall(w, cx + C.FORAGE_RANGE + 2, 0)
+    a.task, a.pause, a.bout, a.trail_wait = "trail", 0.0, 100.0, 0.0
+    for x in range(a.x - 3, a.x + 4):
+        for y in range(a.y - 3, a.y + 1):
+            col.trails.lay(x, y, 3.0)
+    col.update(0.5)
+    assert a.task == "search" and a.trail_wait == pytest.approx(C.PHER_RECHECK_S)

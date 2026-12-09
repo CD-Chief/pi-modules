@@ -351,7 +351,7 @@ def _run_trail(a, dt, col):
         go_home(a, col)
         return
     if abs(a.x - entrance_x(col.nest)) > C.FORAGE_RANGE:
-        a.task = "search"
+        _lost(a)
         return
     if a.liberty > 0 and rng.random() < dt * a.liberty / C.PHER_LEAVE_S:
         _lost(a)

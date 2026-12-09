@@ -29,6 +29,7 @@ class World:
         self._place_stones(rng)
         self.shade = self._make_shade(rng)
         self.version = 0
+        self.surface_rev = 0
         self._derive()
 
     def _derive(self):
@@ -71,6 +72,7 @@ class World:
         w.cells = unpack(d["cells"])
         w.shade = unpack(d["shade"])
         w.version = d["version"]
+        w.surface_rev = 0
         w._derive()
         return w
 
