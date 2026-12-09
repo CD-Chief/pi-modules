@@ -9,3 +9,8 @@ Verdict: fix the findings above
 ### Fixes
 1. Fixed (e901074): dig stimulus 0 while the rain plug is in, `_start_dig` sends the ant home, a carrier drops its spoil where it is while plugged, and `everyone_in` waits for diggers carrying spoil; test `test_room_digging_in_storm` (room planned, storm, no one left carrying, plug reopens after the hold).
 2. Fixed (e901074): `test_storm_preempts` now runs the director: a storm cuts a held dig shot short.
+
+## Round 2, 2026-12-09, against main...HEAD (d45a5c0)
+Round 1 fixes checked: finding 1 fixed in e901074 (dig stimulus 0 while `rain_plug`, `_start_dig` goes home, a carrier drops its spoil where it is while plugged, `everyone_in` waits for spoil carriers; `test_room_digging_in_storm` covers a room planned in a storm, no one left carrying, plug reopened after the hold). Finding 2 fixed (`test_storm_preempts` runs the director and a storm cuts a held dig shot short). Reran shelter, roles, director tests (41 passed), pyflakes clean.
+
+Verdict: No blocking findings

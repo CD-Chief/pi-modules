@@ -120,7 +120,7 @@ Provisional (overnight); see `docs/owner-review.md`, "Plan phase 7 block 2".
 /model opus
 ```
 ```
-/review-block docs/plans/phase-7-block-2.md
+/plan-next phase 7
 ```
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 7" -MaxBlocks 1 -OpusEffort medium
