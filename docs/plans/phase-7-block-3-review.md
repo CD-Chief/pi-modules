@@ -1,0 +1,7 @@
+# Phase 7 block 3 review
+
+## Round 1, 2026-12-09, against main...HEAD (44ae20a)
+1. [blocking] .screenshots/phase-7-block-3/after.png, plan mismatch: "Done when" asks for screenshots that show a lower, wider mound after rain. The after run moved 13 grains (0 slid) and then the colony ended of age and stopped updating, so after.png is covered by the "Colony 2 has ended" overlay and the mound (columns 0 to 15) is about one row lower and no wider; measured top rows at x 0 to 20 px go from 127 to 135, nothing else changes. The screenshot does not show the wash working. Fix expected: redo the pair with the rain applied to a colony that keeps running for the whole wet part (start the rain before the colony nears its end, or pick a tick count and seed where it lives through about 3000 sim s of rain 0.8, which is about 160 grains), so after.png has no end overlay and the mound is clearly lower; if this mound cannot widen because it is walled by the grid edge and the keep, say so in status.md and add a second pair (or a headless frame from the test mound at x 350) that shows a slide.
+2. [minor] tests/test_wash.py:76, the flat-layer half of test_tall_pile_slides_flat_layer_washes sits under an `if`, so it passes without asserting anything when the ground at columns 340 to 344 is not flat; build the layer on a column pair that is known flat (or assert the condition) so the wash path is always checked.
+
+Verdict: fix the findings above
