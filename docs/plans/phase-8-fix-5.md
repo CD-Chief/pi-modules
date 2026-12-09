@@ -36,7 +36,7 @@ Each foraging trip draws its own reach around the colony's range. Ants turn back
 - Headless check on a copy of the live save in the scratchpad (never write `/home/pi/farm-data`; use `/home/pi/farm-data.backup-2026-12-09-fix3` or a fresh copy of `save.json`). 3 colony days (2592 sim s) on 0c0c357 (fix 3) and on the new code. Record workers, `food_in_d`, `food_use_d`, `food_need_d`, food items on the surface, foragers, `forage_range`, `scouts`, `forage_far`, food taken past the range, searchers underground at the end, and the left and right split of foragers above ground, in a decisions row. Expected: intake at least fix 3's, food taken past the range above 0, the split within 35 to 65 percent, and searchers underground well under fix 3's.
 - If intake drops below fix 3's, try `REACH_F = (0.6, 1.1)` once and record both; if it is still lower, say so in status and stop for the owner.
 - Perf: `SDL_VIDEODRIVER=dummy python3 tools/perf.py --save tests/data/save-400x240.json.gz --warm 0 --weather rain`, before and after, numbers in the decisions row.
-- Light checks pass.
+- Light checks pass on each step's test files; the full suite passes on CI after the push.
 
 ## Steps
 
@@ -46,27 +46,27 @@ Each foraging trip draws its own reach around the colony's range. Ants turn back
    - `out`: draw the trip only when `a.timer <= 0`; `_start_forage` sets `a.timer = 0`. The search heading comes from `a.side`.
    - `search`: soft turn-back by `a.reach`, backstop at `a.reach + REACH_SLACK`.
    - Tests: reach draw ranges and scout share over 2000 draws with a fixed seed; spread of turn-back points; side split; the fix 3 test `test_search_turns_back_at_wide_range` changed to the backstop (an ant past `reach + REACH_SLACK` turns back), keeping its intent.
-   - Check: `python3 -m pytest -q tests/test_forage.py tests/test_state.py tests/test_migrate.py tests/test_ants.py`, then pyflakes on `modules/antfarm tests/test_forage.py`.
+   - Check: `timeout 300 python3 -m pytest -q tests/test_forage.py tests/test_state.py`, then pyflakes on `modules/antfarm tests/test_forage.py`.
 
 2. Searchers walk out of the shaft, trails are not cut off (`modules/antfarm/workers.py`, `tests/test_forage.py`, `tests/test_trails.py`).
    - Shaft rule in `search` as in Done when.
    - Remove the range cut-off in `_run_trail`; set `a.reach` when a follower is lost.
    - Tests: the shaft searcher; a follower on a trail running past `forage_range(col)` stays on it to the end; `test_trails` cases that relied on the cut-off keep their intent (say which in the commit).
-   - Check: `python3 -m pytest -q tests/test_forage.py tests/test_trails.py tests/test_midden.py tests/test_shelter.py`, then pyflakes on `modules/antfarm tests`.
+   - Check: `timeout 300 python3 -m pytest -q tests/test_forage.py tests/test_trails.py`, then pyflakes on `modules/antfarm tests`.
 
 3. Rain washes trails (`modules/antfarm/config.py`, `modules/antfarm/trails.py`, `modules/antfarm/colony.py`, `tests/test_trails.py`).
    - `PHER_RAIN_WASH`, the `rain` argument, the call from `colony.py`.
    - Test as in Done when. `fade_s()` stays the dry fade.
-   - Check: `python3 -m pytest -q tests/test_trails.py tests/test_wash.py tests/test_weather.py`, then pyflakes on `modules/antfarm`.
+   - Check: `timeout 300 python3 -m pytest -q tests/test_trails.py`, then pyflakes on `modules/antfarm`.
 
 4. Stats (`modules/antfarm/colony.py`, `modules/antfarm/workers.py`, `modules/antfarm/__init__.py`, `tests/test_modules.py`).
    - `scouts`, `reach_max`, `forage_far` as in Done when.
-   - Check: `python3 -m pytest -q tests/test_modules.py tests/test_forage.py`, then pyflakes on `modules/antfarm`.
+   - Check: `timeout 300 python3 -m pytest -q tests/test_modules.py`, then pyflakes on `modules/antfarm`.
 
 5. Live-save check, perf, docs (`docs/decisions.md`, `docs/status.md`).
    - Run the headless check and perf as in Done when; one decisions row with the numbers.
    - Status: the fix, the numbers, and that the live farm needs it deployed after review (`docs/live-farm.md`, "Update it"). Also correct the "Live farm" line in status to 0c0c357 (fix 3, deployed 2026-12-09 22:23, see `docs/live-farm.md`).
-   - Check: `python3 -m pytest -q tests/test_modules.py tests/test_forage.py tests/test_trails.py`, then pyflakes on `modules/antfarm`.
+   - Check: pyflakes on `modules/antfarm`. Then push `dev`; CI runs the full suite (test_midden, test_shelter, test_wash, test_weather, test_migrate and test_ants included).
 
 ## Data model
 
