@@ -161,6 +161,16 @@ It reaches `night` when the sun is below -6 degrees and `day` from +3 degrees. T
 for `wake_seconds` and is not passed to the module. The original value is restored on exit. If
 the file is missing or not writable, one line goes to stderr and dimming stays off.
 
+## Live weather
+
+On the live farm the weather follows the real local weather from Open-Meteo (free, no key),
+fetched every 15 minutes in a background thread. The coordinates from `location` are rounded to
+1 decimal before the request and never logged. With no good reply for 40 minutes (no network)
+the simulated weather takes over, and live returns with the next good reply. Live is off for
+`--at`, `--sky-speed`, `--ticks`, `--screenshot`, `--weather`, the `0.0, 0.0` placeholder
+location, and with `"weather": {"live": false}` in `settings.local.json`. `--weather sim` runs
+the simulated weather on the live farm.
+
 ## Touch and camera
 
 The runner turns touch into gestures (`runner/gestures.py`) and hands them to the module. Mode

@@ -114,10 +114,10 @@ On the live farm the weather state follows the real weather outside within about
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-7-block-4.md
+/review-block docs/plans/phase-7-block-4.md
 ```
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-7-block-4.md -OpusEffort medium

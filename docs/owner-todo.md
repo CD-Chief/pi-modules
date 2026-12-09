@@ -129,3 +129,11 @@ Things the owner does by hand.
 
 - After a shower (or `cd /home/pi/modules && python3 main.py --weather rain` for half an hour), the spoil mound beside the entrance is lower and, where it had a steep step, wider.
 - On dry days the mound stays as it is.
+
+## Phase 7 block 4: live weather on the device
+
+- If `location` in `settings.local.json` is still `0.0, 0.0`, set the real latitude and longitude.
+- Restart the farm. After 1 minute: `cd /home/pi/modules && tail -n 1 data/antfarm/stats.jsonl` shows `"weather_src": "live"` and `wx_ok` at least 1; the state roughly matches the window.
+- Pull the network cable (on Wi-Fi: `nmcli radio wifi off`, you run it). Wait 45 minutes: `"weather_src": "sim"`, no traceback in `data/farm.log`, one `weather offline` line.
+- Plug back in (or `nmcli radio wifi on`). Within 5 minutes `"weather_src": "live"` again, and one `weather live` line.
+- To turn live weather off: `"weather": {"live": false}` in `settings.local.json`.
