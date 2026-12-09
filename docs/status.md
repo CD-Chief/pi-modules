@@ -8,7 +8,7 @@ Updated 2026-12-09 (phase 4 block 4 built).
 
 Phases 1 and 2 are on `main` (7fa788c). On `dev`: phase 3 blocks 1 to 7, phases 4 (action camera, rounded edges), 5 (foraging, trails, food store), 6 (appliance: systemd service, farm.log, health tool) and 7 (weather, shelter, wash, live Open-Meteo) from the overnight run 2026-12-08 to 09; every block reviewed with no blocking findings. Per-block detail is in `docs/decisions.md` and the review files in `docs/plans/`.
 
-Phase 7 block 5 is built and reviewed (CI test fixes). Next: push `dev`, CI green, a passing lifecycle run, the long checks, merge into `main` (owner).
+Next: push `dev`, CI green, a lifecycle run, the long checks, merge into `main` (owner).
 
 ## Phase 4 block 4 (blended terrain, look B)
 
