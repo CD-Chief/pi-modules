@@ -8,3 +8,9 @@ Plan: `docs/plans/phase-8-block-2.md`.
 3. [minor] docs/decisions.md, rows "Phase 8 block 2 against the baseline" and "Plant repaint costs about 42 ms": draw1 in rain reads +16 to +38 percent (budget 10) and a repaint is about 42 ms (plan: a few ms). The named remedy was applied once and the result written down, as the plan asks; the numbers are noisy with the farm running. Left for the device check in `docs/owner-todo.md` (dusk stall, CPU).
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed: `noon.png`, `mound.png`, `zoom3.png` retaken from the fixture save and read (nest, bare mound between clumps, blade bases on soil, ants in front); decisions row corrected. Commit: see the docs commit after the test commit.
+2. Fixed: the test now paints for a narrow view, moves out of the span and asserts `== builds + 1` (commit "Repaint test asserts exactly one repaint after the view leaves the painted span").
+3. Skipped: draw and repaint numbers are noisy with the farm running and are already on the device check in `docs/owner-todo.md` (dusk stall, CPU); no code change without a device reading.
+
