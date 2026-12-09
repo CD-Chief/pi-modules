@@ -69,7 +69,7 @@ QUEEN_SEARCH_EXTRA_S = 60.0
 MAX_TEST_WORKERS = 200
 
 # Navigation
-NAV_MAX_DIST = 240
+NAV_MAX_DIST = 720            # covers a scout home: FORAGE_MAX * SCOUT_REACH[1] + REACH_SLACK plus the nest (fix 5)
 NAV_REBUILD_S = 0.25
 NAV_CACHE = 24
 

@@ -356,7 +356,9 @@ def forage_range(col):
     return int(r) // C.FORAGE_STEP * C.FORAGE_STEP
 
 
-def out_field(col):
+def out_field(col, side=0):
+    """Nav field to the surface within the range outside keep; side +1 or -1 keeps only
+    that side of the entrance (a forager's side), 0 both."""
     world, nest = col.world, col.nest
     cx = entrance_x(nest)
     rng_x = forage_range(col)
@@ -366,11 +368,13 @@ def out_field(col):
         for x in range(max(0, cx - rng_x), min(C.GRID_W, cx + rng_x + 1)):
             if nest.keep[0] <= x <= nest.keep[1]:
                 continue
+            if (side > 0 and x < nest.keep[0]) or (side < 0 and x > nest.keep[1]):
+                continue
             y = world.surface[x] - 1
             if y >= 0 and world.walk[y * C.GRID_W + x]:
                 out.append((x, y, 0))
         return out
-    return col.nav.field(("out", rng_x), sources)
+    return col.nav.field(("out", rng_x, side), sources)
 
 
 def above_ground(world, a):
@@ -449,14 +453,13 @@ def _run_trail(a, dt, col):
 def _run_forage(a, dt, col):
     world, rng = col.world, col.rng
     if a.task == "out":
+        if a.timer <= 0:
+            new_trip(a, col)            # a new trip: side, reach and time drawn on leaving
         if above_ground(world, a) and not col.nest.keep[0] <= a.x <= col.nest.keep[1]:
             a.task = "search"
-            if a.timer <= 0:
-                new_trip(a, col)
-            # Its side, not where it came out: it may walk back over the mound.
             a.heading = 0 if a.side > 0 else 4
             return
-        f = out_field(col)
+        f = out_field(col, a.side)
         a.seek(dt, world, rng, f.dist, a.speed)
     elif a.task == "search":
         if not above_ground(world, a) and a.carrying is None:

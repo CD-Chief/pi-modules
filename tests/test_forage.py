@@ -226,8 +226,14 @@ def test_search_heading_from_side(monkeypatch):
     WK._run_forage(a, 0.01, col)
     assert a.task == "search" and a.heading == 0 and a.reach > 0 and a.timer > 0
     a.task, a.timer, a.side = "out", 0.0, -1
-    WK._run_forage(a, 0.01, col)
+    WK._run_forage(a, 0.01, col)      # already out on the right: heads left over the mound
     assert a.heading == 4 and a.x > cx
+    # The out field of a side has its sources on that side only.
+    xl, xr = col.nest.keep[0] - 3, col.nest.keep[1] + 3
+    il, ir = (w.surface[xl] - 1) * C.GRID_W + xl, (w.surface[xr] - 1) * C.GRID_W + xr
+    left, right = WK.out_field(col, -1).dist, WK.out_field(col, 1).dist
+    assert left[il] == 0 and left[ir] > 0
+    assert right[ir] == 0 and right[il] > 0
 
 
 def test_turn_back_spread(monkeypatch):
