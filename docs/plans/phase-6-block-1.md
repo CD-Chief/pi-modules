@@ -120,6 +120,8 @@ All provisional (overnight); see `docs/owner-review.md`, "Plan phase 6 block 1".
 
 ## Next steps
 
+Review round 2: no blocking findings. Next: plan phase 6 block 2.
+
 ```
 /clear
 ```
@@ -127,11 +129,11 @@ All provisional (overnight); see `docs/owner-review.md`, "Plan phase 6 block 1".
 /model opus
 ```
 ```
-/review-block docs/plans/phase-6-block-1.md
+/plan-next phase 6
 ```
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-6-block-1.md -OpusEffort medium
+pwsh scripts/run-block.ps1 -Phase "phase 6" -MaxBlocks 1 -OpusEffort medium
 ```
 ```
-setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-6-block-1.md -NoQuestions -OpusEffort medium > .run-block/phase-6-block-1.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 6" -MaxBlocks 1 -NoQuestions -OpusEffort medium > .run-block/phase-6.log 2>&1 &
 ```

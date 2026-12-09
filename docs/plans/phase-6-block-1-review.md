@@ -9,3 +9,10 @@ Verdict: fix the findings above
 ### Fixes
 1. Fixed in b2e0e16: autouse fixture in `tests/conftest.py` clears and closes the `farm` logger's handlers before and after every test; `pytest tests/test_recorder.py tests/test_applog.py` passes (14).
 2. Fixed in 73fe7b8: pygame import, `load_module` import and `pygame.init()` moved inside the logged `try`; `pygame.quit()` only when imported.
+
+## Round 2, 2026-12-09, against main...HEAD (2c78d43)
+Round 1 fixes checked: 1. `tests/conftest.py` clears and closes the `farm` logger's handlers before and after every test; `pytest -q tests/test_recorder.py tests/test_applog.py` passes in that order (14), and with the appliance tests (32). 2. pygame import, `load_module` import and `pygame.init()` now run inside the logged `try`; `pygame = None` guards `pygame.quit()` in `finally`; pyflakes clean.
+
+No new findings.
+
+Verdict: No blocking findings
