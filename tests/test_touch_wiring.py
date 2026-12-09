@@ -81,6 +81,7 @@ def farm_with_nest():
     m.colony.foods = []
     m.colony.food_next = 1e12
     m.camera = Camera(mono=clock)
+    m.camera.set_view(1, 400, 240)           # the left third, top: frame (0, 0)
     return m, clock
 
 
@@ -97,6 +98,22 @@ def test_tap_to_cell_mapping():
     m.camera.cx, m.camera.cy = 500.0, 300.0
     vx, vy, _, _ = m.camera.view()
     assert m.to_cell(90, 60) == (int((vx + 30) // 2), int((vy + 20) // 2))
+
+
+def test_tap_at_a_panned_zoom1_view():
+    from modules.antfarm import config as C
+    from modules.antfarm.camera import FRAME_W
+    m, clock = farm_with_nest()
+    m.camera.set_view(1, FRAME_W, 0)               # clamped: the far right, top
+    vx, vy, _, _ = m.camera.view()
+    assert vx == FRAME_W - 800
+    assert m.to_cell(100, 50) == ((vx + 100) // 2, (vy + 50) // 2)
+    assert m.to_cell(100, 50)[0] == (C.GRID_W * 2 - 800 + 100) // 2
+    m.camera = None                                # no camera: the frame centre view
+    cx, cy = m.to_cell(100, 50)
+    assert cx == (C.GRID_W * 2 - 800) // 2 // 2 + 50 and cy == (C.GRID_H * 2 - 480) // 2 // 2 + 25
+    m.handle_touch(100, 50)
+    assert m.last_tap == (cx, cy)
 
 
 def test_tap_drops_after_wait():

@@ -105,6 +105,13 @@ class Camera:
         self.mode = "auto"
         self.step_acc = 0.0
 
+    def snap(self):
+        """Jump to the auto target (a new camera starts on the wide shot, not mid frame)."""
+        self.zoom = self.target[0]
+        self.cx, self.cy = self.target[1], self.target[2]
+        self._clamp()
+        self.last_view = self.view()
+
     def set_view(self, zoom, cx, cy):
         self.zoom = min(max(int(zoom), 1), C.CAM_ZOOM_MAX)
         self.cx, self.cy = float(cx), float(cy)

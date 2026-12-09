@@ -1,5 +1,5 @@
 from modules.antfarm import config as C
-from modules.antfarm.camera import Camera
+from modules.antfarm.camera import FRAME_H, FRAME_W, Camera, view_size
 
 
 class Clock:
@@ -39,12 +39,26 @@ def test_clamp_edges():
     c.set_view(2, 400, 240)
     c.pan(5000, 5000)
     assert c.view()[:2] == (0, 0)
+    w, h = view_size(2)
     c.pan(-9000, -9000)
-    assert c.view()[:2] == (400, 240)
+    assert c.view()[:2] == (FRAME_W - w, FRAME_H - h)
     c.pan(9000, 0)
-    assert c.view()[:2] == (0, 240)
+    assert c.view()[:2] == (0, FRAME_H - h)
     c.pan(-9000, 9000)
-    assert c.view()[:2] == (400, 0)
+    assert c.view()[:2] == (FRAME_W - w, 0)
+
+
+def test_world_is_wider_than_the_view():
+    c, _ = cam()
+    assert FRAME_W == 2400 and FRAME_H == 720
+    c.set_view(1, 0, 0)
+    assert c.view() == (0, 0, 800, 480)
+    c.pan(-99999, 0)
+    assert c.view()[:2] == (FRAME_W - 800, 0)
+    c.pan(99999, 99999)
+    assert c.view()[:2] == (0, 0)
+    c.pan(0, -99999)
+    assert c.view()[:2] == (0, FRAME_H - 480)
 
 
 def test_zoom_about_keeps_point():
@@ -97,10 +111,10 @@ def test_idle_back_to_auto_and_ease():
     clk.t += 2
     c.tick()
     assert c.mode == "auto" and c.backs == 1
-    for _ in range(45):
+    for _ in range(120):
         clk.t += 1 / 15
         c.tick()
-    assert c.zoom == 1 and c.view() == (0, 0, 800, 480)
+    assert c.zoom == 1 and c.view() == ((FRAME_W - 800) // 2, (FRAME_H - 480) // 2, 800, 480)
 
 
 def test_tick_false_when_still():
@@ -134,7 +148,7 @@ def test_auto_eases_to_target():
     c, clk = cam()
     c.tick()
     c.set_target(2, 300, 180)
-    ticks(c, clk, 45)
+    ticks(c, clk, 90)
     assert c.zoom == 2 and c.view() == (100, 60, 400, 240)
 
 

@@ -12,7 +12,9 @@ from runner import openmeteo, savefile, sun
 from . import config as C
 from . import food as FD
 from . import palette
+from . import workers as WK
 from . import state
+from . import camera as camera_mod
 from .camera import Camera
 from .colony import Colony
 from .director import Director
@@ -66,6 +68,9 @@ class AntFarm(Module):
         self.camera = Camera()
         self.director = Director()
         self._build_world()
+        self.director.reset(self.colony)
+        self.camera.set_target(*self.director.target())
+        self.camera.snap()
         at = self.settings.get("camera_at")
         if at:
             self.camera.set_view(*at)
@@ -123,7 +128,7 @@ class AntFarm(Module):
         if self.camera is not None:
             self.camera.to_auto()
         if self.director is not None:
-            self.director.reset()
+            self.director.reset(self.colony)
         self._feed_weather()
         if self.sky is not None:
             self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony,
@@ -154,7 +159,9 @@ class AntFarm(Module):
 
     def end_colony(self):
         self.summary = self.colony.summary()
-        self.colony.events.emit("end", C.GRID_W // 2, C.GRID_H // 2)
+        nest = self.colony.nest
+        x = WK.entrance_x(nest) if nest is not None else C.GRID_W // 2
+        self.colony.events.emit("end", x, self.world.surface[x])
         self.write_history(self.summary)
         self.end_left = C.END_S
 
@@ -207,7 +214,7 @@ class AntFarm(Module):
             return
         col = self.colony
         target = self.director.step(self.sim_time, col.events,
-                                    lambda a: a is col.queen or a in col.workers)
+                                    lambda a: a is col.queen or a in col.workers, col)
         if self.camera is not None:
             self.camera.set_target(*target)
 
@@ -236,15 +243,18 @@ class AntFarm(Module):
     def to_cell(self, sx, sy):
         """A screen point to the cell under it, through the camera's view (zoom and pan)."""
         cam = self.camera
-        if cam is None or cam.zoom <= 1:
-            fx, fy = sx, sy
+        if cam is None:     # no camera: the screen-sized view on the frame centre
+            vx = (C.GRID_W * C.SCALE - camera_mod.SCREEN_W) // 2
+            vy = (C.GRID_H * C.SCALE - camera_mod.SCREEN_H) // 2
+            zoom = 1
         else:
             vx, vy, _, _ = cam.view()
-            fx, fy = vx + sx / cam.zoom, vy + sy / cam.zoom
+            zoom = cam.zoom
+        fx, fy = vx + sx / zoom, vy + sy / zoom
         return int(fx // C.SCALE), int(fy // C.SCALE)
 
     def handle_touch(self, x, y):
-        self.last_tap = (x // C.SCALE, y // C.SCALE)
+        self.last_tap = self.to_cell(x, y)
         if self.summary is not None:
             return
         cx, cy = self.to_cell(x, y)
