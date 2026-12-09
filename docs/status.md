@@ -16,7 +16,7 @@ Full suite, lifecycle and soak on `main` passed on CI (phase 7 merge); soak RSS 
 
 ## Live farm
 
-Updated 2026-12-09 to 0c0c357 on `dev` (phase 8 fix 3, reviewed) (`docs/live-farm.md`); resumed with 74 ants, backup `/home/pi/farm-data.backup-2026-12-09-fix3`. The 400x240 save is in `/home/pi/farm-data.backup-2026-12-09-phase8`. Started by hand.
+Updated 2026-12-09 to 0c0c357 on `dev` (phase 8 fix 3, reviewed) (`docs/live-farm.md`); resumed with 74 ants, backup `/home/pi/farm-data.backup-2026-12-09-fix3`. The 400x240 save is in `/home/pi/farm-data.backup-2026-12-09-phase8`.
 
 ## Phase 8 (done so far: blocks 1 and 2, fixes 1 to 3, all reviewed with no blocking findings)
 
