@@ -5,7 +5,11 @@ from modules.antfarm import world as W
 from modules.antfarm.ants import Ant, quantise, surface_normal, turn, walkable
 
 
+Y = C.SKY_TOP   # rows of sky added above the old ground (phase 8)
+
+
 def room(w, x0=100, y0=100, rw=6, rh=4):
+    y0 += Y
     for y in range(y0, y0 + rh):
         for x in range(x0, x0 + rw):
             w.dig(x, y)
@@ -23,23 +27,23 @@ def test_walkable_surface():
 def test_room_cells_and_normals():
     w = W.World(1)
     room(w)
-    assert walkable(w, 102, 103)               # floor
-    assert walkable(w, 100, 100)               # wall cell, left wall
-    assert walkable(w, 105, 101)               # right wall
-    assert walkable(w, 102, 101)               # middle, back wall
-    assert walkable(w, 102, 100)               # ceiling row middle
-    assert surface_normal(w, 102, 103) == (0, -1)
-    assert surface_normal(w, 100, 101) == (1, 0)
-    assert surface_normal(w, 105, 101) == (-1, 0)
-    assert surface_normal(w, 102, 100) == (0, 1)
-    assert surface_normal(w, 102, 101) == (0, 0)
+    assert walkable(w, 102, Y + 103)               # floor
+    assert walkable(w, 100, Y + 100)               # wall cell, left wall
+    assert walkable(w, 105, Y + 101)               # right wall
+    assert walkable(w, 102, Y + 101)               # middle, back wall
+    assert walkable(w, 102, Y + 100)               # ceiling row middle
+    assert surface_normal(w, 102, Y + 103) == (0, -1)
+    assert surface_normal(w, 100, Y + 101) == (1, 0)
+    assert surface_normal(w, 105, Y + 101) == (-1, 0)
+    assert surface_normal(w, 102, Y + 100) == (0, 1)
+    assert surface_normal(w, 102, Y + 101) == (0, 0)
 
 
 def test_ant_crosses_open_room():
     w = W.World(1)
     room(w, 100, 100, 12, 9)
     rng = random.Random(3)
-    a = Ant("worker", 100, 104, 0, C.WORKER_SPEED, rng, w)
+    a = Ant("worker", 100, Y + 104, 0, C.WORKER_SPEED, rng, w)
     seen_back = False
     for _ in range(4000):
         a.update(0.1, w, rng)
