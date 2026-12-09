@@ -33,7 +33,7 @@ Updated 2026-12-09 to ac0e178 (`docs/live-farm.md`). Backup of the data before t
    - touch on the real screen: run the touch probe, then swipe, pinch, double tap and the 30 s return (first real use of touch);
    - terrain look B, weather and camera pace at arm's length.
 2. Read `docs/owner-review.md`: choices the overnight run made for the owner.
-3. Phase 8 (threats) is next in `docs/roadmap.md`. Do not start it until the owner asks; it is the most opinionated phase.
+3. Phase 8 (living surface: wider world, grass, climbing, trees, aphids, creatures, wind) is next in `docs/roadmap.md` (owner, 2026-12-09). The farm already runs 16 to 18 percent CPU in rain against a 10 percent target, so every block holds the load. Phase 9 (threats) follows; do not start it until the owner asks.
 
 ## Saved data
 

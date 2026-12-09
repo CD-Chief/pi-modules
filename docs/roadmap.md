@@ -109,7 +109,22 @@ Goal: the sky and the ants react to weather.
 
 Done when: the sky roughly matches the weather outside, the colony visibly changes behaviour in rain, and pulling the network cable switches to simulated weather without errors.
 
-## Phase 8: Threats, alarm and defence
+## Phase 8: Living surface
+
+Goal: a wider, busier world above ground, with grass and trees the ants can climb, as in Terraria (owner, 2026-12-09).
+
+- Wider and taller world (block 1): the world grows past one screen, wider for more surface and nest room, taller for trees. Size chosen at planning against memory and CPU. The camera pans across it (swipe, the auto director). Only what is on screen is drawn; navigation and trail work stay limited to where ants are. Older saves (400x240) still load.
+- Grass and plants (block 2): grass tufts and small plants grow on the surface from the seed, drawn on a layer behind the ants, not as soil cells. Ants walk past in front of them.
+- Climbing (block 3): stems, blades, trunks and branches are walkable for an ant that chooses to climb (a searching forager, an ant going to aphids), with sprites facing up and down. An ant can stand on a blade or a branch and come back down.
+- Trees with roots (block 4): a few trees per world, trunk and branches on the back layer, roots drawn into the soil; digging passes through roots.
+- Aphids (block 5): aphid clusters on grass stems and branches that ants climb to, tend and milk for honeydew; this joins the food store of phase 5 and keeps the colony's food intake about the same.
+- Passing creatures (block 6): now and then a beetle, springtail, ladybird or woodlouse crosses the surface; some can become prey. Threats stay in phase 9.
+- Wind (block 7): grass and leaves sway with the weather's wind (phase 7), and leaves and seeds blow across the surface.
+- Load: the farm is already above the 10 percent CPU target in rain (16 to 18 percent measured 2026-12-09). Every block measures CPU, draw and tick time, and RSS on a headless run against today's numbers, and the phase must not make the farm heavier. Moving things (sway, leaves, creatures) use cached frames and update only near the camera.
+
+Done when: the camera pans across a world wider than the screen; grass and trees stand on the surface with ants walking past and climbing them; aphids are milked; creatures and blowing leaves show up now and then; the lifecycle and soak checks still pass; CPU and memory are no higher than before the phase.
+
+## Phase 9: Threats, alarm and defence
 
 Goal: rare attacks, panic and defence.
 
@@ -122,11 +137,11 @@ Done when: in a long fast-forward run, raids are rare, alarm spreads and calms d
 
 ## Later and parked
 
-- Owner's camera ideas (phase 3 block 5 planning; the action camera is now phase 4): a wider world with sideways scrolling, maybe up for trees; an action camera that follows something interesting or goes where an event is about to happen; moving the camera with a finger.
+- Owner's camera ideas (phase 3 block 5 planning; the action camera is now phase 4; the wider world is now phase 8): a wider world with sideways scrolling, maybe up for trees; an action camera that follows something interesting or goes where an event is about to happen; moving the camera with a finger.
 - Species switch (for example a species with real majors, such as Camponotus or Pheidole).
 - Module switcher: more modules and a way to switch between them.
 - Queen brain: an optional smarter `decide()` behind the same hook.
 - Founding chamber variety: small random changes per world (chamber width and depth, shaft lean, a lumpy floor). Workers' digging in phase 3 brings the real variety: local digging rules, so each nest grows differently (owner, 2026-12-07).
-- Ideas from Terraria (owner, 2026-12-07; rounded edges by auto-tiling moved to phase 4): a darker back wall in dug space; light fading with depth; water as cells that flow and settle (rain soaking in, flooded tunnels, fits phase 7); trees and plants on the surface with roots in the soil.
+- Ideas from Terraria (owner, 2026-12-07; rounded edges by auto-tiling moved to phase 4): a darker back wall in dug space; light fading with depth; water as cells that flow and settle (rain soaking in, flooded tunnels, fits phase 7); trees and plants on the surface with roots in the soil (now phase 8).
 - Ceiling walking: ants walk on tunnel ceilings, with upside-down sprites; allows a ring-shaped mound on both sides of the entrance and a plug just above the chamber (owner, 2026-12-07).
-- A busier surface (owner, 2026-12-07; foragers from phase 3 block 2 are the first step): aphid clusters on grass stems that ants tend and milk for honeydew (phase 5); other small creatures crossing now and then, such as beetles, springtails, a ladybird or a woodlouse, some becoming prey (phase 5) or threats (phase 8); grass that sways with the wind and leaves and seeds blowing across (phase 6).
+- A busier surface (owner, 2026-12-07; foragers from phase 3 block 2 are the first step; aphids, creatures and wind are now phase 8): aphid clusters on grass stems that ants tend and milk for honeydew (phase 5); other small creatures crossing now and then, such as beetles, springtails, a ladybird or a woodlouse, some becoming prey (phase 5) or threats (phase 8); grass that sways with the wind and leaves and seeds blowing across (phase 6).
