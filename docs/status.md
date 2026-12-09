@@ -24,9 +24,9 @@ Full suite, lifecycle and soak on `main` passed on CI (phase 7 merge); soak RSS 
 
 Updated 2026-12-09 to ac0e178 (`docs/live-farm.md`). Backup of the data before the update: `/home/pi/farm-data.backup-2026-12-09`. It resumed the colony: 58 workers, 31 brood, queen day 172, live weather, camera on auto, 15 fps, RSS about 145 MB. Still started by hand (no service yet), so a reboot stops it.
 
-## Phase 8 fix 1 (built)
+## Phase 8 fix 1 (done: review round 1, no blocking findings)
 
-The action camera never cut to a close-up on the resumed live colony (event clock `start_t + t` far behind `sim_time`). `AntFarm._realign_clock` realigns `start_t` on resume (no end card). Plan: `docs/plans/phase-8-fix-1.md`. On a copy of the live save, 1200 sim s gave 32 shots with close-up kinds. Save format unchanged. The live farm needs this deployed (or its save's `start_t` set to `sim_time - t`) before it shows close-ups. Light checks pass.
+The action camera never cut to a close-up on the resumed live colony (event clock `start_t + t` far behind `sim_time`). `AntFarm._realign_clock` realigns `start_t` on resume (no end card). Plan: `docs/plans/phase-8-fix-1.md`. On a copy of the live save, 1200 sim s gave 32 shots with close-up kinds. Save format unchanged. The live farm needs this deployed (or its save's `start_t` set to `sim_time - t`) before it shows close-ups. Light checks pass. Review: `docs/plans/phase-8-fix-1-review.md`, round 1, no blocking findings; one minor waits (the test stamps the event clock by hand instead of through `Colony.update`).
 
 ## Phase 8 block 1 (done: review round 1, no blocking findings)
 

@@ -62,6 +62,8 @@ None. `start_t` is already saved; the next save writes the realigned value.
 
 ## Next steps
 
+Review round 1: no blocking findings. Next block: phase 8 block 3 (climbing).
+
 ```
 /clear
 ```
@@ -69,11 +71,11 @@ None. `start_t` is already saved; the next save writes the realigned value.
 /model opus
 ```
 ```
-/review-block docs/plans/phase-8-fix-1.md
+/plan-next phase 8
 ```
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-8-fix-1.md -OpusEffort medium
+pwsh scripts/run-block.ps1 -Phase "phase 8" -MaxBlocks 1 -OpusEffort medium
 ```
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-8-fix-1.md -NoQuestions -OpusEffort medium > .run-block/phase-8-fix-1.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 8" -MaxBlocks 1 -NoQuestions -OpusEffort medium > .run-block/phase-8-block-3.log 2>&1 &
 ```
