@@ -21,7 +21,7 @@ Food spawns along the whole surface at today's density. The ants forage over a r
 - `out_field` is keyed `("out", r)`, so a change of range builds a new field. At most 12 keys exist (90 to 200 in steps of 10), and `NAV_CACHE` (24) evicts the old ones.
 - `food.touching` looks up only the item lists of columns x-1 to x+1, from an index `{x: [items]}` on the colony. `spawn`, `drop`, `take`, spoiling in `step`, `lift` and loading a save keep the index in step with `col.foods`. The index is never saved. A test checks the index against a linear scan after a random run of spawns, takes, spoils and drops.
 - The renderer builds food blits only for items inside the drawn view, plus a small margin. Check `_build_blits` first; if it already culls, leave it.
-- Stat `forage_range` is added to the colony stats.
+- Stat `forage_range` is added to the colony stats and passed through the module's `stats()` in `modules/antfarm/__init__.py` (it lists the keys it passes; fix 2's `rest_stack` was missed there), with an assert in `tests/test_modules.py`.
 - Tests:
   - Over 2000 spawns with a fixed seed, items land on both sides of the entrance beyond ±300.
   - `forage_range` is 90 at 10 workers, 120 at 60 workers and 200 at 150 workers.
