@@ -54,26 +54,14 @@ None. Only tests change.
 
 ## Next steps
 
-Build this block:
+Review this block:
 
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-7-block-5.md
-```
-
-Or run build, review and fix unattended, in the terminal:
-
-```
-pwsh scripts/run-block.ps1 docs/plans/phase-7-block-5.md -OpusEffort medium
-```
-
-Or detached, stopping instead of asking:
-
-```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-7-block-5.md -OpusEffort medium -NoQuestions > .run-block/phase-7-block-5.log 2>&1 &
+/review-block docs/plans/phase-7-block-5.md
 ```
