@@ -98,8 +98,8 @@ None saved. Per-world fields live in memory and are rebuilt from the seed.
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
-/review-block docs/plans/phase-4-block-4.md
+/fix docs/plans/phase-4-block-4-review.md
 ```
