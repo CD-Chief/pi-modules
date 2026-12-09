@@ -104,18 +104,14 @@ Provisional (overnight); see `docs/owner-review.md`, "Plan phase 6 block 2".
 
 ## Next steps
 
+Phase 6 is done on `dev` (last block). Phases 3 to 6 wait on the owner: push `dev`, CI green, lifecycle run, device checks and the 3 day run (`docs/owner-todo.md`), then merge.
+
 ```
-/clear
-```
-```
-/model opus
-```
-```
-/review-block docs/plans/phase-6-block-2.md
+git push origin dev
 ```
 ```
-pwsh scripts/run-block.ps1 -Phase "phase 6" -MaxBlocks 1 -OpusEffort medium
+gh run list --branch dev --limit 3
 ```
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 6" -MaxBlocks 1 -NoQuestions -OpusEffort medium > .run-block/phase-6.log 2>&1 &
+git checkout main && git merge --no-ff dev -m "Merge dev into main" && git checkout dev
 ```

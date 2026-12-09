@@ -7,3 +7,8 @@ Verdict: fix the findings above
 
 ### Fixes
 1. Fixed in dddb3c1: an aware `--since` is turned into naive local time in `main`; test `test_since_with_offset`. Checked: health tests 18 passed, pyflakes clean, `--since "$(date -Iseconds -d '-1 day')"` on the live data ends with exit 2 (short run), no traceback.
+
+## Round 2, 2026-12-09, against main...HEAD (d173349)
+Round 1 finding 1 checked: `main` turns an aware `--since` into naive local time (`astimezone().replace(tzinfo=None)`), which matches `wall_time` (`time.strftime` local, `main.py:119`) and the `farm.log` asctime; `test_since_with_offset` drops the leaking first day and returns 0. Health and telemetry tests 25 passed, pyflakes clean. No new findings.
+
+Verdict: No blocking findings
