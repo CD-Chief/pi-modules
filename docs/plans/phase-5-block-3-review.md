@@ -9,3 +9,8 @@ Verdict: fix the findings above
 
 ### Fixes
 1. Fixed: store screenshot retaken in daylight (`--at` noon, sim 49440 s, food about 0.65), heap clear of ants at the tunnel end of the floor; build notes updated.
+
+## Round 2, 2026-12-09, against main...HEAD (6cbfc0d)
+Round 1 finding 1 checked: fixed. `.screenshots/phase-5-block-3/store.png` is in daylight at camera 4 on the founding chamber; a heap of several seed and honeydew pellets sits on the floor at the tunnel (near) end, mostly clear of the ants, with the queen and brood at the far end, as option A of `docs/design/phase-5-block-3.html`. The fix changed docs only (no code), so the round 1 code checks stand.
+
+Verdict: No blocking findings

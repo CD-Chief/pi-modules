@@ -146,6 +146,20 @@ Additive, save format stays 1.
 
 ## Next steps
 
+Review round 2: no blocking findings. Phase 5 is fully built and reviewed on `dev`. Closing it is the owner's: push `dev`, check CI, run the lifecycle check, then merge (phases 3 and 4 close the same way).
+
+```
+git push origin dev
+```
+```
+gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle
+```
+```
+git checkout main && git merge --no-ff dev -m "Merge dev into main" && git push origin main && git checkout dev
+```
+
+Then the next phase:
+
 ```
 /clear
 ```
@@ -153,11 +167,11 @@ Additive, save format stays 1.
 /model opus
 ```
 ```
-/review-block docs/plans/phase-5-block-3.md
+/plan-next phase 6
 ```
 ```
-pwsh scripts/run-block.ps1 -Phase "phase 5" -MaxBlocks 1 -OpusEffort medium
+pwsh scripts/run-block.ps1 -Phase "phase 6" -MaxBlocks 1 -OpusEffort medium
 ```
 ```
-setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 5" -MaxBlocks 1 -NoQuestions -OpusEffort medium > .run-block/phase-5-block-3.log 2>&1 &
+setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 6" -MaxBlocks 1 -NoQuestions -OpusEffort medium > .run-block/phase-6-block-1.log 2>&1 &
 ```
