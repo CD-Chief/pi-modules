@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ant farm: phase 9 block 1, food passed mouth to mouth</title>
+<style>
+  html, body { margin: 0; background: #15171c; color: #d8dce4; font: 14px/1.45 system-ui, sans-serif; }
+  .wrap { margin: 16px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p { margin: 4px 0; max-width: 860px; }
+  canvas { display: block; image-rendering: pixelated; margin: 10px 16px; }
+  .lab { margin: 0 16px; color: #b3916a; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Phase 9 block 1: food passed mouth to mouth (trophallaxis)</h1>
+<p>A forager comes down the tunnel with honeydew in its crop, meets a hungry nestmate resting on the floor, turns to
+face it, and both stand still, head to head, for a moment (about 3 sim s) while food passes. Then the forager walks on
+to the store. The loop plays at 15 fps, as on the Pi.</p>
+<p>Option A: heads together, nothing else drawn. Option B: the same, plus a 1-cell honeydew drop between the two
+mouths while food passes (the store's drop colour). Top: true size (2 screen pixels per cell). Bottom: zoomed 6 times.</p>
+</div>
+<div class="lab">Option A (left) and option B (right), true size</div>
+<canvas id="c" width="400" height="40" style="width:800px;height:80px"></canvas>
+<div class="lab">Zoomed</div>
+<canvas id="z" width="1200" height="240" style="width:1200px;height:240px"></canvas>
+<script>
+const SIDE = [
+". . . . . . . . . . . . L .",
+". s s s . . . . . . . L . .",
+"B s s B B . T T T . B B . .",
+"B B B B B L T T T T B B B L",
+". B B B . . L . L L . . . .",
+". . . . . L . . L . L . . .",
+". . . . . L . . L . . L . ."].map(r => r.split(" "));
+// Second leg frame: legs shifted, for walking.
+const SIDE2 = SIDE.map((r, j) => j < 4 ? r : r.map((ch, i) => (SIDE[j][i - 1] === "L" ? "L" : ".")));
+const ANT = {B: "#1a1310", T: "#2b211b", s: "#4e4038", L: "#3d2e25"};
+const DIRT = "#5e3f27", TUN = "#b3916a", EDGE = "#987552", DROP = "#e8c45a";
+const W = 14, H = 7, FLOOR = 24, TOP = 15;   // a 4-cell (8 px) tunnel, as in the farm
+
+function draw(ctx, k, ox, optB, t) {
+  const r = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect((ox + x) * k, y * k, w * k, h * k); };
+  r(0, 0, 200, 40, DIRT);
+  r(0, TOP, 200, FLOOR - TOP, TUN);
+  r(0, FLOOR, 200, 1, EDGE);
+  r(0, TOP - 1, 200, 1, EDGE);
+  const ant = (x, faceLeft, legs2) => {
+    const g = legs2 ? SIDE2 : SIDE;
+    g.forEach((row, j) => row.forEach((ch, i) => {
+      if (ch === ".") return;
+      const xi = faceLeft ? W - 1 - i : i;
+      r(x + xi, FLOOR - H + j, 1, 1, ANT[ch]);
+    }));
+  };
+  // Resting ant at x 120, facing left (toward the incoming forager).
+  const restX = 120;
+  // The forager walks right from x 20, stops with its head at the rester's head, holds, then walks on.
+  const meet = restX - W + 1;           // heads overlap by one cell (antennae touch)
+  const walkS = 4, holdS = 3, leaveS = 3, loop = walkS + holdS + leaveS + 1;
+  const tt = t % loop;
+  let fx, walking = true, sharing = false, faceL = true, restFace = true;
+  if (tt < walkS) { fx = 20 + (meet - 20) * tt / walkS; restFace = false; }
+  else if (tt < walkS + holdS) { fx = meet; walking = false; sharing = true; }
+  else if (tt < walkS + holdS + leaveS) {
+    // walk on past, below/behind the rester (drawn in front, the tunnel is wide enough)
+    const u = (tt - walkS - holdS) / leaveS; fx = meet + 80 * u; restFace = true;
+  } else { fx = 200; walking = false; }
+  ant(restX, restFace, false);
+  if (fx < 200) ant(Math.round(fx), false, walking && Math.floor(tt * 8) % 2 === 1);
+  if (optB && sharing) r(meet + W - 1, FLOOR - H + 3, 1, 1, DROP);
+}
+
+const c = document.getElementById("c").getContext("2d");
+const z = document.getElementById("z").getContext("2d");
+const t0 = performance.now();
+function frame() {
+  const t = (performance.now() - t0) / 1000;
+  draw(c, 1, 0, false, t);
+  draw(c, 1, 200, true, t);
+  // Zoom: the meeting area of each option, 6x.
+  z.fillStyle = "#15171c"; z.fillRect(0, 0, 1200, 240);
+  z.save(); z.translate(-90 * 6, -1 * 6); draw(z, 6, 0, false, t); z.restore();
+  z.save(); z.beginPath(); z.rect(600, 0, 600, 240); z.clip();
+  z.translate(600 - 90 * 6, -1 * 6); draw(z, 6, 0, true, t); z.restore();
+  z.fillStyle = "#15171c"; z.fillRect(598, 0, 4, 240);
+  setTimeout(() => requestAnimationFrame(frame), 1000 / 15);
+}
+frame();
+</script>
+</body>
+</html>

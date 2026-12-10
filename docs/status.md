@@ -2,13 +2,13 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-09 (phase 8 fix 5, fix round 1 done).
+Updated 2026-12-10 (phase 9 block 1 planned).
 
 ## Where we are
 
-`main` is at ac0e178 ("Merge dev into main"): phases 1 to 7 are done and reviewed.
+`main` is at 8ab46ef ("Merge dev into main"): phases 1 to 8 are done and reviewed.
 
-Phase 6 (service) is built, not installed. `dev` is ahead of `main` and pushed (CI runs the full suite).
+Phase 6 (service) is built, not installed. Phase 9 (food sharing) block 1 is planned: `docs/plans/phase-9-block-1.md`, demo `docs/design/phase-9-block-1.html` (owner chose option B, the drop between mouths).
 
 ## Checks on the merged code
 
@@ -16,23 +16,21 @@ Full suite, lifecycle and soak on `main` passed on CI (phase 7 merge); soak RSS 
 
 ## Live farm
 
-On 0c0c357 (phase 8 fix 3, deployed 2026-12-09 22:23, `docs/live-farm.md`); resumed with 74 ants, backup `/home/pi/farm-data.backup-2026-12-09-fix3`. The 400x240 save is in `/home/pi/farm-data.backup-2026-12-09-phase8`.
+On 21a343f (phase 8 fix 5, deployed 2026-12-10, `docs/live-farm.md`); resumed with 70 ants, backup `/home/pi/farm-data.backup-2026-12-10-fix5`. Watch `m_nav_ms` (tick 6.1 ms against fix 4's 3.6). The 400x240 save is in `/home/pi/farm-data.backup-2026-12-09-phase8`.
 
-## Phase 8 (blocks 1 and 2, fixes 1 to 4 reviewed with no blocking findings; fix 5 built)
+## Phase 8 (done, merged as 8ab46ef)
 
-- Block 1: world 1200x360, drawn by view. Minor left: zoom 1 draw budget (device check), a seam ridge.
-- Block 2: true-scale grass (`plants.py`). Minor left: rain draw1, 42 ms plant repaint (device check).
-- Fix 1: the camera clock realigned on resume, so close-ups show again.
-- Fix 2: ants settle on a quiet floor cell instead of the doorway. Stat `rest_stack`.
-- Fix 3: food over the whole surface at the old density, forage range 90 growing to 200 with the workers. Live-save copy: intake 0.507 a day against need 0.477. Stat `forage_range`. On the live farm.
-- Fix 4 (reviewed, round 1: no blocking findings; 2 minor left: relax rechecks busy columns every tick, about 0.2 ms; the first pass after a load takes 222 ms in one tick): ants keep the floor pose beside steps of up to `STEP_MAX` 2 rows; the mound's loose top relaxes (`Colony.relax`, `RELAX_MAX` 8 grains per sim s). Live-save copy, 1200 sim s: pose flips 9262 to 6504; the save's mound already had steps of 1, so nothing relaxed. Stats `pose_flips`, `relaxed`. Needs deploying to the live farm.
-- Fix 5 (reviewed, round 2: no blocking findings, CI 48434226919 green; round 1's 3 blocking fixed; 1 minor left: nav ms 625 to 4006, watch on the live farm): reach drawn per trip (0.5 to 1.2 times the range, 1 in 20 a scout at 2 to 3), soft turn-back, a side per forager with its own out field, searchers in the shaft walk out, trails followed past the range, rain washes trails, `NAV_MAX_DIST` 720 so scouts find home. Fix 4 minors fixed (busy relax columns rechecked once a sim s; `relax_all` marks mound columns only). Live-save copy, 2592 sim s, fix 4 / fix 5: intake 0.536 / 0.774 a day, need 0.502 / 0.507, taken past range 11 / 77, searchers underground 16 / 0, right share 78 / 59 percent, nav ms 625 / 4006 (perf ticks unchanged). Stats `scouts`, `reach_max`, `forage_far`. Needs deploying (`docs/live-farm.md`, "Update it").
-- Not run: full suite, soak (CI on push). Plans, reviews and numbers: `docs/plans/phase-8-*`, `docs/decisions.md`.
+World 1200x360 drawn by view, true-scale grass, food across the surface with a growing forage range, foragers with a reach per trip and scouts, mound steps relaxed. Minor left for device checks: zoom 1 draw budget, rain draw, 42 ms plant repaint; watch nav ms on the live farm. Detail: `docs/plans/phase-8-*`, `docs/decisions.md`.
+
+## Phase 9 (food sharing)
+
+- Block 1 planned (`docs/plans/phase-9-block-1.md`): honeydew in each forager's crop, fed mouth to mouth to hungry nestmates inside, begging (2 asks), a drop drawn between the mouths, director cut. Live-save check against fix 5.
+- Block 2 next: nurses feed larvae and the queen from their crops, prey to larvae, tuning.
 
 ## Next
 
-1. Deploy fixes 4 and 5 (`docs/live-farm.md`, "Update it"). Then merge phase 8 into `main` (CI first).
-2. Then, in order (`docs/roadmap.md`): phase 9 food sharing, phase 10 nest digging, phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
+1. Build phase 9 block 1 (crops, sharing, begging, the director cut). Then block 2: nurses feed larvae and the queen from their crops, prey to larvae, a tuning run.
+2. Then, in order (`docs/roadmap.md`): phase 10 nest digging (now with a pantry chamber, owner 2026-12-10), phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
 3. Owner: device checks in `docs/owner-todo.md` (phase 8 blocks 2 and 1, then the phase 6 service and touch), and `docs/owner-review.md`.
 
 ## Saved data

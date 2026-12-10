@@ -131,6 +131,7 @@ Goal: food passes from mouth to mouth (trophallaxis), as in a real colony, inste
 - A forager coming home with food in its crop feeds nestmates it meets on the way and in the chambers, hungriest first, before the rest goes to the store.
 - Hungry ants inside ask nestmates for food (touch and wait); a fed ant passes some on. Nurses feed the larvae from their crops.
 - Seen up close: two ants face to face, still for a moment; the director can cut to it now and then.
+- Blocks (owner, 2026-12-10): block 1 crops, sharing between workers, begging, the director cut; block 2 nurses fill their crops at the store and feed larvae and the queen from them, prey to larvae, a tuning run.
 - Keeps: the food numbers of phase 5 (store, food gate, brood cap) add up the same; CPU within today's numbers (contacts only between ants within a cell or two).
 
 Done when: food reaches hungry ants that never went out; sharing shows on screen; the lifecycle and soak checks still pass.
@@ -147,6 +148,7 @@ The live colony showed the problem: 69 ants in 669 dug cells and 4 chambers, cro
 - Variety by chance and depth: wide flat chambers near the top, smaller and further apart deeper; side galleries and dead ends; soil layers, stones and (phase 11) roots bend tunnels.
 - Queen and brood (owner, 2026-12-09): the queen and her egg and larva pile move deeper as the nest grows, and she moves around a bit; brood is sorted by stage (eggs, larvae, pupae apart) and may move with temperature (check at a source first).
 - More entrances as the nest grows, where a gallery comes near the surface.
+- Pantry chamber (owner, 2026-12-10): a food store chamber dug as the colony grows, and the store heap moves there from the founding chamber. The owner chose this knowing that Lasius niger keeps its food mostly in crops and has no pantry; seed granaries belong to harvester ants (check at a source when planning).
 - Fix on the way: a new room may overlap a room already dug (`rooms.valid` counts the overlap as its own cells); the live nest's rooms 3 and 4 are one chamber.
 - Keeps: saves load (rooms already dug stay), navigation rebuilds and CPU within today's numbers.
 
