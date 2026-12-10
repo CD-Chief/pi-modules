@@ -11,6 +11,8 @@ DEFAULTS = {
         "path": "/sys/class/backlight/10-0045/brightness",
         "day": 255,
         "night": 40,
+        "evening": 160,
+        "night_from": "22:00",
         "wake_seconds": 60,
     },
     "touch": {"gestures": "fallback"},

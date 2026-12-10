@@ -127,17 +127,70 @@ def _start_idle(a, col):
     go_home(a, col)
 
 
+def room_floor(col, i):
+    """Walkable floor cells of room i (0, or a room not finished: the founding chamber)."""
+    rooms = col.nest.rooms
+    if 0 < i <= len(rooms) and rooms[i - 1]["done"]:
+        floor = rooms[i - 1]["floor"]
+    else:
+        floor = col.nest.floor
+    walk = col.world.walk
+    return [(x, y) for x, y in floor if walk[y * C.GRID_W + x]]
+
+
+def rest_spot(a, col):
+    """The least crowded of SETTLE_SAMPLE floor cells of the ant's room (ties at random):
+    crowding counts workers resting or settling within SETTLE_R columns and 2 rows, then
+    those on the cell itself."""
+    floor = room_floor(col, a.room)
+    if not floor:
+        return (a.x, a.y)
+    rng = col.rng
+    picks = rng.sample(floor, min(C.SETTLE_SAMPLE, len(floor)))
+    spots = []
+    for b in col.workers:
+        if b is a:
+            continue
+        if b.task == "rest":
+            spots.append((b.x, b.y))
+        elif b.task == "settle" and b.target is not None:
+            spots.append(tuple(b.target))
+    best, best_n = [], None
+    for x, y in picks:
+        n = (sum(1 for sx, sy in spots if abs(sx - x) <= C.SETTLE_R and abs(sy - y) <= 2),
+             sum(1 for s in spots if s == (x, y)))
+        if best_n is None or n < best_n:
+            best, best_n = [(x, y)], n
+        elif n == best_n:
+            best.append((x, y))
+    return rng.choice(best)
+
+
+def _rest(a, col):
+    a.task = "rest"
+    a.frame = 0
+    a.pause = 0
+    a.target = None
+    a.timer = col.rng.uniform(*C.IDLE_S)
+
+
 def _go_rest(a, dt, col):
-    """Walk to the chamber, then rest IDLE_S. Returns True when the rest is over."""
+    """Walk to the chamber, settle on a quiet floor cell, then rest IDLE_S. Returns True
+    when the rest is over."""
     if a.task == "home":
         f = room_field(col, a.room)
         if arrived(col.world, f.dist, a.x, a.y):
-            a.task = "rest"
-            a.frame = 0
-            a.pause = 0
-            a.timer = col.rng.uniform(*C.IDLE_S)
+            a.task = "settle"
+            a.target = tuple(rest_spot(a, col))
+            a.timer = C.SETTLE_MAX_S
         else:
             a.seek(dt, col.world, col.rng, f.dist, a.speed)
+        return False
+    if a.task == "settle":
+        a.timer -= dt
+        tx, ty = a.target if a.target is not None else (a.x, a.y)
+        if a.timer <= 0 or a.walk_to(dt, col.world, col.rng, tx, ty, a.speed) is None:
+            _rest(a, col)
         return False
     a.timer -= dt
     return a.timer <= 0
@@ -296,20 +349,32 @@ def entrance_x(nest):
     return (nest.x0 + nest.x1) // 2
 
 
-def out_field(col):
+def forage_range(col):
+    """Cells each side of the entrance foragers cover: 2 per worker, at least FORAGE_RANGE,
+    at most FORAGE_MAX, rounded down to a multiple of FORAGE_STEP."""
+    r = min(C.FORAGE_MAX, max(C.FORAGE_RANGE, C.FORAGE_PER_WORKER * len(col.workers)))
+    return int(r) // C.FORAGE_STEP * C.FORAGE_STEP
+
+
+def out_field(col, side=0):
+    """Nav field to the surface within the range outside keep; side +1 or -1 keeps only
+    that side of the entrance (a forager's side), 0 both."""
     world, nest = col.world, col.nest
     cx = entrance_x(nest)
+    rng_x = forage_range(col)
 
     def sources():
         out = []
-        for x in range(max(0, cx - C.FORAGE_RANGE), min(C.GRID_W, cx + C.FORAGE_RANGE + 1)):
+        for x in range(max(0, cx - rng_x), min(C.GRID_W, cx + rng_x + 1)):
             if nest.keep[0] <= x <= nest.keep[1]:
+                continue
+            if (side > 0 and x < nest.keep[0]) or (side < 0 and x > nest.keep[1]):
                 continue
             y = world.surface[x] - 1
             if y >= 0 and world.walk[y * C.GRID_W + x]:
                 out.append((x, y, 0))
         return out
-    return col.nav.field(("out",), sources)
+    return col.nav.field(("out", rng_x, side), sources)
 
 
 def above_ground(world, a):
@@ -319,6 +384,7 @@ def above_ground(world, a):
 def _start_forage(a, col):
     if col.nest.opened and not col.shelter and not col.rain_plug:
         a.task = "out"
+        a.timer = 0.0                   # no trip running: task out draws one
     else:
         go_home(a, col)
 
@@ -336,17 +402,36 @@ def _lay_trail(col, a, x0, y0):
             col.trails.lay(x, y, amount)
 
 
-def _lost(a):
+def _lost(a, col):
+    """Off the trail: search on from here, with this spot as the trip's reach."""
     a.task = "search"
     a.trail_wait = C.PHER_RECHECK_S
+    a.reach = float(abs(a.x - entrance_x(col.nest)))
+
+
+def new_trip(a, col):
+    """A searcher's trip starts: keep the side or switch, draw the reach (now and then a
+    scout's) and the search time, longer for a trip past the colony range."""
+    rng = col.rng
+    rng_x = forage_range(col)
+    if a.side == 0:
+        a.side = rng.choice((1, -1))
+    elif rng.random() >= C.SIDE_KEEP:
+        a.side = -a.side
+    if rng.random() < C.SCOUT_P:
+        a.reach = rng_x * rng.uniform(*C.SCOUT_REACH)
+        col.scouts += 1
+    else:
+        a.reach = rng_x * rng.uniform(*C.REACH_F)
+    a.timer = rng.uniform(*C.SEARCH_S) * max(1.0, a.reach / rng_x)
 
 
 def _run_trail(a, dt, col):
     """Follow a trail up its strength, at the usual stop-start pace, until food is touched,
-    the trail is lost, the range ends, the ant drifts off or its time runs out."""
+    the trail is lost, the ant drifts off or its time runs out."""
     world, rng = col.world, col.rng
     if a.follow(dt, world, rng, col.trails.grid) is None:
-        _lost(a)
+        _lost(a, col)
         return
     item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
     if item is not None:
@@ -357,11 +442,8 @@ def _run_trail(a, dt, col):
             col.events.emit("prey", a.x, a.y, a)
         go_home(a, col)
         return
-    if abs(a.x - entrance_x(col.nest)) > C.FORAGE_RANGE:
-        _lost(a)
-        return
     if a.liberty > 0 and rng.random() < dt * a.liberty / C.PHER_LEAVE_S:
-        _lost(a)
+        _lost(a, col)
         return
     a.timer -= dt
     if a.timer <= 0:
@@ -371,21 +453,31 @@ def _run_trail(a, dt, col):
 def _run_forage(a, dt, col):
     world, rng = col.world, col.rng
     if a.task == "out":
+        if a.timer <= 0:
+            new_trip(a, col)            # a new trip: side, reach and time drawn on leaving
         if above_ground(world, a) and not col.nest.keep[0] <= a.x <= col.nest.keep[1]:
             a.task = "search"
-            a.timer = rng.uniform(*C.SEARCH_S)
-            a.heading = 0 if a.x >= entrance_x(col.nest) else 4
+            a.heading = 0 if a.side > 0 else 4
             return
-        f = out_field(col)
+        f = out_field(col, a.side)
         a.seek(dt, world, rng, f.dist, a.speed)
     elif a.task == "search":
+        if not above_ground(world, a) and a.carrying is None:
+            # Wandered back down the entrance: walk out again, the same trip going on.
+            a.task = "out"
+            return
         cx = entrance_x(col.nest)
-        if abs(a.x - cx) > C.FORAGE_RANGE:
-            # Turn back: heading flipped, and walk back inside the range.
+        reach = a.reach if a.reach > 0 else forage_range(col)
+        off = abs(a.x - cx)
+        if off > reach + C.REACH_SLACK:
+            # Backstop: heading flipped, and walk back toward the range.
             if DX[a.heading] * (a.x - cx) > 0:
                 a.heading = (a.heading + 4) % 8
             a.seek(dt, world, rng, out_field(col).dist, a.speed)
         else:
+            if (off > reach and DX[a.heading] * (a.x - cx) >= 0
+                    and rng.random() < C.TURN_BACK_P * dt):
+                a.heading = 4 if a.x > cx else 0     # turn toward the entrance
             Ant.update(a, dt, world, rng)
         item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
         if item is not None:
@@ -526,15 +618,20 @@ def _run_clean(a, dt, col):
             return
         a.seek(dt, world, rng, out_field(col).dist, a.speed)
     elif a.task == "dump":
+        if not above_ground(world, a):
+            # Wandered back down the entrance: dropping happens only above ground, so
+            # walk out again (or to the chamber corner while sheltering or plugged).
+            a.task = "corner" if col.shelter or col.rain_plug else "out"
+            return
         cx = entrance_x(nest)
-        if abs(a.x - cx) > C.FORAGE_RANGE:
+        if abs(a.x - cx) > forage_range(col):
             if DX[a.heading] * (a.x - cx) > 0:
                 a.heading = (a.heading + 4) % 8
             a.seek(dt, world, rng, out_field(col).dist, a.speed)
         else:
             Ant.update(a, dt, world, rng)
         if (above_ground(world, a) and not nest.keep[0] <= a.x <= nest.keep[1]
-                and abs(a.x - cx) <= C.FORAGE_RANGE):
+                and abs(a.x - cx) <= forage_range(col)):
             a.timer += dt
             p = C.DUMP_NEAR_P if near_midden(col, a.x, a.y) else C.DUMP_P
             if a.timer >= C.DUMP_MAX_S or rng.random() < p * dt:

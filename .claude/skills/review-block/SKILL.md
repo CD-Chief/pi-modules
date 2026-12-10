@@ -16,7 +16,9 @@ Do not edit code. The only files you write are the review file, this block's lin
 3. Read `git diff main...HEAD` for the files this block touched (`git log` since the plan commit). Read whole files where the diff does not show the behaviour. In round 2, also check how each round 1 finding was fixed or why it was skipped.
 4. If the plan has screens, compare the screenshots with the demo. Missing screenshots are a finding.
 5. Report only: correctness bugs, plan or demo mismatches, broken rules from CLAUDE.md or the skills, module boundary breaks, missing required tests. No style nits, refactors or "consider".
-6. Verify each finding in the code; drop what you cannot confirm.
+6. Verify each finding in the code; drop what you cannot confirm. Do not run wide test batches on the Pi; read the CI run instead.
+   - CI: `gh run list --branch dev --limit 5` and pick the run whose commit is the block's last build or fix commit (`git log -1 --format=%H`). Wait with `timeout 1200 gh run watch <id> --exit-status`. A failure is a [blocking] finding with the test names from `gh run view <id> --log-failed`. If no run exists for that commit (not pushed), push `dev` once and wait; if CI still cannot be read, write "CI: not run" under the round and do not count it as a finding.
+   - Write the CI result in the round's "Checked and fine" text: run id and passed or failed.
 7. Append the round to the review file in exactly this format (the run-block script reads these headings):
 
 ```

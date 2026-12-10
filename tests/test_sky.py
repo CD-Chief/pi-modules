@@ -168,7 +168,7 @@ def _fixed(state, hour=12):
 def test_rain_weather_full_dark_clouds():
     rain, _ = _fixed("rain")
     clear, _ = _fixed("clear")
-    assert len(rain.visible_clouds()) == C.MAX_CLOUDS == 12
+    assert len(rain.visible_clouds()) == C.MAX_CLOUDS
     assert sum(rain.cloud_color) < sum(clear.cloud_color)
 
 
@@ -184,3 +184,18 @@ def test_wind_moves_clouds_four_times():
     windy.move()
     c, w = calm.clouds[0], windy.clouds[0]
     assert (w.x - x0[0]) == pytest.approx(4 * (c.x - x0[0]))
+
+
+def test_move_counts_only_clouds_in_the_range():
+    sky, t = make(12)
+    sky.set_weather(1, 0.0, 0.0)
+    for c in sky.clouds:
+        c.x, c.ix, c.speed = 100.0, 100, 2.0
+    sky.move()                                   # reset the clock
+    t[0] += 1.0
+    assert sky.move((900, 1000)) is False         # they all moved, none near x 900 to 1000
+    assert all(c.ix == 102 for c in sky.clouds)
+    t[0] += 1.0
+    assert sky.move((90, 110)) is True
+    t[0] += 1.0
+    assert sky.move() is True

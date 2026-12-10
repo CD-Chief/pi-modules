@@ -12,11 +12,34 @@ def level_for(elev, day, night):
     return int(round(night + (day - night) * (elev + 6) / 9))
 
 
+def clock_minutes(text):
+    """"HH:MM" to minutes after midnight."""
+    h, m = text.split(":")
+    return int(h) * 60 + int(m)
+
+
+def evening_floor(minute, evening, night, night_from, ramp=30):
+    """Lowest level allowed at this local time, or None for no floor.
+
+    From noon the screen stays at least at the evening level; it eases down to night over
+    the ramp minutes before night_from, and from night_from until noon only the sun counts.
+    """
+    if minute < 12 * 60 or minute >= night_from:
+        return None
+    start = night_from - ramp
+    if minute <= start:
+        return int(evening)
+    return int(round(evening + (night - evening) * (minute - start) / ramp))
+
+
 class Backlight:
-    def __init__(self, path, day=255, night=40, wake_seconds=60, mono=time.monotonic):
+    def __init__(self, path, day=255, night=40, wake_seconds=60, mono=time.monotonic,
+                 evening=None, night_from="22:00"):
         self.path = path
         self.day = day
         self.night = night
+        self.evening = evening
+        self.night_from = clock_minutes(night_from)
         self.wake_seconds = wake_seconds
         self.mono = mono
         self.original = None
@@ -52,10 +75,16 @@ class Backlight:
     def waking(self):
         return self.mono() < self.wake_until
 
-    def update(self, elev):
+    def update(self, elev, minute=None):
+        """minute: local minutes after midnight; with an evening level set it keeps the
+        screen brighter after sunset until night_from."""
         if not self.enabled:
             return
         self.target = level_for(elev, self.day, self.night)
+        if self.evening is not None and minute is not None:
+            floor = evening_floor(minute, self.evening, self.night, self.night_from)
+            if floor is not None:
+                self.target = max(self.target, floor)
         want = self.day if self.waking() else self.target
         if want != self.level:
             self._write(want)

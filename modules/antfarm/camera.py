@@ -1,4 +1,5 @@
-"""The camera: a view rectangle of the 800x480 frame at whole zoom steps 1 to 4."""
+"""The camera: a view rectangle of the world frame (2 px per cell) at whole zoom steps 1 to 4.
+The view is screen sized at zoom 1 (800x480 px, 400x240 cells) and shrinks as the zoom grows."""
 import math
 import time
 
@@ -6,12 +7,13 @@ from . import config as C
 
 FRAME_W = C.GRID_W * C.SCALE
 FRAME_H = C.GRID_H * C.SCALE
+SCREEN_W, SCREEN_H = 800, 480      # the screen; a view shows this much at zoom 1
 AUTO_TARGET = (1, FRAME_W / 2, FRAME_H / 2)
 DT_CAP = 0.25
 
 
 def view_size(zoom):
-    return math.ceil(FRAME_W / zoom), math.ceil(FRAME_H / zoom)
+    return math.ceil(SCREEN_W / zoom), math.ceil(SCREEN_H / zoom)
 
 
 class Camera:
@@ -102,6 +104,13 @@ class Camera:
     def to_auto(self):
         self.mode = "auto"
         self.step_acc = 0.0
+
+    def snap(self):
+        """Jump to the auto target (a new camera starts on the wide shot, not mid frame)."""
+        self.zoom = self.target[0]
+        self.cx, self.cy = self.target[1], self.target[2]
+        self._clamp()
+        self.last_view = self.view()
 
     def set_view(self, zoom, cx, cy):
         self.zoom = min(max(int(zoom), 1), C.CAM_ZOOM_MAX)

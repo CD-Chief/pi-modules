@@ -1,37 +1,42 @@
 """Ant farm constants."""
 
-GRID_W = 400
-GRID_H = 240
+GRID_W = 1200             # phase 8 block 1: three screens wide
+GRID_H = 360              # 120 more rows of sky above the old 240
+GROUND_W = 400            # width over which the hills keep their old size
+GROUND_H = 240            # the old height; terrain fractions below refer to it
+SKY_TOP = GRID_H - GROUND_H   # rows added above the old picture (120)
 SCALE = 2
 COLORKEY = (255, 0, 255)   # transparent colour of sprites and the base surface
 
-# Terrain, as fractions of the grid height unless noted.
+# Terrain, as fractions of GROUND_H (rows counted from SKY_TOP) unless noted.
 SURFACE_MIN = 0.18
 SURFACE_MAX = 0.30
 SURFACE_MID = 0.24
 MAX_STEP = 1              # cells between neighbouring columns, so ants can walk it
+SEAM_BLEND = 40           # columns over which carried-in side land eases to the old edge
 TOPSOIL_DEPTH = 17        # rows below the grass row
 TOPSOIL_WAVE = 2          # boundary wobble in rows
-CLAY_START = 0.82         # fraction of the height where clay begins
+CLAY_START = 0.82         # fraction of the ground height where clay begins
+CLAY_ROW = SKY_TOP + CLAY_START * GROUND_H   # the row where it begins
 CLAY_WAVE = 3
-STONE_COUNT = 70
+STONE_COUNT = 70 * GRID_W // GROUND_W   # same stone density over the wider ground
 STONE_RADIUS = (1, 4)     # cells, inclusive range
 
 STATS_INTERVAL = 60.0     # sim seconds
 
 # Sky
-SKY_H = 72                # rows of gradient; rows below are always ground
-STAR_COUNT = 40
+SKY_H = SKY_TOP + 72      # rows of gradient: the whole sky; rows below are always ground
+STAR_COUNT = 40 * GRID_W // GROUND_W   # same cover in any view
 NIGHT_GROUND_DIM = 0.45   # ground is this much darker at full night
 LIGHT_LEVELS = 8
 SKY_UPDATE_S = 1.0        # real seconds between sun recomputes
 
 # Clouds
-MAX_CLOUDS = 12            # full cover needs more clouds; clear 0.2 gives 2
+MAX_CLOUDS = 12 * GRID_W // GROUND_W   # same cover in any view; full cover needs more clouds; clear 0.2 gives 2
 WIND_CLOUD_K = 3.0        # clouds drift 1 + 3 * wind times faster
 GLOOM_STEP = 0.05         # gloom rounded to this, so easing rebuilds the gradient at most 20 times
 CLOUD_W = (24, 60)          # cells
-CLOUD_Y = (3, 29)           # top row
+CLOUD_Y = (3, SKY_TOP + 29)   # top row, over the whole sky
 CLOUD_SPEED = (0.2, 0.6)    # cells per real second
 DEFAULT_CLOUD_COVER = 0.4
 
@@ -49,7 +54,7 @@ DIR_HISTORY = 3             # steps averaged for the drawn direction
 
 # Queen founding
 QUEEN_FLY_SPEED = 12.0      # cells per sim second
-QUEEN_FLY_Y = (8, 24)       # start row
+QUEEN_FLY_Y = (SKY_TOP + 8, SKY_TOP + 24)   # start row, over the old picture's sky
 QUEEN_ENTER_DELAY_S = (1.0, 4.0)
 QUEEN_LAND_MARGIN = 60      # landing x at least this far from both edges
 QUEEN_CLEARANCE = 6         # rows kept above the nearby ground in flight
@@ -64,7 +69,7 @@ QUEEN_SEARCH_EXTRA_S = 60.0
 MAX_TEST_WORKERS = 200
 
 # Navigation
-NAV_MAX_DIST = 240
+NAV_MAX_DIST = 720            # covers a scout home: FORAGE_MAX * SCOUT_REACH[1] + REACH_SLACK plus the nest (fix 5)
 NAV_REBUILD_S = 0.25
 NAV_CACHE = 24
 
@@ -143,14 +148,27 @@ BROOD_BASE = 8              # ... plus this many (so a small colony cannot stack
 LAY_FOOD_MIN = 0.5          # store at least this full to lay in an open colony
 FOOD_LOAD = 0.02
 SEARCH_S = (120.0, 300.0)
-FORAGE_RANGE = 90
+FORAGE_RANGE = 90           # cells each side of the entrance: the floor of the forage range
+FORAGE_PER_WORKER = 2.0     # range cells per worker (phase 8 fix 3)
+FORAGE_MAX = 200            # the range never goes past this
+FORAGE_STEP = 10            # the range moves in steps, so few out fields are built
+# Reach per foraging trip (phase 8 fix 5): times the colony range above
+REACH_F = (0.5, 1.2)        # a usual trip goes this far
+SCOUT_P = 0.05              # chance a trip is a scout trip ...
+SCOUT_REACH = (2.0, 3.0)    # ... reaching this far
+TURN_BACK_P = 0.5           # per sim s: chance a searcher past its reach turns toward the entrance
+REACH_SLACK = 20            # cells past its reach where a searcher always turns back
+SIDE_KEEP = 0.8             # chance a forager keeps its side of the entrance on a new trip
 
 # Food on the surface (phase 5 block 1). Kind: (loads, spawn weight, what a forager carries).
 FOOD_KINDS = {"seed": (1, 0.40, "seed"), "insect": (6, 0.25, "prey"),
               "honeydew": (8, 0.35, "crop")}
-FOOD_EVERY_S = 200.0        # mean sim s between spawns (sim clock, not --brood-speed)
-FOOD_ITEMS_MAX = 8
-FOOD_RANGE = 80             # cells from the entrance
+# Food spawns over the whole surface (phase 8 fix 3) at the density it had within 80 cells
+# of the entrance: 8 items and one spawn per 200 sim s per FOOD_REF_SPAN cells.
+FOOD_REF_SPAN = 161         # the old spawn span, 2 x 80 + 1 cells
+FOOD_SPAN = GRID_W - 7      # x from 3 to GRID_W - 4
+FOOD_ITEMS_MAX = 8 * FOOD_SPAN // FOOD_REF_SPAN
+FOOD_EVERY_S = 200.0 * FOOD_REF_SPAN / FOOD_SPAN   # mean sim s between spawns (sim clock)
 FOOD_GAP = 4                # cells between items
 FOOD_TOUCH = 1              # cells, both axes, between an ant and an item
 FOOD_LIFE_D = 3.0           # base colony days before an untouched item spoils
@@ -171,6 +189,7 @@ PHER_MAX = 4.0
 PHER_LAY = 1.0              # laid per cell at the food
 PHER_LAY_HALF_S = 60.0      # laid amount halves for each 60 s of the trip home
 PHER_HALF_S = 200.0         # grid half-life
+PHER_RAIN_WASH = 4.0        # rain shortens it: half-life / (1 + this * rain), 5 times as fast at full rain
 PHER_SPREAD = 0.08          # share passed to the four neighbours per step
 PHER_STEP_S = 2.0           # sim s between grid steps
 PHER_FLOOR = 0.01
@@ -183,6 +202,9 @@ PHER_RECHECK_S = 30.0
 PHER_LEAVE_S = 600.0        # mean sim s before a follower of liberty 1 drifts off
 PHER_FOLLOW_S = 120.0       # search time a follower is given at least
 IDLE_S = (10.0, 40.0)
+SETTLE_SAMPLE = 6          # floor cells an ant arriving at its room weighs for a resting spot
+SETTLE_R = 3               # columns either side (and 2 rows) counted as crowding a spot
+SETTLE_MAX_S = 30.0        # sim s an ant walks to its spot before resting where it is
 
 # Hunger, death and the midden (phase 3 block 3). Days are colony days.
 WORKER_LIFE_D = (90.0, 150.0)   # nanitics half
@@ -195,12 +217,13 @@ DUMP_NEAR_P = 0.5           # drop chance per sim s near dropped refuse
 MIDDEN_NEAR = 3             # cells
 DUMP_MAX_S = 120.0          # sim s outside before dropping anyway
 DRY_D = 3.0                 # a body draws dried after this
-DECAY_D = {"body": 30.0, "case": 10.0, "husk": 10.0}
-REFUSE_MAX = 60             # dropped refuse items at most
+DECAY_D = {"body": 10.0, "case": 3.0, "husk": 3.0}   # owner 2026-12-09: was 30, 10, 10
+WINGS_D = 10.0              # the queen's shed wings fade after this (they stayed for good before)
+REFUSE_MAX = 20             # dropped refuse items at most (owner 2026-12-09: was 60)
 REFUSE = ("body", "case", "husk")
 
 # New chambers and brood by stage (phase 3 block 4). Cells unless noted.
-ROOM_ANT = 6                # room needed per born worker
+ROOM_ANT = 10               # room needed per born worker (6 until 2026-12-09: too crowded)
 ROOM_BROOD = 2              # per brood item
 ROOM_QUEEN = 20
 ROOM_FILL = 0.8             # plan a chamber when need passes this share of the room
@@ -287,7 +310,7 @@ CAM_FOLLOW_BOX = 0.5     # middle part of the view a followed ant may move in
 
 # Rounded edges (phase 4 block 3): the ground is drawn at 2 px per cell from an edge layer.
 EDGE_LINE = True         # option D: a darker wall line on the tunnel side; False gives option C
-EDGE_TILE = 16           # tile side in cells (400x240 is 25 by 15 tiles)
+EDGE_TILE = 16           # tile side in cells (1200x360 is 75 by 23 tiles, the last row 8 cells)
 EDGE_PAD = 3             # cells of context read around a tile
 EDGE_FULL = 60           # more tiles than this at once: one full build instead
 
@@ -331,6 +354,8 @@ WET_STEPS = 4              # wetness steps for the colour table
 # Rain shelter and the storm plug (phase 7 block 2; rain is the eased weather rain, 0 to 1)
 WASH_RAIN = 0.2             # eased rain from which the spoil mound washes (as SHELTER_RAIN)
 WASH_S = 15.0               # sim s of full rain per moved grain; rain 0.5 takes 30 s
+STEP_MAX = 2                # an ant keeps the floor pose beside a step this many rows tall or less
+RELAX_MAX = 8               # spoil grains per sim s that slide off a 2-row step (the mound relaxes)
 SLIDE_STEP = 2              # a grain slides to a neighbour whose landing cell is this many rows lower
 SHELTER_RAIN = 0.2          # eased rain at which the shelter starts; drops show from about here
 SHELTER_END_RAIN = 0.1      # the shelter ends below this; the gap stops flicker
@@ -348,3 +373,14 @@ BLEND_WARP = 1.5         # edge wobble in cells (noise amplitudes 2.2 and 0.8 px
 BLEND_OUTLINE = 0.72     # colour factor on the harder side where two solid materials meet
 BLEND_RIM = 0.8          # colour factor on solid pixels touching open space (not grass)
 BLEND_STONE_HI = 1.18    # colour factor on stone with a non-stone pixel above
+
+# Plants on a back layer (phase 8 block 2, option D: true scale). Counts per 400 columns;
+# sizes in cells (a cell is 2 frame px); all from the world seed, nothing is saved.
+PLANT_CLUMPS_PER_400 = 11     # grass clumps, one per stratified slot
+PLANT_CLUMP_BLADES = (2, 5)   # blades in a clump
+PLANT_BLADE_W = (3, 9)        # clump blade width at the base
+PLANT_BLADE_H = (60, 130)     # clump blade height
+PLANT_TUFTS_PER_400 = 22      # short thin tufts
+PLANT_TUFT_H = (4, 12)        # tuft blade height
+PLANT_LOW_PER_400 = 3         # clover patches and dandelion leaf rosettes
+PLANT_EDGE = 6                # no roots this close to the world's sides

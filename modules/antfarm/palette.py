@@ -26,6 +26,10 @@ WORLD = {
     "honeydew": _rgb("#e8c45a"), "honeydew_shade": _rgb("#b98f2a"),
     "honeydew_hi": _rgb("#fff3c0"),
     "prey": _rgb("#8a3b22"),     # a forager's prey bit (phase 3 block 2, option B)
+    # Plants on the back layer (phase 8 block 2, option D): blade shades dark to light.
+    "blade": _rgbs("#3f7a2e", "#4f8f3a", "#5fa046", "#6fb052"),
+    "clover": _rgb("#4c8a3c"), "clover_hi": _rgb("#6aa857"),
+    "stalk": _rgb("#5b8c3a"), "moss": _rgb("#3d6b2c"),
 }
 
 # On-screen text: the end card (phase 3 block 5, layout A).

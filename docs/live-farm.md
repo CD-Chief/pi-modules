@@ -6,17 +6,25 @@ How the farm on the screen runs, saves and gets updated. Phase 6 (appliance) rep
 
 - Code: `/home/pi/farm-live`, a git worktree of `/home/pi/modules` checked out at a fixed commit (detached), so work on `dev` never changes the running farm.
 - Data: `/home/pi/farm-data/antfarm/` (`save.json`, `save.prev.json`, `stats.jsonl`). The app log is `/home/pi/farm-data/farm.log` (start, stop and crash lines, 1 MB plus 2 older files, kept across reboots). Under the service, stdout goes to the journal, which is lost on reboot (volatile).
-- Settings: `/home/pi/modules/settings.local.json` (location only).
+- Settings: `/home/pi/modules/settings.local.json` (location, and `"touch": {"gestures": "pinch"}` since 2026-12-09).
+- Touch: labwc passes real touch to apps only with `mouseEmulation="no"` on the screen's `<touch>` line in `~/.config/labwc/rc.xml` (set 2026-12-09; backup `rc.xml.bak-2026-12-09`; reload with `kill -HUP $(pgrep -x labwc)`). With `"yes"` (the Raspberry Pi OS default) every touch arrives as a mouse and pinch cannot work: the touch probe showed 0 finger events before and 2 fingers, `pinch: yes` after.
 - Until the service is installed: started by hand, detached, nothing restarts it. With the service: started by the desktop autostart after login, restarted 10 s after any exit or crash, memory capped at 400 MB.
 
 | Date | Commit | Build |
 | --- | --- | --- |
 | 2026-12-07 | ee77a09 | phase 3 block 4 |
 | 2026-12-08 | 152a423 | phase 3 block 6 (reviewed); the colony resumed (34 ants, queen life 547 days) |
+| 2026-12-09 | ac0e178 | `main` after phases 3 to 7 (lifecycle and soak passed); the colony resumed (58 workers, queen day 172); backup `/home/pi/farm-data.backup-2026-12-09` |
+| 2026-12-09 | ac0e178 | same build; save tidied by hand (owner): 449 spoil cells above the original ground removed, 61 refuse pieces and the shed wings removed, 5 ants set down onto the ground; resumed with 62 workers; backup `/home/pi/farm-data.backup-2026-12-09-tidy` |
+| 2026-12-09 | 729a826 | `dev`: phase 8 blocks 1 and 2, fix 1 (reviewed), plus the evening backlight (CI passed, not reviewed); save migrated to 1200x360, so ac0e178 cannot read it; resumed with 69 ants; backlight 160 after sunset; backup `/home/pi/farm-data.backup-2026-12-09-phase8` (400x240 save) |
+| 2026-12-09 | 1dd923d | `ROOM_ANT` 10 (CI passed, not reviewed); resumed with 70 ants; backup `/home/pi/farm-data.backup-2026-12-09-roomant` |
+| 2026-12-09 | 3ed613c | phase 8 fix 2 (reviewed): ants settle on a quiet floor cell instead of resting at the doorway; resumed with 69 ants; backup `/home/pi/farm-data.backup-2026-12-09-fix2` |
+| 2026-12-09 | 0c0c357 | phase 8 fix 3 (reviewed): food over the whole surface, forage range grows with the colony (140 at resume); resumed with 74 ants; backup `/home/pi/farm-data.backup-2026-12-09-fix3` |
+| 2026-12-09 | f59c550 | phase 8 fix 4 (reviewed; CI failed only `test_every_field_is_classified`, `prev_n` not classified for migration, no runtime effect): ants keep the floor pose on low mound steps, the mound relaxes; resumed with 73 ants; backup `/home/pi/farm-data.backup-2026-12-09-fix4` |
 
 ## Install the service
 
-1. Stop the hand-started farm (it saves on SIGTERM): `pkill -f "python3 main.py --settings"`
+1. Stop the hand-started farm (it saves on SIGTERM): `pkill -f "^python3 main.py --settings"` (the `^` keeps pkill from matching the shell that runs it)
 2. Install (renders the unit, launcher and autostart entry; starts nothing): `bash /home/pi/modules/scripts/appliance-install.sh`
 3. Start it: `systemctl --user start antfarm`
 4. Remove it again: `bash /home/pi/modules/scripts/appliance-uninstall.sh`
@@ -33,7 +41,7 @@ Defaults: `CODE_DIR=/home/pi/farm-live`, `DATA_DIR=/home/pi/farm-data`, `SETTING
 ## Update it
 
 1. Back up the data: `cp -a /home/pi/farm-data /home/pi/farm-data.backup-$(date +%F)`
-2. Stop it cleanly (it saves on SIGTERM): `systemctl --user stop antfarm` (hand-started: `pkill -f "python3 main.py --settings"`)
+2. Stop it cleanly (it saves on SIGTERM): `systemctl --user stop antfarm` (hand-started: `pkill -f "^python3 main.py --settings"`)
 3. Check out the new commit: `cd /home/pi/farm-live && git checkout -q --detach COMMIT`
 4. Start it: `systemctl --user start antfarm`. Hand-started, without the service:
 

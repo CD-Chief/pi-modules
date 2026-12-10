@@ -87,3 +87,120 @@ def test_drop_x_walks_out():
         w.surface[c] -= C.MOUND_MAX_H
     cleared = col.drop_x(n)
     assert (cleared - x0) * s > 0 or cleared in (1, C.GRID_W - 2)
+
+
+def _flat_spoil(w, x0, x1):
+    """A flat spoil top one row above the ground between x0 and x1."""
+    y = min(w.surface[x] for x in range(x0, x1 + 1)) - 1
+    for x in range(x0, x1 + 1):
+        for yy in range(y, w.surface[x]):
+            w.set_cell(x, yy, W.SPOIL)
+        w.surface[x] = y
+    return y
+
+
+def relax(col, secs=10):
+    for _ in range(secs * 10):
+        col.relax(0.1)
+
+
+def test_spike_relaxes():
+    w, col = make()
+    x0 = 340
+    y = _flat_spoil(w, x0 - 6, x0 + 6)
+    w.set_cell(x0, y - 1, W.SPOIL)
+    w.set_cell(x0, y - 2, W.SPOIL)
+    w.surface[x0] = y - 2
+    col.relax_mark(x0)
+    relax(col)
+    assert col.relaxed >= 1
+    for x in range(x0 - 6, x0 + 6):
+        assert abs(col._land(x) - col._land(x + 1)) <= 1
+    n = sum(1 for x in range(x0 - 6, x0 + 7) for yy in range(y - 3, y)
+            if w.material(x, yy) == W.SPOIL)
+    assert n == 2
+
+
+def test_relax_skips_keep_and_busy():
+    w, col = make()
+    n = col.nest
+    k = n.keep[1] + 1 if n.side > 0 else n.keep[0] - 1
+    s = 1 if n.side > 0 else -1     # away from the keep
+    y = _flat_spoil(w, min(k, k + 8 * s), max(k, k + 8 * s))
+    for x in (k, k + 3 * s):
+        w.set_cell(x, y - 1, W.SPOIL)
+        w.set_cell(x, y - 2, W.SPOIL)
+        w.surface[x] = y - 2
+    b = k + 6 * s                   # a spike with an ant on top
+    w.set_cell(b, y - 1, W.SPOIL)
+    w.set_cell(b, y - 2, W.SPOIL)
+    w.surface[b] = y - 2
+    for ax, ay in ((k + 2 * s, y - 1), (b, y - 3)):
+        a = Ant("worker", ax, ay, 0, 6.0, random.Random(1), w)
+        a.role = "test"
+        col.workers.append(a)
+    a = col.workers[0]
+    col.relax_all()
+    relax(col)
+    for x in range(n.keep[0], n.keep[1] + 1):
+        for yy in range(C.GRID_H):
+            assert w.material(x, yy) != W.SPOIL
+    assert w.material(a.x, a.y) == W.AIR and w.material(a.x, a.y - 1) == W.AIR
+    assert w.material(b, y - 2) == W.SPOIL     # under an ant: waits, still marked
+    assert b in col.relax_cols | col.relax_busy
+
+
+def test_relax_rate():
+    w, col = make()
+    x0 = 340
+    y = _flat_spoil(w, x0 - 20, x0 + 20)
+    for x in range(x0 - 18, x0 + 19, 3):
+        w.set_cell(x, y - 1, W.SPOIL)
+        w.set_cell(x, y - 2, W.SPOIL)
+        w.surface[x] = y - 2
+    col.relax_all()
+    col.relax(1.0)
+    assert col.relaxed <= C.RELAX_MAX
+
+
+def test_relax_waits_while_all_busy():
+    """With every marked column busy, relax scans no column for a second."""
+    w, col = make()
+    x0 = 340
+    y = _flat_spoil(w, x0 - 6, x0 + 6)
+    w.set_cell(x0, y - 1, W.SPOIL)
+    w.set_cell(x0, y - 2, W.SPOIL)
+    w.surface[x0] = y - 2
+    for x in (x0 - 1, x0, x0 + 1):
+        a = Ant("worker", x, y - 3, 0, 6.0, random.Random(1), w)
+        a.role = "test"
+        col.workers.append(a)
+    col.relax_cols = set()
+    col.relax_mark(x0)
+    calls = []
+    real = col._free_fn
+
+    def spy(nest):
+        f = real(nest)
+
+        def free(x):
+            calls.append(x)
+            return f(x)
+        return free
+    col._free_fn = spy
+    seen = []
+    for _ in range(30):
+        col.relax(0.1)
+        seen.append(len(calls))
+    first = next(i for i, n in enumerate(seen) if n)
+    assert seen[first] == 3                         # the three marked columns, all busy
+    assert seen[first + 9] == 3                     # nothing scanned for the next 0.9 s
+    assert seen[first + 12] > 3                     # rechecked after a sim s
+
+
+def test_relax_all_marks_mound_only():
+    w, col = make()
+    x0 = 340
+    _flat_spoil(w, x0 - 4, x0 + 4)
+    col.relax_all()
+    assert col.relax_cols == set(range(x0 - 4, x0 + 5))

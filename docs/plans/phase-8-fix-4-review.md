@@ -1,0 +1,9 @@
+# Review: phase 8 fix 4
+
+## Round 1, 2026-12-09, against main...HEAD (c65d81d)
+1. [minor] modules/antfarm/colony.py:871, `relax` puts back every busy column, and `_free_fn` counts an ant at that x at any depth, including underground under the mound. While nothing slides, `relax_acc` stays at `RELAX_MAX`, so the pass runs every tick: it rebuilds the busy set and sorts the marked columns. On a copy of the live save, about 78 columns stay marked the whole time (112 at most). `relax` costs about 0.2 ms a call, and the tick median goes from 2.13 to 2.40 ms and from 2.23 to 2.72 ms with relax on (two runs each, live farm running alongside). The plan expects "a few column checks per changed spoil top". Fix expected: check busy columns again at most about once per sim second, or skip the pass while every marked column is busy.
+2. [minor] modules/antfarm/colony.py:860, `relax_all` marks all 1200 columns. The first `relax` call after a load or a new world scans every one of them with `_mound_top`, from row 0 down to `nest.ground`, in a single tick: 222 ms on the Pi with the live save copy, so the frame stalls once per load. The plan says "columns of the mound only". Fix expected: mark only the columns that have spoil above `nest.ground`, or spread the first pass over several ticks.
+
+Checked and fine: the low-step rule (`_low_step`) matches Done when, and tall walls keep the wall pose. On the live save copy over 600 sim s, 2 of 3400 counted flips were above the ground line; the rest are in tunnels (open-cell (0, 0) normals). Relax slides off 2-row surface steps, skips keep and busy columns, and stays within `RELAX_MAX`. Wash keeps `SLIDE_STEP` and the rng stream. Stats are passed through `__init__.py`. Saving `pose_flips` and `prev_n` goes beyond the plan, but the decisions row explains it and both are read with defaults. Tests: test_ants, test_spoil, test_colony, test_state and test_midden pass (62); pyflakes is clean.
+
+Verdict: No blocking findings

@@ -12,6 +12,9 @@ def _open(world, x, y):
     return 0 <= x < C.GRID_W and 0 <= y < C.GRID_H and world.open[y * C.GRID_W + x] == 1
 
 
+POSE_FLIPS = [0]    # steps whose normal changed and changed back next step (all colonies)
+
+
 def _solid(world, x, y):
     return 0 <= x < C.GRID_W and 0 <= y < C.GRID_H and world.open[y * C.GRID_W + x] == 0
 
@@ -34,13 +37,24 @@ def moves(world, x, y):
     return out
 
 
+def _low_step(world, x, y, sx):
+    """The solid at (sx, y) is the top of a step no taller than STEP_MAX: open above
+    it, and a floor at most STEP_MAX rows below (x, y) with open cells between."""
+    if _solid(world, sx, y - 1):
+        return False
+    for k in range(2, C.STEP_MAX + 1):
+        if _solid(world, x, y + k):
+            return True
+    return False
+
+
 def surface_normal(world, x, y):
     if _solid(world, x, y + 1):
         return (0, -1)
     if _solid(world, x - 1, y):
-        return (1, 0)
+        return (0, -1) if _low_step(world, x, y, x - 1) else (1, 0)
     if _solid(world, x + 1, y):
-        return (-1, 0)
+        return (0, -1) if _low_step(world, x, y, x + 1) else (-1, 0)
     if _solid(world, x, y - 1):
         return (0, 1)
     return (0, 0)
@@ -72,7 +86,8 @@ class Ant:
     __slots__ = ("kind", "x", "y", "heading", "dir", "frame", "normal", "speed",
                  "acc", "pause", "bout", "hist", "hface", "vface", "age", "small",
                  "task", "timer", "target", "carrying", "role", "role_t",
-                 "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait")
+                 "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait", "prev_n",
+                 "reach", "side")
 
     def __init__(self, kind, x, y, heading, base_speed, rng, world=None):
         self.kind = kind
@@ -89,6 +104,7 @@ class Ant:
         self.hface = 1 if DX[heading] >= 0 else -1   # last horizontal and vertical facing
         self.vface = -1                                # (drawing only, not saved)
         self.normal = surface_normal(world, x, y) if world is not None else (0, -1)
+        self.prev_n = self.normal
         self.age = 0.0          # sim seconds since coming out (0 for test workers)
         self.small = False      # a nanitic
         self.task = ""
@@ -104,6 +120,8 @@ class Ant:
         self.liberty = 0.0      # 0 to PHER_LIBERTY_MAX: how readily it ignores a trail
         self.trail_t = 0.0      # sim s since it took its load
         self.trail_wait = 0.0   # sim s before it may choose to follow again
+        self.reach = 0.0        # cells from the entrance this foraging trip goes
+        self.side = 0           # +1 or -1: the side of the entrance it forages (0 unset)
 
     @property
     def walking(self):
@@ -175,6 +193,44 @@ class Ant:
                 total += _weight(world, self.x, self.y, d,
                                  C.TURN_WEIGHTS[turn(self.heading, d)])
                 cands.append((total, d))
+            self._take(world, self._pick(cands, total, rng))
+            changed = True
+        return changed
+
+    def walk_to(self, dt, world, rng, tx, ty, speed):
+        """Greedy walk to (tx, ty) with seek's stop-start bouts: each step lowers the
+        Chebyshev distance, weighted by turn. None when there or no step gets closer;
+        else True when x, y, dir or frame changed."""
+        if self.pause > 0:
+            self.pause -= dt
+            if self.pause <= 0:
+                self.pause = 0
+                self.bout = rng.expovariate(1 / C.TASK_BOUT_S)
+            return False
+        self.bout -= dt
+        if self.bout <= 0:
+            self.pause = rng.uniform(*C.TASK_PAUSE_S)
+            changed = self.frame != 0
+            self.frame = 0
+            self.acc = 0.0
+            return changed
+        self.acc += speed * dt
+        changed = False
+        while self.acc >= 1.0 and self.pause <= 0:
+            self.acc -= 1.0
+            here = max(abs(tx - self.x), abs(ty - self.y))
+            if here == 0:
+                return None
+            total = 0.0
+            cands = []
+            for d in moves(world, self.x, self.y):
+                nx, ny = self.x + DX[d], self.y + DY[d]
+                if max(abs(tx - nx), abs(ty - ny)) < here:
+                    total += _weight(world, self.x, self.y, d,
+                                     C.TURN_WEIGHTS[turn(self.heading, d)])
+                    cands.append((total, d))
+            if not cands:
+                return None
             self._take(world, self._pick(cands, total, rng))
             changed = True
         return changed
@@ -262,5 +318,8 @@ class Ant:
         q = quantise(sum(DX[i] for i in self.hist), sum(DY[i] for i in self.hist))
         if q is not None:
             self.dir = q
-        self.normal = surface_normal(world, self.x, self.y)
+        n = surface_normal(world, self.x, self.y)
+        if n != self.normal and n == self.prev_n:
+            POSE_FLIPS[0] += 1
+        self.prev_n, self.normal = self.normal, n
         return True

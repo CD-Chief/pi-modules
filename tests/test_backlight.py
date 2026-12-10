@@ -1,4 +1,4 @@
-from runner.backlight import Backlight, level_for
+from runner.backlight import Backlight, evening_floor, level_for
 
 
 def test_level_for():
@@ -75,3 +75,27 @@ def test_restore(tmp_path):
     b.update(-20)
     b.restore()
     assert p.read_text() == "200"
+
+
+def test_evening_floor():
+    assert evening_floor(11 * 60, 160, 40, 22 * 60) is None
+    assert evening_floor(18 * 60, 160, 40, 22 * 60) == 160
+    assert evening_floor(21 * 60 + 30, 160, 40, 22 * 60) == 160
+    assert evening_floor(21 * 60 + 45, 160, 40, 22 * 60) == 100
+    assert evening_floor(22 * 60, 160, 40, 22 * 60) is None
+    assert evening_floor(2 * 60, 160, 40, 22 * 60) is None
+
+
+def test_evening_keeps_screen_up_until_night_from(tmp_path):
+    p = tmp_path / "b"
+    p.write_text("255")
+    b = Backlight(str(p), 255, 40, 60, mono=lambda: 0.0, evening=160, night_from="22:00")
+    assert b.open()
+    b.update(-20, 19 * 60)
+    assert p.read_text() == "160"
+    b.update(-20, 22 * 60 + 5)
+    assert p.read_text() == "40"
+    b.update(-20, 5 * 60)
+    assert p.read_text() == "40"
+    b.update(-1.5)
+    assert 40 < int(p.read_text()) < 255

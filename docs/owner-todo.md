@@ -71,7 +71,7 @@ Things the owner does by hand.
 
 - After `dev` is pushed, start the whole-life run of seed 42: `gh workflow run checks.yml --ref dev -f ref=dev -f job=lifecycle` (about 3 hours; watch with `gh run watch`). The job fails if `tools/lifecycle.py` fails a check; its log shows one PASS or FAIL line per check.
 - Watch the spoil mound shrink on the Pi screen over a few hours (one grain every 2 minutes at speed 1).
-- Update the live farm: back up `/home/pi/farm-data` first, then update `/home/pi/farm-live`. A resumed colony starts paying the new meal cost; its food is at the cap, so it has room.
+- Done 2026-12-09: the live farm runs `main` ac0e178 (backup `/home/pi/farm-data.backup-2026-12-09`).
 - Once a grown colony exists, watch `top` on the Pi (up to about 60 workers against 25 before).
 
 ## Phase 4 block 1: device checks
@@ -137,3 +137,18 @@ Things the owner does by hand.
 - Pull the network cable (on Wi-Fi: `nmcli radio wifi off`, you run it). Wait 45 minutes: `"weather_src": "sim"`, no traceback in `data/farm.log`, one `weather offline` line.
 - Plug back in (or `nmcli radio wifi on`). Within 5 minutes `"weather_src": "live"` again, and one `weather live` line.
 - To turn live weather off: `"weather": {"live": false}` in `settings.local.json`.
+
+## Phase 8 block 1: device checks (not run overnight)
+
+- Take a backup of the data folder first (`docs/live-farm.md`, "Update it"), then update the farm to the commit of this block. The first start migrates the 400x240 save into the middle of the 1200x360 world and writes it back at the new size; an older build cannot read it (the backup is the way back).
+- Swipe to both world edges (they stop at the edge), pinch to zoom, double tap: the wide shot should return to the nest within 30 s, centred on the entrance.
+- CPU in rain against the baseline: `python3 tools/health.py` (CPU median); the baseline before this block was 16 to 18 percent in rain on the farm, 13 percent in `tools/perf.py`.
+- The live colony carried over: workers, brood, rooms, items and the food store as before; new land on both sides and more sky above.
+
+## Phase 8 block 2: device checks (not run overnight)
+
+- Look at the grass at arm's length: are the blades thick enough, and do they hide too much of the sky or the ants? Tell the planner if clumps should be fewer or thinner (`PLANT_CLUMPS_PER_400`, `PLANT_BLADE_W` in `config.py`).
+- The mound and the entrance should be bare of grass; after rain washes the mound, grass should come back there.
+- Night: the grass is dim, not bright green. Rain: it is darker, with the ground.
+- Dusk and dawn: watch for a brief stall (a plant repaint is about 42 ms on the Pi) when the light steps.
+- CPU against the block 1 numbers: `python3 tools/health.py` (CPU median, rain and clear).

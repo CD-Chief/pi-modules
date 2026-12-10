@@ -3,6 +3,7 @@ import random
 import numpy as np
 import pytest
 
+from modules.antfarm import blend as B
 from modules.antfarm import config as C
 from modules.antfarm import edges as E
 from modules.antfarm.world import AIR, DIRT, SPOIL, TUNNEL, World
@@ -140,3 +141,14 @@ def test_incremental_equals_full():
         m[2 * y0:2 * y1, 2 * x0:2 * x1] = tm
         s[2 * y0:2 * y1, 2 * x0:2 * x1] = ts
     assert (m == full_m).all() and (s == full_s).all()
+
+
+def test_strips_equal_one_piece():
+    w = World(7)
+    f = B.make_fields(7)
+    one = E.build(w.cells, w.shade, fields=f)
+    strips = E.build_strips(w.cells, w.shade, f)
+    assert all((a == b).all() for a, b in zip(one, strips))
+    pre = (np.zeros_like(one[0]), np.zeros_like(one[1]), np.zeros_like(one[2]))
+    got = E.build_strips(w.cells, w.shade, f, out=pre)
+    assert got[0] is pre[0] and (pre[2] == one[2]).all()

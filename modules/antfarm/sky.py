@@ -158,8 +158,9 @@ class Sky:
     def visible_clouds(self):
         return self.clouds[:self.cloud_count]
 
-    def move(self):
-        """Drift clouds by real time. True when a visible cloud changed cell."""
+    def move(self, x_range=None):
+        """Drift clouds by real time. True when a visible cloud changed cell; with x_range
+        (x0, x1) in cells, only a cloud that touches that range before or after counts."""
         now = self.mono()
         dt = now - self._last_move
         self._last_move = now
@@ -171,6 +172,9 @@ class Sky:
         for i, c in enumerate(self.clouds):
             ix = int(c.x)
             if ix != c.ix:
+                seen = i < self.cloud_count and (
+                    x_range is None or (c.ix < x_range[1] and c.ix + c.w > x_range[0])
+                    or (ix < x_range[1] and ix + c.w > x_range[0]))
                 c.ix = ix
-                changed = changed or i < self.cloud_count
+                changed = changed or seen
         return changed

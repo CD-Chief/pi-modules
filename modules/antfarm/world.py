@@ -20,11 +20,16 @@ DIGGABLE = (GRASS, TOPSOIL, DIRT, CLAY, SPOIL)
 
 
 class World:
-    def __init__(self, seed):
+    def __init__(self, seed, pin=None, origin=0):
+        """pin=(x0, values[, ends]): the surface columns x0 ... are set to values (see
+        _make_surface); used when an older, smaller world is carried into this one.
+        origin: the column where the hill and layer curves start (a carried world's x0, so
+        the land around it continues the old world's own curves)."""
         self.seed = seed
+        self.origin = origin
         rng = random.Random(seed)
         self.dirty = set()
-        self.surface = self._make_surface(rng)
+        self.surface = self._make_surface(rng, pin)
         self.cells = self._make_cells(rng)
         self._place_stones(rng)
         self.shade = self._make_shade(rng)
@@ -76,6 +81,40 @@ class World:
         w._derive()
         return w
 
+    @classmethod
+    def carried(cls, d, ox, oy):
+        """A world of the current size holding the saved world d (a smaller one, same seed)
+        with its top left corner at cell (ox, oy). The seed builds the land around it with
+        the surface pinned to d's so the sides meet it in steps of at most MAX_STEP."""
+        ow, oh = d["w"], d["h"]
+
+        def unpack(s):
+            try:
+                raw = zlib.decompress(base64.b64decode(s))
+            except (zlib.error, ValueError) as e:
+                raise ValueError("bad world array") from e
+            if len(raw) != ow * oh:
+                raise ValueError("world array size")
+            return np.frombuffer(raw, dtype=np.uint8).reshape(oh, ow)
+
+        cells = unpack(d["cells"])
+
+        def ground(col):
+            """First row of natural ground in an old edge column (spoil heaped against the
+            old edge does not count), as a new row."""
+            for y in range(oh):
+                if int(cells[y, col]) in (GRASS, TOPSOIL, DIRT, CLAY, STONE):
+                    return y + oy
+            return int(d["surface"][col]) + oy
+
+        vals = [int(v) + oy for v in d["surface"]]
+        w = cls(d["seed"], pin=(ox, vals, (ground(0), ground(ow - 1))), origin=ox)
+        w.cells[oy:oy + oh, ox:ox + ow] = cells
+        w.shade[oy:oy + oh, ox:ox + ow] = unpack(d["shade"])
+        w.version = d["version"]
+        w._derive()
+        return w
+
     def _build_walk(self):
         op = np.frombuffer(bytes(self.open), dtype=np.uint8).reshape(C.GRID_H, C.GRID_W) == 1
         solid = ~op
@@ -93,32 +132,59 @@ class World:
 
     # Construction
 
-    def _make_surface(self, rng):
-        w, h = C.GRID_W, C.GRID_H
+    def _make_surface(self, rng, pin=None):
+        """Surface rows per column. The curve repeats over GROUND_W columns (hills keep
+        their size in a wider world) and starts at self.origin. With pin=(x0, values[,
+        ends]) the columns x0 ... x0 + len - 1 are exactly values. ends: the natural ground
+        row at the block's two edge columns (default the edge values); the land on each side
+        eases toward it over SEAM_BLEND columns, then the step passes run outward from it,
+        so it meets the block's ground with steps of at most MAX_STEP (a spoil heap on the
+        edge keeps its own outer face)."""
+        w, gh = C.GRID_W, C.GROUND_H
         phases = [rng.random() * 6 for _ in range(3)]
-        top = C.SURFACE_MID * h
-        lo = int(math.ceil(C.SURFACE_MIN * h))
-        hi = int(math.floor(C.SURFACE_MAX * h))
+        top = C.SKY_TOP + C.SURFACE_MID * gh
+        lo = int(math.ceil(C.SKY_TOP + C.SURFACE_MIN * gh))
+        hi = int(math.floor(C.SKY_TOP + C.SURFACE_MAX * gh))
         raw = []
         for x in range(w):
-            f = x / w
-            v = top + h * (0.035 * math.sin(f * 6.3 + phases[0])
-                           + 0.02 * math.sin(f * 17 + phases[1])
-                           + 0.008 * math.sin(f * 41 + phases[2]))
+            f = (x - self.origin) / C.GROUND_W
+            v = top + gh * (0.035 * math.sin(f * 6.3 + phases[0])
+                            + 0.02 * math.sin(f * 17 + phases[1])
+                            + 0.008 * math.sin(f * 41 + phases[2]))
             raw.append(min(hi, max(lo, int(round(v)))))
         s = raw[:]
         step = C.MAX_STEP
-        for x in range(1, w):
-            s[x] = min(max(s[x], s[x - 1] - step), s[x - 1] + step)
-        for x in range(w - 2, -1, -1):
-            s[x] = min(max(s[x], s[x + 1] - step), s[x + 1] + step)
+        if pin is None:
+            for x in range(1, w):
+                s[x] = min(max(s[x], s[x - 1] - step), s[x - 1] + step)
+            for x in range(w - 2, -1, -1):
+                s[x] = min(max(s[x], s[x + 1] - step), s[x + 1] + step)
+            return s
+        x0, vals = pin[0], pin[1]
+        end = x0 + len(vals)
+        e0, e1 = pin[2] if len(pin) > 2 else (vals[0], vals[-1])
+        b = C.SEAM_BLEND
+        for side, edge, off in ((-1, x0, e0 - raw[x0]), (1, end - 1, e1 - raw[end - 1])):
+            for d in range(1, b):
+                x = edge + side * d
+                if 0 <= x < w:
+                    t = 1.0 - d / b
+                    s[x] = raw[x] + int(round(off * t * t * (3 - 2 * t)))
+        s[x0:end] = vals
+        prev = e0
+        for x in range(x0 - 1, -1, -1):
+            s[x] = prev = min(max(s[x], prev - step), prev + step)
+        prev = e1
+        for x in range(end, w):
+            s[x] = prev = min(max(s[x], prev - step), prev + step)
         return s
 
     def _wave(self, rng, amp):
-        w = C.GRID_W
         p1, p2 = rng.random() * 6, rng.random() * 6
-        return [amp * (0.6 * math.sin(x / w * 9 + p1) + 0.4 * math.sin(x / w * 23 + p2))
-                for x in range(w)]
+        o = self.origin
+        return [amp * (0.6 * math.sin((x - o) / C.GROUND_W * 9 + p1)
+                       + 0.4 * math.sin((x - o) / C.GROUND_W * 23 + p2))
+                for x in range(C.GRID_W)]
 
     def _make_cells(self, rng):
         w, h = C.GRID_W, C.GRID_H
@@ -128,7 +194,7 @@ class World:
         for x in range(w):
             s = self.surface[x]
             top_end = s + 1 + max(1, int(round(C.TOPSOIL_DEPTH + top_wave[x])))
-            clay_from = max(top_end + 1, int(round(C.CLAY_START * h + clay_wave[x])))
+            clay_from = max(top_end + 1, int(round(C.CLAY_ROW + clay_wave[x])))
             top_end = min(top_end, h)
             clay_from = min(clay_from, h)
             cells[s, x] = GRASS

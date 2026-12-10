@@ -193,6 +193,15 @@ def _work(a, dt, col, key, stands):
     return a.timer <= 0
 
 
+def _plug_stands(w, x, y, tops):
+    """Stand cells below a plug top, leaving out other top cells: a worker standing in a
+    top cell keeps everyone_in false, and on a sloped entrance the stand for one top can
+    be the next top, so two pluggers would wait on each other for good."""
+    cells = stand_cells(w, x, y, y + 1)
+    top = set(tops)
+    return [c for c in cells if (c[0], c[1]) not in top] or cells
+
+
 def run_plug(a, dt, col):
     """Fill the open plug top cells with soil, lowest first, once everyone is inside."""
     w, nest = col.world, col.nest
@@ -216,7 +225,7 @@ def run_plug(a, dt, col):
         a.target = max(open_, key=lambda c: c[1])
         a.timer = -1.0
     x, y = a.target
-    if not _work(a, dt, col, ("plug_fill", x, y), lambda: stand_cells(w, x, y, y + 1)):
+    if not _work(a, dt, col, ("plug_fill", x, y), lambda: _plug_stands(w, x, y, tops)):
         return
     if not everyone_in(col):
         return

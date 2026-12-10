@@ -1,5 +1,5 @@
 from modules.antfarm import config as C
-from modules.antfarm.director import Director
+from modules.antfarm.director import Director, wide_target
 from modules.antfarm.events import Events
 
 
@@ -26,7 +26,7 @@ def run(d, events, t0, t1, alive=always):
 
 def test_starts_wide_and_first_event():
     d, e = Director(), Events()
-    assert d.step(0.0, e, always) == (1, 400, 240) and d.kind == "wide"
+    assert d.step(0.0, e, always) == wide_target() and d.kind == "wide"
     ev(e, "hatch", 50, 100, 31.0)
     run(d, e, 0.5, 31.0)
     assert d.kind == "hatch" and d.target() == (3, 101, 201)
@@ -65,7 +65,7 @@ def test_wide_after_close_ups_held():
         t += C.CAM_HOLD_S
     ev(e, "dig", 10, 10, t)
     d.step(t, e, always)
-    assert d.kind == "wide" and d.target() == (1, 400, 240)
+    assert d.kind == "wide" and d.target() == wide_target()
     ev(e, "refuse", 10, 10, t + 1)
     run(d, e, t + 1, t + C.CAM_WIDE_S - 1)
     assert d.kind == "wide"
@@ -126,7 +126,7 @@ def test_between_steps_nothing_changes():
     d, e = Director(), Events()
     d.step(100.0, e, always)
     ev(e, "arrive", 50, 50, 100.1)
-    assert d.step(100.2, e, always) == (1, 400, 240)
+    assert d.step(100.2, e, always) == wide_target()
     assert d.kind == "wide" and len(e.items) == 1
     d.step(100.5, e, always)
     assert d.kind == "arrive"
@@ -138,7 +138,7 @@ def test_reset():
     d.step(5.0, e, always)
     assert d.kind == "end"
     d.reset()
-    assert d.kind == "wide" and d.target() == (1, 400, 240) and d.last == {}
+    assert d.kind == "wide" and d.target() == wide_target() and d.last == {}
 
 
 def test_module_back_to_auto_heads_for_director_target():
@@ -219,3 +219,91 @@ def test_trail_event_one_per_ant():
     ev(e, "trail", 12, 10, 5.0, b)
     trails = [x for x in e.items if x["kind"] == "trail"]
     assert len(trails) == 2 and {x["ant"] for x in trails} == {a, b}
+
+
+def test_wide_shot_on_the_nest_entrance():
+    import random
+    from modules.antfarm import workers as WK
+    from modules.antfarm.camera import FRAME_H, FRAME_W, Camera, view_size
+    from modules.antfarm.colony import Colony
+    from modules.antfarm.world import World
+    w = World(1)
+    col = Colony(w, random.Random(1 ^ 0x5A17))
+    while col.nest is None:
+        col.update(0.5)
+    ex = WK.entrance_x(col.nest)
+    z, cx, cy = wide_target(col)
+    assert z == 1 and cx == ex * 2 + 1
+    # the same rows as the old picture: frame row 2 * SKY_TOP at the top of the view
+    assert cy - view_size(1)[1] / 2 == 2 * C.SKY_TOP
+    cam = Camera()
+    cam.set_target(z, cx, cy)
+    cam.snap()
+    vx, vy, vw, vh = cam.view()
+    assert vy == 2 * C.SKY_TOP
+    assert abs((vx + vw / 2) - cx) <= 1 or vx in (0, FRAME_W - vw)
+    # a nest at x 900: column 900 sits in the middle of the view
+    col.nest.x0, col.nest.x1 = 897, 903
+    z, cx, cy = wide_target(col)
+    cam.set_target(z, cx, cy)
+    cam.snap()
+    vx, _, vw, _ = cam.view()
+    assert abs((vx + vw / 2) - 2 * 900) <= 2 and FRAME_H > 0
+
+
+def test_wide_shot_before_a_nest_is_on_the_queen():
+    import random
+    from modules.antfarm.camera import FRAME_W
+    from modules.antfarm.colony import Colony
+    from modules.antfarm.world import World
+    col = Colony(World(1), random.Random(1))
+    assert col.nest is None
+    q = col.queen
+    q.x = 500                      # she starts off screen; the shot is clamped to the frame
+    assert wide_target(col)[1] == 1001
+    col.queen.x = -14
+    assert wide_target(col)[1] == 0
+    q.x = 500
+    d = Director()
+    d.reset(col)
+    assert d.target()[1] == 1001
+    q.x = 1000
+    assert d.step(10.0, Events(), always, col)[1] == 2001
+    q.phase = "dead"
+    assert wide_target(col)[1] == FRAME_W / 2
+    assert wide_target(None)[1] == FRAME_W / 2
+
+
+def test_wide_shot_follows_the_queen_until_a_nest_exists():
+    import random
+    from modules.antfarm.colony import Colony
+    from modules.antfarm.world import World
+    col = Colony(World(1), random.Random(1))
+    d = Director()
+    e = Events()
+    xs = []
+    t = 0.0
+    for _ in range(10):
+        col.queen.x += 60
+        t += 1.0
+        xs.append(d.step(t, e, always, col)[1])
+    assert xs == sorted(xs) and xs[-1] > xs[0]
+
+
+def test_module_starts_on_the_wide_shot_and_ends_on_the_nest():
+    import os
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    from modules import load_module
+    from modules.antfarm.camera import FRAME_W, view_size
+    m = load_module("antfarm", {"seed": 5, "save_path": None, "new_world": True})
+    m.start()
+    vx, vy, vw, vh = m.camera.view()
+    assert (vw, vh) == view_size(1) and vy == 2 * C.SKY_TOP
+    assert m.camera.target == m.director.target()
+    assert m.camera.cx == min(max(m.director.cx, vw / 2), FRAME_W - vw / 2)
+    m.colony.nest = None
+    m.end_colony()
+    ev = m.colony.events.items[-1]
+    assert ev["kind"] == "end" and ev["x"] == C.GRID_W // 2
+    assert ev["y"] == m.world.surface[C.GRID_W // 2]
+    m.stop()

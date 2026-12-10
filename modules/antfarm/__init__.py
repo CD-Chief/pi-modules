@@ -12,7 +12,9 @@ from runner import openmeteo, savefile, sun
 from . import config as C
 from . import food as FD
 from . import palette
+from . import workers as WK
 from . import state
+from . import camera as camera_mod
 from .camera import Camera
 from .colony import Colony
 from .director import Director
@@ -66,6 +68,9 @@ class AntFarm(Module):
         self.camera = Camera()
         self.director = Director()
         self._build_world()
+        self.director.reset(self.colony)
+        self.camera.set_target(*self.director.target())
+        self.camera.snap()
         at = self.settings.get("camera_at")
         if at:
             self.camera.set_view(*at)
@@ -103,9 +108,21 @@ class AntFarm(Module):
                 self.resumed = True
                 name = "save" if src == "save" else "save.prev"
                 print(f"resumed from {name}, sim time {self.sim_time:.0f} s")
+                self._realign_clock()
         if not self.resumed:
             self.sim_time = 0.0
             self.new_world(self.seed)
+
+    def _realign_clock(self):
+        """Events are stamped on start_t + t but the director ages them on sim_time. A
+        colony whose save lacked t (or lags otherwise) would score every event as old."""
+        col = self.colony
+        if self.summary is not None or col is None:
+            return
+        off = col.start_t + col.t - self.sim_time
+        if abs(off) > 1.0:
+            col.start_t = self.sim_time - col.t
+            logging.getLogger("farm").info("colony clock realigned by %.0f s", -off)
 
     def new_world(self, seed, number=1):
         """A fresh world and colony (a new queen flying in); the sky stays. The old world,
@@ -123,7 +140,7 @@ class AntFarm(Module):
         if self.camera is not None:
             self.camera.to_auto()
         if self.director is not None:
-            self.director.reset()
+            self.director.reset(self.colony)
         self._feed_weather()
         if self.sky is not None:
             self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony,
@@ -154,7 +171,9 @@ class AntFarm(Module):
 
     def end_colony(self):
         self.summary = self.colony.summary()
-        self.colony.events.emit("end", C.GRID_W // 2, C.GRID_H // 2)
+        nest = self.colony.nest
+        x = WK.entrance_x(nest) if nest is not None else C.GRID_W // 2
+        self.colony.events.emit("end", x, self.world.surface[x])
         self.write_history(self.summary)
         self.end_left = C.END_S
 
@@ -207,13 +226,16 @@ class AntFarm(Module):
             return
         col = self.colony
         target = self.director.step(self.sim_time, col.events,
-                                    lambda a: a is col.queen or a in col.workers)
+                                    lambda a: a is col.queen or a in col.workers, col)
         if self.camera is not None:
             self.camera.set_target(*target)
 
     def draw(self, surface):
         self.renderer.set_end(self.summary, self.end_left)
         cam = self.camera
+        if cam.last_tick is None and cam.mode == "auto" and self.director is not None:
+            cam.set_target(*self.director.target())     # the first frame is on the shot,
+            cam.snap()                                  # not easing toward it from the start
         cam.tick()
         view = cam.view() + (cam.zoom,)
         badge = None
@@ -236,15 +258,18 @@ class AntFarm(Module):
     def to_cell(self, sx, sy):
         """A screen point to the cell under it, through the camera's view (zoom and pan)."""
         cam = self.camera
-        if cam is None or cam.zoom <= 1:
-            fx, fy = sx, sy
+        if cam is None:     # no camera: the screen-sized view on the frame centre
+            vx = (C.GRID_W * C.SCALE - camera_mod.SCREEN_W) // 2
+            vy = (C.GRID_H * C.SCALE - camera_mod.SCREEN_H) // 2
+            zoom = 1
         else:
             vx, vy, _, _ = cam.view()
-            fx, fy = vx + sx / cam.zoom, vy + sy / cam.zoom
+            zoom = cam.zoom
+        fx, fy = vx + sx / zoom, vy + sy / zoom
         return int(fx // C.SCALE), int(fy // C.SCALE)
 
     def handle_touch(self, x, y):
-        self.last_tap = (x // C.SCALE, y // C.SCALE)
+        self.last_tap = self.to_cell(x, y)
         if self.summary is not None:
             return
         cx, cy = self.to_cell(x, y)
@@ -290,10 +315,14 @@ class AntFarm(Module):
         """Edge layer cost since the last record: mean ms per drawn frame, tiles rebuilt."""
         r = self.renderer
         if r is None:
-            return {"edge_ms": 0.0, "edge_tiles": 0}
+            return {"edge_ms": 0.0, "edge_tiles": 0, "recolour_tiles": 0, "plants": 0,
+                    "flora_ms": 0.0, "flora_builds": 0}
         ms = round(r.edge_ms / r.frames, 2) if r.frames else 0.0
-        out = {"edge_ms": ms, "edge_tiles": r.edge_tiles}
-        r.edge_ms, r.edge_tiles, r.frames = 0.0, 0, 0
+        out = {"edge_ms": ms, "edge_tiles": r.edge_tiles, "recolour_tiles": r.recolour_tiles}
+        r.edge_ms, r.edge_tiles, r.recolour_tiles, r.frames = 0.0, 0, 0, 0
+        out.update({"plants": r.flora_shown, "flora_ms": round(r.flora_ms, 2),
+                    "flora_builds": r.flora_builds})
+        r.flora_ms = 0.0
         return out
 
     def stats(self):
@@ -350,6 +379,13 @@ class AntFarm(Module):
             "room_work": c.get("room_work", 0),
             "room_fails": c.get("room_fails", 0),
             "pupae_moved": c.get("pupae_moved", 0),
+            "rest_stack": c.get("rest_stack", 0),
+            "pose_flips": c.get("pose_flips", 0),
+            "relaxed": c.get("relaxed", 0),
+            "forage_range": c.get("forage_range", 0),
+            "scouts": c.get("scouts", 0),
+            "reach_max": c.get("reach_max", 0),
+            "forage_far": c.get("forage_far", 0),
             "colony_n": c.get("colony_n", 0),
             "queen_age_d": c.get("queen_age_d", 0.0),
             "queen_life_d": c.get("queen_life_d", 0.0),
