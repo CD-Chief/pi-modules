@@ -446,3 +446,30 @@ def test_fix3_save_loads(monkeypatch):
     assert c2.workers[0].reach == WK.forage_range(c2)
     for _ in range(200):
         c2.update(0.5)
+
+
+def test_phase8_save_loads(monkeypatch):
+    """A save from before phase 9 (no crops, no shares) loads: a honeydew carrier gets a
+    full crop, the colony counters start at 0, and the colony runs."""
+    w, col = _opened(monkeypatch)
+    col.workers[0].carrying = "crop"
+    col.workers[0].crop = 0.01
+    col.shares, col.share_food, col.asks = 3, 0.02, 4
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    w2, c3, _ = state.restore(json.loads(json.dumps(snap)))
+    assert (c3.shares, c3.share_food, c3.asks) == (3, 0.02, 4)
+    assert c3.workers[0].crop == 0.01
+    c = snap["colony"]
+    for a in c["workers"] + [c["queen"]]:
+        for k in ("crop", "share_t", "share_food", "asks"):
+            del a[k]
+    for k in ("share_acc", "shares", "share_food", "share_others", "asks"):
+        del c[k]
+    w2, c2, _ = state.restore(snap)
+    from modules.antfarm import config as C
+    assert c2.workers[0].crop == C.FOOD_LOAD
+    assert all(a.share_t == 0.0 and not a.share_food for a in c2.workers)
+    assert (c2.shares, c2.share_food, c2.share_others, c2.asks) == (0, 0.0, 0.0, 0)
+    for _ in range(200):
+        c2.update(0.5)
+    assert "shares" in c2.stats()

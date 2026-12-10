@@ -217,6 +217,16 @@ DUMP_NEAR_P = 0.5           # drop chance per sim s near dropped refuse
 MIDDEN_NEAR = 3             # cells
 DUMP_MAX_S = 120.0          # sim s outside before dropping anyway
 DRY_D = 3.0                 # a body draws dried after this
+# Food passed mouth to mouth (phase 9 block 1). Sim seconds, cells and food units.
+SHARE_CHECK_S = 1.0         # how often the contact pass runs
+SHARE_DX = 7                # columns apart for a contact (about a body length)
+SHARE_DY = 2                # rows apart for a contact
+SHARE_MIN = 0.002           # crop a donor needs to give
+SHARE_AT = 0.15             # hunger at which a nestmate is fed
+CROP_KEEP = 0.005           # a fed nestmate keeps this much more to pass on
+SHARE_S = 3.0               # both ants stand still this long in a share
+ASK_S = 1.0                 # both ants stand still this long in an empty ask
+ASK_MAX = 2                 # nestmates a hungry ant asks before eating at the store
 DECAY_D = {"body": 10.0, "case": 3.0, "husk": 3.0}   # owner 2026-12-09: was 30, 10, 10
 WINGS_D = 10.0              # the queen's shed wings fade after this (they stayed for good before)
 REFUSE_MAX = 20             # dropped refuse items at most (owner 2026-12-09: was 60)
@@ -293,6 +303,7 @@ CAM_EVENTS = {
     "wind": (6.0, 90.0, 2),
     "plug": (9.0, 120.0, 3),
     "unplug": (6.0, 90.0, 3),
+    "share": (4.0, 60.0, 3),
 }
 CAM_EVENTS_MAX = 24
 CAM_MERGE_CELLS = 24     # same kind this close in cells, on both axes, is one event

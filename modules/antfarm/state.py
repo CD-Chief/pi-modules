@@ -21,7 +21,8 @@ ANT_DEFAULTS = {"age": 0.0, "small": False, "reserve": 1.0, "laid": 0, "eaten": 
                 "role": None, "role_t": 0.0, "hunger": 0.0, "life_d": None,
                 "held": None, "room": 0, "alone_t": 0.0, "cause": "",
                 "liberty": 0.0, "trail_t": 0.0, "trail_wait": 0.0,
-                "prev_n": None, "reach": 0.0, "side": 0}
+                "prev_n": None, "reach": 0.0, "side": 0,
+                "crop": 0.0, "share_t": 0.0, "share_food": False, "asks": 0}
 
 
 def _slots(cls):
@@ -130,6 +131,8 @@ def colony_to_dict(c):
             "pose_flips": c.pose_flips,
             "scouts": c.scouts, "reach_now": c.reach_now, "reach_last": c.reach_last,
             "reach_t": c.reach_t,
+            "share_acc": c.share_acc, "shares": c.shares, "share_food": c.share_food,
+            "share_others": c.share_others, "asks": c.asks,
             "brood": [dict(b) for b in c.brood], "born": c.born, "brood_acc": c.brood_acc,
             "food": c.food, "finds": c.finds,
             "foods": [dict(f) for f in c.foods], "food_next": c.food_next,
@@ -159,6 +162,8 @@ def colony_from_dict(d, world):
     for i, a in enumerate(c.workers):
         if a.side == 0 and a.role != "test":       # a save from before phase 8 fix 5
             a.side = 1 if i % 2 == 0 else -1
+        if a.carrying == "crop" and a.crop <= 0:   # a save from before phase 9
+            a.crop = C.FOOD_LOAD
     c.items = [dict(i) for i in d["items"]]
     c.nest = nest_from_dict(d["nest"]) if d["nest"] else None
     c.grains = [list(g) for g in d["grains"]]
@@ -173,6 +178,11 @@ def colony_from_dict(d, world):
     c.reach_now = d.get("reach_now", 0)
     c.reach_last = d.get("reach_last", 0)
     c.reach_t = d.get("reach_t", 0.0)
+    c.share_acc = d.get("share_acc", 0.0)
+    c.shares = d.get("shares", 0)
+    c.share_food = d.get("share_food", 0.0)
+    c.share_others = d.get("share_others", 0.0)
+    c.asks = d.get("asks", 0)
     c.relax_cols, c.relax_acc, c.relaxed = set(), 0.0, 0
     c.relax_busy, c.relax_busy_t = set(), 0.0
     c.relax_all()
@@ -282,7 +292,7 @@ NOT_COORD = {
     "ant": ("kind", "heading", "dir", "frame", "normal", "speed", "acc", "pause", "bout",
             "hist", "hface", "vface", "age", "small", "task", "timer", "carrying", "role",
             "role_t", "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait",
-            "reach", "side", "prev_n"),
+            "reach", "side", "prev_n", "crop", "share_t", "share_food", "asks"),
     "queen": ("phase", "side", "winged", "wing_frame", "extra", "delay", "t", "task_speed",
               "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause"),
     "nest": ("side", "shift", "dug", "opened", "rooms"),

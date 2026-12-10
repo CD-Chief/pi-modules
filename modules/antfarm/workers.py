@@ -12,7 +12,7 @@ from .rooms import faces
 
 
 def _snap(a):
-    return (a.x, a.y, a.dir, a.frame, a.carrying)
+    return (a.x, a.y, a.dir, a.frame, a.carrying, a.share_t > 0, a.share_food)
 
 
 def chamber_field(col):
@@ -55,10 +55,22 @@ def update(a, dt, col):
     if a.held is not None:
         a.held["age"] += dt             # a carried pupa keeps ageing
     hunger_step(a, dt)
+    if a.share_t > 0:
+        # In a share or an ask: stand still, head to head, until it ends.
+        a.share_t -= dt
+        if a.share_t <= 0:
+            a.share_t = 0.0
+            a.share_food = False
+        return _snap(a) != before
     if col.nest is None:
         return False
+    if a.hunger >= C.EAT_AT and a.crop > 0:
+        eat_crop(a, col)
+        if a.task == "eat" and a.hunger < C.EAT_AT:
+            a.task = ""
     if a.task == "" and a.hunger >= C.EAT_AT and can_eat(col):
         a.task = "eat"
+        a.asks = C.ASK_MAX
         pick_room(a, col)
     if a.task == "eat":
         _run_eat(a, dt, col)
@@ -81,8 +93,24 @@ def can_eat(col):
     return col.queen.reserve > C.FEED_MIN_RESERVE
 
 
+def eat_crop(a, col):
+    """Eat from the ant's own crop first. A forager still carrying its load counts what it
+    eats as come in and used; other crops were counted when they were filled."""
+    got = min(a.crop, C.MEAL_FOOD * a.hunger)
+    if got <= 0:
+        return 0.0
+    a.crop -= got
+    col.food_used += got
+    if a.carrying == "crop":
+        col.food_in += got
+    a.hunger = max(0.0, a.hunger - got / C.MEAL_FOOD)
+    return got
+
+
 def eat(a, col):
-    """Take a meal for the present hunger from the store; hunger drops in proportion."""
+    """Take a meal for the present hunger: from the ant's own crop, then the store; hunger
+    drops in proportion."""
+    eat_crop(a, col)
     want = C.MEAL_FOOD * a.hunger
     if col.nest.opened:
         got = min(col.food, want)
@@ -436,6 +464,8 @@ def _run_trail(a, dt, col):
     item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
     if item is not None:
         a.carrying = FD.take(col, item)
+        if a.carrying == "crop":
+            a.crop = C.FOOD_LOAD
         a.trail_t = 0.0
         col.version += 1
         if a.carrying == "prey":
@@ -482,6 +512,8 @@ def _run_forage(a, dt, col):
         item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
         if item is not None:
             a.carrying = FD.take(col, item)
+            if a.carrying == "crop":
+                a.crop = C.FOOD_LOAD
             a.trail_t = 0.0
             col.version += 1
             if a.carrying == "prey":
@@ -509,10 +541,13 @@ def _run_forage(a, dt, col):
         if a.task == "home" and a.carrying is not None:
             f = chamber_field(col)
             if arrived(world, f.dist, a.x, a.y):
+                load = C.FOOD_LOAD
+                if a.carrying == "crop":
+                    load, a.crop = a.crop, 0.0    # what is left after sharing on the way
                 room = max(0.0, C.FOOD_MAX - col.food)
-                col.food_in += min(room, C.FOOD_LOAD)
-                col.food_over += max(0.0, C.FOOD_LOAD - room)
-                col.food = min(C.FOOD_MAX, col.food + C.FOOD_LOAD)
+                col.food_in += min(room, load)
+                col.food_over += max(0.0, load - room)
+                col.food = min(C.FOOD_MAX, col.food + load)
                 col.finds += 1
                 if a.carrying == "prey":
                     col.add_husk()
