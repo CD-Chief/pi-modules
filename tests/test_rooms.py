@@ -280,6 +280,7 @@ def test_loaded_forager_delivers_before_resting(monkeypatch, seed):
     w, col, i = two_rooms(monkeypatch, seed)
     a = col.workers[0]
     a.role, a.task, a.carrying, a.life_d, a.hunger = "forage", "home", "crop", 1e9, 0.0
+    a.crop = C.FOOD_LOAD                 # as a honeydew take fills it
     a.room = i
     a.x = WK.entrance_x(col.nest)
     a.y = w.surface[a.x] - 1

@@ -454,6 +454,14 @@ def new_trip(a, col):
     a.timer = rng.uniform(*C.SEARCH_S) * max(1.0, a.reach / rng_x)
 
 
+def fill_crop(a, col):
+    """A honeydew take fills the crop. A residual crop kept from feeding was already counted
+    in food_in; it joins the load and comes out of food_in, which the load counts again when
+    it is eaten, shared or unloaded (books balance)."""
+    col.food_in -= a.crop
+    a.crop += C.FOOD_LOAD
+
+
 def _run_trail(a, dt, col):
     """Follow a trail up its strength, at the usual stop-start pace, until food is touched,
     the trail is lost, the ant drifts off or its time runs out."""
@@ -465,7 +473,7 @@ def _run_trail(a, dt, col):
     if item is not None:
         a.carrying = FD.take(col, item)
         if a.carrying == "crop":
-            a.crop = C.FOOD_LOAD
+            fill_crop(a, col)
         a.trail_t = 0.0
         col.version += 1
         if a.carrying == "prey":
@@ -513,7 +521,7 @@ def _run_forage(a, dt, col):
         if item is not None:
             a.carrying = FD.take(col, item)
             if a.carrying == "crop":
-                a.crop = C.FOOD_LOAD
+                fill_crop(a, col)
             a.trail_t = 0.0
             col.version += 1
             if a.carrying == "prey":

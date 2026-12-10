@@ -57,6 +57,20 @@ def test_honeydew_take_fills_crop(opened, monkeypatch):
     assert a.carrying == "crop" and a.crop == C.FOOD_LOAD
 
 
+def test_honeydew_take_keeps_residual(opened, monkeypatch):
+    w, col = opened
+    (x, y), = floor_cells(w, col, 1)
+    a = ant(col, x, y, role="forage", task="search", crop=0.3)
+    a.y = w.surface[a.x] - 1
+    col.food_in = 5.0
+    monkeypatch.setattr(WK.FD, "touching", lambda c, x, y: {"kind": "x"})
+    monkeypatch.setattr(WK.FD, "take", lambda c, it: "crop")
+    monkeypatch.setattr(WK, "above_ground", lambda world, a: True)
+    WK._run_forage(a, 0.1, col)
+    assert a.crop == pytest.approx(C.FOOD_LOAD + 0.3)
+    assert col.food_in == pytest.approx(4.7)     # counted again when the load is used
+
+
 def test_partial_unload(opened):
     w, col = opened
     (x, y), = floor_cells(w, col, 1)
