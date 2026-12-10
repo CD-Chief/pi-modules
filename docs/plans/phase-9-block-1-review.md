@@ -13,3 +13,9 @@ Verdict: fix the findings above
 1. Fixed, 282dc1a and 15996d3. `test_loaded_forager_delivers_before_resting` gives the carrier `a.crop = C.FOOD_LOAD`. The missing `"prey"` event is the run's draw, not a bug: the code before the block (1a9f05a) dies out the same way in this fast test colony (0 workers by 3600 ticks) and took prey 6 times only by luck; now 0. The test turns every item into an insect after the opening, so the prey hook is met whatever the draw.
 2. Fixed, 282dc1a. `workers.fill_crop`: a honeydew take adds `FOOD_LOAD` to any residual crop and takes the residual out of `food_in` (counted again when the load is used); test `test_honeydew_take_keeps_residual`.
 3. Skipped: the overlap is recorded (decisions, build choice 4) and the share look is tuned in block 2.
+
+## Round 2, 2026-12-10, against main...HEAD (10e88ec)
+
+Verdict: No blocking findings
+
+Checked and fine: CI run 48633702906 (commit 10e88ec) passed, tests green (soak and lifecycle jobs skipped on push). Round 1 finding 1: `test_loaded_forager_delivers_before_resting` gives the carrier `a.crop = C.FOOD_LOAD`, the plan's unload rule unchanged; `test_hooks_in_a_growing_colony` turns every item into an insect and zeroes the other kinds' spawn weights (`food._kind` reads index 1) after the opening, so the prey hook is met whatever the draw, and the other expectations of the test are unchanged. Finding 2: `workers.fill_crop` on both take paths (`_run_trail`, `_run_forage`) takes the residual out of `food_in` and adds it to the load, which is counted again by the unload (`food_in += min(room, load)`), by a carrier's own meal and by a carrier's share (`got + kept`); a dead carrier's crop stays out of the books on both sides; test `test_honeydew_take_keeps_residual`. Finding 3 skipped with reason (decisions, build choice 4; block 2 tunes the share look).
