@@ -6,6 +6,7 @@ from . import config as C
 from . import food as FD
 from . import roles as R
 from . import shelter as SH
+from . import share as SR
 from . import rooms as RM
 from . import workers as WK
 from . import world as W
@@ -330,6 +331,11 @@ class Colony:
         self.events = Events()
         self.pose_flips = 0
         self.scouts = 0             # scout trips started (phase 8 fix 5)
+        self.share_acc = 0.0        # food passed mouth to mouth (phase 9 block 1)
+        self.shares = 0             # shares that passed food
+        self.share_food = 0.0       # food passed (eaten and kept)
+        self.share_others = 0.0     # food eaten by recipients that are not foragers
+        self.asks = 0               # asks by hungry ants
         self.reach_now = self.reach_last = 0   # farthest worker above ground, this and last minute
         self.reach_t = 0.0
         self.relax_cols, self.relax_acc, self.relaxed = set(), 0.0, 0   # not saved
@@ -513,6 +519,8 @@ class Colony:
         """A worker dies: it leaves a body below it and drops what it carried."""
         w = self.world
         self.workers.remove(a)
+        if a.crop > 0 and a.carrying != "crop":
+            self.food_used += a.crop        # the crop is lost with the body (books balance)
         if cause == "age":
             self.deaths_age += 1
         else:
@@ -984,6 +992,8 @@ class Colony:
             a.age += dt
             if a.small and B.callow_level(a.age) != lv:
                 changed = True
+        if SR.step(self, dt):
+            changed = True
         if SH.step(self, dt):
             changed = True
         self.trails.step(dt, self.wx["rain"])
@@ -1050,7 +1060,15 @@ class Colony:
                 "plugs": self.plugs, "shelters": self.shelters, **self.brood_deaths(),
                 **self.level_stats(), "rest_stack": self.rest_stack(),
                 "pose_flips": self.pose_flips, "relaxed": self.relaxed,
-                "forage_range": WK.forage_range(self), **self.reach_stats()}
+                "forage_range": WK.forage_range(self), **self.reach_stats(),
+                **self.share_stats()}
+
+    def share_stats(self):
+        """Food passed mouth to mouth (cumulative), crops and ants in a share now."""
+        return {"shares": self.shares, "share_food": round(self.share_food, 3),
+                "share_others": round(self.share_others, 3), "asks": self.asks,
+                "crop_food": round(sum(a.crop for a in self.workers), 3),
+                "sharing": sum(1 for a in self.workers if a.share_t > 0)}
 
     def reach_stats(self):
         """Scout trips, the farthest worker above ground this minute, and searchers above
