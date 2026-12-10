@@ -18,7 +18,7 @@ from . import plants as PL
 from .config import COLORKEY  # noqa: F401
 from .brood import pile_layout
 from .food import store_count, store_layout
-from .sprites import SpriteBank, carry_pos, pellet_pos, place_fine
+from .sprites import SpriteBank, carry_pos, drop_pos, pellet_pos, place_fine
 
 
 def paint(lut, m, s, fac):
@@ -648,6 +648,10 @@ class Renderer:
             normal = (0, -1) if a.kind == "queen" and a.winged else a.normal
             pos = place_fine(s.get_width(), s.get_height(), a.x, a.y, normal)
             out.append((s, pos))
+            dr = bank.drop(a, self.light) if a.kind != "queen" else None
+            if dr is not None:
+                out.append((dr, drop_pos(s.get_width(), s.get_height(), pos[0], pos[1],
+                                         bank.facing(a))))
             b = None
             if a.carrying == "pupa":
                 b = bank.carried_pupa(a, self.light)

@@ -755,3 +755,26 @@ def test_view_moving_out_of_the_painted_part_repaints(screen):
     r.draw(screen, view=(0, 0, 200, 120, 1))
     assert r.flora_builds == builds + 1
     assert r.flora_span[0] <= 0
+
+
+def test_share_drop_drawn(screen):
+    """An ant in a food share gets one extra blit, the honeydew drop at its mouth; an empty
+    ask gets none."""
+    from modules.antfarm import palette as P
+    from modules.antfarm.sprites import dim
+    w, col, a = _forager(None)
+    r = make(w, colony=col)
+    r.draw(screen)
+    n = len(r.blit_list)
+    a.share_t, a.share_food = 2.0, True
+    col.version += 1
+    r.draw(screen)
+    drops = [sp for sp, _ in r.blit_list if any(sp is d for d in r.bank.share_drop)]
+    assert len(r.blit_list) == n + 1 and len(drops) == 1
+    assert drops[0].get_size() == (2, 2)
+    want = dim(P.WORLD["honeydew"], 1.0)
+    assert tuple(r.bank.share_drop[-1].get_at((0, 0)))[:3] == tuple(want)[:3]
+    a.share_food = False
+    col.version += 1
+    r.draw(screen)
+    assert len(r.blit_list) == n

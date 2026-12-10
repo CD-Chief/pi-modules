@@ -577,6 +577,12 @@ def pellet_pos(w, h, left, top, dir):
             top + h // 2 + DY[dir] * (h // 2 + 2) - 1)
 
 
+def drop_pos(w, h, left, top, dir):
+    """Top left of the 2x2 share drop (one cell), just in front of the head."""
+    return (left + w // 2 + DX[dir] * (w // 2 + 1) - 1,
+            top + h // 2 + DY[dir] * (h // 2 + 1) - 1)
+
+
 def carry_pos(w, h, left, top, bw, bh, dir):
     """Top left of a carried body (bw x bh) held ahead of the head and 4 pixels up, for a
     carrier sprite box w x h at (left, top) facing dir; mirrored for W, along N or S on walls."""
@@ -687,12 +693,16 @@ class SpriteBank:
             fgrids[("honeydew", i)] = parse(HONEYDEW_FINE_TEXT[i])
         self.food = []
         self.seed_pellet = []
+        self.share_drop = []        # 1 cell (2x2 px) of honeydew between two mouths (phase 9)
         for lv in range(C.LIGHT_LEVELS + 1):
             lfc = {k: dim(v, lv / C.LIGHT_LEVELS) for k, v in fc.items()}
             self.food.append({k: to_surface(g, lfc) for k, g in fgrids.items()})
             p = pygame.Surface((3, 2))
             p.fill(lfc["S"])
             self.seed_pellet.append(p)
+            p = pygame.Surface((2, 2))
+            p.fill(lfc["H"])
+            self.share_drop.append(p)
 
         # Refuse: fresh bodies in the ant colours (not dimmed, like ants), E and W, worker and
         # nanitic; dried bodies, cases and husks per light level like the brood.
@@ -770,6 +780,12 @@ class SpriteBank:
         if c in ("case", "husk"):
             return self.refuse_sprite({"kind": c}, light)
         return self.pellet[c]
+
+    def drop(self, ant, light=1.0):
+        """The honeydew drop at the mouth of an ant in a food share, or None."""
+        if ant.share_t <= 0 or not ant.share_food:
+            return None
+        return self.share_drop[max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))]
 
     def carried_body(self, ant):
         """A fresh body (ant colours) facing the carrier's way, or None."""

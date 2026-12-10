@@ -307,3 +307,11 @@ def test_module_starts_on_the_wide_shot_and_ends_on_the_nest():
     assert ev["kind"] == "end" and ev["x"] == C.GRID_W // 2
     assert ev["y"] == m.world.surface[C.GRID_W // 2]
     m.stop()
+
+
+def test_share_wins_close_up():
+    assert "share" in C.CAM_EVENTS and "share" not in C.CAM_PREEMPT
+    d, e = Director(), Events()
+    ev(e, "share", 50, 100, 100.0, Ant(50, 100))
+    d.step(100.0, e, always)
+    assert d.kind == "share" and d.target()[0] == C.CAM_EVENTS["share"][2]
