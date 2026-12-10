@@ -8,7 +8,7 @@ Updated 2026-12-10 (phase 9 block 1 built).
 
 `main` is at 8ab46ef ("Merge dev into main"): phases 1 to 8 are done and reviewed.
 
-Phase 6 (service) is built, not installed. Phase 9 (food sharing) block 1 is built, waiting for review: `docs/plans/phase-9-block-1.md`, demo `docs/design/phase-9-block-1.html`.
+Phase 6 (service) is built, not installed. Phase 9 (food sharing) block 1 is built; review round 1 (`docs/plans/phase-9-block-1-review.md`): fix the findings (CI failed, 5 tests), then round 2.
 
 ## Checks on the merged code
 
@@ -29,7 +29,7 @@ World 1200x360 drawn by view, true-scale grass, food across the surface with a g
 
 ## Next
 
-1. Review phase 9 block 1. Then block 2: nurses feed larvae and the queen from their crops, prey to larvae, a tuning run.
+1. Fix phase 9 block 1 review round 1 (CI failures in test_rooms and test_event_hooks, two minor), then review round 2. Then block 2: nurses feed larvae and the queen from their crops, prey to larvae, a tuning run.
 2. Then, in order (`docs/roadmap.md`): phase 10 nest digging (now with a pantry chamber, owner 2026-12-10), phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
 3. Owner: device checks in `docs/owner-todo.md` (phase 8 blocks 2 and 1, then the phase 6 service and touch), and `docs/owner-review.md`.
 
