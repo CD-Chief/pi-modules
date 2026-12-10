@@ -2,13 +2,13 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-10 (phase 9 block 1 planned).
+Updated 2026-12-10 (phase 9 block 1 built).
 
 ## Where we are
 
 `main` is at 8ab46ef ("Merge dev into main"): phases 1 to 8 are done and reviewed.
 
-Phase 6 (service) is built, not installed. Phase 9 (food sharing) block 1 is planned: `docs/plans/phase-9-block-1.md`, demo `docs/design/phase-9-block-1.html` (owner chose option B, the drop between mouths).
+Phase 6 (service) is built, not installed. Phase 9 (food sharing) block 1 is built, waiting for review: `docs/plans/phase-9-block-1.md`, demo `docs/design/phase-9-block-1.html`.
 
 ## Checks on the merged code
 
@@ -24,18 +24,18 @@ World 1200x360 drawn by view, true-scale grass, food across the surface with a g
 
 ## Phase 9 (food sharing)
 
-- Block 1 planned (`docs/plans/phase-9-block-1.md`): honeydew in each forager's crop, fed mouth to mouth to hungry nestmates inside, begging (2 asks), a drop drawn between the mouths, director cut. Live-save check against fix 5.
+- Block 1 built (`docs/plans/phase-9-block-1.md`, new `modules/antfarm/share.py`): honeydew in each forager's crop, fed mouth to mouth to hungry nestmates inside, begging (2 asks), a drop drawn between the mouths, director cut. Live-save check against fix 5: mean hunger 0.177 to 0.138, no hunger deaths, 83 shares, books balance (decisions.md). Screenshots in `.screenshots/phase-9-block-1/`.
 - Block 2 next: nurses feed larvae and the queen from their crops, prey to larvae, tuning.
 
 ## Next
 
-1. Build phase 9 block 1 (crops, sharing, begging, the director cut). Then block 2: nurses feed larvae and the queen from their crops, prey to larvae, a tuning run.
+1. Review phase 9 block 1. Then block 2: nurses feed larvae and the queen from their crops, prey to larvae, a tuning run.
 2. Then, in order (`docs/roadmap.md`): phase 10 nest digging (now with a pantry chamber, owner 2026-12-10), phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
 3. Owner: device checks in `docs/owner-todo.md` (phase 8 blocks 2 and 1, then the phase 6 service and touch), and `docs/owner-review.md`.
 
 ## Saved data
 
-Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by it is 1200x360, and a 400x240 save is migrated on load (an older build cannot read the new size). Every field added in phases 3 to 7 is additive and read with a default, so older saves load (the live farm resumed this way). Fields by block are in `docs/decisions.md`. Fix 4 adds `pose_flips` (colony) and `prev_n` (each ant); fix 5 adds `reach` and `side` (each ant; side filled on load) and `scouts`, `reach_now`, `reach_last`, `reach_t` (colony); all read with defaults; not on `main` yet.
+Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by it is 1200x360, and a 400x240 save is migrated on load (an older build cannot read the new size). Every field added in phases 3 to 7 is additive and read with a default, so older saves load (the live farm resumed this way). Fields by block are in `docs/decisions.md`. Fix 4 adds `pose_flips` (colony) and `prev_n` (each ant); fix 5 adds `reach` and `side` (each ant; side filled on load) and `scouts`, `reach_now`, `reach_last`, `reach_t` (colony); all read with defaults; not on `main` yet. Phase 9 block 1 adds `crop`, `share_t`, `share_food`, `asks` (each ant) and `share_acc`, `shares`, `share_food`, `share_others`, `asks` (colony); a carrier of `"crop"` loaded with crop 0 gets `FOOD_LOAD`.
 
 ## Open owner decisions
 
