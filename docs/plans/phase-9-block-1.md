@@ -136,10 +136,10 @@ Additive, save format 1.
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/fix docs/plans/phase-9-block-1-review.md
+/review-block docs/plans/phase-9-block-1.md
 ```
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 9" -MaxBlocks 1 -OpusEffort medium

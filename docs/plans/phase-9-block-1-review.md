@@ -8,3 +8,8 @@
 Checked and fine: CI run 48631069327 failed (finding 1); lint passed. Contact pass (buckets, 3x3 lookup, hungriest donor pick, one share per ant per pass, test role, held, plug and unplug, below ground), transfer books (carrier counts `got + kept` into `food_in`, no keep to foragers or carriers), own-crop eating first, fed ants dropping task `eat`, begging (`asks` set when `eat` starts, `ASK_S`, an ask that finds crop becomes a share), `share_t` early return with hunger and role timers still running, `_snap`, the drop sprite per light level and `drop_pos`, `CAM_EVENTS["share"]` not in `CAM_PREEMPT`, save slots in `ANT_DEFAULTS` and `NOT_COORD`, colony fields with defaults, the old-save `"crop"` fix, stats through `stats()`, crop lost with a dead non-carrier counted as used. Live-save check and perf recorded in decisions.md (mean hunger 0.177 to 0.138, no hunger deaths, books balance; ticks within noise).
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed, 282dc1a and 15996d3. `test_loaded_forager_delivers_before_resting` gives the carrier `a.crop = C.FOOD_LOAD`. The missing `"prey"` event is the run's draw, not a bug: the code before the block (1a9f05a) dies out the same way in this fast test colony (0 workers by 3600 ticks) and took prey 6 times only by luck; now 0. The test turns every item into an insect after the opening, so the prey hook is met whatever the draw.
+2. Fixed, 282dc1a. `workers.fill_crop`: a honeydew take adds `FOOD_LOAD` to any residual crop and takes the residual out of `food_in` (counted again when the load is used); test `test_honeydew_take_keeps_residual`.
+3. Skipped: the overlap is recorded (decisions, build choice 4) and the share look is tuned in block 2.
