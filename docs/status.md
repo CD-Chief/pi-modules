@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-11 (phase 9 fix 2 deployed, block 2 planned).
+Updated 2026-12-11 (phase 9 block 2 built).
 
 ## Where we are
 
@@ -32,19 +32,20 @@ World 1200x360 drawn by view, true-scale grass, food across the surface with a g
 - Fix 2 built (`docs/plans/phase-9-fix-2.md`, owner 2026-12-11): 1 trip in 8 is a scout that passes food until 300 to 700 cells out (`SCOUT_FAR`, capped by its side's room), then takes food and lays a trail fading at `PHER_FAR_HALF_S` 180 s; stat `far_loads`. Live-save check against f058b03: trips past 300 cells 0.4 to 10.1 percent, max 321 to 658, p90 194 to 302, `far_loads` 22, store 3.0, no hunger deaths, nav ms +10 percent; perf flat. Deployed after review; the live farm stays on f058b03 until then.
 - Fix 2 review round 1 (`docs/plans/phase-9-fix-2-review.md`): fix the findings. Blocking: trail followers taking far loads lay their trail at the 60 s half-life (`a.reach` not updated while following). CI run 48748854696 green. Fixed in 9051a21 (`_run_trail` updates `reach`, new test).
 - Fix 2 review round 2: no blocking findings, CI run 48750643985 green. Deployed as 8939346 (2026-12-11 21:05).
-- Block 2 planned (`docs/plans/phase-9-block-2.md`, split by the owner 2026-12-11): a growth ramp on the brood cap (`RAMP_MIN` 0.5, `RAMP_N` 40; target 20 to 30 workers at day 170), nurses fill crops at the store and feed larvae at the pile and the queen face to face (all open-nest brood and queen food from crops), growth runs, live-save check on the old colony, CI lifecycle run.
+- Block 2 built (`docs/plans/phase-9-block-2.md`): growth ramp on the brood cap (`RAMP_MIN` 0.5, `RAMP_N` 40); nurses fill crops at the store (`fill`), feed larvae at the pile (`feed`) and the queen (`queen`) from their crops; abstract queen refill and `QUEEN_FEED_D` removed; stats `nurse_feeds`, `queen_feeds`, `nurse_food`; `CAM_EVENTS["feed"]`. Live-save check against 8939346: larvae no worse (`dead_larvae` 5 / 5), books balance, tick mean 5.0 to 3.8 ms. Numbers in decisions.md.
+- Open for the owner: the growth target is NOT met. Workers at day 170 are 9 to 11 (0.5 and 0.65 alike) against 20 to 30 wanted; the old code had 22 on seed 42 (so the plan's premise was too high), and the ramp moves day 170 by under 2 workers. Founding pace unchanged (first nanitic day 52.0). Not retuned further; the CI lifecycle judge may fail on the levels.
+- Screenshot too small to judge the feeding drop; check on the device.
 - Block 3 next: prey to larvae, brood piles by stage, the queen walking with tenders (demo).
-- Block 2 next: nurses feed larvae and the queen from their crops, prey to larvae, tuning; also brood piles by stage and the queen walking with tenders (owner 2026-12-11).
 
 ## Next
 
-1. Build phase 9 block 2 and deploy it after review while the new colony is young. Then plan block 3 (prey, brood piles, the queen walking).
+1. Review phase 9 block 2, decide the growth target, deploy it while the new colony is young. Then plan block 3 (prey, brood piles, the queen walking).
 2. Then, in order (`docs/roadmap.md`): phase 10 nest digging (pantry chamber; bigger nest, quiet passages, brood moved with temperature, owner 2026-12-10 and 11), phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
 3. Owner: device checks in `docs/owner-todo.md` (phase 8 blocks 2 and 1, then the phase 6 service and touch), and `docs/owner-review.md`.
 
 ## Saved data
 
-Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by it is 1200x360, and a 400x240 save is migrated on load (an older build cannot read the new size). Every field added in phases 3 to 7 is additive and read with a default, so older saves load (the live farm resumed this way). Fields by block are in `docs/decisions.md`. Fix 4 adds `pose_flips` (colony) and `prev_n` (each ant); fix 5 adds `reach` and `side` (each ant; side filled on load) and `scouts`, `reach_now`, `reach_last`, `reach_t` (colony); all read with defaults; not on `main` yet. Phase 9 block 1 adds `crop`, `share_t`, `share_food`, `asks` (each ant) and `share_acc`, `shares`, `share_food`, `share_others`, `asks` (colony); a carrier of `"crop"` loaded with crop 0 gets `FOOD_LOAD`. Phase 9 fix 1 adds no keys; ant `reach` now means the trip's farthest point. Phase 9 fix 2 adds `far` (each ant, default 0.0) and `far_loads` (colony, default 0); not on `main` yet.
+Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by it is 1200x360, and a 400x240 save is migrated on load (an older build cannot read the new size). Every field added in phases 3 to 7 is additive and read with a default, so older saves load (the live farm resumed this way). Fields by block are in `docs/decisions.md`. Fix 4 adds `pose_flips` (colony) and `prev_n` (each ant); fix 5 adds `reach` and `side` (each ant; side filled on load) and `scouts`, `reach_now`, `reach_last`, `reach_t` (colony); all read with defaults; not on `main` yet. Phase 9 block 1 adds `crop`, `share_t`, `share_food`, `asks` (each ant) and `share_acc`, `shares`, `share_food`, `share_others`, `asks` (colony); a carrier of `"crop"` loaded with crop 0 gets `FOOD_LOAD`. Phase 9 fix 1 adds no keys; ant `reach` now means the trip's farthest point. Phase 9 fix 2 adds `far` (each ant, default 0.0) and `far_loads` (colony, default 0); block 2 adds `nurse_feeds`, `queen_feeds`, `nurse_food` (colony, defaults 0); not on `main` yet.
 
 ## Open owner decisions
 
