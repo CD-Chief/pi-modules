@@ -260,6 +260,7 @@ def test_food_lands_in_founding_chamber(monkeypatch):
     w, col, i = two_rooms(monkeypatch, 5)
     a = col.workers[0]
     a.role, a.task, a.carrying, a.life_d = "forage", "home", "crop", 1e9
+    a.crop = C.FOOD_LOAD
     a.room = i
     x, y = col.nest.floor[5]
     a.x, a.y = x, y

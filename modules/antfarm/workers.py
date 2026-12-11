@@ -454,9 +454,10 @@ def new_trip(a, col):
     a.reach = 0.0
 
 
-def _hungry_out(a):
-    """A searcher with nothing in its crop and nothing carried ends its trip when hungry."""
-    return a.hunger >= C.EAT_AT and a.crop <= 0 and a.carrying is None
+def _hungry_out(a, col):
+    """A searcher with nothing in its crop and nothing carried ends its trip when hungry,
+    only if it can eat at home; with the store empty it searches on (famine)."""
+    return a.hunger >= C.EAT_AT and a.crop <= 0 and a.carrying is None and can_eat(col)
 
 
 def fill_crop(a, col):
@@ -471,7 +472,7 @@ def _run_trail(a, dt, col):
     """Follow a trail up its strength, at the usual stop-start pace, until food is touched,
     the trail is lost, the ant drifts off or its time runs out."""
     world, rng = col.world, col.rng
-    if _hungry_out(a):
+    if _hungry_out(a, col):
         go_home(a, col)
         return
     if a.follow(dt, world, rng, col.trails.grid) is None:
@@ -512,7 +513,7 @@ def _run_forage(a, dt, col):
             # Wandered back down the entrance: walk out again, the same trip going on.
             a.task = "out"
             return
-        if _hungry_out(a):
+        if _hungry_out(a, col):
             go_home(a, col)
             return
         Ant.update(a, dt, world, rng)

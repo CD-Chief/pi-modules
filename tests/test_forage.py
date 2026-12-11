@@ -173,6 +173,11 @@ def test_hungry_searcher_goes_home(monkeypatch):
     a.x, a.y = x, w.surface[x] - 1
     a.task, a.timer, a.trail_wait = "search", 1e6, 1e6
     a.hunger, a.crop, a.carrying = C.EAT_AT, 0.0, None
+    # Store empty: nothing to eat at home, so it searches on.
+    col.food = 0.0
+    WK._run_forage(a, 0.1, col)
+    assert a.task == "search"
+    col.food = 1.0
     WK._run_forage(a, 0.1, col)
     assert a.task == "home"
     # With something in the crop it searches on; a trail follower also goes home.

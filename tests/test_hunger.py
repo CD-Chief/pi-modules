@@ -83,6 +83,7 @@ def test_starve_without_food(opened, monkeypatch):
     col.food = 0.0
     for a in col.workers:
         a.carrying = None        # no find on its way in
+        a.crop = 0.0             # and no honeydew left in a crop
     for _ in range(int(8.5 * C.LIFE_DAY_S / 0.5)):
         col.update(0.5)
         assert col.food >= 0.0 and col.queen.reserve >= 0.0
@@ -122,7 +123,7 @@ def test_hungry_ants_pick_forage(opened):
             n += a.role == "forage"
         counts[hunger] = n
     assert counts[0.9] > counts[0.0] + 500
-    assert R.decide(col)["forage"] == 0.0
+    assert R.decide(col)["forage"] == C.FORAGE_BASE
 
 
 @pytest.mark.parametrize("speed", [1, 50])
