@@ -17,3 +17,18 @@ Verdict: fix the findings above
 CI: run 48885332475 failed (15 tests, see 1 and 2); lint passed. Lifecycle run 48885299457 in progress at the time of writing.
 
 Checked and fine: the books (`fill` moves food from the store to the crop, feeding counts `food_used` and `nurse_food` once, a dead worker's crop is counted as used, `eat_crop` and the forager pickup at workers.py:589 stay consistent); the new stats are passed through `stats()`, saved and loaded with defaults; `QUEEN_FEED_D` has no readers left; the brood cap formula and `ramp()` match the plan; the stimulus change matches the plan; the camera event dedupes per ant.
+
+## Round 2, 2026-12-11, against main...HEAD (11ea08b)
+1. [blocking] Lifecycle judge (CI run 48887623566, started on the fixed code, dev at 11ea08b) fails: "levels off: mean workers 27.9 (need 45 to 75), halves 23.6 and 32.3, differ 27% (need under 15%)"; peak 42 (need 40, passes barely); dead larvae 16 of 110 laid (0 of 137 in the earlier run 48885299457, which had the unfixed hold timer and reached peak 70, mean 38.3, halves differ 33%). The plan says the level from day 250 should be unchanged and the judge must pass; "retune the ramp" is excluded, but this is not the ramp alone: the fixed hold timer cut the mean by 10 workers and brought back larval deaths, so the feeding flow (crop fill, walking store to pile, `FEED_BOOST`, `FEED_MAX_S`, the queen's share of nurse time) now delivers too little food to the brood, and the colony stays small (54 workers plus brood at most against 86). Fix expected: find the limit with a headless run (nurse time in `fill`, `feed`, `queen`, `tend`; larva hunger; `dead_larvae`), then raise `FEED_BOOST` to 3.0 as the plan allows once, or fix the flow, and re-run the lifecycle job until it passes. If the judge still fails only on the ramp's lower levels after feeding is no longer the limit, stop and put the question to the owner (ramp shape or judge range) in status. Record the before and after numbers in decisions.md.
+2. [minor] Round 1 findings 3 and 4 stand as the plan allowed: the growth target (20 to 30 workers at day 170) is still unmet and waits for the owner; the queen meal is covered only by unit tests. Both depend on finding 1, so re-run the growth check on the fixed feeding.
+
+### Round 1 fixes, checked
+1. Wellbeing tests: the helper gives nurses `task`, `crop`, and the colony `food_used`, `nurse_food`; the two long tests refill crops each step. Intent kept. Fine.
+2. `_hold_feed` takes `SHARE_S` off `a.timer`, which covers both `feed` and `queen`; the new test `test_feed_limit_counts_the_holds` fails without it and passes now. Fine.
+3, 4. Skipped with reasons; accepted above.
+
+Verdict: fix the findings above
+
+CI: push run 48887555224 passed (lint, full suite). Lifecycle run 48887623566 failed on the levels (see 1).
+
+Checked and fine: the timer fix in workers.py (`_run_feed`, `_run_queen`, `_hold_feed`) reads as intended; no other file changed in the fix round except tests and docs.
