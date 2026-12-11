@@ -1,6 +1,6 @@
 ---
 name: review-block
-description: Review a built block against its plan (Opus). Writes ranked findings to the review file next to the plan.
+description: Review a built block against its plan (Sonnet, high effort). Writes ranked findings to the review file next to the plan.
 disable-model-invocation: true
 argument-hint: "plan file, for example: docs/plans/phase-2-block-1.md"
 ---

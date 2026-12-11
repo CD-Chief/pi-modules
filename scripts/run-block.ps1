@@ -8,7 +8,8 @@
 #   .\scripts\run-block.ps1 docs/plans/phase-2-block-1.md -From review   (or -From fix: pick up mid-block)
 #   .\scripts\run-block.ps1 -Phase "phase 2" -MaxBlocks 1                (plan the next block, build, review, fix)
 #   .\scripts\run-block.ps1 -Autonomous                                  (overnight: every phase, no questions)
-# Options: -Rounds 1, -SonnetEffort medium, -OpusEffort xhigh, -NoQuestions (stop instead of asking),
+# Options: -Rounds 1, -SonnetEffort medium, -OpusEffort xhigh (plan), -ReviewModel opus, -ReviewEffort medium,
+#          -NoQuestions (stop instead of asking),
 #          -MaxBudgetUsd 5 (per step, API-key billing only)
 #
 # Overnight (-Autonomous): finishes any open block, then plans, builds, reviews and fixes block after block,
@@ -32,6 +33,8 @@ param(
     [ValidateSet(1, 2)][int]$Rounds = 2,
     [ValidateSet('low', 'medium', 'high', 'xhigh', 'max')][string]$SonnetEffort = 'low',
     [ValidateSet('low', 'medium', 'high', 'xhigh', 'max')][string]$OpusEffort = 'high',
+    [ValidateSet('sonnet', 'opus')][string]$ReviewModel = 'sonnet',      # owner, 2026-12-11: reviews on Sonnet
+    [ValidateSet('low', 'medium', 'high', 'xhigh', 'max')][string]$ReviewEffort = 'high',
     [ValidateSet('build', 'review', 'fix')][string]$From = 'build',   # with a plan file: the step to start at
     [switch]$NoQuestions,
     [double]$MaxBudgetUsd = 0,          # per step; only has an effect when billed through an API key
@@ -227,7 +230,7 @@ if (-not $Plan -and -not $Phase -and -not $Autonomous) {
     }
 
     $what = if ($Autonomous) { "overnight: every open block and phase, no questions" } elseif ($Plan) { "$Plan from $From" } elseif ($MaxBlocks -eq 1) { "next block of $Phase" } else { "all of $Phase (at most $MaxBlocks blocks)" }
-    $summary = "Run $what | $Rounds round(s) | Sonnet $SonnetEffort | Opus $OpusEffort | " + $(if ($Autonomous) { 'Claude decides, notes it' } elseif ($NoQuestions) { 'stop at questions' } else { 'ask me' })
+    $summary = "Run $what | $Rounds round(s) | Sonnet $SonnetEffort | Opus $OpusEffort | Review $ReviewModel $ReviewEffort | " + $(if ($Autonomous) { 'Claude decides, notes it' } elseif ($NoQuestions) { 'stop at questions' } else { 'ask me' })
     if ((Select-Option $summary @('Start', 'Cancel') 0) -ne 0) { Write-Host 'Cancelled.' -ForegroundColor Yellow; exit 0 }
 
     try {
@@ -453,7 +456,7 @@ function Invoke-Block([string]$BlockPlan, [string]$From = 'build') {
         exit 0
     }
     for ($round = $already + 1; $round -le $Rounds; $round++) {
-        $r = Invoke-Step "/review-block $BlockPlan" 'opus' $OpusEffort @('CLEAN', 'FINDINGS')
+        $r = Invoke-Step "/review-block $BlockPlan" $ReviewModel $ReviewEffort @('CLEAN', 'FINDINGS')
         if ($r.Verdict -eq 'CLEAN') { return "review round $round clean" }
         $null = Invoke-Step "/fix $review" 'sonnet' $SonnetEffort @('DONE')
     }

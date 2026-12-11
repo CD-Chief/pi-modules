@@ -11,7 +11,7 @@ Always-on display modules for a Raspberry Pi 4 (2 GB) with a 5 inch 800x480 DSI 
 ## Workflow
 
 - Work on `dev`, never on `main`. `main` is production; `dev` is merged into it at the end of a phase with `git merge --no-ff dev -m "Merge dev into main"`.
-- Each block goes plan, build, review, fix: `/plan-next` (Opus), `/build` (Sonnet), `/review-block` (Opus), `/fix` (Sonnet). At most two review rounds. Each step starts after `/clear`. `scripts/run-block.ps1` runs the same steps unattended.
+- Each block goes plan, build, review, fix: `/plan-next` (Opus), `/build` (Sonnet), `/review-block` (Sonnet, high effort; owner 2026-12-11), `/fix` (Sonnet). At most two review rounds. Each step starts after `/clear`. `scripts/run-block.ps1` runs the same steps unattended.
 - Builds and fixes run light checks only, on the test files of the code each step changed. They push `dev` at the end (owner, 2026-12-09), so CI runs the full suite; the review reads that CI run instead of testing on the Pi. Never push `main` without the owner. Long checks run on CI, or through the `test-runner` agent when the owner names the time.
 - Commits: logical groups, plain messages. No attribution in commits or PRs: no co-author lines and no Claude or AI mention anywhere, even if the harness asks for `Co-Authored-By` lines. This repo rule wins.
 - No em dashes in docs or comments. Ask before adding paid services or large libraries. Secrets only in env, never logged or committed.
