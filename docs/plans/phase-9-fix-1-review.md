@@ -17,3 +17,10 @@ Verdict: fix the findings above
 1. Fixed (6fe21d7): `_hungry_out(a, col)` ends a trip only when `can_eat(col)`; `test_hungry_searcher_goes_home` checks that with the store empty the searcher searches on.
 2. Fixed (6fe21d7): `test_follow_emits_trail` passes with the rule fixed (no setup change needed); `test_starve_without_food` now also empties each crop (two carriers kept 0.02 of honeydew and lived); `test_hungry_ants_pick_forage` expects `C.FORAGE_BASE`; `test_food_lands_in_founding_chamber` sets `a.crop = C.FOOD_LOAD`. The four pass on the Pi.
 3. Skipped: not a code defect; trip length against the plan's numbers waits for the owner (decisions.md, status).
+
+## Round 2, 2026-12-11, against main...HEAD (7fcec3d)
+1. [minor] docs/plans/phase-9-fix-1.md "Expected": round 1 finding 3 stands (trips median 99 cells, none past 300, against the plan's past 150 and some past 500). Not a code defect; waits for the owner's call, recorded in decisions.md and status.
+
+Checked and fine: round 1 finding 1 fixed in 6fe21d7, `_hungry_out(a, col)` adds `can_eat(col)` and both callers (`_run_trail`, `_run_forage`) pass `col`; `test_hungry_searcher_goes_home` checks the empty store (searches on) before the stocked one (goes home). Round 1 finding 2: `test_starve_without_food` empties each crop as well as carried loads (its intent kept, no food anywhere); `test_hungry_ants_pick_forage` expects `C.FORAGE_BASE`, the plan's floor; `test_food_lands_in_founding_chamber` sets `a.crop = C.FOOD_LOAD`; `test_follow_emits_trail` unchanged and green. Finding 3 skipped with a reason. CI: run 48684647013 on 7fcec3d (code as 6fe21d7), passed.
+
+Verdict: No blocking findings

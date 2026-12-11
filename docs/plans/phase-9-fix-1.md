@@ -115,6 +115,8 @@ New config: `FORAGE_BASE` and `SCOUT_TIME`. Removed: `REACH_F`, `TURN_BACK_P`, `
 
 ## Next steps
 
+No blocking findings (round 2). Trip length short of the plan waits for the owner. Next: plan phase 9 block 2.
+
 ```
 /clear
 ```
@@ -122,11 +124,11 @@ New config: `FORAGE_BASE` and `SCOUT_TIME`. Removed: `REACH_F`, `TURN_BACK_P`, `
 /model opus
 ```
 ```
-/review-block docs/plans/phase-9-fix-1.md
+/plan-next phase 9
 ```
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-9-fix-1.md -OpusEffort medium
+pwsh scripts/run-block.ps1 -Phase "phase 9" -MaxBlocks 1 -OpusEffort medium
 ```
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-9-fix-1.md -OpusEffort medium -NoQuestions > .run-block/phase-9-fix-1.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 9" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-9.log 2>&1 &
 ```
