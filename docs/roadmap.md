@@ -132,6 +132,8 @@ Goal: food passes from mouth to mouth (trophallaxis), as in a real colony, inste
 - Hungry ants inside ask nestmates for food (touch and wait); a fed ant passes some on. Nurses feed the larvae from their crops.
 - Seen up close: two ants face to face, still for a moment; the director can cut to it now and then.
 - Blocks (owner, 2026-12-10): block 1 crops, sharing between workers, begging, the director cut; block 2 nurses fill their crops at the store and feed larvae and the queen from them, prey to larvae, a tuning run.
+- Fix 1, before block 2 (owner, 2026-12-11): foragers explore widely. The live farm on fix 5 showed most ants idle near the entrance: the store sits near full, so the forage stimulus is near 0, and the range is only 2 cells per worker (100 at 50 workers). Real foragers keep exploring when food is plentiful. Plan: `docs/plans/phase-9-fix-1.md`.
+- Block 2 also (owner, 2026-12-11): brood kept in piles sorted by stage (eggs, larvae, pupae apart), nurses seen feeding larvae, and the queen walking in her chamber with a few workers tending her. Less crowding in the chambers comes with phase 10.
 - Keeps: the food numbers of phase 5 (store, food gate, brood cap) add up the same; CPU within today's numbers (contacts only between ants within a cell or two).
 
 Done when: food reaches hungry ants that never went out; sharing shows on screen; the lifecycle and soak checks still pass.
@@ -146,7 +148,10 @@ The live colony showed the problem: 69 ants in 669 dug cells and 4 chambers, cro
 - Room by crowding: diggers start when ants per open cell nearby pass a level, so space follows colony size (replaces or retunes `ROOM_ANT`, `ROOM_FILL`).
 - Emergent chamber shapes: a planned chamber is a seed and a rough size; diggers pick the next face by a stimulus (recent digging near it, crowding, distance from the seed, softness), so outlines come out lobed and lopsided, seeded per world.
 - Variety by chance and depth: wide flat chambers near the top, smaller and further apart deeper; side galleries and dead ends; soil layers, stones and (phase 11) roots bend tunnels.
-- Queen and brood (owner, 2026-12-09): the queen and her egg and larva pile move deeper as the nest grows, and she moves around a bit; brood is sorted by stage (eggs, larvae, pupae apart) and may move with temperature (check at a source first).
+- Queen and brood (owner, 2026-12-09): the queen and her egg and larva pile move deeper as the nest grows (sorting by stage and the queen walking come in phase 9 block 2).
+- Brood moved with temperature (owner, 2026-12-11): workers carry brood up to warm chambers near the surface by day and down at night or in the cold (check at a source first); needs chambers at several depths.
+- A bigger nest with less crowding (owner, 2026-12-11): the colony has 50 to 70 ants, so it needs more and larger chambers, room for ants to spread out, and space to see larvae fed and brood carried.
+- Passages that are not used much (owner, 2026-12-11): real nests have extra galleries, side branches and old tunnels; some stay quiet.
 - More entrances as the nest grows, where a gallery comes near the surface.
 - Pantry chamber (owner, 2026-12-10): a food store chamber dug as the colony grows, and the store heap moves there from the founding chamber. The owner chose this knowing that Lasius niger keeps its food mostly in crops and has no pantry; seed granaries belong to harvester ants (check at a source when planning).
 - Fix on the way: a new room may overlap a room already dug (`rooms.valid` counts the overlap as its own cells); the live nest's rooms 3 and 4 are one chamber.
