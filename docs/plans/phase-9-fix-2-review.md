@@ -6,3 +6,6 @@
 Checked and fine: CI run 48748854696 on a53b4bb passed (lint and full suite). `SCOUT_P` 0.125, `SCOUT_FAR` (300, 700) and `PHER_FAR_HALF_S` 180 with comments; `new_trip` resets `far`, caps it at the side's room less 20 and drops it under 150; a scout on its way out skips food and trails while the shaft rule, the hungry rule and the timer still apply, and `far` goes to 0 once reached; `far` in the slots, `ANT_DEFAULTS` and `NOT_COORD["ant"]`; `far_loads` counted in `search` and `_run_trail`, saved with a default, passed through `stats()`, and in the key lists of `tests/test_colony.py` and `tests/test_modules.py`; the fix 1 save load test; the three forage tests and the far trail test as planned; the live-save check and perf in one decisions row, all expectations met. No screens in this plan.
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed in 9051a21: `_run_trail` updates `a.reach` after the step, as `search` does; `test_follower_far_load_lays_far_half_life` in `tests/test_trails.py` (fails without the fix).

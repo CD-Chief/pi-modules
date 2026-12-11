@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-11 (phase 9 fix 2 built).
+Updated 2026-12-11 (phase 9 fix 2 round 1 fixed).
 
 ## Where we are
 
@@ -30,12 +30,12 @@ World 1200x360 drawn by view, true-scale grass, food across the surface with a g
 - Fix 1 review round 2: no blocking findings, CI run 48684647013 green. Left: the owner's call on trip length (minor).
 - Deployed to the live farm as f058b03 (2026-12-11).
 - Fix 2 built (`docs/plans/phase-9-fix-2.md`, owner 2026-12-11): 1 trip in 8 is a scout that passes food until 300 to 700 cells out (`SCOUT_FAR`, capped by its side's room), then takes food and lays a trail fading at `PHER_FAR_HALF_S` 180 s; stat `far_loads`. Live-save check against f058b03: trips past 300 cells 0.4 to 10.1 percent, max 321 to 658, p90 194 to 302, `far_loads` 22, store 3.0, no hunger deaths, nav ms +10 percent; perf flat. Deployed after review; the live farm stays on f058b03 until then.
-- Fix 2 review round 1 (`docs/plans/phase-9-fix-2-review.md`): fix the findings. Blocking: trail followers taking far loads lay their trail at the 60 s half-life (`a.reach` not updated while following). CI run 48748854696 green.
+- Fix 2 review round 1 (`docs/plans/phase-9-fix-2-review.md`): fix the findings. Blocking: trail followers taking far loads lay their trail at the 60 s half-life (`a.reach` not updated while following). CI run 48748854696 green. Fixed in 9051a21 (`_run_trail` updates `reach`, new test); round 2 next.
 - Block 2 next: nurses feed larvae and the queen from their crops, prey to larvae, tuning; also brood piles by stage and the queen walking with tenders (owner 2026-12-11).
 
 ## Next
 
-1. Fix phase 9 fix 2 review round 1 (`docs/plans/phase-9-fix-2-review.md`), then review round 2. Then plan phase 9 block 2 (nurses, larvae, the queen, brood piles, prey, tuning).
+1. Review round 2 of phase 9 fix 2 (`docs/plans/phase-9-fix-2.md`). Then plan phase 9 block 2 (nurses, larvae, the queen, brood piles, prey, tuning).
 2. Then, in order (`docs/roadmap.md`): phase 10 nest digging (pantry chamber; bigger nest, quiet passages, brood moved with temperature, owner 2026-12-10 and 11), phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
 3. Owner: device checks in `docs/owner-todo.md` (phase 8 blocks 2 and 1, then the phase 6 service and touch), and `docs/owner-review.md`.
 
