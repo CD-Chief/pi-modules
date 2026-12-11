@@ -314,9 +314,39 @@ def _run_dig(a, dt, col):
         done(a, col)
 
 
-# Nurse: stand at the pile for TEND_S (feeding is counted in brood.step), then rest.
+# Nurse: fill the crop at the store, feed the larvae at the pile and the queen, then tend and rest.
+
+def hungry_larvae(col):
+    return any(b["stage"] == "larva" and (b["fed"] < 1.0 or b.get("hunger", 0.0) > 0.0)
+               for b in col.brood)
+
+
+def queen_hungry(col):
+    q = col.queen
+    return q.phase == "colony" and q.reserve < C.QUEEN_FEED_AT
+
 
 def _start_nurse(a, col):
+    a.task = "pile"
+    if a.crop < C.SHARE_MIN and col.nest.opened and col.food > 0 \
+            and (hungry_larvae(col) or (queen_hungry(col) and col.food > C.FOOD_SPARE)):
+        a.task = "fill"
+
+
+def _fill(a, dt, col):
+    """At the store (the founding chamber) take a crop of NURSE_CROP from colony.food. A
+    crop for the queen alone leaves FOOD_SPARE behind for the larvae."""
+    f = chamber_field(col)
+    if not arrived(col.world, f.dist, a.x, a.y):
+        a.seek(dt, col.world, col.rng, f.dist, a.speed)
+        return
+    larvae = hungry_larvae(col)
+    keep = 0.0 if larvae else C.FOOD_SPARE
+    take = min(C.NURSE_CROP - a.crop, col.food - keep)
+    if take >= C.SHARE_MIN:
+        col.food -= take
+        a.crop += take
+    a.frame = 0
     a.task = "pile"
 
 
@@ -339,13 +369,97 @@ def _take_pupa(a, col):
     return True
 
 
+def _hold_feed(a, col, kind):
+    """Start a hold at the pile (larvae) or with the queen: stand still with a drop."""
+    a.share_t = C.SHARE_S
+    a.share_food = True
+    if kind == "larva":
+        col.nurse_feeds += 1
+        _face(a, col.pile_anchor()[0])
+    else:
+        col.queen_feeds += 1
+
+
+def _after_feed(a, col):
+    """A nurse done feeding: refill when out of crop and the store has food, else go on to
+    the queen, else tend for a while (then move a pupa or rest)."""
+    if a.crop < C.SHARE_MIN:
+        if col.food > 0 and (hungry_larvae(col)
+                             or (queen_hungry(col) and col.food > C.FOOD_SPARE)):
+            a.task = "fill"
+            return
+    elif queen_hungry(col):
+        a.task = "queen"
+        a.timer = C.FEED_MAX_S
+        return
+    a.task = "tend"
+    a.timer = col.rng.uniform(*C.TEND_S)
+
+
+def _run_queen(a, dt, col):
+    """Walk to the queen and give her a meal from the crop, face to face."""
+    q = col.queen
+    a.timer -= dt
+    if a.crop < C.SHARE_MIN or not queen_hungry(col) or a.timer <= 0:
+        a.task = "tend"
+        a.timer = col.rng.uniform(*C.TEND_S)
+        return
+    if abs(a.x - q.x) <= C.SHARE_DX and abs(a.y - q.y) <= C.SHARE_DY:
+        if q.task != "rest":
+            a.frame = 0           # she is busy: wait beside her
+            return
+        g = min(a.crop, C.QUEEN_MEAL, 1.0 - q.reserve)
+        a.crop -= g
+        q.reserve += g
+        col.food_used += g
+        col.nurse_food += g
+        q.timer = max(q.timer, C.SHARE_S)
+        dx = q.x - a.x
+        if dx:
+            a.dir = 0 if dx > 0 else 4
+            a.hface = 1 if dx > 0 else -1
+            q.dir = 4 if dx > 0 else 0
+            q.hface = -a.hface
+            q.heading = q.dir
+        a.heading = a.dir
+        a.frame = 0
+        _hold_feed(a, col, "queen")
+        col.events.emit("feed", a.x, a.y, a)
+        return
+    f = col.nav.field(("queen", q.x, q.y), lambda: [(q.x, q.y, 0)])
+    a.seek(dt, col.world, col.rng, f.dist, a.speed)
+
+
+def _run_feed(a, dt, col):
+    """At the pile: hold after hold, the feeding itself is in brood.feed_open."""
+    a.timer -= dt
+    if a.crop < C.SHARE_MIN or a.timer <= 0 or not hungry_larvae(col):
+        _after_feed(a, col)
+        return
+    _hold_feed(a, col, "larva")
+
+
 def _run_nurse(a, dt, col):
-    if a.task == "pile":
+    if a.task == "fill":
+        _fill(a, dt, col)
+    elif a.task == "queen":
+        _run_queen(a, dt, col)
+    elif a.task == "feed":
+        _run_feed(a, dt, col)
+    elif a.task == "pile":
         f = col.pile_field(0)
         if arrived(col.world, f.dist, a.x, a.y):
             _face(a, col.pile_anchor()[0])
-            a.task = "tend"
-            a.timer = col.rng.uniform(*C.TEND_S)
+            if a.crop >= C.SHARE_MIN and hungry_larvae(col):
+                a.task = "feed"
+                a.timer = C.FEED_MAX_S
+                col.events.emit("feed", a.x, a.y, a)
+            elif a.crop >= C.SHARE_MIN and queen_hungry(col):
+                a.task = "queen"
+                a.timer = C.FEED_MAX_S
+            else:
+                a.task = "tend"
+                a.timer = col.rng.uniform(*C.TEND_S)
         else:
             a.seek(dt, col.world, col.rng, f.dist, a.speed)
     elif a.task == "tend":

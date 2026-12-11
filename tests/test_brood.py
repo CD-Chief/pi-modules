@@ -217,14 +217,17 @@ def test_pile_layout_mirrors():
     assert B.pile_layout([], a) == []
 
 
-# Open nest (phase 3 block 2): nurses feed from colony food.
+# Open nest (phase 3 block 2, phase 9 block 2): nurses feed from their crops.
 
-def open_colony(items, nurses=1, food=0.5, **kw):
+def open_colony(items, nurses=1, food=0.5, crop=1.0, **kw):
+    """Open nest; each nurse stands at the pile (task feed) with crop food."""
     import types
     col = colony(items, phase="colony", **kw)
     col.food = food
-    col.workers = [types.SimpleNamespace(role="nurse") for _ in range(nurses)] + \
-        [types.SimpleNamespace(role="forage")]
+    col.food_used = col.nurse_food = 0.0
+    col.workers = [types.SimpleNamespace(role="nurse", task="feed", crop=crop)
+                   for _ in range(nurses)] + \
+        [types.SimpleNamespace(role="forage", task="", crop=0.0)]
     return col
 
 
@@ -239,12 +242,15 @@ def test_sealed_feeds_from_reserve_not_food():
     assert col.brood[0]["fed"] > 0 and col.queen.reserve < 1.0 and col.food == 0.5
 
 
-def test_open_feeds_from_food_not_reserve():
+def test_open_feeds_from_crop_not_reserve_or_store():
     col = open_colony(larvae(1), reserve=1.0)
     run(col, DAY)
-    assert col.brood[0]["fed"] == pytest.approx(1 / C.LARVA_FEED_D, abs=0.01)
+    assert col.brood[0]["fed"] == pytest.approx(C.FEED_BOOST / C.LARVA_FEED_D, abs=0.01)
     assert col.queen.reserve == 1.0
-    assert col.food == pytest.approx(0.5 - C.FEED_COST_D, abs=0.001)
+    assert col.food == 0.5
+    cost = C.FEED_COST_D * C.FEED_BOOST
+    assert col.workers[0].crop == pytest.approx(1.0 - cost, abs=0.001)
+    assert col.nurse_food == pytest.approx(cost, abs=0.001) and col.food_used == col.nurse_food
 
 
 def test_nurse_cap_oldest_first():
@@ -263,30 +269,28 @@ def test_nurse_cap_oldest_first():
     assert all(b["fed"] > 0 for b in col.brood)
 
 
-def test_no_feeding_without_food_or_nurse():
-    col = open_colony(larvae(2), food=0.0, reserve=0.5)
+def test_no_feeding_without_crop_or_nurse():
+    """A full store alone feeds nobody: the food has to be in a nurse's crop."""
+    col = open_colony(larvae(2), crop=0.0, reserve=0.5)
     run(col, DAY)
-    assert all(b["fed"] == 0 for b in col.brood) and col.food == 0 and col.queen.reserve == 0.5
+    assert all(b["fed"] == 0 for b in col.brood) and col.food == 0.5
+    assert col.queen.reserve == 0.5
     col = open_colony(larvae(2), nurses=0, reserve=0.5)
     run(col, DAY)
     assert all(b["fed"] == 0 for b in col.brood) and col.food == 0.5
     assert col.queen.reserve == 0.5
 
 
-def test_queen_refill_from_food():
+def test_queen_not_refilled_from_the_store():
     col = open_colony([], reserve=0.5)
     run(col, DAY)
-    assert col.queen.reserve == pytest.approx(0.5 + C.QUEEN_FEED_D, abs=0.002)
-    assert col.food == pytest.approx(0.5 - C.QUEEN_FEED_D, abs=0.002)
-    col = open_colony([], reserve=0.999)
-    run(col, DAY)
-    assert col.queen.reserve == pytest.approx(1.0)
+    assert col.queen.reserve == 0.5 and col.food == 0.5
 
 
 def test_food_bounds():
     col = open_colony(larvae(8), nurses=2, food=0.001, reserve=0.2)
     run(col, 5 * DAY)
-    assert col.food == 0
+    assert col.food == 0.001
     col = open_colony([], food=5.0)
     run(col, 10)
     assert col.food == C.FOOD_MAX
@@ -365,8 +369,8 @@ def test_want_lay_open_food_gate():
     n = 10
     brood = [B.new_egg()] * n
     need = B.food_need_d(n, 0.3)
-    assert B.want_lay_open(q, brood, 5, 10, 1.0, need, 0.3)
-    assert not B.want_lay_open(q, brood, 5, 10, 1.0, need - 0.001, 0.3)
-    assert not B.want_lay_open(q, brood, 5, 10, C.LAY_FOOD_MIN - 0.01, need, 0.3)
+    assert B.want_lay_open(q, brood, 5, 40, 1.0, need, 0.3)
+    assert not B.want_lay_open(q, brood, 5, 40, 1.0, need - 0.001, 0.3)
+    assert not B.want_lay_open(q, brood, 5, 40, C.LAY_FOOD_MIN - 0.01, need, 0.3)
     # More brood on the way, same intake and use: no laying.
-    assert not B.want_lay_open(q, [B.new_egg()] * 30, 10, 10, 1.0, need, 0.3)
+    assert not B.want_lay_open(q, [B.new_egg()] * 20, 10, 40, 1.0, need, 0.3)

@@ -134,6 +134,8 @@ def colony_to_dict(c):
             "reach_t": c.reach_t,
             "share_acc": c.share_acc, "shares": c.shares, "share_food": c.share_food,
             "share_others": c.share_others, "asks": c.asks,
+            "nurse_feeds": c.nurse_feeds, "queen_feeds": c.queen_feeds,
+            "nurse_food": c.nurse_food,
             "brood": [dict(b) for b in c.brood], "born": c.born, "brood_acc": c.brood_acc,
             "food": c.food, "finds": c.finds,
             "foods": [dict(f) for f in c.foods], "food_next": c.food_next,
@@ -184,6 +186,9 @@ def colony_from_dict(d, world):
     c.shares = d.get("shares", 0)
     c.share_food = d.get("share_food", 0.0)
     c.share_others = d.get("share_others", 0.0)
+    c.nurse_feeds = d.get("nurse_feeds", 0)
+    c.queen_feeds = d.get("queen_feeds", 0)
+    c.nurse_food = d.get("nurse_food", 0.0)
     c.asks = d.get("asks", 0)
     c.relax_cols, c.relax_acc, c.relaxed = set(), 0.0, 0
     c.relax_busy, c.relax_busy_t = set(), 0.0

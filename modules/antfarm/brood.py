@@ -198,26 +198,29 @@ def _sub(brood, queen, dt, feeding, rng=None, cared=True, dead=None):
     return out, changed
 
 
-def feed_open(colony, dt, nurses):
-    """Open nest: nurses feed larvae (danger first, then oldest, NURSE_LARVAE each) and refill the
-    queen's reserve while food is above FOOD_SPARE, all from colony.food, which stays within 0 to FOOD_MAX."""
+def feed_open(colony, dt):
+    """Open nest: each worker in task feed with food in its crop feeds up to NURSE_LARVAE
+    larvae (danger first, then oldest) at FEED_BOOST times the plain rate, from its crop.
+    colony.food is not touched. Returns the number of feeders."""
     days = dt / C.LIFE_DAY_S
-    q = colony.queen
-    before = colony.food
-    food = min(C.FOOD_MAX, max(0.0, colony.food))
-    if nurses > 0:
-        for b in feed_order(colony.brood)[:C.NURSE_LARVAE * nurses]:
-            if food <= 0:
+    colony.food = min(C.FOOD_MAX, max(0.0, colony.food))
+    feeders = [a for a in getattr(colony, "workers", ()) if a.task == "feed" and a.crop > 0]
+    if not feeders:
+        return 0
+    order = feed_order(colony.brood)
+    k = 0
+    for a in feeders:
+        for b in order[k:k + C.NURSE_LARVAE]:
+            if a.crop <= 0:
                 break
-            share = feed_one(b, days)
-            food = max(0.0, food - C.FEED_COST_D * days * share)
-        if food > C.FOOD_SPARE and q.reserve < 1.0:
-            g = min(C.QUEEN_FEED_D * days, food - C.FOOD_SPARE, 1.0 - q.reserve)
-            q.reserve += g
-            food -= g
-    colony.food = min(C.FOOD_MAX, max(0.0, food))
-    if colony.food != before:
-        colony.food_used = getattr(colony, "food_used", 0.0) + (before - colony.food)
+            d = days * C.FEED_BOOST
+            share = feed_one(b, d)
+            cost = min(a.crop, C.FEED_COST_D * d * share)
+            a.crop -= cost
+            colony.food_used += cost
+            colony.nurse_food += cost
+        k += C.NURSE_LARVAE
+    return len(feeders)
 
 
 def _born(colony):
@@ -272,22 +275,20 @@ def _step_trend(colony):
 
 def step(colony, dt):
     """Advance the brood on BROOD_STEP_S steps. Returns (pupae that came out, changed).
-    Sealed: the queen feeds larvae from her reserve. Open: nurses feed from colony.food.
+    Sealed: the queen feeds larvae from her reserve. Open: nurses feed from their crops.
     Larvae starve and eggs and pupae rot by chance (colony.rng); the counts go to the
     colony counters dead_eggs, dead_larvae, dead_pupae and food_back."""
     colony.brood_acc += dt
     q = colony.queen
     feeding = q.phase == "sealed"
     is_open = q.phase == "colony" or getattr(getattr(colony, "nest", None), "opened", False)
-    nurses = sum(1 for a in getattr(colony, "workers", ()) if a.role == "nurse") \
-        if is_open else 0
     cared = q.phase not in ("flying", "dead") or _born(colony)
     rng = getattr(colony, "rng", None)
     out, changed = [], False
     while colony.brood_acc >= C.BROOD_STEP_S:
         colony.brood_acc -= C.BROOD_STEP_S
         if is_open:
-            feed_open(colony, C.BROOD_STEP_S, nurses)
+            feed_open(colony, C.BROOD_STEP_S)
             _step_trend(colony)
         if not colony.brood:
             continue

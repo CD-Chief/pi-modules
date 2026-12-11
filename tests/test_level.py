@@ -13,26 +13,25 @@ from test_opening import fast, opened_colony
 def open_colony(food, reserve=0.5, nurses=1):
     q = types.SimpleNamespace(phase="colony", reserve=reserve, laid=0, eaten=0,
                               next_lay=0.0, sealed_t=0.0, x=0, y=0)
-    workers = [types.SimpleNamespace(role="nurse") for _ in range(nurses)]
+    workers = [types.SimpleNamespace(role="nurse", task="feed", crop=1.0)
+               for _ in range(nurses)]
     return types.SimpleNamespace(brood=[], brood_acc=0.0, queen=q, workers=workers,
-                                 food=food, rng=random.Random(1), nest=None)
+                                 food=food, rng=random.Random(1), nest=None,
+                                 food_used=0.0, nurse_food=0.0)
 
 
-def test_no_refill_at_or_below_spare():
-    for food in (0.0, C.FOOD_SPARE / 2, C.FOOD_SPARE):
+def test_store_does_not_refill_the_queen():
+    for food in (0.0, C.FOOD_SPARE, 1.0):
         col = open_colony(food)
-        B.feed_open(col, 100.0, 1)
+        B.feed_open(col, C.LIFE_DAY_S)
         assert col.queen.reserve == 0.5 and col.food == pytest.approx(food)
 
 
-def test_refill_above_spare_keeps_the_spare():
-    col = open_colony(C.FOOD_SPARE + 0.001)
-    B.feed_open(col, C.LIFE_DAY_S, 1)
-    assert col.queen.reserve == pytest.approx(0.501)
-    assert col.food == pytest.approx(C.FOOD_SPARE)
-    col = open_colony(1.0)
-    B.feed_open(col, C.LIFE_DAY_S, 1)
-    assert col.queen.reserve == pytest.approx(0.5 + C.QUEEN_FEED_D)
+def test_larvae_fed_from_the_crop():
+    col = open_colony(0.0)
+    col.brood = [{"stage": "larva", "age": 1.0, "fed": 0.0, "pile": 0, "hunger": 0.0}]
+    B.feed_open(col, C.LIFE_DAY_S)
+    assert col.brood[0]["fed"] > 0 and col.workers[0].crop < 1.0 and col.food == 0.0
 
 
 def test_no_food_queen_stops_laying(monkeypatch):

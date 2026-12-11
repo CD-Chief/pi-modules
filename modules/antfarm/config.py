@@ -136,7 +136,11 @@ DIG_AGE_D = 40.0            # under this: dig first; over: forage first
 THETA_PREF = 0.2
 THETA_OTHER = 0.6
 NURSE_LARVAE = 4
-QUEEN_FEED_D = 0.05
+FEED_BOOST = 2.0            # a nurse at the pile feeds this many times the plain rate (nurses are there part of the time)
+FEED_MAX_S = 60.0           # longest a nurse feeds at the pile or waits at the queen in one go
+QUEEN_FEED_AT = 0.9         # reserve below which nurses feed the queen
+QUEEN_MEAL = 0.02           # most a nurse gives the queen in one meal
+NURSE_CROP = 0.02           # food a nurse takes into its crop at the store (the same as FOOD_LOAD)
 LAY_OPEN_D = (0.5, 1.0)
 FOOD_MAX = 3.0              # colony store; a bigger buffer for bad spells (phase 5 block 4)
 FOOD_TREND_D = 5.0          # days the food in and use rates are smoothed over
@@ -306,6 +310,7 @@ CAM_EVENTS = {
     "plug": (9.0, 120.0, 3),
     "unplug": (6.0, 90.0, 3),
     "share": (4.0, 60.0, 3),
+    "feed": (3.0, 60.0, 2),
 }
 CAM_EVENTS_MAX = 24
 CAM_MERGE_CELLS = 24     # same kind this close in cells, on both axes, is one event

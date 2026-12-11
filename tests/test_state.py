@@ -475,6 +475,28 @@ def test_phase8_save_loads(monkeypatch):
     assert "shares" in c2.stats()
 
 
+def test_fix2_save_loads_and_nurse_tasks_resume(monkeypatch):
+    """A save from phase 9 fix 2 (no nurse stats) loads with 0; a nurse saved in task
+    fill, feed or queen resumes."""
+    w, col = _opened(monkeypatch)
+    col.nurse_feeds, col.queen_feeds, col.nurse_food = 5, 2, 0.1
+    col.workers[0].role, col.workers[0].task, col.workers[0].crop = "nurse", "feed", 0.01
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    w2, c3, _ = state.restore(json.loads(json.dumps(snap)))
+    assert (c3.nurse_feeds, c3.queen_feeds, c3.nurse_food) == (5, 2, 0.1)
+    assert c3.workers[0].task == "feed" and c3.workers[0].crop == 0.01
+    c = snap["colony"]
+    for k in ("nurse_feeds", "queen_feeds", "nurse_food"):
+        del c[k]
+    w2, c2, _ = state.restore(snap)
+    assert (c2.nurse_feeds, c2.queen_feeds, c2.nurse_food) == (0, 0, 0.0)
+    for t in ("fill", "feed", "queen"):
+        c2.workers[0].task = t
+        for _ in range(60):
+            c2.update(0.5)
+    assert "nurse_feeds" in c2.stats()
+
+
 def test_fix1_save_loads(monkeypatch):
     """A save from phase 9 fix 1 (no far, no far_loads) loads with far 0 and runs."""
     w, col = _opened(monkeypatch)

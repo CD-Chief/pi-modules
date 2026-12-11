@@ -20,7 +20,8 @@ def test_antfarm_colony_stats():
     assert parse_args(["--test-workers", "7"]).test_workers == 7
     assert {"eggs", "larvae", "pupae", "nanitics", "reserve", "laid", "eaten", "rest_stack", "forage_range",
             "scouts", "far_loads", "reach_max", "forage_far", "out_n",
-            "shares", "share_food", "share_others", "asks", "crop_food", "sharing"} <= set(s)
+            "shares", "share_food", "share_others", "asks", "crop_food", "sharing",
+            "nurse_feeds", "queen_feeds", "nurse_food"} <= set(s)
     assert parse_args([]).brood_speed == 1.0
     assert parse_args(["--brood-speed", "50"]).brood_speed == 50.0
 
