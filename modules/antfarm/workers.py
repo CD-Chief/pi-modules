@@ -424,7 +424,8 @@ FOOD_CARRIES = ("seed", "prey", "crop")
 
 
 def _lay_trail(col, a, x0, y0):
-    amount = C.PHER_LAY * 0.5 ** (a.trail_t / C.PHER_LAY_HALF_S)
+    half = C.PHER_FAR_HALF_S if a.reach >= C.SCOUT_FAR[0] else C.PHER_LAY_HALF_S
+    amount = C.PHER_LAY * 0.5 ** (a.trail_t / half)
     if amount <= 0:
         return
     surf = col.world.surface

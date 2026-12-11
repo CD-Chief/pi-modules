@@ -187,6 +187,7 @@ STORE_IN = 2                # from the floor's near end to the first pellet
 PHER_MAX = 4.0
 PHER_LAY = 1.0              # laid per cell at the food
 PHER_LAY_HALF_S = 60.0      # laid amount halves for each 60 s of the trip home
+PHER_FAR_HALF_S = 180.0     # ... and each 180 s for a load taken past SCOUT_FAR[0] cells out (phase 9 fix 2)
 PHER_HALF_S = 200.0         # grid half-life
 PHER_RAIN_WASH = 4.0        # rain shortens it: half-life / (1 + this * rain), 5 times as fast at full rain
 PHER_SPREAD = 0.08          # share passed to the four neighbours per step

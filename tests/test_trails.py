@@ -422,3 +422,24 @@ def test_rain_washes_trails():
             tr.step(C.PHER_STEP_S, rain)
         held.append(float(tr.grid.sum()))
     assert held[0] > 0 and held[1] < 0.5 * held[0]
+
+
+def _far_trail(monkeypatch):
+    w, col, a, it, cx = one_forager(monkeypatch, dx=500)
+    if it["x"] - cx < 480:
+        w, col, a, it, cx = one_forager(monkeypatch, dx=-500)
+    a.reach, a.far, a.trail_wait = 0.0, 0.0, 1e9
+    col.rng = random.Random(1)
+    trip(col, a, limit=4000.0)
+    g = col.trails.grid
+    x = cx + (20 if it["x"] > cx else -20)
+    return max(g[y, x] for y in range(0, w.surface[x]))
+
+
+def test_far_load_trail_reaches_home(monkeypatch):
+    """A scout carrying from 500 cells out lays a trail that is still sensed 20 cells
+    from the entrance when it gets home, stronger than at the near half-life."""
+    far = _far_trail(monkeypatch)
+    assert far >= C.PHER_SENSE
+    monkeypatch.setattr(C, "PHER_FAR_HALF_S", C.PHER_LAY_HALF_S)
+    assert _far_trail(monkeypatch) < far
