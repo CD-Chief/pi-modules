@@ -9,3 +9,9 @@ Verdict: fix the findings above
 
 ### Fixes
 1. Fixed in 9051a21: `_run_trail` updates `a.reach` after the step, as `search` does; `test_follower_far_load_lays_far_half_life` in `tests/test_trails.py` (fails without the fix).
+
+## Round 2, 2026-12-11, against main...HEAD (30af0b5)
+
+Checked and fine: CI run 48750643985 on 30af0b5 passed (lint and full suite). Round 1 finding 1 is fixed in 9051a21: `_run_trail` sets `a.reach` from the entrance distance after each step, the same line as in `search`, so a follower that takes a load past `SCOUT_FAR[0]` lays its trail at `PHER_FAR_HALF_S`. `reach` is read only by `_lay_trail` and the save, so the change has no other effect. `test_follower_far_load_lays_far_half_life` in `tests/test_trails.py` puts a follower with reach 60 on a trail to prey about 500 cells out, checks the take, `far_loads` and `reach`, and checks the amount `_lay_trail` lays against the far half-life. The decisions row and status lines match the fix. Loads are taken only in `search` and `_run_trail`, and both now set `reach` before the take.
+
+Verdict: No blocking findings

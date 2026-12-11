@@ -2,13 +2,13 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-11 (phase 9 fix 2 round 1 fixed).
+Updated 2026-12-11 (phase 9 fix 2 review round 2: no blocking findings).
 
 ## Where we are
 
 `main` is at 8ab46ef ("Merge dev into main"): phases 1 to 8 are done and reviewed.
 
-Phase 6 (service) is built, not installed. Phase 9 (food sharing) block 1 is built; reviewed (`docs/plans/phase-9-block-1-review.md`: round 1 fixed, round 2 no blocking findings, CI green; share overlap left for block 2). Fix 1 (foragers roam the whole surface) is built and reviewed (`docs/plans/phase-9-fix-1-review.md`). Fix 2 (scouts roam far) is built, waiting for review.
+Phase 6 (service) is built, not installed. Phase 9 (food sharing) block 1 is built; reviewed (`docs/plans/phase-9-block-1-review.md`: round 1 fixed, round 2 no blocking findings, CI green; share overlap left for block 2). Fix 1 (foragers roam the whole surface) is built and reviewed (`docs/plans/phase-9-fix-1-review.md`). Fix 2 (scouts roam far) is built and reviewed (`docs/plans/phase-9-fix-2-review.md`).
 
 ## Checks on the merged code
 
@@ -30,12 +30,13 @@ World 1200x360 drawn by view, true-scale grass, food across the surface with a g
 - Fix 1 review round 2: no blocking findings, CI run 48684647013 green. Left: the owner's call on trip length (minor).
 - Deployed to the live farm as f058b03 (2026-12-11).
 - Fix 2 built (`docs/plans/phase-9-fix-2.md`, owner 2026-12-11): 1 trip in 8 is a scout that passes food until 300 to 700 cells out (`SCOUT_FAR`, capped by its side's room), then takes food and lays a trail fading at `PHER_FAR_HALF_S` 180 s; stat `far_loads`. Live-save check against f058b03: trips past 300 cells 0.4 to 10.1 percent, max 321 to 658, p90 194 to 302, `far_loads` 22, store 3.0, no hunger deaths, nav ms +10 percent; perf flat. Deployed after review; the live farm stays on f058b03 until then.
-- Fix 2 review round 1 (`docs/plans/phase-9-fix-2-review.md`): fix the findings. Blocking: trail followers taking far loads lay their trail at the 60 s half-life (`a.reach` not updated while following). CI run 48748854696 green. Fixed in 9051a21 (`_run_trail` updates `reach`, new test); round 2 next.
+- Fix 2 review round 1 (`docs/plans/phase-9-fix-2-review.md`): fix the findings. Blocking: trail followers taking far loads lay their trail at the 60 s half-life (`a.reach` not updated while following). CI run 48748854696 green. Fixed in 9051a21 (`_run_trail` updates `reach`, new test).
+- Fix 2 review round 2: no blocking findings, CI run 48750643985 green. Left: deploy fix 2 to the live farm (`docs/live-farm.md`).
 - Block 2 next: nurses feed larvae and the queen from their crops, prey to larvae, tuning; also brood piles by stage and the queen walking with tenders (owner 2026-12-11).
 
 ## Next
 
-1. Review round 2 of phase 9 fix 2 (`docs/plans/phase-9-fix-2.md`). Then plan phase 9 block 2 (nurses, larvae, the queen, brood piles, prey, tuning).
+1. Deploy phase 9 fix 2 to the live farm (`docs/live-farm.md`). Plan phase 9 block 2 (nurses, larvae, the queen, brood piles, prey, tuning).
 2. Then, in order (`docs/roadmap.md`): phase 10 nest digging (pantry chamber; bigger nest, quiet passages, brood moved with temperature, owner 2026-12-10 and 11), phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
 3. Owner: device checks in `docs/owner-todo.md` (phase 8 blocks 2 and 1, then the phase 6 service and touch), and `docs/owner-review.md`.
 

@@ -114,6 +114,8 @@
 
 ## Next steps
 
+No blocking findings (round 2, CI run 48750643985 green). Fix 2 goes to the live farm after this review (`docs/live-farm.md`). Next: plan phase 9 block 2.
+
 ```
 /clear
 ```
@@ -121,11 +123,11 @@
 /model opus
 ```
 ```
-/review-block docs/plans/phase-9-fix-2.md
+/plan-next phase 9
 ```
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-9-fix-2.md -OpusEffort medium
+pwsh scripts/run-block.ps1 -Phase "phase 9" -MaxBlocks 1 -OpusEffort medium
 ```
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-9-fix-2.md -OpusEffort medium -NoQuestions > .run-block/phase-9-fix-2.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 9" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-9.log 2>&1 &
 ```
