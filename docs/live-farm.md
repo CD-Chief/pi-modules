@@ -24,6 +24,7 @@ How the farm on the screen runs, saves and gets updated. Phase 6 (appliance) rep
 | 2026-12-10 | 21a343f | phase 8 fix 5 (reviewed, CI passed), merged into `main` as 8ab46ef: foragers draw a reach per trip, scouts, a side per forager, searchers leave the shaft, rain washes trails; resumed with 70 ants; first 5 min: 45 above ground (19 left, 26 right), 0 searchers in the shaft, tick 6.1 ms and CPU 20 percent (fix 4: 3.6 ms, 14 percent), watch `m_nav_ms`; backup `/home/pi/farm-data.backup-2026-12-10-fix5` |
 | 2026-12-11 | f058b03 | `dev`: phase 9 block 1 (food sharing) and fix 1 (foragers roam the whole surface, base forage level), both reviewed, CI passed; resumed with 59 ants (15 above ground); backup `/home/pi/farm-data.backup-2026-12-11-fix1` |
 | 2026-12-11 | f058b03 | same build, new world on the owner's request (`--new-world`, 21:01); the old colony (72 ants, queen day 408) is in `/home/pi/farm-data.backup-2026-12-11-before-new` (`antfarm/save.final.json` is its last save) |
+| 2026-12-11 | 8939346 | phase 9 fix 2 (reviewed, CI passed): scouts roam far; resumed the new world (queen digging, day 0.3); backup `/home/pi/farm-data.backup-2026-12-11-fix2` |
 
 ## Install the service
 
