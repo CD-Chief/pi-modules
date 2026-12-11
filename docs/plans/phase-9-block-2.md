@@ -165,10 +165,10 @@ Also out of scope:
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
-/review-block docs/plans/phase-9-block-2.md
+/fix docs/plans/phase-9-block-2-review.md
 ```
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-9-block-2.md -OpusEffort medium
