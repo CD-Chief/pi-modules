@@ -96,9 +96,19 @@ def test_full_store_stall_case_lays_through_headroom():
 
 def test_brood_cap_edge():
     workers = 10
-    cap = int(C.BROOD_PER_WORKER * workers + C.BROOD_BASE)
+    cap = int((C.BROOD_PER_WORKER * workers + C.BROOD_BASE) * B.ramp(workers))
     nurses = 1000                                  # the nurse rule must not bind
     assert B.brood_ok([{}] * cap, nurses, workers)
     assert not B.brood_ok([{}] * (cap + 1), nurses, workers)
-    assert B.brood_ok([{}] * C.BROOD_BASE, nurses, 0)
-    assert not B.brood_ok([{}] * (C.BROOD_BASE + 1), nurses, 0)
+    base = int(C.BROOD_BASE * C.RAMP_MIN)
+    assert B.brood_ok([{}] * base, nurses, 0)
+    assert not B.brood_ok([{}] * (base + 1), nurses, 0)
+
+
+def test_ramp():
+    assert B.ramp(0) == C.RAMP_MIN
+    assert B.ramp(C.RAMP_N) == 1.0
+    assert B.ramp(10 * C.RAMP_N) == 1.0
+    assert C.RAMP_MIN < B.ramp(6) < 1.0
+    old = C.BROOD_PER_WORKER * 6 + C.BROOD_BASE
+    assert old * B.ramp(6) < old

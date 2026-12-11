@@ -78,12 +78,18 @@ def want_lay(queen, brood):
     return d >= C.SECOND_BATCH_D and queen.laid < C.FIRST_CLUTCH + C.SECOND_BATCH
 
 
+def ramp(workers):
+    """Share of the brood allowance a colony of this many workers gets: RAMP_MIN at none,
+    1 from RAMP_N workers."""
+    return C.RAMP_MIN + (1.0 - C.RAMP_MIN) * min(1.0, workers / C.RAMP_N)
+
+
 def brood_ok(brood, nurses, workers):
     """The brood and safety rules for laying: brood under BROOD_PER_NURSE per nurse (at
-    least one), brood within BROOD_PER_WORKER * workers + BROOD_BASE, workers plus brood
-    under COLONY_MAX."""
+    least one), brood within (BROOD_PER_WORKER * workers + BROOD_BASE) * ramp(workers),
+    workers plus brood under COLONY_MAX."""
     return (len(brood) < C.BROOD_PER_NURSE * max(1, nurses)
-            and len(brood) <= C.BROOD_PER_WORKER * workers + C.BROOD_BASE
+            and len(brood) <= (C.BROOD_PER_WORKER * workers + C.BROOD_BASE) * ramp(workers)
             and workers + len(brood) < C.COLONY_MAX)
 
 
