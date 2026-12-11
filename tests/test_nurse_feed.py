@@ -122,3 +122,20 @@ def test_books_balance_with_nurse_feeding(monkeypatch):
         col.update(0.5)
         assert books(col) == pytest.approx(start + col.food_in - col.food_used, abs=1e-9)
     assert col.nurse_food > 0
+
+
+def test_feed_limit_counts_the_holds(opened):
+    """A nurse feeding a hungry larva leaves task feed within FEED_MAX_S plus one hold."""
+    w, col = opened
+    col.brood.append(larva(hunger=1.0))
+    x, y = at_pile(w, col)
+    a = nurse(col, x, y, crop=1.0, task="feed")
+    a.timer = C.FEED_MAX_S
+    t = 0.0
+    while a.task == "feed" and t < 10 * C.FEED_MAX_S:
+        col.brood[0]["hunger"] = 1.0       # stays hungry
+        a.crop = 1.0
+        WK.update(a, 0.5, col)
+        t += 0.5
+    assert a.task != "feed"
+    assert t <= C.FEED_MAX_S + C.SHARE_S + 1.0

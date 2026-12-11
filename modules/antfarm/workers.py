@@ -372,6 +372,7 @@ def _take_pupa(a, col):
 def _hold_feed(a, col, kind):
     """Start a hold at the pile (larvae) or with the queen: stand still with a drop."""
     a.share_t = C.SHARE_S
+    a.timer -= C.SHARE_S          # update() skips the run while holding: count the hold here
     a.share_food = True
     if kind == "larva":
         col.nurse_feeds += 1
