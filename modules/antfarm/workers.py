@@ -491,6 +491,8 @@ def _run_trail(a, dt, col):
         a.carrying = FD.take(col, item)
         if a.carrying == "crop":
             fill_crop(a, col)
+        if abs(a.x - entrance_x(col.nest)) > C.SCOUT_FAR[0]:
+            col.far_loads += 1
         a.trail_t = 0.0
         col.version += 1
         if a.carrying == "prey":
@@ -539,6 +541,8 @@ def _run_forage(a, dt, col):
             a.carrying = FD.take(col, item)
             if a.carrying == "crop":
                 fill_crop(a, col)
+            if abs(a.x - entrance_x(col.nest)) > C.SCOUT_FAR[0]:
+                col.far_loads += 1
             a.trail_t = 0.0
             col.version += 1
             if a.carrying == "prey":

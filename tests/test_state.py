@@ -476,13 +476,19 @@ def test_phase8_save_loads(monkeypatch):
 
 
 def test_fix1_save_loads(monkeypatch):
-    """A save from phase 9 fix 1 (no far) loads with far 0 and runs."""
+    """A save from phase 9 fix 1 (no far, no far_loads) loads with far 0 and runs."""
     w, col = _opened(monkeypatch)
+    col.far_loads = 3
+    col.workers[0].far = 412.0
     snap = roundtrip(state.snapshot(w, col, 1.0))
+    w3, c3, _ = state.restore(json.loads(json.dumps(snap)))
+    assert c3.far_loads == 3 and c3.workers[0].far == 412.0
     c = snap["colony"]
     for a in c["workers"] + [c["queen"]]:
         del a["far"]
+    del c["far_loads"]
     w2, c2, _ = state.restore(snap)
     assert all(a.far == 0.0 for a in c2.workers)
+    assert c2.far_loads == 0
     for _ in range(200):
         c2.update(0.5)

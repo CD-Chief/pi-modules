@@ -331,6 +331,7 @@ class Colony:
         self.events = Events()
         self.pose_flips = 0
         self.scouts = 0             # scout trips started (phase 8 fix 5)
+        self.far_loads = 0          # loads taken past SCOUT_FAR[0] cells out (phase 9 fix 2)
         self.share_acc = 0.0        # food passed mouth to mouth (phase 9 block 1)
         self.shares = 0             # shares that passed food
         self.share_food = 0.0       # food passed (eaten and kept)
@@ -1079,7 +1080,7 @@ class Colony:
             far = sum(1 for a in self.workers
                       if a.task == "search" and a.y < surf[a.x] and abs(a.x - cx) > r)
             out = sum(1 for a in self.workers if a.y < surf[a.x])
-        return {"scouts": self.scouts, "reach_max": max(self.reach_now, self.reach_last),
+        return {"scouts": self.scouts, "far_loads": self.far_loads, "reach_max": max(self.reach_now, self.reach_last),
                 "forage_far": far, "out_n": out}
 
     def rest_stack(self):

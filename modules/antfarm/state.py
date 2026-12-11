@@ -130,7 +130,7 @@ def colony_to_dict(c):
             "settle_acc": c.settle_acc, "version": c.version,
             "washed": c.washed, "slid": c.slid, "wash_acc": c.wash_acc,
             "pose_flips": c.pose_flips,
-            "scouts": c.scouts, "reach_now": c.reach_now, "reach_last": c.reach_last,
+            "scouts": c.scouts, "far_loads": c.far_loads, "reach_now": c.reach_now, "reach_last": c.reach_last,
             "reach_t": c.reach_t,
             "share_acc": c.share_acc, "shares": c.shares, "share_food": c.share_food,
             "share_others": c.share_others, "asks": c.asks,
@@ -176,6 +176,7 @@ def colony_from_dict(d, world):
     c.wash_acc = d.get("wash_acc", 0.0)
     c.pose_flips = d.get("pose_flips", 0)
     c.scouts = d.get("scouts", 0)
+    c.far_loads = d.get("far_loads", 0)
     c.reach_now = d.get("reach_now", 0)
     c.reach_last = d.get("reach_last", 0)
     c.reach_t = d.get("reach_t", 0.0)
