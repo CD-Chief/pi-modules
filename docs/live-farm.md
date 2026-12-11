@@ -22,6 +22,7 @@ How the farm on the screen runs, saves and gets updated. Phase 6 (appliance) rep
 | 2026-12-09 | 0c0c357 | phase 8 fix 3 (reviewed): food over the whole surface, forage range grows with the colony (140 at resume); resumed with 74 ants; backup `/home/pi/farm-data.backup-2026-12-09-fix3` |
 | 2026-12-09 | f59c550 | phase 8 fix 4 (reviewed; CI failed only `test_every_field_is_classified`, `prev_n` not classified for migration, no runtime effect): ants keep the floor pose on low mound steps, the mound relaxes; resumed with 73 ants; backup `/home/pi/farm-data.backup-2026-12-09-fix4` |
 | 2026-12-10 | 21a343f | phase 8 fix 5 (reviewed, CI passed), merged into `main` as 8ab46ef: foragers draw a reach per trip, scouts, a side per forager, searchers leave the shaft, rain washes trails; resumed with 70 ants; first 5 min: 45 above ground (19 left, 26 right), 0 searchers in the shaft, tick 6.1 ms and CPU 20 percent (fix 4: 3.6 ms, 14 percent), watch `m_nav_ms`; backup `/home/pi/farm-data.backup-2026-12-10-fix5` |
+| 2026-12-11 | f058b03 | `dev`: phase 9 block 1 (food sharing) and fix 1 (foragers roam the whole surface, base forage level), both reviewed, CI passed; resumed with 59 ants (15 above ground); backup `/home/pi/farm-data.backup-2026-12-11-fix1` |
 
 ## Install the service
 

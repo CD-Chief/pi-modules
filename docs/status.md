@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-11 (phase 9 fix 1 round 1 fixed).
+Updated 2026-12-11 (phase 9 fix 1 deployed, fix 2 planned).
 
 ## Where we are
 
@@ -16,7 +16,7 @@ Full suite, lifecycle and soak on `main` passed on CI (phase 7 merge); soak RSS 
 
 ## Live farm
 
-On 21a343f (phase 8 fix 5, deployed 2026-12-10, `docs/live-farm.md`); resumed with 70 ants, backup `/home/pi/farm-data.backup-2026-12-10-fix5`. Watch `m_nav_ms` (tick 6.1 ms against fix 4's 3.6). The 400x240 save is in `/home/pi/farm-data.backup-2026-12-09-phase8`.
+On f058b03 (phase 9 block 1 and fix 1, deployed 2026-12-11 07:43, `docs/live-farm.md`); resumed with 59 ants, 15 above ground, backup `/home/pi/farm-data.backup-2026-12-11-fix1`. Watch `m_nav_ms` (fix 1's check: 6350 against 3624). The 400x240 save is in `/home/pi/farm-data.backup-2026-12-09-phase8`.
 
 ## Phase 8 (done, merged as 8ab46ef)
 
@@ -28,12 +28,13 @@ World 1200x360 drawn by view, true-scale grass, food across the surface with a g
 - Fix 1 built (`docs/plans/phase-9-fix-1.md`): no reach limit for searchers (a trip ends by its timer, a food find, or hunger with an empty crop), scouts search 2 to 3 times as long, out fields over the whole surface, `NAV_MAX_DIST` 1560, `FORAGE_BASE` 0.15 (0.25 gave 30 percent outside), new stat `out_n`. Live-save check against ec7ca0a: 17.7 percent of workers outside (15.7 before), no hunger deaths, `food_in_d` 0.80 to 1.02, nav ms up (3624 to 6350 over 3 days). Open for the owner: trips mostly end on a food find, median 99 cells, max 217, none past 300 (the plan expected a median past 150 and some past 500); trip length is now set by food density. Numbers in decisions.md.
 - Fix 1 review round 1 (`docs/plans/phase-9-fix-1-review.md`): fixed. Hungry searchers go home only when the store has food (famine: they search on); the 4 CI failures fixed in tests. Minor: trip lengths short of the plan, waits for the owner.
 - Fix 1 review round 2: no blocking findings, CI run 48684647013 green. Left: the owner's call on trip length (minor).
-- Deploy: the live farm needs phase 9 block 1 and fix 1 after review (`docs/live-farm.md`, "Update it").
+- Deployed to the live farm as f058b03 (2026-12-11).
+- Fix 2 planned (`docs/plans/phase-9-fix-2.md`, owner 2026-12-11, the call on fix 1's trip-length minor): 1 trip in 8 is a scout that passes food until 300 to 700 cells out, then takes food and lays a slower-fading trail home; stat `far_loads`. Live-save check against f058b03.
 - Block 2 next: nurses feed larvae and the queen from their crops, prey to larvae, tuning; also brood piles by stage and the queen walking with tenders (owner 2026-12-11).
 
 ## Next
 
-1. Deploy phase 9 block 1 and fix 1 to the live farm (`docs/live-farm.md`, "Update it"). Then plan phase 9 block 2 (nurses, larvae, the queen, brood piles, prey, tuning).
+1. Build phase 9 fix 2 (scouts roam far). Then plan phase 9 block 2 (nurses, larvae, the queen, brood piles, prey, tuning).
 2. Then, in order (`docs/roadmap.md`): phase 10 nest digging (pantry chamber; bigger nest, quiet passages, brood moved with temperature, owner 2026-12-10 and 11), phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
 3. Owner: device checks in `docs/owner-todo.md` (phase 8 blocks 2 and 1, then the phase 6 service and touch), and `docs/owner-review.md`.
 
