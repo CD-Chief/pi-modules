@@ -16,7 +16,7 @@ Full suite, lifecycle and soak on `main` passed on CI (phase 7 merge); soak RSS 
 
 ## Live farm
 
-On f058b03 (phase 9 block 1 and fix 1, deployed 2026-12-11 07:43, `docs/live-farm.md`); resumed with 59 ants, 15 above ground, backup `/home/pi/farm-data.backup-2026-12-11-fix1`. Watch `m_nav_ms` (fix 1's check: 6350 against 3624). The 400x240 save is in `/home/pi/farm-data.backup-2026-12-09-phase8`.
+On f058b03 (phase 9 block 1 and fix 1, deployed 2026-12-11 07:43, `docs/live-farm.md`). New world started 21:01 on the owner's request; the old colony (72 ants, queen day 408) is in `/home/pi/farm-data.backup-2026-12-11-before-new`. Watch `m_nav_ms` (fix 1's check: 6350 against 3624). The 400x240 save is in `/home/pi/farm-data.backup-2026-12-09-phase8`.
 
 ## Phase 8 (done, merged as 8ab46ef)
 
