@@ -134,6 +134,7 @@ Goal: food passes from mouth to mouth (trophallaxis), as in a real colony, inste
 - Blocks (owner, 2026-12-10): block 1 crops, sharing between workers, begging, the director cut; block 2 nurses fill their crops at the store and feed larvae and the queen from them, prey to larvae, a tuning run.
 - Fix 1, before block 2 (owner, 2026-12-11): foragers explore widely. The live farm on fix 5 showed most ants idle near the entrance: the store sits near full, so the forage stimulus is near 0, and the range is only 2 cells per worker (100 at 50 workers). Real foragers keep exploring when food is plentiful. Plan: `docs/plans/phase-9-fix-1.md`.
 - Block 2 also (owner, 2026-12-11): brood kept in piles sorted by stage (eggs, larvae, pupae apart), nurses seen feeding larvae, and the queen walking in her chamber with a few workers tending her. Less crowding in the chambers comes with phase 10.
+- Block 2 tuning run: a slower growth ramp (owner, 2026-12-11, option 1 of 2). The live colony boomed from 6 workers at day 60 to 58 at day 172 (about one real day), then levelled at 46 to 55 as deaths of age caught up. Keep the founding pace; while the colony is small, the queen lays less often and the brood allowed per worker is lower, aiming at roughly 20 to 30 workers by day 170, the same 50 to 70 later. Judge it with the lifecycle run on CI. Check first-year sizes of Lasius niger colonies at a source.
 - Keeps: the food numbers of phase 5 (store, food gate, brood cap) add up the same; CPU within today's numbers (contacts only between ants within a cell or two).
 
 Done when: food reaches hungry ants that never went out; sharing shows on screen; the lifecycle and soak checks still pass.
@@ -196,6 +197,7 @@ Done when: pinch and the director reach 0.5; CPU, draw time and RSS at 0.5 stay 
 
 ## Later and parked
 
+- Seasons in colony time, and weather by season (owner, 2026-12-11; parked, the alternative to the growth ramp in phase 9 block 2): a colony year (365 colony days, about 3.7 real days) has seasons; in winter the queen stops laying, foragers stay in, and the brood rests, so growth comes in yearly waves. Weather keeps following the real local weather, but its look depends on the colony season, as in Animal Crossing: real rain shows as snow in colony winter, plus season-only touches (frost, autumn leaves with the phase 11 trees). To decide when planned: seasons on the colony clock (fast, every few real days) or on the real calendar (matches outside, but a winter of three real months with no brood). Check *Lasius niger* overwintering (diapause, brood held over as larvae) at a source.
 - Owner's camera ideas (phase 3 block 5 planning; the action camera is now phase 4; the wider world is now phase 8): a wider world with sideways scrolling, maybe up for trees; an action camera that follows something interesting or goes where an event is about to happen; moving the camera with a finger.
 - Species switch (for example a species with real majors, such as Camponotus or Pheidole).
 - Module switcher: more modules and a way to switch between them.
