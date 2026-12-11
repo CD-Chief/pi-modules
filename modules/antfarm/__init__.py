@@ -386,6 +386,7 @@ class AntFarm(Module):
             "scouts": c.get("scouts", 0),
             "reach_max": c.get("reach_max", 0),
             "forage_far": c.get("forage_far", 0),
+            "out_n": c.get("out_n", 0),
             "shares": c.get("shares", 0),
             "share_food": c.get("share_food", 0.0),
             "share_others": c.get("share_others", 0.0),

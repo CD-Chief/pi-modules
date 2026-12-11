@@ -1071,15 +1071,16 @@ class Colony:
                 "sharing": sum(1 for a in self.workers if a.share_t > 0)}
 
     def reach_stats(self):
-        """Scout trips, the farthest worker above ground this minute, and searchers above
-        ground past the colony range now."""
-        far = 0
+        """Scout trips, the farthest worker above ground this minute, searchers above
+        ground past the colony range now, and workers above ground now (out_n)."""
+        far = out = 0
         if self.nest is not None:
             cx, r, surf = WK.entrance_x(self.nest), WK.forage_range(self), self.world.surface
             far = sum(1 for a in self.workers
                       if a.task == "search" and a.y < surf[a.x] and abs(a.x - cx) > r)
+            out = sum(1 for a in self.workers if a.y < surf[a.x])
         return {"scouts": self.scouts, "reach_max": max(self.reach_now, self.reach_last),
-                "forage_far": far}
+                "forage_far": far, "out_n": out}
 
     def rest_stack(self):
         """The most resting workers on one cell."""
