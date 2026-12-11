@@ -22,7 +22,8 @@ ANT_DEFAULTS = {"age": 0.0, "small": False, "reserve": 1.0, "laid": 0, "eaten": 
                 "held": None, "room": 0, "alone_t": 0.0, "cause": "",
                 "liberty": 0.0, "trail_t": 0.0, "trail_wait": 0.0,
                 "prev_n": None, "reach": 0.0, "side": 0,
-                "crop": 0.0, "share_t": 0.0, "share_food": False, "asks": 0}
+                "crop": 0.0, "share_t": 0.0, "share_food": False, "asks": 0,
+                "far": 0.0}
 
 
 def _slots(cls):
@@ -292,7 +293,7 @@ NOT_COORD = {
     "ant": ("kind", "heading", "dir", "frame", "normal", "speed", "acc", "pause", "bout",
             "hist", "hface", "vface", "age", "small", "task", "timer", "carrying", "role",
             "role_t", "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait",
-            "reach", "side", "prev_n", "crop", "share_t", "share_food", "asks"),
+            "reach", "side", "prev_n", "crop", "share_t", "share_food", "asks", "far"),
     "queen": ("phase", "side", "winged", "wing_frame", "extra", "delay", "t", "task_speed",
               "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause"),
     "nest": ("side", "shift", "dug", "opened", "rooms"),

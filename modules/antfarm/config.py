@@ -153,8 +153,9 @@ FORAGE_PER_WORKER = 2.0     # range cells per worker (phase 8 fix 3)
 FORAGE_MAX = 200            # the range never goes past this
 FORAGE_STEP = 10            # the range moves in steps, so few out fields are built
 # Foraging trips (phase 9 fix 1): no reach limit, a trip ends by its timer
-SCOUT_P = 0.05              # chance a trip is a scout trip ...
+SCOUT_P = 0.125             # chance a trip is a scout trip (1 in 8, phase 9 fix 2) ...
 SCOUT_TIME = (2.0, 3.0)     # ... searching this many times as long
+SCOUT_FAR = (300, 700)      # cells from the entrance a scout passes food and trails by before it takes food (phase 9 fix 2)
 FORAGE_BASE = 0.15          # forage stimulus floor while the nest is open: steady traffic outside even with a full store (phase 9 fix 1)
 SIDE_KEEP = 0.8             # chance a forager keeps its side of the entrance on a new trip
 

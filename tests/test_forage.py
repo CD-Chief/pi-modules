@@ -16,7 +16,7 @@ def foragers(monkeypatch, seed=1, every=20.0):
     col.finds = 0
     col.food_next = 0.0
     for a in col.workers:
-        a.role, a.role_t, a.task, a.carrying = "forage", 1e9, "", None
+        a.role, a.role_t, a.task, a.carrying, a.crop = "forage", 1e9, "", None, 0.0
         a.life_d = 1e6
     return w, col
 
@@ -218,11 +218,17 @@ class _Rng:
 
 
 class _TripCol:
-    def __init__(self, n, seed):
+    def __init__(self, n, seed, cx=C.GRID_W // 2):
         import random
         self.workers = [None] * n
         self.rng = random.Random(seed)
         self.scouts = 0
+        self.nest = _Nest(cx)
+
+
+class _Nest:
+    def __init__(self, cx):
+        self.x0 = self.x1 = cx
 
 
 def test_trip_draws():
@@ -235,9 +241,55 @@ def test_trip_draws():
         assert a.reach == 0.0
         if col.scouts > n:
             assert lo * C.SCOUT_TIME[0] <= a.timer <= hi * C.SCOUT_TIME[1]
+            assert a.far == 0.0 or C.SCOUT_FAR[0] / 2 <= a.far <= C.SCOUT_FAR[1]
         else:
             assert lo <= a.timer <= hi
-    assert 60 <= col.scouts <= 160          # 3 to 8 percent
+            assert a.far == 0.0
+    assert 180 <= col.scouts <= 320          # 9 to 16 percent
+
+
+def test_scout_far_capped_by_edge(monkeypatch):
+    """Entrance 100 cells from the left edge: a scout to the left has no room and is no
+    scout trip; to the right its distance is drawn in SCOUT_FAR."""
+    monkeypatch.setattr(C, "SCOUT_P", 1.0)
+    monkeypatch.setattr(C, "SIDE_KEEP", 1.0)
+    col = _TripCol(60, 5, cx=100)
+    a = WK.Ant("worker", 0, 0, 0, 1.0, col.rng)
+    for _ in range(50):
+        a.side = -1
+        WK.new_trip(a, col)
+        assert a.far == 0.0
+        a.side = 1
+        WK.new_trip(a, col)
+        assert C.SCOUT_FAR[0] <= a.far <= C.SCOUT_FAR[1]
+
+
+def test_scout_passes_food_until_far(monkeypatch):
+    """A scout with far 300 walks past food 10 cells ahead and takes food past 300."""
+    from modules.antfarm import food as FD
+    w, col = foragers(monkeypatch)
+    cx = WK.entrance_x(col.nest)
+    a = col.workers[0]
+    col.workers = [a]
+
+    def step(self, dt, world, rng):
+        self.x += 1
+        self.y = world.surface[self.x] - 1
+
+    monkeypatch.setattr(type(a), "update", step)
+    near, far = cx + 60, cx + 320
+    col.foods = [{"kind": "seed", "x": x, "y": w.surface[x] - 1, "left": 5, "t": 0.0}
+                 for x in (near, far)]
+    FD.reindex(col)
+    x = cx + 50
+    a.x, a.y = x, w.surface[x] - 1
+    a.task, a.timer, a.heading, a.reach, a.trail_wait = "search", 1e6, 0, 0.0, 0.0
+    a.hunger, a.crop, a.carrying, a.far = 0.0, 0.0, None, 300.0
+    while a.task == "search" and a.x < far + 5:
+        WK._run_forage(a, 0.1, col)
+    assert a.task == "home" and a.carrying == "seed"
+    assert a.x >= cx + 300 and a.far == 0.0
+    assert col.foods[0]["left"] == 5
 
 
 def test_side_split():

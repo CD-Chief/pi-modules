@@ -448,9 +448,16 @@ def new_trip(a, col):
     elif rng.random() >= C.SIDE_KEEP:
         a.side = -a.side
     a.timer = rng.uniform(*C.SEARCH_S)
+    a.far = 0.0
     if rng.random() < C.SCOUT_P:
         a.timer *= rng.uniform(*C.SCOUT_TIME)
         col.scouts += 1
+        # A scout passes food by until it is this far out, capped by the room on its side.
+        cx = entrance_x(col.nest)
+        edge = C.GRID_W - 1 - cx if a.side > 0 else cx
+        far = min(rng.uniform(*C.SCOUT_FAR), edge - 20)
+        if far >= C.SCOUT_FAR[0] / 2:
+            a.far = float(far)
     a.reach = 0.0
 
 
@@ -518,6 +525,14 @@ def _run_forage(a, dt, col):
             return
         Ant.update(a, dt, world, rng)
         a.reach = max(a.reach, float(abs(a.x - entrance_x(col.nest))))
+        if a.far > 0:
+            if a.reach < a.far:
+                # A scout on its way out passes food and trails by.
+                a.timer -= dt
+                if a.timer <= 0:
+                    go_home(a, col)
+                return
+            a.far = 0.0
         item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
         if item is not None:
             a.carrying = FD.take(col, item)

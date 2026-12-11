@@ -473,3 +473,16 @@ def test_phase8_save_loads(monkeypatch):
     for _ in range(200):
         c2.update(0.5)
     assert "shares" in c2.stats()
+
+
+def test_fix1_save_loads(monkeypatch):
+    """A save from phase 9 fix 1 (no far) loads with far 0 and runs."""
+    w, col = _opened(monkeypatch)
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    c = snap["colony"]
+    for a in c["workers"] + [c["queen"]]:
+        del a["far"]
+    w2, c2, _ = state.restore(snap)
+    assert all(a.far == 0.0 for a in c2.workers)
+    for _ in range(200):
+        c2.update(0.5)
