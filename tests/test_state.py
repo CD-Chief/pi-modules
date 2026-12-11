@@ -288,7 +288,7 @@ def _mid_dig(monkeypatch):
     assert site is not None
     n.rooms.append(site)
     n.work = RM.work_cells(w, site)
-    p = {"stage": "pupa", "age": 1.0, "fed": 0.0, "pile": 0, "small": False,
+    p = {"stage": "pupa", "age": 1e6, "fed": 0.0, "pile": 0, "small": False,
          "hunger": 0.0, "neglect": 0.0}
     col.brood += [p, {"stage": "pupa", "age": 2.0, "fed": 0.0, "pile": i, "small": False,
                       "hunger": 0.0, "neglect": 0.0}]
