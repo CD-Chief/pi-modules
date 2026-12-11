@@ -443,3 +443,31 @@ def test_far_load_trail_reaches_home(monkeypatch):
     assert far >= C.PHER_SENSE
     monkeypatch.setattr(C, "PHER_FAR_HALF_S", C.PHER_LAY_HALF_S)
     assert _far_trail(monkeypatch) < far
+
+
+def test_follower_far_load_lays_far_half_life(monkeypatch):
+    """A follower that searched near the nest and follows a trail to food 500 cells out
+    takes the load with reach past SCOUT_FAR[0], so it lays at the far half-life."""
+    w, col, a, it, cx = one_forager(monkeypatch, dx=500)
+    if it["x"] - cx < 480:
+        w, col, a, it, cx = one_forager(monkeypatch, dx=-500)
+    monkeypatch.setattr(C, "PHER_HALF_S", 1e9)
+    s = 1 if it["x"] > cx else -1
+    start = it["x"] - s * 30
+    lay_line(w, col, start, it["x"])
+    a.x, a.y = fall(w, start, 0)
+    a.task, a.heading, a.timer, a.liberty = "trail", 0 if s > 0 else 4, 1e6, 0.0
+    a.reach, a.far = 60.0, 0.0
+    far0 = col.far_loads
+    for _ in range(2000):
+        col.update(0.5)
+        if a.carrying is not None:
+            break
+    assert a.carrying == "prey"
+    assert col.far_loads == far0 + 1
+    assert a.reach >= C.SCOUT_FAR[0]
+    laid = []
+    monkeypatch.setattr(col.trails, "lay", lambda x, y, amt: laid.append(amt))
+    a.trail_t = C.PHER_LAY_HALF_S
+    WK._lay_trail(col, a, a.x, a.y + 1)
+    assert laid and laid[0] == pytest.approx(C.PHER_LAY * 0.5 ** (C.PHER_LAY_HALF_S / C.PHER_FAR_HALF_S))

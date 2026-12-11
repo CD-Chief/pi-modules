@@ -486,6 +486,7 @@ def _run_trail(a, dt, col):
     if a.follow(dt, world, rng, col.trails.grid) is None:
         _lost(a, col)
         return
+    a.reach = max(a.reach, float(abs(a.x - entrance_x(col.nest))))
     item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
     if item is not None:
         a.carrying = FD.take(col, item)
