@@ -12,3 +12,8 @@
 Checked and fine: no reach limit, turn-back or backstop left in `search`; `new_trip` draws only the timer, scouts `SCOUT_TIME`, `reach` reset to 0 and kept as the trip's farthest point; `_lost` no longer sets reach; removed config names have no users left; `out_field` keyed `("out", side)` over the whole surface for foragers, dumpers keep a range-limited field (build choice 1, matches "Kept"); `NAV_MAX_DIST` 1560 with comment; `roles.decide` floor and shelter 0, with tests; `out_n` in colony stats, `stats()` and both stat-key tests; no new save keys, `test_state.py` reach line unchanged; decisions row with both `FORAGE_BASE` runs and perf; status notes the deploy. CI: run 48681157954, failed (finding 2).
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed (6fe21d7): `_hungry_out(a, col)` ends a trip only when `can_eat(col)`; `test_hungry_searcher_goes_home` checks that with the store empty the searcher searches on.
+2. Fixed (6fe21d7): `test_follow_emits_trail` passes with the rule fixed (no setup change needed); `test_starve_without_food` now also empties each crop (two carriers kept 0.02 of honeydew and lived); `test_hungry_ants_pick_forage` expects `C.FORAGE_BASE`; `test_food_lands_in_founding_chamber` sets `a.crop = C.FOOD_LOAD`. The four pass on the Pi.
+3. Skipped: not a code defect; trip length against the plan's numbers waits for the owner (decisions.md, status).

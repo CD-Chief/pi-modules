@@ -119,10 +119,10 @@ New config: `FORAGE_BASE` and `SCOUT_TIME`. Removed: `REACH_F`, `TURN_BACK_P`, `
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/fix docs/plans/phase-9-fix-1-review.md
+/review-block docs/plans/phase-9-fix-1.md
 ```
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-9-fix-1.md -OpusEffort medium
