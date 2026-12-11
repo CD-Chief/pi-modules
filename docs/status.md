@@ -2,13 +2,13 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-11 (phase 9 fix 1 deployed, fix 2 planned).
+Updated 2026-12-11 (phase 9 fix 2 built).
 
 ## Where we are
 
 `main` is at 8ab46ef ("Merge dev into main"): phases 1 to 8 are done and reviewed.
 
-Phase 6 (service) is built, not installed. Phase 9 (food sharing) block 1 is built; reviewed (`docs/plans/phase-9-block-1-review.md`: round 1 fixed, round 2 no blocking findings, CI green; share overlap left for block 2). Fix 1 (foragers roam the whole surface) is built; reviewed (`docs/plans/phase-9-fix-1-review.md`: round 1 fixed, round 2 no blocking findings, CI green; trip length short of the plan waits for the owner).
+Phase 6 (service) is built, not installed. Phase 9 (food sharing) block 1 is built; reviewed (`docs/plans/phase-9-block-1-review.md`: round 1 fixed, round 2 no blocking findings, CI green; share overlap left for block 2). Fix 1 (foragers roam the whole surface) is built and reviewed (`docs/plans/phase-9-fix-1-review.md`). Fix 2 (scouts roam far) is built, waiting for review.
 
 ## Checks on the merged code
 
@@ -29,18 +29,18 @@ World 1200x360 drawn by view, true-scale grass, food across the surface with a g
 - Fix 1 review round 1 (`docs/plans/phase-9-fix-1-review.md`): fixed. Hungry searchers go home only when the store has food (famine: they search on); the 4 CI failures fixed in tests. Minor: trip lengths short of the plan, waits for the owner.
 - Fix 1 review round 2: no blocking findings, CI run 48684647013 green. Left: the owner's call on trip length (minor).
 - Deployed to the live farm as f058b03 (2026-12-11).
-- Fix 2 planned (`docs/plans/phase-9-fix-2.md`, owner 2026-12-11, the call on fix 1's trip-length minor): 1 trip in 8 is a scout that passes food until 300 to 700 cells out, then takes food and lays a slower-fading trail home; stat `far_loads`. Live-save check against f058b03.
+- Fix 2 built (`docs/plans/phase-9-fix-2.md`, owner 2026-12-11): 1 trip in 8 is a scout that passes food until 300 to 700 cells out (`SCOUT_FAR`, capped by its side's room), then takes food and lays a trail fading at `PHER_FAR_HALF_S` 180 s; stat `far_loads`. Live-save check against f058b03: trips past 300 cells 0.4 to 10.1 percent, max 321 to 658, p90 194 to 302, `far_loads` 22, store 3.0, no hunger deaths, nav ms +10 percent; perf flat. Deployed after review; the live farm stays on f058b03 until then.
 - Block 2 next: nurses feed larvae and the queen from their crops, prey to larvae, tuning; also brood piles by stage and the queen walking with tenders (owner 2026-12-11).
 
 ## Next
 
-1. Build phase 9 fix 2 (scouts roam far). Then plan phase 9 block 2 (nurses, larvae, the queen, brood piles, prey, tuning).
+1. Review phase 9 fix 2 (scouts roam far). Then plan phase 9 block 2 (nurses, larvae, the queen, brood piles, prey, tuning).
 2. Then, in order (`docs/roadmap.md`): phase 10 nest digging (pantry chamber; bigger nest, quiet passages, brood moved with temperature, owner 2026-12-10 and 11), phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
 3. Owner: device checks in `docs/owner-todo.md` (phase 8 blocks 2 and 1, then the phase 6 service and touch), and `docs/owner-review.md`.
 
 ## Saved data
 
-Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by it is 1200x360, and a 400x240 save is migrated on load (an older build cannot read the new size). Every field added in phases 3 to 7 is additive and read with a default, so older saves load (the live farm resumed this way). Fields by block are in `docs/decisions.md`. Fix 4 adds `pose_flips` (colony) and `prev_n` (each ant); fix 5 adds `reach` and `side` (each ant; side filled on load) and `scouts`, `reach_now`, `reach_last`, `reach_t` (colony); all read with defaults; not on `main` yet. Phase 9 block 1 adds `crop`, `share_t`, `share_food`, `asks` (each ant) and `share_acc`, `shares`, `share_food`, `share_others`, `asks` (colony); a carrier of `"crop"` loaded with crop 0 gets `FOOD_LOAD`. Phase 9 fix 1 adds no keys; ant `reach` now means the trip's farthest point.
+Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by it is 1200x360, and a 400x240 save is migrated on load (an older build cannot read the new size). Every field added in phases 3 to 7 is additive and read with a default, so older saves load (the live farm resumed this way). Fields by block are in `docs/decisions.md`. Fix 4 adds `pose_flips` (colony) and `prev_n` (each ant); fix 5 adds `reach` and `side` (each ant; side filled on load) and `scouts`, `reach_now`, `reach_last`, `reach_t` (colony); all read with defaults; not on `main` yet. Phase 9 block 1 adds `crop`, `share_t`, `share_food`, `asks` (each ant) and `share_acc`, `shares`, `share_food`, `share_others`, `asks` (colony); a carrier of `"crop"` loaded with crop 0 gets `FOOD_LOAD`. Phase 9 fix 1 adds no keys; ant `reach` now means the trip's farthest point. Phase 9 fix 2 adds `far` (each ant, default 0.0) and `far_loads` (colony, default 0); not on `main` yet.
 
 ## Open owner decisions
 
