@@ -6,6 +6,12 @@
 3. [minor] The growth target of the plan is not met and the notes misread the runs. `docs/status.md` and the decisions row say the ramp "moves day 170 by under 2 workers" (that holds only for 0.5 against 0.65). The decisions row's own numbers show the ramp took seed 42 from 22 workers at day 170 (8939346) to 9, and day 199 from 26 to 16 to 19; the target was 20 to 30 at day 170. So the ramp now undershoots rather than "does nothing". Not blocking (the plan allowed one retune and an owner decision). The owner decides `RAMP_MIN` or a different shape; the lifecycle run 48885299457 was still running when this round was written, its result decides whether the later levels hold. Note that finding 2 also slows growth (nurses are held at the pile), so re-run the growth check after it is fixed before the owner decides.
 4. [minor] The live-save check never gave the queen a meal (`queen_feeds` 0; reserve min 0.954, never under `QUEEN_FEED_AT`), so the queen path is covered only by the unit tests. Worth one look in the next live-save check with a lowered reserve.
 
+### Fixes
+1. Fixed, 2a8d0ba: the `colony()` helper gives nurses `task="feed"` and a crop, the colony `food_used` and `nurse_food`; `test_hungriest_first_keeps_the_oldest_alive` and `_raise` refill the crops each step (intent kept: the colony food is no longer what feeds). 80 tests of the three files pass.
+2. Fixed, e71f12f: `_hold_feed` takes `SHARE_S` off `a.timer`, so `FEED_MAX_S` is real seconds; new test `test_feed_limit_counts_the_holds`. `tests/test_brood_rooms.py` passes unchanged.
+3. Skipped: the owner decides `RAMP_MIN` or the shape; the growth check is to be re-run on the fixed code before that (not run on the Pi in this step).
+4. Skipped: a live-save check with a lowered reserve belongs to the next live-save check.
+
 Verdict: fix the findings above
 
 CI: run 48885332475 failed (15 tests, see 1 and 2); lint passed. Lifecycle run 48885299457 in progress at the time of writing.

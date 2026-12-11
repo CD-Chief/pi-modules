@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-11 (phase 9 block 2 review round 1).
+Updated 2026-12-11 (phase 9 block 2 fix, round 1).
 
 ## Where we are
 
@@ -36,11 +36,12 @@ World 1200x360 drawn by view, true-scale grass, food across the surface with a g
 - Open for the owner: the growth target is NOT met. Workers at day 170 are 9 to 11 (0.5 and 0.65 alike) against 20 to 30 wanted; the old code had 22 on seed 42 (so the plan's premise was too high), and the ramp moves day 170 by under 2 workers. Founding pace unchanged (first nanitic day 52.0). Not retuned further; the CI lifecycle run is 48885299457 (push run 48885301407); the judge may fail on the levels.
 - Screenshot too small to judge the feeding drop; check on the device.
 - Block 2 review round 1 (`docs/plans/phase-9-block-2-review.md`): fix the findings. Blocking: CI run 48885332475 failed 15 tests (13 in `test_wellbeing.py`, workers without `task`; 2 in `test_brood_rooms.py`), and the `FEED_MAX_S` timer does not tick during holds, so nurses stay at the pile about 7 times too long and pupae are not moved. Minor: the growth ramp undershoots (9 at day 170 against 22 on the old code); re-run the growth check after the fix. Lifecycle run 48885299457 was still running.
+- Block 2 round 1 fixed (`docs/plans/phase-9-block-2-review.md`, Fixes): wellbeing tests use crops (2a8d0ba), `FEED_MAX_S` counts the hold time (e71f12f). Needs review round 2 and a CI run; re-run the growth check on the fixed code before the owner decides the ramp (finding 3); queen meal check with a lowered reserve left for the next live-save check.
 - Block 3 next: prey to larvae, brood piles by stage, the queen walking with tenders (demo).
 
 ## Next
 
-1. Fix phase 9 block 2 (review round 1), decide the growth target, deploy it while the new colony is young. Then plan block 3 (prey, brood piles, the queen walking).
+1. Review phase 9 block 2 round 2, decide the growth target, deploy it while the new colony is young. Then plan block 3 (prey, brood piles, the queen walking).
 2. Then, in order (`docs/roadmap.md`): phase 10 nest digging (pantry chamber; bigger nest, quiet passages, brood moved with temperature, owner 2026-12-10 and 11), phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
 3. Owner: device checks in `docs/owner-todo.md` (phase 8 blocks 2 and 1, then the phase 6 service and touch), and `docs/owner-review.md`.
 
