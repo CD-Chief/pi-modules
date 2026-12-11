@@ -53,7 +53,7 @@ def decide(colony):
     nurse = min(1.0, hungry / (C.NURSE_LARVAE * max(1, nurses)))
     forage = 0.0
     if n is not None and getattr(n, "opened", False):
-        forage = max(0.0, 1.0 - colony.food / C.FOOD_MAX)
+        forage = max(C.FORAGE_BASE, 1.0 - colony.food / C.FOOD_MAX)
         if getattr(colony, "shelter", False):
             forage = 0.0
     clean = min(1.0, len(refuse_inside(colony)) / C.CLEAN_N) if n is not None else 0.0

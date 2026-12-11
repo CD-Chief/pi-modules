@@ -107,7 +107,7 @@ def test_full_store_lowers_forage(monkeypatch):
     w, col = foragers(monkeypatch)
     assert col.decide()["forage"] == 1.0
     col.food = C.FOOD_MAX
-    assert col.decide()["forage"] == 0
+    assert col.decide()["forage"] == C.FORAGE_BASE
 
 
 def test_repick_waits_for_unload(monkeypatch):

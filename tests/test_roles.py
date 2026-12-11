@@ -58,8 +58,19 @@ def test_nurse_stimulus():
 def test_forage_stimulus():
     assert R.decide(colony(food=0.0))["forage"] == 0
     assert R.decide(colony(opened=True, food=0.0))["forage"] == 1.0
-    assert R.decide(colony(opened=True, food=C.FOOD_MAX))["forage"] == 0
+    assert R.decide(colony(opened=True, food=C.FOOD_MAX))["forage"] == C.FORAGE_BASE
     assert R.decide(colony(opened=True, food=C.FOOD_MAX / 4))["forage"] == pytest.approx(0.75)
+
+
+def test_forage_base_and_shelter():
+    full = colony(opened=True, food=C.FOOD_MAX)
+    assert R.decide(full)["forage"] == C.FORAGE_BASE
+    low = colony(opened=True, food=C.FOOD_MAX * 0.1)
+    assert R.decide(low)["forage"] == pytest.approx(0.9)
+    full.shelter = True
+    low.shelter = True
+    assert R.decide(full)["forage"] == 0
+    assert R.decide(low)["forage"] == 0
 
 
 def test_engage():
