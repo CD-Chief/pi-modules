@@ -69,7 +69,7 @@ QUEEN_SEARCH_EXTRA_S = 60.0
 MAX_TEST_WORKERS = 200
 
 # Navigation
-NAV_MAX_DIST = 720            # covers a scout home: FORAGE_MAX * SCOUT_REACH[1] + REACH_SLACK plus the nest (fix 5)
+NAV_MAX_DIST = 1560           # GRID_W + GRID_H: home and chamber fields reach the far edges of the surface from the deepest room (phase 9 fix 1)
 NAV_REBUILD_S = 0.25
 NAV_CACHE = 24
 
@@ -152,12 +152,9 @@ FORAGE_RANGE = 90           # cells each side of the entrance: the floor of the 
 FORAGE_PER_WORKER = 2.0     # range cells per worker (phase 8 fix 3)
 FORAGE_MAX = 200            # the range never goes past this
 FORAGE_STEP = 10            # the range moves in steps, so few out fields are built
-# Reach per foraging trip (phase 8 fix 5): times the colony range above
-REACH_F = (0.5, 1.2)        # a usual trip goes this far
+# Foraging trips (phase 9 fix 1): no reach limit, a trip ends by its timer
 SCOUT_P = 0.05              # chance a trip is a scout trip ...
-SCOUT_REACH = (2.0, 3.0)    # ... reaching this far
-TURN_BACK_P = 0.5           # per sim s: chance a searcher past its reach turns toward the entrance
-REACH_SLACK = 20            # cells past its reach where a searcher always turns back
+SCOUT_TIME = (2.0, 3.0)     # ... searching this many times as long
 SIDE_KEEP = 0.8             # chance a forager keeps its side of the entrance on a new trip
 
 # Food on the surface (phase 5 block 1). Kind: (loads, spawn weight, what a forager carries).

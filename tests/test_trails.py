@@ -311,7 +311,7 @@ def test_lowered_surface_steps_uncovered_cells():
 
 def test_follower_not_cut_off_at_range(monkeypatch):
     """A trail running past the colony range is followed out there; a follower lost
-    there searches on with that spot as its reach and waits before following again."""
+    there searches on and waits before following again."""
     w, col, a, it, cx = one_forager(monkeypatch, dx=40)
     col.foods = []
     monkeypatch.setattr(C, "PHER_HALF_S", 1e9)
@@ -331,7 +331,6 @@ def test_follower_not_cut_off_at_range(monkeypatch):
     a.pause, a.bout = 0.0, 100.0
     col.update(0.5)
     assert a.task == "search" and a.trail_wait == pytest.approx(C.PHER_RECHECK_S)
-    assert a.reach == pytest.approx(abs(a.x - cx))
 
 
 def full_step(tr):

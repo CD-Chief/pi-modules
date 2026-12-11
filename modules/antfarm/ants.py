@@ -120,7 +120,7 @@ class Ant:
         self.liberty = 0.0      # 0 to PHER_LIBERTY_MAX: how readily it ignores a trail
         self.trail_t = 0.0      # sim s since it took its load
         self.trail_wait = 0.0   # sim s before it may choose to follow again
-        self.reach = 0.0        # cells from the entrance this foraging trip goes
+        self.reach = 0.0        # farthest cells from the entrance this foraging trip (phase 9 fix 1)
         self.side = 0           # +1 or -1: the side of the entrance it forages (0 unset)
         self.crop = 0.0         # food units of honeydew in its crop (phase 9)
         self.share_t = 0.0      # sim s left standing still in a share or an ask

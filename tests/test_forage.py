@@ -23,14 +23,13 @@ def foragers(monkeypatch, seed=1, every=20.0):
 
 def run(w, col, seconds, log, kinds=None):
     """Run; each new food carry must start next to an item that lost a load this update."""
-    cx = (col.nest.x0 + col.nest.x1) // 2
     held = {id(a): a.carrying for a in col.workers}
     for _ in range(int(seconds / 0.5)):
         before = {id(it): (dict(it), it) for it in col.foods}
         col.update(0.5)
         assert 0 <= col.food <= C.FOOD_MAX
         for a in col.workers:
-            assert abs(a.x - cx) <= WK.forage_range(col) * C.SCOUT_REACH[1] + C.REACH_SLACK + 6
+            assert 0 <= a.x < C.GRID_W
             # Food finds only: new workers may clean and carry refuse inside.
             if a.carrying in ("crop", "prey", "seed") and held.get(id(a)) is None:
                 assert a.y < w.surface[a.x]
@@ -144,26 +143,65 @@ def test_forage_range_steps():
     assert WK.forage_range(_Col(400)) == 200
 
 
-def test_search_turns_back_at_wide_range(monkeypatch):
-    """Inside reach + REACH_SLACK the searcher wanders on; past it the backstop turns it."""
+def test_search_no_turn_back(monkeypatch):
+    """A searcher 400 cells out keeps walking: its heading is never forced toward the
+    entrance and it never seeks the out field."""
     w, col = foragers(monkeypatch)
     col.foods = []
-    monkeypatch.setattr(C, "FORAGE_PER_WORKER", 1000.0)
-    monkeypatch.setattr(C, "TURN_BACK_P", 0.0)
-    assert WK.forage_range(col) == 200
     cx = WK.entrance_x(col.nest)
     a = col.workers[0]
-    turned = []
-    monkeypatch.setattr(type(a), "seek", lambda self, *args: turned.append(True))
-    for dx, back in ((150, False), (215, False), (225, True)):
-        turned.clear()
-        x = cx + dx
-        a.x, a.y = x, w.surface[x] - 1
-        a.task, a.timer, a.heading, a.reach = "search", 100.0, 0, 200.0
-        WK._run_forage(a, 0.01, col)
-        assert bool(turned) == back
-        if back:
-            assert a.heading == 4
+    col.workers = [a]
+    sought = []
+    monkeypatch.setattr(type(a), "seek", lambda self, *args: sought.append(True))
+    x = cx + 400
+    a.x, a.y = x, w.surface[x] - 1
+    a.task, a.timer, a.heading, a.reach, a.trail_wait = "search", 1e6, 0, 0.0, 1e6
+    a.hunger, a.crop = 0.0, 0.0
+    for _ in range(600):
+        WK._run_forage(a, 0.1, col)
+        assert a.task == "search"
+    assert not sought
+    assert a.reach >= 380
+
+
+def test_hungry_searcher_goes_home(monkeypatch):
+    w, col = foragers(monkeypatch)
+    col.foods = []
+    cx = WK.entrance_x(col.nest)
+    a = col.workers[0]
+    x = cx + 200
+    a.x, a.y = x, w.surface[x] - 1
+    a.task, a.timer, a.trail_wait = "search", 1e6, 1e6
+    a.hunger, a.crop, a.carrying = C.EAT_AT, 0.0, None
+    WK._run_forage(a, 0.1, col)
+    assert a.task == "home"
+    # With something in the crop it searches on; a trail follower also goes home.
+    a.task, a.crop = "search", 0.01
+    WK._run_forage(a, 0.1, col)
+    assert a.task == "search"
+    a.task, a.crop = "trail", 0.0
+    WK._run_forage(a, 0.1, col)
+    assert a.task == "home"
+
+
+def test_home_from_far_edge(monkeypatch):
+    w, col = foragers(monkeypatch)
+    col.foods = []
+    cx = WK.entrance_x(col.nest)
+    a = col.workers[0]
+    col.workers = [a]
+    x = 1 if cx > C.GRID_W - 1 - cx else C.GRID_W - 2
+    a.x, a.y = x, w.surface[x] - 1
+    a.hunger, a.crop, a.carrying = 0.0, 0.0, None
+    WK.go_home(a, col)
+    assert a.task == "home"
+    f = WK.chamber_field(col)
+    assert f.dist[a.y * C.GRID_W + a.x] < C.NAV_MAX_DIST
+    for _ in range(int(3000 / 0.5)):
+        a.seek(0.5, w, col.rng, f.dist, a.speed)
+        if WK.arrived(w, f.dist, a.x, a.y):
+            break
+    assert WK.arrived(w, f.dist, a.x, a.y)
 
 
 class _Rng:
@@ -182,24 +220,19 @@ class _TripCol:
         self.scouts = 0
 
 
-def test_reach_draws():
+def test_trip_draws():
     col = _TripCol(60, 7)
-    rng_x = WK.forage_range(col)
     a = WK.Ant("worker", 0, 0, 0, 1.0, col.rng)
-    usual = scouts = 0
+    lo, hi = C.SEARCH_S
     for _ in range(2000):
+        n = col.scouts
         WK.new_trip(a, col)
-        f = a.reach / rng_x
-        if f >= C.SCOUT_REACH[0]:
-            scouts += 1
-            assert f <= C.SCOUT_REACH[1]
-            assert a.timer >= C.SEARCH_S[0] * C.SCOUT_REACH[0]
+        assert a.reach == 0.0
+        if col.scouts > n:
+            assert lo * C.SCOUT_TIME[0] <= a.timer <= hi * C.SCOUT_TIME[1]
         else:
-            usual += 1
-            assert C.REACH_F[0] <= f <= C.REACH_F[1]
-            assert C.SEARCH_S[0] <= a.timer <= C.SEARCH_S[1] * C.REACH_F[1]
-    assert scouts == col.scouts
-    assert 60 <= scouts <= 140          # about 1 in 20
+            assert lo <= a.timer <= hi
+    assert 60 <= col.scouts <= 160          # 3 to 8 percent
 
 
 def test_side_split():
@@ -224,7 +257,7 @@ def test_search_heading_from_side(monkeypatch):
     a.task, a.timer, a.side = "out", 0.0, 1
     monkeypatch.setattr(C, "SIDE_KEEP", 1.0)
     WK._run_forage(a, 0.01, col)
-    assert a.task == "search" and a.heading == 0 and a.reach > 0 and a.timer > 0
+    assert a.task == "search" and a.heading == 0 and a.reach == 0.0 and a.timer > 0
     a.task, a.timer, a.side = "out", 0.0, -1
     WK._run_forage(a, 0.01, col)      # already out on the right: heads left over the mound
     assert a.heading == 4 and a.x > cx
@@ -234,25 +267,6 @@ def test_search_heading_from_side(monkeypatch):
     left, right = WK.out_field(col, -1).dist, WK.out_field(col, 1).dist
     assert left[il] == 0 and left[ir] > 0
     assert right[ir] == 0 and right[il] > 0
-
-
-def test_turn_back_spread(monkeypatch):
-    """Over many trips the turn-back points spread over many cells, not a wall."""
-    w, col = foragers(monkeypatch)
-    col.foods = []
-    cx = WK.entrance_x(col.nest)
-    a = col.workers[0]
-    points = set()
-    for _ in range(40):
-        x = cx + 60
-        a.x, a.y = x, w.surface[x] - 1
-        a.task, a.timer, a.heading, a.reach, a.trail_wait = "search", 1e6, 0, 60.0, 1e6
-        for _ in range(4000):
-            WK._run_forage(a, 0.05, col)
-            if a.heading in (3, 4, 5) and a.x > cx + 60:
-                points.add(a.x)
-                break
-    assert len(points) > 10
 
 
 def test_searcher_walks_out_of_the_shaft(monkeypatch):
