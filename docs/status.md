@@ -8,7 +8,7 @@ Updated 2026-12-20 (farm restarted after an unplug; phase 9 fix 3 planned).
 
 `main` is at 8ab46ef ("Merge dev into main"): phases 1 to 8 are done and reviewed.
 
-Phase 6 (service) is built, not installed. Phase 9 (food sharing) block 1 is built; reviewed (`docs/plans/phase-9-block-1-review.md`: round 1 fixed, round 2 no blocking findings, CI green; share overlap left for block 2). Fix 1 (foragers roam the whole surface) is built and reviewed (`docs/plans/phase-9-fix-1-review.md`). Fix 2 (scouts roam far) is built and reviewed (`docs/plans/phase-9-fix-2-review.md`).
+Phase 6 (service) is installed on the live farm (2026-12-20, from `/home/pi/farm-live`; it starts with the desktop session after a reboot or power cut). Phase 9 (food sharing) block 1 is built; reviewed (`docs/plans/phase-9-block-1-review.md`: round 1 fixed, round 2 no blocking findings, CI green; share overlap left for block 2). Fix 1 (foragers roam the whole surface) is built and reviewed (`docs/plans/phase-9-fix-1-review.md`). Fix 2 (scouts roam far) is built and reviewed (`docs/plans/phase-9-fix-2-review.md`).
 
 ## Checks on the merged code
 
