@@ -189,6 +189,7 @@ def colony_from_dict(d, world):
     c.nurse_feeds = d.get("nurse_feeds", 0)
     c.queen_feeds = d.get("queen_feeds", 0)
     c.nurse_food = d.get("nurse_food", 0.0)
+    c.feed_cover, c.cover_need_d, c.cover_given_d = 1.0, 0.0, 0.0   # recomputed, not saved
     c.asks = d.get("asks", 0)
     c.relax_cols, c.relax_acc, c.relaxed = set(), 0.0, 0
     c.relax_busy, c.relax_busy_t = set(), 0.0
