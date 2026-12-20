@@ -45,7 +45,13 @@ def test_used_grows_with_size(monkeypatch):
 def test_balance_and_never_negative(monkeypatch):
     fast(monkeypatch)
     w, col = opened_colony(2)
+    # Nurses now feed from their crops, so the store only moves when there is a hungry
+    # larva (a bare opened nest used to eat from the store through the queen's refill).
+    col.food = 1.0
+    col.brood.append({"stage": "larva", "age": 100.0, "fed": 0.0, "pile": 0,
+                      "hunger": 0.0, "neglect": 0.0})
     f0 = col.food
+    c0 = sum(a.crop for a in col.workers)
     in0, used0, over0 = col.food_in, col.food_used, col.food_over
     t = 0.0
     while t < 4 * C.LIFE_DAY_S:
@@ -54,7 +60,9 @@ def test_balance_and_never_negative(monkeypatch):
         assert col.food >= 0.0
     d_in, d_used = col.food_in - in0, col.food_used - used0
     assert d_in > 0 or d_used > 0
-    assert (d_in - d_used) == pytest.approx(col.food - f0, abs=0.01)
+    # food in a crop is neither in the store nor used
+    d_crop = sum(a.crop for a in col.workers) - c0
+    assert (d_in - d_used) == pytest.approx(col.food - f0 + d_crop, abs=0.01)
     assert col.food_over >= over0
     s = col.stats()
     assert {"food_in", "food_used", "food_over"} <= set(s)
