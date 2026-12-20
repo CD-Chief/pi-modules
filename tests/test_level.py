@@ -93,7 +93,8 @@ def test_full_store_stall_case_lays_through_headroom():
     assert not B.food_ok(60, C.FOOD_MAX, use, use)
 
 
-def test_brood_cap_edge():
+def test_brood_cap_edge(monkeypatch):
+    monkeypatch.setattr(C, "RAMP_MIN", 0.5)
     workers = 10
     cap = int((C.BROOD_PER_WORKER * workers + C.BROOD_BASE) * B.ramp(workers))
     nurses = 1000                                  # the nurse rule must not bind
@@ -104,7 +105,16 @@ def test_brood_cap_edge():
     assert not B.brood_ok([{}] * (base + 1), nurses, 0)
 
 
-def test_ramp():
+def test_ramp_off_by_default():
+    assert C.RAMP_MIN == 1.0
+    for w in (0, 6, 40):
+        assert B.ramp(w) == 1.0
+    cap = int((C.BROOD_PER_WORKER * 10 + C.BROOD_BASE) * B.ramp(10))
+    assert cap == int(C.BROOD_PER_WORKER * 10 + C.BROOD_BASE)
+
+
+def test_ramp(monkeypatch):
+    monkeypatch.setattr(C, "RAMP_MIN", 0.5)
     assert B.ramp(0) == C.RAMP_MIN
     assert B.ramp(C.RAMP_N) == 1.0
     assert B.ramp(10 * C.RAMP_N) == 1.0

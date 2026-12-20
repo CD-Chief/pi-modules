@@ -149,7 +149,7 @@ FOOD_SURPLUS = 0.9          # store at this share of FOOD_MAX counts as near ful
 FULL_HEADROOM = 1.15        # near full store: intake counts this many times what is measured
 BROOD_PER_WORKER = 0.4      # brood allowed per worker ...
 BROOD_BASE = 8              # ... plus this many (so a small colony cannot stack up brood)
-RAMP_MIN = 0.5              # share of that allowance a colony of no workers gets (slower growth after the founding)
+RAMP_MIN = 1.0              # share of that allowance a colony of no workers gets; 1.0 = ramp off by the owner's choice (2026-12-20), 0.5 halved growth
 RAMP_N = 40                 # workers at which the allowance is whole
 LAY_FOOD_MIN = 0.5          # store at least this full to lay in an open colony
 FOOD_LOAD = 0.02
