@@ -139,3 +139,22 @@ def test_feed_limit_counts_the_holds(opened):
         t += 0.5
     assert a.task != "feed"
     assert t <= C.FEED_MAX_S + C.SHARE_S + 1.0
+
+
+def test_feed_cover_is_one_without_hungry_larvae(opened):
+    w, col = opened
+    col.brood.append(larva(stage="pupa"))
+    col.cover_need_d = col.cover_given_d = 0.0     # the fixture's own steps left a smoothed value
+    for _ in range(20):
+        B.step(col, C.BROOD_STEP_S)
+    assert col.feed_cover == 1.0
+    assert col.stats()["feed_cover"] == 1.0
+
+
+def test_feed_cover_falls_without_a_nurse(opened):
+    w, col = opened
+    col.brood.extend(larva() for _ in range(3))
+    col.cover_need_d = col.cover_given_d = 0.0
+    for _ in range(20):
+        B.step(col, C.BROOD_STEP_S)
+    assert col.feed_cover < 1.0

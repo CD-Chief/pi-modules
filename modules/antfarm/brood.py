@@ -204,6 +204,10 @@ def feed_open(colony, dt):
     colony.food is not touched. Returns the number of feeders."""
     days = dt / C.LIFE_DAY_S
     colony.food = min(C.FOOD_MAX, max(0.0, colony.food))
+    colony._cover_need = C.FEED_COST_D * days * sum(
+        1 for b in colony.brood
+        if b["stage"] == "larva" and (b["fed"] < 1.0 or b.get("hunger", 0.0) > 0))
+    colony._cover_given = 0.0
     feeders = [a for a in getattr(colony, "workers", ()) if a.task == "feed" and a.crop > 0]
     if not feeders:
         return 0
@@ -219,6 +223,7 @@ def feed_open(colony, dt):
             a.crop -= cost
             colony.food_used += cost
             colony.nurse_food += cost
+            colony._cover_given += cost
         k += C.NURSE_LARVAE
     return len(feeders)
 
@@ -273,6 +278,17 @@ def _step_trend(colony):
     colony._trend_in, colony._trend_use = fin, fuse
 
 
+def _step_cover(colony):
+    """Smooth the food given to larvae and what they needed this step (per colony day);
+    feed_cover is their ratio, 1.0 when no larva is hungry."""
+    need = getattr(colony, "_cover_need", 0.0)
+    given = getattr(colony, "_cover_given", 0.0)
+    colony.cover_need_d = trend(getattr(colony, "cover_need_d", 0.0), need, 1.0)
+    colony.cover_given_d = trend(getattr(colony, "cover_given_d", 0.0), given, 1.0)
+    n = colony.cover_need_d
+    colony.feed_cover = 1.0 if n < 1e-9 else min(1.0, colony.cover_given_d / n)
+
+
 def step(colony, dt):
     """Advance the brood on BROOD_STEP_S steps. Returns (pupae that came out, changed).
     Sealed: the queen feeds larvae from her reserve. Open: nurses feed from their crops.
@@ -290,6 +306,7 @@ def step(colony, dt):
         if is_open:
             feed_open(colony, C.BROOD_STEP_S)
             _step_trend(colony)
+            _step_cover(colony)
         if not colony.brood:
             continue
         dead = []

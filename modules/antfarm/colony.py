@@ -339,6 +339,9 @@ class Colony:
         self.asks = 0               # asks by hungry ants
         self.nurse_feeds = 0        # holds feeding larvae at the pile (phase 9 block 2)
         self.queen_feeds = 0        # holds feeding the queen
+        self.feed_cover = 1.0       # food given to larvae over the last day / what they needed (not saved)
+        self.cover_need_d = 0.0
+        self.cover_given_d = 0.0
         self.nurse_food = 0.0       # food passed from nurse crops to larvae and the queen
         self.reach_now = self.reach_last = 0   # farthest worker above ground, this and last minute
         self.reach_t = 0.0
@@ -1074,7 +1077,8 @@ class Colony:
                 "crop_food": round(sum(a.crop for a in self.workers), 3),
                 "sharing": sum(1 for a in self.workers if a.share_t > 0),
                 "nurse_feeds": self.nurse_feeds, "queen_feeds": self.queen_feeds,
-                "nurse_food": round(self.nurse_food, 3)}
+                "nurse_food": round(self.nurse_food, 3),
+                "feed_cover": round(self.feed_cover, 3)}
 
     def reach_stats(self):
         """Scout trips, the farthest worker above ground this minute, searchers above
