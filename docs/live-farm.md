@@ -25,6 +25,7 @@ How the farm on the screen runs, saves and gets updated. Phase 6 (appliance) rep
 | 2026-12-11 | f058b03 | `dev`: phase 9 block 1 (food sharing) and fix 1 (foragers roam the whole surface, base forage level), both reviewed, CI passed; resumed with 59 ants (15 above ground); backup `/home/pi/farm-data.backup-2026-12-11-fix1` |
 | 2026-12-11 | f058b03 | same build, new world on the owner's request (`--new-world`, 21:01); the old colony (72 ants, queen day 408) is in `/home/pi/farm-data.backup-2026-12-11-before-new` (`antfarm/save.final.json` is its last save) |
 | 2026-12-11 | 8939346 | phase 9 fix 2 (reviewed, CI passed): scouts roam far; resumed the new world (queen digging, day 0.3); backup `/home/pi/farm-data.backup-2026-12-11-fix2` |
+| 2026-12-20 | 8939346 | restarted by hand after the Pi was unplugged from 2026-12-12 03:17 (the save of 03:15 loaded; colony day 26, queen sealed; zero bytes trimmed from the end of `stats.jsonl`); backup `/home/pi/farm-data.backup-2026-12-20-unplug` |
 
 ## Install the service
 
