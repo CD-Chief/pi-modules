@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-20 (farm restarted after an unplug; phase 9 fix 3 planned).
+Updated 2026-12-20 (phase 9 fix 3 built, CI pending).
 
 ## Where we are
 
@@ -42,7 +42,7 @@ World 1200x360 drawn by view, true-scale grass, food across the surface with a g
 
 ## Next
 
-1. Build phase 9 fix 3 (`docs/plans/phase-9-fix-3.md`): block 2 ended after two review rounds with the lifecycle judge failing (mean 24.7 workers from day 250, need 45 to 75) and 1 CI test failing (`test_store`). Owner 2026-12-20: growth ramp off (`RAMP_MIN` 1.0; the code without it gives 22 workers at day 170 on seed 42), nurse feeding kept and tuned to cover the larvae. Then deploy block 2 and fix 3 while the new colony is young, and plan block 3 (prey, brood piles, the queen walking).
+1. Phase 9 fix 3 is built (`docs/plans/phase-9-fix-3.md`): ramp off (`RAMP_MIN` 1.0), stat `feed_cover`, `test_store` fixed (store moves only with a hungry larva; books count crops). No feeding value changed: on the old colony save `feed_cover` is 0.988, `dead_larvae` 5 as on 8939346, queen meals 25 with reserve 0.92. Needs review, the CI suite and the lifecycle run (judge lines go in the decisions row). If the lifecycle fails only on levels, stop for the owner; do not touch the ramp. Then deploy block 2 and fix 3 (live farm is on 8939346, colony day 26 on 2026-12-20), and plan block 3 (prey, brood piles, the queen walking).
 2. Then, in order (`docs/roadmap.md`): phase 10 nest digging (pantry chamber; bigger nest, quiet passages, brood moved with temperature, owner 2026-12-10 and 11), phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
 3. Owner: device checks in `docs/owner-todo.md` (phase 8 blocks 2 and 1, then the phase 6 service and touch), and `docs/owner-review.md`.
 

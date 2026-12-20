@@ -102,14 +102,8 @@ The growth ramp is off (`RAMP_MIN` 1.0). Nurses deliver at least what the larvae
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-9-fix-3.md
-```
-```
-pwsh scripts/run-block.ps1 docs/plans/phase-9-fix-3.md -OpusEffort medium
-```
-```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-9-fix-3.md -OpusEffort medium -NoQuestions > .run-block/phase-9-fix-3.log 2>&1 &
+/review-block docs/plans/phase-9-fix-3.md
 ```
