@@ -47,11 +47,12 @@ def test_dig_follows_the_plug():
 def test_nurse_stimulus():
     assert R.decide(colony())["nurse"] == 0
     assert R.decide(colony(brood=[larva(1.0)]))["nurse"] == 0
-    assert R.decide(colony(brood=[larva()] * 2))["nurse"] == 0.5
-    assert R.decide(colony(brood=[larva()] * 9))["nurse"] == 1.0
-    c = colony(brood=[larva()] * 8, workers=[ant(1, "nurse"), ant(1, "nurse")])
+    n = C.NURSE_LARVAE
+    assert R.decide(colony(brood=[larva()] * (n // 2)))["nurse"] == 0.5
+    assert R.decide(colony(brood=[larva()] * (2 * n + 1)))["nurse"] == 1.0
+    c = colony(brood=[larva()] * (2 * n), workers=[ant(1, "nurse"), ant(1, "nurse")])
     assert R.decide(c)["nurse"] == 1.0
-    c = colony(brood=[larva()] * 4, workers=[ant(1, "nurse"), ant(1, "nurse")])
+    c = colony(brood=[larva()] * n, workers=[ant(1, "nurse"), ant(1, "nurse")])
     assert R.decide(c)["nurse"] == 0.5
 
 

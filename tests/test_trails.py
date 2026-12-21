@@ -281,6 +281,7 @@ def test_refusal_waits(monkeypatch):
 
 def test_trail_fades_when_food_gone(monkeypatch):
     w, col, a, it, cx = one_forager(monkeypatch)
+    col.rng = random.Random(2)      # one fixed walk, not the fixture's history (as above)
     trip(col, a)
     assert col.stats()["trail_cells"] > 0
     col.foods = []

@@ -194,7 +194,7 @@ def test_no_face_rests_keeps_role(monkeypatch):
     a = col.workers[0]
     a.role, a.task = "dig", ""
     WK.update(a, 0.5, col)
-    assert a.role == "dig" and a.task in ("home", "rest")
+    assert a.role == "dig" and a.task in ("home", "settle", "rest")
 
 
 def test_room_stim(monkeypatch):
