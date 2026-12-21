@@ -25,6 +25,11 @@ CI: push run 50704683546 on 0e8c8b5 (code of b1b4d1f, the later commits are docs
 
 Checked and fine: round 1 finding 1's fix followed the review: a young-colony headless check (8939346 19 at day 161 and 22 at 181; HEAD 9, 12, 22), the binding limit named (nurse labour at the pile), two values changed (`FEED_BOOST`, `NURSE_LARVAE`, both within the plan's limits), try B recorded, the ramp untouched, and the stop for the owner made when the judge still failed. The five tests that assumed the old values (`test_nurse_stimulus` now follows `NURSE_LARVAE`, `test_no_face_rests_keeps_role` accepts the `settle` task, the state roundtrips drop the unsaved `feed_cover`) are correct changes. Round 1 minor 2 was skipped with a reason that holds. The decisions rows record the tries. No screens in this block.
 
+### Fixes
+
+1. Skipped: the review names this as the plan's stop condition and an owner decision (revert try A, retune the birth rate or `BROOD_PER_WORKER`, or change the judge). No tuning without the owner.
+2. Skipped: minor, the pinned rng matches the other tests in that file; it can wait.
+
 Review limit reached (two rounds). The next step is the owner's.
 
 ## Next steps

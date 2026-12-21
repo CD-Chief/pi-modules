@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-21 (phase 9 fix 3 review round 2: blocking, review limit reached; the lifecycle judge still fails on levels, the owner decides).
+Updated 2026-12-21 (phase 9 fix 3 round 2 fix step: nothing changed, both findings skipped; the lifecycle judge still fails on levels, the owner decides).
 
 ## Where we are
 
