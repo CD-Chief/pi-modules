@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-20 (phase 9 fix 3 built, lifecycle fails on levels only).
+Updated 2026-12-21 (phase 9 fix 3 review round 1: fix the findings).
 
 ## Where we are
 
@@ -42,7 +42,7 @@ World 1200x360 drawn by view, true-scale grass, food across the surface with a g
 
 ## Next
 
-1. Phase 9 fix 3 is built (`docs/plans/phase-9-fix-3.md`): ramp off (`RAMP_MIN` 1.0), stat `feed_cover`, `test_store` fixed (store moves only with a hungry larva; books count crops). No feeding value changed: on the old colony save `feed_cover` is 0.988, `dead_larvae` 5 as on 8939346, queen meals 25 with reserve 0.92. CI lifecycle run 50695671808: fails only on levels off (mean workers 46.1 is in range, halves 37.4 and 54.8 differ 32 percent, need under 15); peak 72, dead larvae 19 of 176; workers at day 170 on seed 42: 11 (target 20 to 30). The suite had 3 failures in the new stat's defaults, fixed after. Owner decision needed on the levels judge (a slow first half; the ramp is untouched), then review. Then deploy block 2 and fix 3 (live farm is on 8939346, colony day 26 on 2026-12-20), and plan block 3 (prey, brood piles, the queen walking).
+1. Phase 9 fix 3 is built (`docs/plans/phase-9-fix-3.md`): ramp off (`RAMP_MIN` 1.0), stat `feed_cover`, `test_store` fixed (store moves only with a hungry larva; books count crops). No feeding value changed: on the old colony save `feed_cover` is 0.988, `dead_larvae` 5 as on 8939346, queen meals 25 with reserve 0.92. CI lifecycle run 50695671808: fails only on levels off (mean workers 46.1 is in range, halves 37.4 and 54.8 differ 32 percent, need under 15); peak 72, dead larvae 19 of 176; workers at day 170 on seed 42: 11 (target 20 to 30). The suite had 3 failures in the new stat's defaults, fixed after. Review round 1 (`docs/plans/phase-9-fix-3-review.md`, 2026-12-21): 1 blocking (the lifecycle judge still fails on levels; the feeding check ran on the old big colony, not a young one, so nothing was tuned), 1 minor; CI suite on 452df09 passed. Next: `/fix` on the review file. Then deploy block 2 and fix 3 (live farm is on 8939346, colony day 26 on 2026-12-20), and plan block 3 (prey, brood piles, the queen walking).
 2. Then, in order (`docs/roadmap.md`): phase 10 nest digging (pantry chamber; bigger nest, quiet passages, brood moved with temperature, owner 2026-12-10 and 11), phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
 3. Owner: device checks in `docs/owner-todo.md` (phase 8 blocks 2 and 1, then the phase 6 service and touch), and `docs/owner-review.md`.
 

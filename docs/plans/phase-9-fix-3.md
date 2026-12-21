@@ -102,8 +102,8 @@ The growth ramp is off (`RAMP_MIN` 1.0). Nurses deliver at least what the larvae
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
-/review-block docs/plans/phase-9-fix-3.md
+/fix docs/plans/phase-9-fix-3-review.md
 ```
