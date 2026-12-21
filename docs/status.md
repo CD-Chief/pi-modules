@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-21 (phase 9 fix 3 review round 1 fixed; the lifecycle judge still fails on levels, the owner decides).
+Updated 2026-12-21 (phase 9 fix 3 review round 2: blocking, review limit reached; the lifecycle judge still fails on levels, the owner decides).
 
 ## Where we are
 
@@ -42,7 +42,7 @@ World 1200x360 drawn by view, true-scale grass, food across the surface with a g
 
 ## Next
 
-1. Phase 9 fix 3 review round 1 fixed (`docs/plans/phase-9-fix-3-review.md`, Fixes): feeding tuned on a young colony, `FEED_BOOST` 5.0 and `NURSE_LARVAE` 8 (seed 42 workers 12, 20, 24 at days 155, 175, 195 against 9, 12, 22; old code 19 at 161, 22 at 181). CI lifecycle run 50702598776 still fails only on levels (mean 34.1, halves differ 16 percent, peak 48, dead larvae 21 percent; fix 3's own run had mean 46.1). Owner: accept, retune or change the judge. Five tests fixed after the push; the suite on the new push needs a check. Then review round 2, deploy block 2 and fix 3 (live farm is on 8939346), and plan block 3.
+1. Phase 9 fix 3 review round 1 fixed (`docs/plans/phase-9-fix-3-review.md`, Fixes): feeding tuned on a young colony, `FEED_BOOST` 5.0 and `NURSE_LARVAE` 8 (seed 42 workers 12, 20, 24 at days 155, 175, 195 against 9, 12, 22; old code 19 at 161, 22 at 181). CI lifecycle run 50702598776 still fails only on levels (mean 34.1, halves differ 16 percent, peak 48, dead larvae 21 percent; fix 3's own run had mean 46.1). Owner: accept, retune or change the judge. Five tests fixed after the push; CI suite green (run 50704683546). Review round 2 (2026-12-21): blocking, try A made the judge worse than fix 3's first run (mean 46.1 to 34.1, dead larvae 11 to 21 percent, peak 72 to 48); review limit reached. Owner decides: revert try A (mean passes, halves fail), retune the birth rate or `BROOD_PER_WORKER`, or change the judge. Then deploy block 2 and fix 3 (live farm is on 8939346), and plan block 3.
 2. Then, in order (`docs/roadmap.md`): phase 10 nest digging (pantry chamber; bigger nest, quiet passages, brood moved with temperature, owner 2026-12-10 and 11), phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
 3. Owner: device checks in `docs/owner-todo.md` (phase 8 blocks 2 and 1, then the phase 6 service and touch), and `docs/owner-review.md`.
 
