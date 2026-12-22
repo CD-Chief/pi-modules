@@ -127,7 +127,8 @@ function Get-ReviewState([string]$PlanPath) {
     $state.LastFixed = $lastRound -match '(?m)^### Fixes'
     $state.LastClean = $lastRound -match '(?i)no blocking findings'
     $r = $state.Rounds
-    if ($state.LastClean) { $state.Next = 'done'; $state.Label = "round $r clean: done" }
+    if ($lastRound -match '(?m)^Closed:') { $state.Next = 'done'; $state.Label = "round $r closed: done" }   # findings carried into a later plan
+    elseif ($state.LastClean) { $state.Next = 'done'; $state.Label = "round $r clean: done" }
     elseif (-not $state.LastFixed) { $state.Next = 'fix'; $state.Label = "round $r has findings: fix next" }
     elseif ($r -lt $Rounds) { $state.Next = 'review'; $state.Label = "round $r fixed: review next" }
     else { $state.Next = 'done'; $state.Label = "round $r fixed: done (review limit)" }

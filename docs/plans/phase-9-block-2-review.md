@@ -32,3 +32,11 @@ Verdict: fix the findings above
 CI: push run 48887555224 passed (lint, full suite). Lifecycle run 48887623566 failed on the levels (see 1).
 
 Checked and fine: the timer fix in workers.py (`_run_feed`, `_run_queen`, `_hold_feed`) reads as intended; no other file changed in the fix round except tests and docs.
+
+### Fixes
+
+1. Carried into `docs/plans/phase-9-fix-3.md` (feeding to the brood, lifecycle levels); the owner decided its outcome on 2026-12-22 (revert try A, fix 4 retunes early growth, `docs/roadmap.md` phase 9).
+2. Minor (growth target, queen meal): carried into fix 3 and fix 4.
+
+Closed: findings handled by later fix plans, no round 3.
+
