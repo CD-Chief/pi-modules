@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-21 (phase 9 fix 3 round 2 fix step: nothing changed, both findings skipped; the lifecycle judge still fails on levels, the owner decides).
+Updated 2026-12-22 (phase 9 fix 4 planned).
 
 ## Where we are
 
@@ -38,7 +38,8 @@ World 1200x360 drawn by view, true-scale grass, food across the surface with a g
 - Block 2 review round 1 (`docs/plans/phase-9-block-2-review.md`): fix the findings. Blocking: CI run 48885332475 failed 15 tests (13 in `test_wellbeing.py`, workers without `task`; 2 in `test_brood_rooms.py`), and the `FEED_MAX_S` timer does not tick during holds, so nurses stay at the pile about 7 times too long and pupae are not moved. Minor: the growth ramp undershoots (9 at day 170 against 22 on the old code); re-run the growth check after the fix. Lifecycle run 48885299457 was still running.
 - Block 2 round 1 fixed (`docs/plans/phase-9-block-2-review.md`, Fixes): wellbeing tests use crops (2a8d0ba), `FEED_MAX_S` counts the hold time (e71f12f). Needs review round 2 and a CI run; re-run the growth check on the fixed code before the owner decides the ramp (finding 3); queen meal check with a lowered reserve left for the next live-save check.
 - Block 2 review round 2 (`docs/plans/phase-9-block-2-review.md`): fix the findings. Blocking: CI push run 48887555224 green, but the lifecycle run 48887623566 on the fixed code fails on the levels (mean 27.9 against 45 to 75, peak 42, dead larvae 16 of 110); feeding delivers too little to the brood, raise `FEED_BOOST` or fix the flow, re-run the lifecycle job. Growth target and queen meal still open (minor).
-- Block 3 next: prey to larvae, brood piles by stage, the queen walking with tenders (demo).
+- Fix 4 planned (`docs/plans/phase-9-fix-4.md`, owner 2026-12-22): revert try A (`FEED_BOOST` 3.0, `NURSE_LARVAE` 4); the nurse stimulus counts every larva that wants food (grown larvae waiting to pupate drew no nurses, so few nurses capped the brood through `BROOD_PER_NURSE` and laying stalled; CI stats: store full, 0 to 4 nurses, many idle); `BROOD_PER_NURSE` up to 12 only if needed. Judged on the CI lifecycle run; at most two tries, then recorded as known.
+- Block 3 after fix 4: prey to larvae, brood piles by stage, the queen walking with tenders (demo).
 
 ## Next
 
@@ -52,4 +53,4 @@ Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by i
 
 ## Open owner decisions
 
-All in `docs/owner-review.md`.
+All in `docs/owner-review.md`. Provisional (overnight): phase 9 fix 4, two tries at most and the nurse stimulus as the lever.

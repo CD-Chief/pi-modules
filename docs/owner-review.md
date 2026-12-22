@@ -387,3 +387,12 @@ Commits:
 - 6798667 Plan phase 4 block 1: touch gestures, camera pan and zoom, zoomed drawing
 
 Logs: `.run-block/logs/overnight-20261208-2249` (git-ignored). Not run: the full test suite and soak runs. Nothing pushed, nothing merged into main.
+
+## Plan phase 9 fix 4 (`docs/plans/phase-9-fix-4.md`), 2026-12-22
+
+- Question: your rule says "if the judge still fails after its tries, record it as known and go on to block 3". How many tries, and which lever for "retune early growth"?
+- Options seen: (1) one try in the build only; (2) one in the build and at most one more in fix round 1; (3) keep tuning until the review limit (three rounds). Levers: the nurse stimulus (cause found in the CI stats: grown larvae draw no nurses, so `BROOD_PER_NURSE * max(1, nurses)` stalls laying), the birth rate, `BROOD_PER_WORKER`, `BROOD_PER_NURSE`.
+- Chosen: option 2, and the nurse stimulus as the lever, with `BROOD_PER_NURSE` up to 12 as the only second value. Why: each try needs a push and a full CI lifecycle run; two tries bound the overnight run, and the stimulus fixes the cause rather than the symptom (store full, 5 to 18 idle workers, 0 to 4 nurses in the first half of both CI runs).
+- Files: `modules/antfarm/roles.py`, `modules/antfarm/brood.py`, `modules/antfarm/config.py`, `tests/test_roles.py`.
+- Work to change later: small (one function and one or two config values); another try is one more fix round with a CI lifecycle run.
+- Demo: none. Provisional (overnight).
