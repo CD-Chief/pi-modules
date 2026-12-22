@@ -8,7 +8,7 @@
 #   .\scripts\run-block.ps1 docs/plans/phase-2-block-1.md -From review   (or -From fix: pick up mid-block)
 #   .\scripts\run-block.ps1 -Phase "phase 2" -MaxBlocks 1                (plan the next block, build, review, fix)
 #   .\scripts\run-block.ps1 -Autonomous                                  (overnight: every phase, no questions)
-# Options: -Rounds 1, -SonnetEffort medium, -OpusEffort xhigh (plan), -ReviewModel opus, -ReviewEffort medium,
+# Options: -Rounds 1 (default 3, by severity), -SonnetEffort medium, -OpusEffort xhigh (plan), -ReviewModel opus, -ReviewEffort medium,
 #          -NoQuestions (stop instead of asking),
 #          -MaxBudgetUsd 5 (per step, API-key billing only)
 #
@@ -30,7 +30,7 @@ param(
     [int]$MaxRetries = 12,              # overnight: retries per step before the run stops
     [string]$OwnerReviewFile = 'docs/owner-review.md',
     [string]$RoadmapFile = 'docs/roadmap.md',
-    [ValidateSet(1, 2)][int]$Rounds = 2,
+    [ValidateSet(1, 2, 3)][int]$Rounds = 3,   # owner, 2026-12-22: rounds by severity, at most 3
     [ValidateSet('low', 'medium', 'high', 'xhigh', 'max')][string]$SonnetEffort = 'low',
     [ValidateSet('low', 'medium', 'high', 'xhigh', 'max')][string]$OpusEffort = 'high',
     [ValidateSet('sonnet', 'opus')][string]$ReviewModel = 'sonnet',      # owner, 2026-12-11: reviews on Sonnet
@@ -129,8 +129,8 @@ function Get-ReviewState([string]$PlanPath) {
     $r = $state.Rounds
     if ($state.LastClean) { $state.Next = 'done'; $state.Label = "round $r clean: done" }
     elseif (-not $state.LastFixed) { $state.Next = 'fix'; $state.Label = "round $r has findings: fix next" }
-    elseif ($r -lt 2) { $state.Next = 'review'; $state.Label = "round $r fixed: review next" }
-    else { $state.Next = 'done'; $state.Label = "round $r fixed: done (no round 3)" }
+    elseif ($r -lt $Rounds) { $state.Next = 'review'; $state.Label = "round $r fixed: review next" }
+    else { $state.Next = 'done'; $state.Label = "round $r fixed: done (review limit)" }
     return $state
 }
 
@@ -452,7 +452,7 @@ function Invoke-Block([string]$BlockPlan, [string]$From = 'build') {
     # Rounds already in the review file count, so a block never gets a third round.
     $already = (Get-ReviewState $BlockPlan).Rounds
     if ($From -eq 'review' -and $already -ge $Rounds) {
-        Write-Host "`nNothing to run: $BlockPlan already has $already review round(s), and there is no round 3." -ForegroundColor Yellow
+        Write-Host "`nNothing to run: $BlockPlan already has $already review round(s), which is the limit (-Rounds $Rounds)." -ForegroundColor Yellow
         exit 0
     }
     for ($round = $already + 1; $round -le $Rounds; $round++) {
@@ -460,7 +460,7 @@ function Invoke-Block([string]$BlockPlan, [string]$From = 'build') {
         if ($r.Verdict -eq 'CLEAN') { return "review round $round clean" }
         $null = Invoke-Step "/fix $review" 'sonnet' $SonnetEffort @('DONE')
     }
-    return "$Rounds review round(s) used; the last fixes were not reviewed"
+    return "$Rounds review round(s) used (limit); the last fixes were not reviewed, see docs/owner-review.md"
 }
 
 if ($Plan) {

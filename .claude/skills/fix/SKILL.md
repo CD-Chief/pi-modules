@@ -17,7 +17,7 @@ Review file: $ARGUMENTS
 6. Add "### Fixes" under the round (exactly this heading; the run-block script reads it): finding number, fixed or skipped, commit or reason.
 7. A dated row at the bottom of `docs/decisions.md` for any decision made, rewrite `docs/status.md`, replace Next steps in the plan, commit, then `git push origin dev` (never `main`); if the push fails, say so.
 8. Finish with Next steps (CLAUDE.md "Next steps rule"):
-   - After round 1, round 2 with the plan file (the review file name without `-review`):
+   - After round 1 or 2, the next review round with the plan file (the review file name without `-review`):
 
 ```
 /clear
@@ -29,6 +29,6 @@ Review file: $ARGUMENTS
 /review-block docs/plans/phase-2-block-1.md
 ```
 
-   - After round 2: say "Block done" and give the next block's commands, checked against its files as `/review-block` does.
+   - After round 3: say "Block done (review limit, three rounds)" and give the next block's commands, checked against its files as `/review-block` does.
 
 The paths above are examples. Use this block's real files.

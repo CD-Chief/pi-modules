@@ -137,6 +137,10 @@ Goal: food passes from mouth to mouth (trophallaxis), as in a real colony, inste
 - Block 2 tuning run: a slower growth ramp (owner, 2026-12-11, option 1 of 2). The live colony boomed from 6 workers at day 60 to 58 at day 172 (about one real day), then levelled at 46 to 55 as deaths of age caught up. Keep the founding pace; while the colony is small, the queen lays less often and the brood allowed per worker is lower, aiming at roughly 20 to 30 workers by day 170, the same 50 to 70 later. Judge it with the lifecycle run on CI. Check first-year sizes of Lasius niger colonies at a source.
 - Keeps: the food numbers of phase 5 (store, food gate, brood cap) add up the same; CPU within today's numbers (contacts only between ants within a cell or two).
 
+- Owner decisions, 2026-12-22 (for the unattended run to the end of phase 11):
+  - Fix 4, first: revert try A of fix 3 (`FEED_BOOST` 3.0, `NURSE_LARVAE` 4; mean 46.1 passed, only the halves rule failed at 32 percent), then retune early growth so the halves match, judged on the full CI lifecycle run (not the headless check), recording workers at queen day 170. If the judge still fails after its tries: record the result as known and go on to block 3; do not change the judge.
+  - Block 3 brood: eggs and larvae stay with the queen; pupae are carried to a separate chamber (dig a small one if the young nest has none). Queen: rests most of the time, takes a few slow steps around her chamber every few minutes; 2 to 4 workers stay around her, facing her, grooming and feeding. Looks: the approved sheet in `docs/design/` (see the design list below).
+
 Done when: food reaches hungry ants that never went out; sharing shows on screen; the lifecycle and soak checks still pass.
 
 ## Phase 10: Nest digging (owner, 2026-12-09)
@@ -156,6 +160,12 @@ The live colony showed the problem: 69 ants in 669 dug cells and 4 chambers, cro
 - More entrances as the nest grows, where a gallery comes near the surface.
 - Pantry chamber (owner, 2026-12-10): a food store chamber dug as the colony grows, and the store heap moves there from the founding chamber. The owner chose this knowing that Lasius niger keeps its food mostly in crops and has no pantry; seed granaries belong to harvester ants (check at a source when planning).
 - Fix on the way: a new room may overlap a room already dug (`rooms.valid` counts the overlap as its own cells); the live nest's rooms 3 and 4 are one chamber.
+- Owner decisions, 2026-12-22:
+  - Chambers mixed: long flat galleries near the top (about one to two ants high, lobed, uneven), one or two larger rounded brood halls deeper; grown by the digging rules of the research, not stamped.
+  - Brood moved by the live outdoor temperature (Open-Meteo) and the sun, simulated when offline: warm sunny days bring pupae and larvae up, nights and cold days down.
+  - Entrances: up to 3, a new one opens where a gallery comes near the surface once the colony has about 40 workers; each gets its own small spoil mound.
+  - Pantry: a heap of food bits (seeds, prey bits, honeydew drops in the approved food colours) on the chamber floor that grows and shrinks with the store.
+  - Old tunnels: galleries unused for a long time are slowly backfilled with spoil now and then, so the nest keeps changing (never a path the colony uses, never the queen's or brood chambers).
 - Keeps: saves load (rooms already dug stay), navigation rebuilds and CPU within today's numbers.
 
 Done when: three seeded worlds grown to 60 workers show clearly different nests with irregular chambers; the dug area grows with the colony; lifecycle and soak pass.
@@ -172,6 +182,12 @@ Goal: trees, aphids, creatures and wind on the wide surface of phase 8.
 - Wind (block 4): grass and leaves sway with the weather's wind (phase 7), and leaves and seeds blow across the surface.
 - Load: the farm is already above the 10 percent CPU target in rain (16 to 18 percent measured 2026-12-09). Every block measures CPU, draw and tick time, and RSS on a headless run against today's numbers, and the phase must not make the farm heavier. Moving things (sway, leaves, creatures) use cached frames and update only near the camera.
 
+- Owner decisions, 2026-12-22:
+  - Shrubs, not trees: several low bushes or saplings that fit on screen when zoomed out, stems and branches on the back layer, roots into the soil. Block 1 becomes shrubs with roots.
+  - Aphids: green clusters on grass stems and shrub shoots; ants stroke them, a honeydew drop shows, carried home in the crop.
+  - Creatures, one at a time, about 2 to 4 crossings per real hour, the director cuts to some: springtails (hop; can be caught as prey), woodlouse (slow, ignored), ladybird (walks up stems near aphids, ants chase it off, no fight), ground beetle (quick, ants avoid it).
+  - Wind: grass and shrubs sway with the live wind (cached frames); in wind a few leaves and seed fluff drift across and settle; settled leaves fade.
+  - Load: up to 10 percent more CPU or draw time than before the phase is allowed; record it. Past that, cut the feature back.
 Done when: trees stand on the surface with roots; ants climb to aphids and milk them; creatures and blowing leaves show up now and then; the lifecycle and soak checks still pass; CPU and memory no higher than before.
 
 ## Phase 12: Threats, alarm and defence
