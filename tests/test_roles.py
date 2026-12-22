@@ -56,6 +56,15 @@ def test_nurse_stimulus():
     assert R.decide(c)["nurse"] == 0.5
 
 
+def test_grown_larva_with_hunger_draws_nurses():
+    g = larva(1.0)
+    g["hunger"] = 0.3
+    assert R.decide(colony(brood=[g]))["nurse"] > 0
+    g2 = larva(1.0)
+    g2["hunger"] = 0.0
+    assert R.decide(colony(brood=[g2]))["nurse"] == 0
+
+
 def test_forage_stimulus():
     assert R.decide(colony(food=0.0))["forage"] == 0
     assert R.decide(colony(opened=True, food=0.0))["forage"] == 1.0

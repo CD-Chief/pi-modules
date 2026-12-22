@@ -18,14 +18,18 @@ def chance(rng, rate_d, days):
     return rng.random() < 1.0 - math.exp(-rate_d * days)
 
 
+def wants_food(b):
+    """A larva that wants food: still growing (fed under 1) or hungry."""
+    return b["stage"] == "larva" and (b["fed"] < 1.0 or b.get("hunger", 0.0) > 0.0)
+
+
 def feed_order(brood):
     """Larvae that want food: those in danger (hunger at or above LARVA_DANGER) first,
     hungriest first; then the rest, oldest first (ties: the most fed)."""
     def key(b):
         h = b.get("hunger", 0.0)
         return (0, -h, -b["age"]) if h >= C.LARVA_DANGER else (1, -b["age"], -b["fed"])
-    return sorted((b for b in brood if b["stage"] == "larva"
-                   and (b["fed"] < 1.0 or b.get("hunger", 0.0) > 0.0)), key=key)
+    return sorted((b for b in brood if wants_food(b)), key=key)
 
 
 def feed_one(b, days):
@@ -205,8 +209,7 @@ def feed_open(colony, dt):
     days = dt / C.LIFE_DAY_S
     colony.food = min(C.FOOD_MAX, max(0.0, colony.food))
     colony._cover_need = C.FEED_COST_D * days * sum(
-        1 for b in colony.brood
-        if b["stage"] == "larva" and (b["fed"] < 1.0 or b.get("hunger", 0.0) > 0))
+        1 for b in colony.brood if wants_food(b))
     colony._cover_given = 0.0
     feeders = [a for a in getattr(colony, "workers", ()) if a.task == "feed" and a.crop > 0]
     if not feeders:
