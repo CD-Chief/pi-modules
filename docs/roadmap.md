@@ -139,7 +139,7 @@ Goal: food passes from mouth to mouth (trophallaxis), as in a real colony, inste
 
 - Owner decisions, 2026-12-22 (for the unattended run to the end of phase 11):
   - Fix 4, first: revert try A of fix 3 (`FEED_BOOST` 3.0, `NURSE_LARVAE` 4; mean 46.1 passed, only the halves rule failed at 32 percent), then retune early growth so the halves match, judged on the full CI lifecycle run (not the headless check), recording workers at queen day 170. If the judge still fails after its tries: record the result as known and go on to block 3; do not change the judge.
-  - Block 3 brood: eggs and larvae stay with the queen; pupae are carried to a separate chamber (dig a small one if the young nest has none). Queen: rests most of the time, takes a few slow steps around her chamber every few minutes; 2 to 4 workers stay around her, facing her, grooming and feeding. Looks: the approved sheet in `docs/design/` (see the design list below).
+  - Block 3 brood: eggs and larvae stay with the queen; pupae are carried to a separate chamber (dig a small one if the young nest has none). Queen: rests most of the time, takes a few slow steps around her chamber every few minutes; 2 to 4 workers stay around her, facing her, grooming and feeding. Looks approved (owner, 2026-12-22, `docs/design/phase-9-block-3.png`): A, tenders in a ring close round the queen facing her, eggs by her head, larvae beside, a nurse holding a prey bit to a larva; D, cocoons heaped two or three high against the end wall of their own chamber.
 
 Done when: food reaches hungry ants that never went out; sharing shows on screen; the lifecycle and soak checks still pass.
 
@@ -165,6 +165,7 @@ The live colony showed the problem: 69 ants in 669 dug cells and 4 chambers, cro
   - Brood moved by the live outdoor temperature (Open-Meteo) and the sun, simulated when offline: warm sunny days bring pupae and larvae up, nights and cold days down.
   - Entrances: up to 3, a new one opens where a gallery comes near the surface once the colony has about 40 workers; each gets its own small spoil mound.
   - Pantry: a heap of food bits (seeds, prey bits, honeydew drops in the approved food colours) on the chamber floor that grows and shrinks with the store.
+  - Looks approved (owner, 2026-12-22, `docs/design/phase-10.png`, generator `docs/design/phases-9-11-sheets.py`, whose `grow_chamber` is a working prototype of the growth rule): B lobed, uneven outlines; P1 the pantry as one heap mid-floor whose size follows the store; E1 a small cone of spoil on both sides of each extra entrance; F1 a backfilled tunnel shows as packed spoil a shade off the soil.
   - Old tunnels: galleries unused for a long time are slowly backfilled with spoil now and then, so the nest keeps changing (never a path the colony uses, never the queen's or brood chambers).
 - Keeps: saves load (rooms already dug stay), navigation rebuilds and CPU within today's numbers.
 
@@ -183,6 +184,7 @@ Goal: trees, aphids, creatures and wind on the wide surface of phase 8.
 - Load: the farm is already above the 10 percent CPU target in rain (16 to 18 percent measured 2026-12-09). Every block measures CPU, draw and tick time, and RSS on a headless run against today's numbers, and the phase must not make the farm heavier. Moving things (sway, leaves, creatures) use cached frames and update only near the camera.
 
 - Owner decisions, 2026-12-22:
+  - Looks approved (owner, 2026-12-22, `docs/design/phase-11.png`): shrubs a seeded mix of the three kinds S1 low round bush, S2 sapling, S3 spreading twigs, with roots; aphids A1 pale green and round, clustered on a stem, a honeydew drop when stroked; ants climb facing up and down as drawn; creatures as drawn but a bit bigger (about 1.3x: springtail about 9 px, ladybird 16, woodlouse 25, ground beetle 32 at zoom 1, a worker being 14); leaves green, yellow and brown and white seed fluff as drawn.
   - Shrubs, not trees: several low bushes or saplings that fit on screen when zoomed out, stems and branches on the back layer, roots into the soil. Block 1 becomes shrubs with roots.
   - Aphids: green clusters on grass stems and shrub shoots; ants stroke them, a honeydew drop shows, carried home in the crop.
   - Creatures, one at a time, about 2 to 4 crossings per real hour, the director cuts to some: springtails (hop; can be caught as prey), woodlouse (slow, ignored), ladybird (walks up stems near aphids, ants chase it off, no fight), ground beetle (quick, ants avoid it).

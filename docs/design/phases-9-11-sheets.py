@@ -501,7 +501,6 @@ APHID_C2 = {"g": rgb("#5a9a3c"), "G": rgb("#7cc050"), "l": rgb("#3c5e28"), "k": 
 
 
 def sheet_phase11(out_dir):
-    rng = random.Random(11)
     shrubs = []
     for kind, (name, sub, chosen) in (("bush", ("S1  low round bush", "dense leaves, short roots; grass blades for scale", True)),
                                       ("sapling", ("S2  sapling", "thin trunk, three leafy branches", False)),
