@@ -438,29 +438,6 @@ class Renderer:
         sf = w.surface
         bark, stem = self._tone(pal["shrub_bark"]), self._tone(pal["shrub_stem"])
         leaf = [self._tone(c) for c in pal["shrub_leaf"]]
-        ns = 0
-        for sh, box in zip(self.shrubs, self.shrub_box):
-            if not PL.shrub_shown(w, sh):
-                continue
-            ns += 1
-            if box[1] < span[0] or box[0] > span[1]:
-                continue
-            bx, by = 2 * sh["x"] + 1, 2 * int(sf[sh["x"]]) + 1 - y0
-            amp = C.SWAY_PX * C.SWAY_SHRUB_K * ws
-            sway = WD.bend(amp, WD.phase(bx), k) if ws else 0.0
-            hh = float(sh["h"])
-
-            def sx(dx, dy):
-                return dx + sway * (max(0, -dy) / hh) ** 2 if sway else dx
-            bx -= ox
-            for st in sh["stems"]:
-                col = bark if sh["form"] == "sapling" and st["w"] > 2 else stem
-                pygame.draw.lines(fl, col, False,
-                                  [(round(bx + sx(dx, dy)), by + dy) for dx, dy in st["pts"]],
-                                  st["w"])
-            for dx, dy, r, shade in sh["leaves"]:
-                pygame.draw.circle(fl, leaf[shade], (round(bx + sx(dx, dy)), by + dy), r)
-        self.shrubs_shown = ns
         n = 0
         for p, box in zip(self.plants, self.plant_box):
             if not PL.shown(w, p):
@@ -497,6 +474,30 @@ class Renderer:
                            (bx + sd * ln, by - rise), (bx + sd * ln * 0.4, by - rise + 3)]
                     pygame.draw.polygon(fl, hi if i % 2 else clover,
                                         [(round(a), round(c)) for a, c in pts])
+        # Shrubs after the grass, so they stand in front of it (owner, 2026-12-23).
+        ns = 0
+        for sh, box in zip(self.shrubs, self.shrub_box):
+            if not PL.shrub_shown(w, sh):
+                continue
+            ns += 1
+            if box[1] < span[0] or box[0] > span[1]:
+                continue
+            bx, by = 2 * sh["x"] + 1, 2 * int(sf[sh["x"]]) + 1 - y0
+            amp = C.SWAY_PX * C.SWAY_SHRUB_K * ws
+            sway = WD.bend(amp, WD.phase(bx), k) if ws else 0.0
+            hh = float(sh["h"])
+
+            def sx(dx, dy):
+                return dx + sway * (max(0, -dy) / hh) ** 2 if sway else dx
+            bx -= ox
+            for st in sh["stems"]:
+                col = bark if sh["form"] == "sapling" and st["w"] > 2 else stem
+                pygame.draw.lines(fl, col, False,
+                                  [(round(bx + sx(dx, dy)), by + dy) for dx, dy in st["pts"]],
+                                  st["w"])
+            for dx, dy, r, shade in sh["leaves"]:
+                pygame.draw.circle(fl, leaf[shade], (round(bx + sx(dx, dy)), by + dy), r)
+        self.shrubs_shown = ns
         aph = [self._tone(c) for c in pal["aphid"]]
         for cl in self.clusters:
             st = self.stems[cl["stem"]]
