@@ -763,3 +763,11 @@ Commits:
 - 7b2aac3 Add world traits: roll, save, load, log and tool
 
 Logs: `.run-block/logs/overnight-20261223-1922` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
+
+## Plan, docs/plans/phase-11-block-7.md, 2026-12-23
+
+- Question: which colony traits, and in what ranges, give growth pace, forage boldness and dig eagerness per world?
+- Options seen: growth by the open-colony laying interval, or by the level rules (`BROOD_PER_WORKER`, `LAY_MARGIN_D`); boldness by scout share and search time, or also `SCOUT_FAR` / `SCOUT_TIME`; eagerness by keen share, or by the dig thresholds.
+- Chosen: `lay_pace` 0.85 to 1.2 (times `LAY_OPEN_D`, claustral laying unchanged), `scout_p` 0.08 to 0.18, `trip_len` 0.85 to 1.2 (times `SEARCH_S`), `keen_share` 0.2 to 0.4 (new hatches only). Why: narrow ranges round today's values, none of them sets the colony's level that the lifecycle rules judge, and multipliers add no colony rng draws.
+- Files: `modules/antfarm/config.py`, `traits.py`, `colony.py`, `workers.py`, `state.py`, tests.
+- Work to change later: small (config ranges; saved worlds keep their rolled values unless the key is removed from the save). Provisional (overnight). No demo.

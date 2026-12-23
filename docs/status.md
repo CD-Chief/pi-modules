@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 11 block 6 built).
+Updated 2026-12-23 (phase 11 block 7 planned).
 
 ## Where we are
 
@@ -17,11 +17,12 @@ Open minors: draw2 noise in block 1, climbs 16 percent of trips (limit 10), beet
 
 ## Next
 
-1. Phase 11 block 6 (traits for exits, climbing, pantry, chambers) is built and reviewed (round 1, no blocking findings; CI 51421764395 and nests run 51421272846 passed with `JACCARD_MAX` 0.5). Feature run on a copy of the live save: traits rolled on load and kept, 2 exits already open (decisions.md). Next: block 7 (colony traits, lifecycle rule), `/plan-next`.
+1. Phase 11 block 6 (traits for exits, climbing, pantry, chambers) is built and reviewed (round 1, no blocking findings; CI 51421764395 and nests run 51421272846 passed with `JACCARD_MAX` 0.5). Feature run on a copy of the live save: traits rolled on load and kept, 2 exits already open (decisions.md). Block 7 (colony traits: laying pace, scout share, trip length, keen share; lifecycle levels rule 30 percent) planned: `docs/plans/phase-11-block-7.md`, next `/build`. It is the last block of phase 11.
 2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Phase 12 only when the owner asks.
 
 ## Open owner decisions
 
+- Phase 11 block 7 plan (provisional, overnight): colony trait ranges `lay_pace` 0.85 to 1.2, `scout_p` 0.08 to 0.18, `trip_len` 0.85 to 1.2, `keen_share` 0.2 to 0.4; see `docs/owner-review.md`.
 - Phase 11 block 6 (provisional, overnight): traits dict saved per world, ranges for exits, climbing, pantry and chambers, traits off in tests, `JACCARD_MAX` 0.5; see `docs/owner-review.md`.
 
 - Settled 2026-12-23: wind load accepted, climbing kept at 16 percent, lifecycle levels rule loosened to 30 percent (block 7).
