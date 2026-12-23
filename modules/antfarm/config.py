@@ -92,6 +92,12 @@ KEEP_CLEAR = 2              # columns beside the shaft no grain may enter
 QUEEN_REACH = 5
 QUEEN_TASK_SPEED = 6.0
 DIG_CELL_S = (1.0, 2.0)
+HARD_BANDS = (3, 5)         # hard soil bands per world
+HARD_BAND_H = (2, 5)        # rows thick
+HARD_LEVEL = (0.5, 1.0)
+HARD_WAVE = 3.0             # rows of column wobble
+HARD_GROW = 4.0             # grow weight divided by 1 + this * hardness
+HARD_DIG = 1.0              # dig time times 1 + this * hardness
 DROP_S = 0.5
 SEALED_REST_S = (5.0, 20.0)
 

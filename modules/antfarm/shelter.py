@@ -184,7 +184,7 @@ def _work(a, dt, col, key, stands):
     if a.timer < 0:
         f = col.nav.field(key, stands)
         if WK.arrived(col.world, f.dist, a.x, a.y):
-            a.timer = col.rng.uniform(*C.DIG_CELL_S)
+            a.timer = col.rng.uniform(*C.DIG_CELL_S) * col.world.dig_mult(x, y)
             a.frame = 0
             q = WK.quantise(x - a.x, y - a.y)
             if q is not None:

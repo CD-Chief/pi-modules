@@ -338,7 +338,7 @@ def grow_ok(world, site, x, y, own=None):
     return True
 
 
-def grow_weight(site, x, y, own, marks):
+def grow_weight(site, x, y, own, marks, world=None):
     """Pick weight of a wall cell: near the seed, near recent digging, next to own cells."""
     sx, sy = site["seed"]
     hw, hh = site["half"]
@@ -351,7 +351,8 @@ def grow_weight(site, x, y, own, marks):
             m += marks.get(c, 0.0)
             if c in own:
                 nb += 1
-    return (1.0 + C.GROW_LOBE * m * m) * nb / (1.0 + d ** C.GROW_EXP)
+    soft = 1.0 if world is None else 1.0 + C.HARD_GROW * world.hard(x, y)
+    return (1.0 + C.GROW_LOBE * m * m) * nb / ((1.0 + d ** C.GROW_EXP) * soft)
 
 
 def new_cache():
@@ -379,7 +380,7 @@ def grow_faces(world, site, cache, rng, k):
         _rebuild(world, site, cache)
     wall, own, marks = cache["wall"], cache["own"], cache["marks"]
     items = sorted(wall)
-    ws = [grow_weight(site, x, y, own, marks) for x, y in items]
+    ws = [grow_weight(site, x, y, own, marks, world) for x, y in items]
     out = []
     while items and len(out) < k:
         i = rng.choices(range(len(items)), ws)[0]

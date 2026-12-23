@@ -263,7 +263,7 @@ def _dig_at(a, dt, col, key, stands):
         f = col.nav.field(key, stands)
         if arrived(world, f.dist, a.x, a.y):
             a.task = "dig" if a.task == "go" else "cut"
-            a.timer = col.rng.uniform(*C.DIG_CELL_S)
+            a.timer = col.rng.uniform(*C.DIG_CELL_S) * world.dig_mult(x, y)
             a.frame = 0
             q = quantise(x - a.x, y - a.y)
             if q is not None:

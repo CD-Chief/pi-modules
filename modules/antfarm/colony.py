@@ -185,7 +185,7 @@ class Queen(Ant):
             if arrived(world, f.dist, self.x, self.y):
                 self.task = "dig"
                 self.target = c
-                self.timer = rng.uniform(*C.DIG_CELL_S)
+                self.timer = rng.uniform(*C.DIG_CELL_S) * world.dig_mult(*c)
                 self.frame = 0
                 q = quantise(c[0] - self.x, c[1] - self.y)
                 if q is not None:
