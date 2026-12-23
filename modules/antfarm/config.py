@@ -582,3 +582,15 @@ TRAIT_LAY_PACE = (0.85, 1.2)        # times the open-colony laying interval
 TRAIT_SCOUT_P = (0.08, 0.18)        # chance a trip is a scout trip
 TRAIT_TRIP_LEN = (0.85, 1.2)        # times the search time of a trip
 TRAIT_KEEN_SHARE = (0.2, 0.4)       # share of hatched workers that are keen diggers
+
+# phase 12 block 1, worker poses (draw only, provisional overnight)
+POSE_CHECK_S = 0.5        # s between looks for ants that start a pose
+POSE_MAX = 4              # animated poses at once (a groom counts 2)
+POSE_RATE = 1 / 30        # per s, per standing eligible ant
+POSE_KIND_W = (("idle", 3), ("clean", 2))
+POSE_LOW_P = 0.15         # per check, a resting floor ant settles low
+POSE_LOW_MAX = 6          # low rests at once
+POSE_LOW_S = (8.0, 30.0)  # s a low rest lasts
+GROOM_CELLS = 9           # farthest columns apart for a groom pair
+GROOM_P = 0.05            # per check, a resting floor ant with a partner starts grooming
+POSE_MARGIN_PX = 16       # frame px around the view where poses may start
