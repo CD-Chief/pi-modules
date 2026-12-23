@@ -85,4 +85,6 @@ Block 3 adds `prey_left` (each ant), `walk_at` (queen), `prey_fed`, `prey_food`,
 Phase 10 block 2 adds nest `home`, `home_to`; colony `warm`, `home_moves`, `brood_carried`; brood key `up` (all read with defaults); not on `main` yet.
 - Block 4 built (steps 1 to 6, decisions.md): `nest.exits`, `nest.in_keep` for every entrance, `rooms.plan_exit`, `exit_due` / `exit_digging` / `exit_drop_x`, every open exit plugged and unplugged in storms, stats `exits`, `exit_fails`. Live-save check against 64735d9: no exit on the live nest with the planned limits (room tops 30 rows deep or less are within 18 columns of the founding shaft); no hunger deaths, hunger 0.0837 / 0.0846, nav ms +3 percent. With looser limits (run-time, not committed) an exit opened in 270 s with no harm to food or hunger. Perf flat. Pushed to `dev`. Open for the owner: the depth and gap limits (`docs/owner-review.md`).
 
+CI push run 51260536459.
+
 Block 4 adds nest key `exits` and colony key `exit_fails` (read with defaults; old saves load with none); not on `main` yet.
