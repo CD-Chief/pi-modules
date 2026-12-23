@@ -595,6 +595,13 @@ GROOM_CELLS = 9           # farthest columns apart for a groom pair
 GROOM_P = 0.05            # per check, a resting floor ant with a partner starts grooming
 POSE_MARGIN_PX = 16       # frame px around the view where poses may start
 
+# phase 12 block 3, surface (provisional overnight)
+SP_CROUCH_S = 0.4         # s before its hop that a resting springtail crouches
+LB_OPEN_S = 0.5           # s before it flies that a waiting ladybird opens its wing cases
+APHID_SHIFT_MAX = 1       # shifted aphids per cluster
+APHID_SHIFT_RATE = 1 / 8  # per s, per cluster in view, an aphid shifts a pixel
+APHID_SHIFT_S = (1.0, 2.0)  # s a shift lasts
+
 # phase 12 block 2, queen and brood (provisional overnight)
 EMERGE_S = 6.0            # sim s a new worker stands still while it comes out of its cocoon
 HATCH_CAM_S = 900.0       # sim s between hatch events for the director

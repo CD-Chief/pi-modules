@@ -282,3 +282,74 @@ def sig(state, now):
         if f is not None:
             out.append((k, f))
     return tuple(sorted(out))
+
+
+# Surface (phase 12 block 3): creature legs and idle moves, aphid shifts and the drop.
+CR_WALK = {"springtail": 0.27, "woodlouse": 0.4, "ladybird": 0.27, "beetle": 0.27}
+SP_TWITCH = (("base", 0.67), ("ant", 0.13), ("base", 0.2), ("ant", 0.13), ("base", 0.8))
+WL_FEEL = (("base", 0.93), ("up", 0.4), ("base", 0.4), ("up", 0.27), ("base", 2.0))
+BT_SWEEP = (("base", 0.53), ("up", 0.27), ("base", 0.2), ("dn", 0.27), ("base", 0.2),
+            ("up", 0.27), ("base", 2.27))
+LB_LIFT = (("base", 1.07), ("lift", 0.2), ("open", 0.27), ("lift", 0.2), ("base", 0.93),
+           ("lift", 0.13), ("base", 1.2))
+_ANTENNA = {"woodlouse": WL_FEEL, "beetle": BT_SWEEP}
+_SHIFTS = ((0, -1), (0, 1), (-1, 0), (1, 0))
+
+
+def _loop(seq, t):
+    return _seq_at(seq, t % _total(seq))
+
+
+def creature_frame(cr, now, t0):
+    """Pose frame name of a passing creature, or None (unknown kind, gone). t0 is a
+    per-creature clock offset so two creatures do not step together."""
+    k, st = cr.kind, cr.state
+    if k not in CR_WALK or st == "gone":
+        return None
+    t = now - t0
+    leg = int(t / (CR_WALK[k] / 2)) % 2
+    if k == "springtail":
+        if st == "rest":
+            return "crouch" if cr.timer <= C.SP_CROUCH_S else _loop(SP_TWITCH, t)
+        if st == "hop":
+            return "base"
+        return "walk" if leg else "base"
+    if k in _ANTENNA:
+        f = _loop(_ANTENNA[k], t)
+        if not leg:
+            return f
+        return "walk" if f == "base" else "walk_" + f
+    if st == "wait":
+        return "open" if cr.timer <= C.LB_OPEN_S else _loop(LB_LIFT, t)
+    if st == "fly":
+        return "open"
+    return "walk" if leg else "base"
+
+
+def aphid_shift(state, clusters, now, rng, span):
+    """state["aph"] = {cluster: (aphid, until, dx, dy)}. clusters is a list of (index,
+    aphid count, frame px x); only those within span (lo, hi) shift. Returns the dict."""
+    act = state.setdefault("aph", {})
+    inside = {ci: n for ci, n, x in clusters if span[0] <= x <= span[1]}
+    for ci in [ci for ci, e in act.items() if e[1] <= now or ci not in inside]:
+        del act[ci]
+    if now - state.get("aph_at", -1e9) < C.POSE_CHECK_S:
+        return act
+    state["aph_at"] = now
+    p = C.APHID_SHIFT_RATE * C.POSE_CHECK_S
+    for ci, n in inside.items():
+        if ci in act or n < 1:
+            continue
+        if rng.random() < p:
+            dx, dy = rng.choice(_SHIFTS)
+            act[ci] = (rng.randrange(n), now + rng.uniform(*C.APHID_SHIFT_S), dx, dy)
+    return act
+
+
+def aphid_drop(cl, stem_i, workers):
+    """Index of the aphid nearest a milking worker in the second half of its stroke."""
+    for a in workers:
+        if a.task == "milk" and a.perch == stem_i and a.climb > 0 \
+                and a.climb_t <= C.MILK_S / 2:
+            return min(range(len(cl["aphids"])), key=lambda i: abs(-cl["aphids"][i][1] - a.climb))
+    return None
