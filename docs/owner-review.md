@@ -405,3 +405,12 @@ Logs: `.run-block/logs/overnight-20261208-2249` (git-ignored). Not run: the full
 - Files: `modules/antfarm/workers.py`, `brood.py`, `colony.py`, `rooms.py`, `state.py`, `config.py`.
 - Work to change later: config values are one line each; a nurse hand-over for prey is a small task of its own (a pick-up task and a prey item on the floor, about one step).
 - Demo: `docs/design/phase-9-block-3.png` (A and D, approved 2026-12-22). Provisional (overnight).
+
+## Plan phase 10 block 1 (`docs/plans/phase-10-block-1.md`), 2026-12-23
+
+- Question: the numbers your 2026-12-11 and 2026-12-22 rules leave open for grown chambers: how big a gallery and a hall are, where galleries end and halls begin, the crowding levels that start and stop digging, and how much roomier the nest gets for 50 to 70 ants.
+- Options seen: chamber sizes from the approved prototype (`grow_chamber` in `docs/design/phases-9-11-sheets.py`) or today's 18 to 28 by 4 to 6 cells; crowding per chamber (where ants rest) or colony-wide with the room being dug counted; `ROOM_ANT` kept at 10 or raised to 14 or 16.
+- Chosen: prototype sizes (gallery half sizes 36 to 50 by 3 to 4 cells, hall 14 to 19 by 8 to 10, target 0.9 of the ellipse); gallery when the seed is under 45 rows deep, hall below; colony-wide crowding with the growing room counted, plan at 0.8 (unchanged), stop at 0.6 once a room has 120 cells; `ROOM_ANT` 16 (about 1300 room cells at 60 workers and 40 brood, 3 to 4 chambers), `ROOM_MAX` 10, `ROOM_PATH_MAX` 220; the young nest's pupa room 90 cells. Why: the sizes match look B as approved; colony-wide crowding needs no change to where ants rest; 16 per worker answers "a bigger nest with less crowding" and is one config line.
+- Files: `modules/antfarm/rooms.py`, `colony.py`, `workers.py`, `config.py`, `state.py`.
+- Work to change later: small; every number is one config line. Switching to per-chamber crowding is about one step.
+- Demo: `docs/design/phase-10.png` (look B, approved 2026-12-22). Provisional (overnight).

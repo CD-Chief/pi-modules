@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 9 block 3 review round 3 fixed; block done at the review limit, three rounds).
+Updated 2026-12-23 (phase 10 block 1 planned; phase 9 block 3 done at the review limit, three rounds).
 
 ## Where we are
 
@@ -46,6 +46,10 @@ World 1200x360 drawn by view, true-scale grass, food across the surface with a g
 - Block 3 round 1 fixed: the 9 tests (fixtures independent of the early room and cached colony; `court_cap` 0 below 12 workers). Needs round 2 and a CI run.
 - Block 3 review round 2 (`docs/plans/phase-9-block-3-review.md`): fix the findings. CI run 51212731930: 2 failed, 902 passed. Blocking: `test_store.py::test_balance_and_never_negative` (a crop carrier at the start of the test breaks its identity by 0.02; test fixture) and `test_hunger.py::test_food_keeps_workers_fed[1]` (a 5-worker colony with an empty store loses a digger to hunger; prey bits go to larvae and not into the store). One round left.
 
+## Phase 10 (nest digging)
+
+- Block 1 planned (`docs/plans/phase-10-block-1.md`, look B from `docs/design/phase-10.png`): overlap fix in `rooms.valid`, chambers grown from a seed by weighted wall picks with fading dig marks (galleries near the top, halls deeper), room planned and stopped by crowding with the growing room counted, `ROOM_ANT` 16. Live-save check in step 6. Next: build. Blocks 2 to 4 named in the plan.
+
 ## Next
 
 1. Owner decided fix 3 (2026-12-22, `docs/roadmap.md` phase 9): revert try A (`FEED_BOOST` 3.0, `NURSE_LARVAE` 4), then fix 4 retunes early growth for the halves rule, judged on the CI lifecycle run; if it still fails, record it and go on to block 3 (judge unchanged). Phase 9 fix 3 itself is closed (`docs/plans/phase-9-fix-3-review.md`, two rounds, owner decided). Looks for phase 9 block 3, phase 10 and phase 11 approved from sheets in `docs/design/` (roadmap). Unattended run to the end of phase 11 started 2026-12-22.
@@ -58,7 +62,7 @@ Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by i
 
 ## Open owner decisions
 
-All in `docs/owner-review.md`. Provisional (overnight): phase 9 fix 4, two tries at most and the nurse stimulus as the lever; try 1 failed the halves (29 percent) and the safety limit (121). Phase 9 block 3: the carrier feeds prey itself, tender counts, queen walk timing, early pupa room, heap rows.
+All in `docs/owner-review.md`. Provisional (overnight): phase 9 fix 4, two tries at most and the nurse stimulus as the lever; try 1 failed the halves (29 percent) and the safety limit (121). Phase 9 block 3: the carrier feeds prey itself, tender counts, queen walk timing, early pupa room, heap rows. Phase 10 block 1: chamber sizes, gallery depth, crowding levels, `ROOM_ANT` 16, `ROOM_MAX` 10, `ROOM_PATH_MAX` 220.
 
 Block 3 adds `prey_left` (each ant), `walk_at` (queen), `prey_fed`, `prey_food`, `queen_walks` (colony), all read with defaults; not on `main` yet.
 
