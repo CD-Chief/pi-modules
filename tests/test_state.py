@@ -3,9 +3,16 @@ import random
 
 import pytest
 
+from modules.antfarm import config as C
 from modules.antfarm import state
 from modules.antfarm import world as W
 from modules.antfarm.colony import Colony
+
+
+@pytest.fixture(autouse=True)
+def _no_creatures(monkeypatch):
+    # A creature is not saved, so a reload starts without one: these round trips have none.
+    monkeypatch.setattr(C, "CREATURES_ON", False)
 
 
 def roundtrip(snap):
