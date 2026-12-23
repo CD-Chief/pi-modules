@@ -440,3 +440,120 @@ def grow_finish(world, site):
     site.update({"floor": floor, "side": s, "near": near, "far": far, "near_y": near_y,
                  "far_y": far_y, "floor_y": far_y, "done": True,
                  "path": tunnel_path + abs(far - near)})
+
+
+def exit_shaft(world, bx, ytop, s, slant):
+    """Cells of an exit shaft from row ytop - 1 upward, bottom row first: row r at columns
+    bx + s * (r // slant), EXIT_W wide. It stops after the first row whose every cell is above
+    the surface; cells above the surface are left out."""
+    surf = world.surface
+    out = []
+    r = 0
+    y = ytop - 1
+    while y >= 0:
+        cx = bx + s * (r // slant)
+        row = [(cx + i, y) for i in range(C.EXIT_W)]
+        if all(0 <= x < C.GRID_W for x, _ in row):
+            kept = [c for c in row if c[1] >= surf[c[0]]]
+        else:
+            return out + row            # off the grid: the caller's edge test fails it
+        if not kept:
+            break
+        out.extend(kept)
+        r += 1
+        y -= 1
+    return out
+
+
+def exit_tops(world, nest):
+    """(depth, x, y, room index) of the open cells with solid above in each finished room
+    (the founding chamber left out), shallowest first."""
+    surf = world.surface
+    seen, out = set(), []
+    for i, r in enumerate(nest.rooms):
+        if not r["done"]:
+            continue
+        for x, y in r["cells"]:
+            if (x, y) in seen or not world.is_open(x, y) or y < 1 or not world.is_solid(x, y - 1):
+                continue
+            seen.add((x, y))
+            out.append((y - surf[x], x, y, i + 1))
+    out.sort()
+    return out
+
+
+def _exit_ok(col, cells, ytop, room, keep):
+    world, nest = col.world, col.nest
+    surf = world.surface
+    lo, hi = C.ROOM_EDGE, C.GRID_W - C.ROOM_EDGE
+    if not cells or len({y for _, y in cells}) > C.EXIT_DEPTH:
+        return False
+    for x, y in cells:
+        if not (lo <= x < hi) or y < 0:
+            return False
+        if world.is_open(x, y) or world.material(x, y) == W.STONE or not diggable(world, x, y):
+            return False
+    if y_clay_blocks(cells):
+        return False
+    # Keep columns: far from every other entrance.
+    others = [nest.keep] + [e["keep"] for e in nest.exits]
+    for k0, k1 in others:
+        if not (keep[0] - k1 >= C.EXIT_GAP or k0 - keep[1] >= C.EXIT_GAP):
+            return False
+    # Nothing on the keep columns or two beside them.
+    a, b = keep[0] - 2, keep[1] + 2
+    if any(a <= it["x"] <= b for it in col.foods) or any(a <= it["x"] <= b for it in col.items):
+        return False
+    if any(a <= g[0] <= b for g in col.grains):
+        return False
+    # Gap: no open cell near a new cell, except the room below the bottom row and the sky.
+    g = C.ROOM_GAP
+    parent = set(room["cells"])
+    own = set(cells)
+    xs = [x for x, _ in cells]
+    ys = [y for _, y in cells]
+    x0, x1 = max(0, min(xs) - g), min(C.GRID_W - 1, max(xs) + g)
+    y0, y1 = max(0, min(ys) - g), min(C.GRID_H - 1, max(ys) + g)
+    op = world.open
+    opened = set()
+    for y in range(y0, y1 + 1):
+        row = y * C.GRID_W
+        for x in range(x0, x1 + 1):
+            if op[row + x] and (x, y) not in own and y >= surf[x] \
+                    and not ((x, y) in parent and y >= ytop):
+                opened.add((x, y))
+    if not opened:
+        return True
+    for x, y in cells:
+        for dy in range(-g, g + 1):
+            for dx in range(-g, g + 1):
+                if (x + dx, y + dy) in opened:
+                    return False
+    return True
+
+
+def y_clay_blocks(cells):
+    return any(y >= clay_row() for _, y in cells)
+
+
+def plan_exit(col):
+    """An extra entrance: a shaft from the top of a finished room up to the surface, or None.
+    Returns {"cells", "plug", "keep", "x0", "x1", "room", "done": False}, cells bottom row
+    first."""
+    world, nest, rng = col.world, col.nest, col.rng
+    surf = world.surface
+    tops = [t for t in exit_tops(world, nest) if t[0] <= C.EXIT_DEPTH][:C.EXIT_TRIES]
+    for depth, tx, ty, ri in tops:
+        s = rng.choice((1, -1))
+        slant = rng.randint(*C.EXIT_SLANT)
+        bx = tx - rng.randrange(C.EXIT_W)
+        cells = exit_shaft(world, bx, ty, s, slant)
+        plug = [(x, y) for x, y in cells if y < surf[x] + C.PLUG_ROWS]
+        if not plug:
+            continue
+        x0, x1 = min(x for x, _ in plug), max(x for x, _ in plug)
+        keep = (x0 - C.EXIT_KEEP, x1 + C.EXIT_KEEP)
+        if _exit_ok(col, cells, ty, nest.rooms[ri - 1], keep):
+            return {"cells": cells, "plug": plug, "keep": keep, "x0": x0, "x1": x1,
+                    "room": ri, "done": False}
+    return None

@@ -130,3 +130,86 @@ def test_old_nest_dict_without_exits():
     del d["exits"]
     assert state.nest_from_dict(d).exits == []
     assert Nest().exits == []
+
+
+# ---- step 2: planning an exit
+
+from modules.antfarm import rooms as RM
+
+
+def room_fixture(seed=1, dx=60, depth=14, w_=12, h=4):
+    """A nest and one finished room `depth` rows under the ground, dx columns from the
+    founding keep, dug by hand (cells registered as a done room)."""
+    w, col = make(seed)
+    n = col.nest
+    x0 = n.keep[1] + dx
+    y0 = max(w.surface[x] for x in range(x0, x0 + w_)) + depth
+    cells = [(x, y) for y in range(y0, y0 + h) for x in range(x0, x0 + w_)]
+    for c in cells:
+        w.dig(*c)
+    n.rooms.append({"kind": "chain", "cells": cells, "floor": [], "done": True, "path": 50})
+    return w, col, cells
+
+
+def test_plan_exit_shape():
+    w, col, cells = room_fixture()
+    e = RM.plan_exit(col)
+    assert e is not None and not e["done"] and e["room"] == 1
+    n = col.nest
+    ys = sorted({y for _, y in e["cells"]}, reverse=True)
+    assert max(len(sorted(c for c in e["cells"] if c[1] == y)) for y in ys) == C.EXIT_W
+    assert e["cells"][0][1] == ys[0] and ys[0] < min(y for _, y in cells) + 0
+    # starts on the room top
+    top = min(y for _, y in cells)
+    assert ys[0] == top - 1
+    assert any(w.is_open(x, top) for x, y in e["cells"] if y == ys[0])
+    # reaches the surface
+    assert any(y < w.surface[x] + C.PLUG_ROWS for x, y in e["cells"])
+    assert e["plug"] and all(y < w.surface[x] + C.PLUG_ROWS for x, y in e["plug"])
+    assert e["x1"] - e["x0"] + 1 >= C.EXIT_W
+    assert e["keep"] == (e["x0"] - C.EXIT_KEEP, e["x1"] + C.EXIT_KEEP)
+    assert e["keep"][0] - n.keep[1] >= C.EXIT_GAP or n.keep[0] - e["keep"][1] >= C.EXIT_GAP
+    assert all(not w.is_open(*c) for c in e["cells"])
+
+
+def test_plan_exit_none_when_too_deep():
+    w, col, cells = room_fixture(depth=C.EXIT_DEPTH + 8)
+    assert RM.plan_exit(col) is None
+
+
+def test_plan_exit_none_when_food_on_keep():
+    w, col, cells = room_fixture()
+    for x in range(C.GRID_W):               # food everywhere above the room
+        col.foods.append({"kind": "seed", "x": x, "y": w.surface[x] - 1, "left": 1, "t": 0.0})
+    assert RM.plan_exit(col) is None
+
+
+def test_plan_exit_none_when_stone_blocks(monkeypatch):
+    w, col, cells = room_fixture()
+    top = min(y for _, y in cells)
+    for x in range(min(c[0] for c in cells) - 6, max(c[0] for c in cells) + 8):
+        w.set_cell(x, top - 1, W.STONE)
+    assert RM.plan_exit(col) is None
+
+
+def test_plan_exit_none_next_to_founding_keep():
+    w, col, cells = room_fixture(dx=5)
+    assert RM.plan_exit(col) is None
+
+
+def test_plan_exit_deterministic():
+    out = []
+    for _ in range(2):
+        w, col, cells = room_fixture()
+        out.append(RM.plan_exit(col))
+    assert out[0] is not None and out[0] == out[1]
+
+
+def test_plan_exit_keeps_away_from_other_exits():
+    w, col, cells = room_fixture()
+    e = RM.plan_exit(col)
+    col.nest.exits.append(e)
+    assert RM.plan_exit(col) is None or all(
+        RM.plan_exit(col)["keep"][0] - o[1] >= C.EXIT_GAP
+        or o[0] - RM.plan_exit(col)["keep"][1] >= C.EXIT_GAP
+        for o in [col.nest.keep, e["keep"]])
