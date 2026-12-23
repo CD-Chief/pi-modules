@@ -205,6 +205,8 @@ class Renderer:
         self.poses = {}              # worker poses (poses.pick), draw only
         self.pose_rng = random.Random((getattr(world, "seed", 0) or 0) + 47)
         self.pose_sig = ()
+        self.queen_pose_f = None     # the queen's pose frame (poses.queen_frame)
+        self.emerge_parts = {}       # (id(sprite), px) -> the front px of a callow sprite
         self.scene = None            # the sky layer: gradient and clouds, one cell per pixel
         self.sky_big = None          # the covered part of it scaled 2x, reused
         self.scene_builds = 0
@@ -884,17 +886,57 @@ class Renderer:
         col = self.colony
         now = self.mono()
         poses.pick(self.poses, col.workers, now, self.pose_rng, rect)
-        sig = poses.sig(self.poses, now)
+        poses.tend_pick(self.poses, col, now, self.pose_rng, rect)
+        lo, hi = rect[0] - C.POSE_MARGIN_PX, rect[0] + rect[2] + C.POSE_MARGIN_PX
+        emerging = [a for a in col.workers
+                    if a.emerge > 0 and a.role != "test" and lo <= 2 * a.x <= hi]
+        poses.nurse_pick(self.poses, emerging, col.workers, now)
+        self.queen_pose_f = poses.queen_frame(col.queen, now, self.poses, self.pose_rng)
+        sig = (poses.sig(self.poses, now), self.queen_pose_f,
+               tuple((id(a), poses.emerge_frame(a)[:3]) for a in emerging))
         if sig != self.pose_sig:
             self.pose_sig = sig
             return True
         return False
 
+    def _emerge_blits(self, out, a):
+        """A worker coming out of its cocoon: the cocoon, then the case behind its tail with
+        the front of the callow showing, then the whole callow. Walls and ceilings draw the
+        plain callow only."""
+        bank = self.bank
+        bank.sprite_for(a)                          # updates the facing
+        face = bank.facing(a)
+        stage, px_out, name, _ = poses.emerge_frame(a)
+        s = bank.callow_sprite(a, name, face)
+        w, h = s.get_size()
+        left, top = place_fine(w, h, a.x, a.y, a.normal)
+        if a.normal != (0, -1):
+            out.append((s, (left, top)))
+            return
+        case = bank.emerge_cocoon if stage == "cocoon" else bank.emerge_case
+        cw, ch = case.get_size()
+        east = face == 0
+        out.append((case, (left - cw if east else left + w, top + h - ch)))
+        if stage == "out":
+            px = max(1, round(px_out * w / 14))
+            key = (id(s), px)
+            part = self.emerge_parts.get(key)
+            if part is None:
+                part = s.subsurface((w - px if east else 0, 0, px, h))
+                self.emerge_parts[key] = part
+            out.append((part, (left if east else left + w - px, top)))
+        elif stage == "free":
+            out.append((s, (left, top)))
+
     def _build_blits(self):
         """Sprites at screen pixels (the world is drawn 2x)."""
         col, bank = self.colony, self.bank
         out = []
+        coming = {(a.x, a.y) for a in col.workers if a.emerge > 0 and a.role != "test"}
         for it in col.items:
+            if (coming and it["kind"] == "case" and it["t"] < C.EMERGE_S
+                    and (it["x"], it["y"]) in coming):
+                continue            # the emerging callow draws its own case
             s = bank.wings_item if it["kind"] == "wings" else bank.refuse_sprite(it, self.light)
             out.append((s, place_fine(s.get_width(), s.get_height(), it["x"], it["y"], (0, -1))))
         # Food only in the view plus FOOD_MARGIN; draw rebuilds when the view leaves it.
@@ -959,9 +1001,14 @@ class Renderer:
                                                              round(self.light * C.LIGHT_LEVELS)))],
                                     (left + s.get_width() // 2 - 1, top - 3)))
                     continue
+            if a.emerge > 0 and a.kind == "worker" and a.role != "test" and a.normal != (0, 0):
+                self._emerge_blits(out, a)
+                continue
             e = pose_act.get(id(a)) if pose_act else None
             if e is not None:
                 s = bank.sprite_for(a, poses.frame(e, pose_now), e[poses.FACE])
+            elif a.kind == "queen" and self.queen_pose_f is not None:
+                s = bank.sprite_for(a, self.queen_pose_f)
             else:
                 s = bank.sprite_for(a)
             normal = (0, -1) if a.kind == "queen" and a.winged else a.normal

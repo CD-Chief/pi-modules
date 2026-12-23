@@ -172,3 +172,78 @@ def test_nurse_ahead_tears():
     c.emerge = 0.0
     P.pick(st, [c, near], 1.0, random.Random(1), (0, 0, 800, 480))
     assert st["act"] == {}
+
+
+# Renderer (phase 12 block 2 step 4)
+import random as _random  # noqa: E402
+
+import test_render as TR  # noqa: E402
+from modules.antfarm.ants import Ant  # noqa: E402
+
+screen, make = TR.screen, TR.make
+
+
+def _born(col, x, task="rest"):
+    a = Ant("worker", x, col.queen.y, 0, 1.0, _random.Random(1))
+    a.role, a.task, a.normal, a.pause = "idle", task, (0, -1), 0.0
+    col.workers.append(a)
+    return a
+
+
+def _renderer(screen, monkeypatch):
+    w, col = TR._sealed_with_brood()
+    col.items = []
+    monkeypatch.setattr(C, "POSE_RATE", 0.0)
+    monkeypatch.setattr(C, "POSE_LOW_P", 0.0)
+    monkeypatch.setattr(C, "GROOM_P", 0.0)
+    monkeypatch.setattr(C, "QPOSE_RATE", 0.0)
+    return w, col
+
+
+def test_renderer_queen_lay_pose(screen, monkeypatch):
+    w, col = _renderer(screen, monkeypatch)
+    col.queen.normal = (0, -1)
+    col.queen.task, col.queen.timer = "lay", 0.5
+    col.version += 1
+    r = make(w, colony=col)
+    r.mono = lambda: 0.0
+    assert r.draw(screen)
+    want = r.bank.sprite_for(col.queen, "q_sqz")
+    tip = r.bank.sprite_for(col.queen, "q_tip")
+    assert any(s is want or s is tip for s, _ in r.blit_list)
+    assert not any(s is r.bank.sprite_for(col.queen) for s, _ in r.blit_list)
+    assert not r.draw(screen)
+
+
+def test_renderer_emergence(screen, monkeypatch):
+    w, col = _renderer(screen, monkeypatch)
+    a = _born(col, 500)                  # inside the default view (frame px 800 to 1600)
+    a.small = False
+    col.items = [{"kind": "case", "x": a.x, "y": a.y, "t": 0.0, "dumped": False}]
+    a.emerge = C.EMERGE_S
+    col.version += 1
+    r = make(w, colony=col)
+    r.mono = lambda: 0.0
+    assert r.draw(screen)
+    bank = r.bank
+    case_pos = (bank.refuse_sprite(col.items[0], r.light),
+                S.place_fine(9, 4, a.x, a.y, (0, -1)))
+    assert any(s is bank.emerge_cocoon for s, _ in r.blit_list)
+    assert case_pos not in r.blit_list
+    assert not any(s is bank.sprite_for(a) for s, _ in r.blit_list)
+    a.emerge = 3.0
+    assert r.draw(screen)
+    shown = [s for s, _ in r.blit_list]
+    assert any(s is bank.emerge_case for s in shown)
+    assert not any(s is bank.emerge_cocoon for s in shown)
+    assert not any(s is bank.sprite_for(a) for s in shown)
+    a.emerge = 1.0
+    assert r.draw(screen)
+    face = bank.facing(a)
+    free = [bank.callow_sprite(a, n, face) for n in ("base", "walk2", "up")]
+    assert any(s is f for s, _ in r.blit_list for f in free)
+    a.emerge = 0.0
+    assert r.draw(screen)
+    assert any(s is bank.sprite_for(a) for s, _ in r.blit_list)
+    assert case_pos in r.blit_list
+    assert not r.draw(screen)
