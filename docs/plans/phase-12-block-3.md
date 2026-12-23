@@ -105,15 +105,11 @@ None saved. Runtime only: sprite bank pose cache keys with a frame; renderer `po
 
 ## Next steps
 
+Review round 1: no blocking findings. Phase 12 is done; the merge waits for the owner (phases 10 to 12 on `dev`, device checks in `docs/owner-todo.md`). When the owner merges:
+
 ```
-/clear
-```
-```
-/model opus
-```
-```
-/review-block docs/plans/phase-12-block-3.md
+git checkout main && git merge --no-ff dev -m "Merge dev into main"
 ```
 ```
-pwsh scripts/run-block.ps1 -Phase 12 -OpusEffort medium -MaxBlocks 1
+git checkout dev
 ```
