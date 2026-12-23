@@ -109,10 +109,10 @@ None saved. Runtime only: sprite bank pose cache keys with a frame; renderer `po
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-12-block-3.md
+/review-block docs/plans/phase-12-block-3.md
 ```
 ```
 pwsh scripts/run-block.ps1 -Phase 12 -OpusEffort medium -MaxBlocks 1

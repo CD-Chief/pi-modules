@@ -195,3 +195,7 @@ Things the owner does by hand.
 ## Phase 12 block 2: device checks
 
 - Queen's chamber at zoom 3 or 4: laying pulse, cleaning, tenders out of step, a callow coming out; a hatch cut now and then, not too often. Tune `QPOSE_RATE`, `HATCH_CAM_S`, `EMERGE_S`, `NURSE_CELLS` in `config.py` if it is too busy or too rare.
+
+## Phase 12 block 3: device checks
+
+- Surface at zoom 3 or 4: creature legs and idle moves (springtail twitch and crouch, woodlouse and beetle antennae, ladybird lifting its wing cases), aphids shifting a pixel now and then, a honeydew drop under an aphid while an ant strokes them. Tune `APHID_SHIFT_RATE`, `SP_CROUCH_S`, `LB_OPEN_S` in `config.py` if it is too busy or too rare.

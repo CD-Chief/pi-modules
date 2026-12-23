@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-23 (phase 12 block 3 planned).
+Updated 2026-12-23 (phase 12 block 3 built).
 
 ## Where we are
 
@@ -20,7 +20,7 @@ Shrubs, aphids, creatures, wind, traits, brood look; perf and CI runs in decisio
 2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Threats are now phase 13.
 3. Phase 12 (small animations) block 1, worker poses (draw only): built on `dev`, `docs/plans/phase-12-block-1.md`. Perf in decisions.md; review round 2: no blocking findings, block done.
 4. Phase 12 block 2, queen and brood (laying pulse, cleaning, tenders, callow with a 6 s hold, hatch cut with a cooldown): `docs/plans/phase-12-block-2.md`, review round 2: no blocking findings (CI run 51457471869 green); block done, one minor left (keen test passes on the timeout, pre-existing). Perf against block 1: tick 1.098 (0.912), draw1 3.947 (3.481), draw2 4.603 (3.587), CPU 13.63 (11.87), noise likely, see decisions.md.
-5. Phase 12 block 3, surface (creature legs and idle moves, aphids shifting as blits, honeydew drop; draw only): planned, `docs/plans/phase-12-block-3.md`. Build next. The last block of phase 12.
+5. Phase 12 block 3, surface (creature legs and idle moves, aphids as blits with shift and honeydew drop; draw only): built on `dev`, `docs/plans/phase-12-block-3.md`, review next. Perf: tick 1.008, draw1 4.031, draw2 4.677 (block 2: 3.947, 4.603; phase start draw2 4.199, +11 percent, noise level), CPU 13.52, RSS 158.6. Screenshot `.screenshots/phase-12-block-3/surface.png` (creatures only; the cluster crop missed the aphids, tests cover them). Two perf runs happened (first output lost). Last block of phase 12.
 
 ## Open owner decisions
 
