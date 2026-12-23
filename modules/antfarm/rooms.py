@@ -592,3 +592,84 @@ def plan_exit(col):
             return {"cells": cells, "plug": plug, "keep": keep, "x0": x0, "x1": x1,
                     "room": ri, "done": False}
     return None
+
+
+def _spur_room_floor(world, nest, i):
+    """Open cells of room i (0 founding) that have solid ground below: its floor."""
+    if i == 0:
+        cells = nest.chamber
+    else:
+        r = nest.rooms[i - 1]
+        cells = r["cells"][r.get("tunnel", 0):]
+    return [(x, y) for x, y in cells if world.is_open(x, y) and world.is_solid(x, y + 1)]
+
+
+def spur_starts(world, nest):
+    """Where a spur may leave a finished room: its two outermost floor columns (near and far
+    ends) when the wall beside is solid. [(x, y, d, room)], d the outward direction."""
+    out = []
+    rooms = [0] + [i + 1 for i, r in enumerate(nest.rooms) if r["done"]]
+    for i in rooms:
+        fl = _spur_room_floor(world, nest, i)
+        if not fl:
+            continue
+        for d, pick in ((-1, min), (1, max)):
+            x = pick(c[0] for c in fl)
+            y = max(c[1] for c in fl if c[0] == x)
+            if world.is_solid(x + d, y) and world.is_solid(x + d, y - 1):
+                out.append((x, y, d, i))
+    return out
+
+
+def _spur_cell_ok(world, x, y):
+    return (C.ROOM_EDGE <= x < C.GRID_W - C.ROOM_EDGE
+            and world.surface[x] + C.ROOM_TOP <= y < clay_row()
+            and not world.is_open(x, y) and world.material(x, y) != W.STONE
+            and diggable(world, x, y))
+
+
+def _spur_gap_ok(world, cells, sx, parent):
+    g = C.ROOM_GAP
+    own = set(cells)
+    op = world.open
+    for x, y in cells:
+        for yy in range(max(0, y - g), min(C.GRID_H - 1, y + g) + 1):
+            for xx in range(max(0, x - g), min(C.GRID_W - 1, x + g) + 1):
+                if op[yy * C.GRID_W + xx] and (xx, yy) not in own:
+                    if (xx, yy) in parent and abs(xx - sx) <= g + 1:
+                        continue
+                    return False
+    return True
+
+
+def plan_spur(col):
+    """A dead-end side passage off a finished room: {"cells", "room", "done": False}, cells
+    from the start outward, or None. 2 high; the floor steps at most a row per column."""
+    world, nest, rng = col.world, col.nest, col.rng
+    starts = spur_starts(world, nest)
+    if not starts:
+        return None
+    for _ in range(C.SPUR_TRIES):
+        sx, sy, d, room = rng.choice(starts)
+        ln = rng.randint(*C.SPUR_LEN)
+        cells, fy, x = [], sy, sx
+        for _k in range(ln):
+            x += d
+            level_h, down_h = world.hard(x, fy), world.hard(x, fy + 1)
+            go_down = level_h - down_h > 0.3 or rng.random() < C.SPUR_DOWN
+            opts = [fy + 1, fy] if go_down else [fy, fy + 1]
+            if fy > sy and rng.random() < C.SPUR_DOWN:
+                opts.insert(0, fy - 1)
+            for ny in opts:
+                if _spur_cell_ok(world, x, ny) and _spur_cell_ok(world, x, ny - 1):
+                    fy = ny
+                    cells += [(x, fy), (x, fy - 1)]
+                    break
+            else:
+                break
+        if len(cells) // 2 < C.SPUR_LEN[0]:
+            continue
+        parent = set(nest.chamber) if room == 0 else set(nest.rooms[room - 1]["cells"])
+        if _spur_gap_ok(world, cells, sx, parent):
+            return {"cells": cells, "room": room, "done": False}
+    return None

@@ -27,6 +27,7 @@ class Nest:
         self.home = 0             # the queen's pile: 0 the founding chamber, i the room rooms[i - 1]
         self.home_to = None       # the pile she is walking to, or None
         self.exits = []           # extra entrances (rooms.plan_exit dicts)
+        self.spurs = []           # dead-end side passages (rooms.plan_spur dicts)
 
     def in_keep(self, x):
         """True for a column of the founding keep or of any exit's keep (planned or open)."""

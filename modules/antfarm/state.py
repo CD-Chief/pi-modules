@@ -82,6 +82,7 @@ def nest_to_dict(n):
         d[k] = [list(c) for c in d[k]]
     d["keep"] = list(d["keep"])
     d["exits"] = [_exit_to_dict(e) for e in n.exits]
+    d["spurs"] = [dict(sp, cells=[list(c) for c in sp["cells"]]) for sp in n.spurs]
     d["ground"] = list(d["ground"])
     d["rooms"] = [_room_to_dict(r) for r in n.rooms]
     d["work"] = [list(c) for c in n.work]
@@ -142,6 +143,8 @@ def nest_from_dict(d):
             v = [_exit_from_dict(e) for e in v]
         elif k == "work":
             v = [tuple(c) for c in v]
+        elif k == "spurs":
+            v = [dict(sp, cells=[tuple(c) for c in sp["cells"]]) for sp in v]
         setattr(n, k, v)
     return n
 
@@ -343,7 +346,7 @@ NOT_COORD = {
               "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause",
               "walk_at"),
     "nest": ("side", "shift", "dug", "opened", "rooms", "home", "home_to",
-             "exits"),     # 400x240 saves predate exits; exit cells are never shifted
+             "exits", "spurs"),   # 400x240 saves predate exits and spurs; their cells are never shifted
     "room": ("kind", "side", "path", "done", "tunnel", "shape", "half", "target"),
     "item": ("kind", "t", "dumped", "dir", "small", "queen"),
     "food": ("kind", "left", "t", "dropped"),
