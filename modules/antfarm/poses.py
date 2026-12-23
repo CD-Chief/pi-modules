@@ -3,6 +3,7 @@ it, rest low or groom a nestmate, and which pose frame each shows now. Draw only
 caller keeps the state dict and an rng that is not the colony's. No pygame here."""
 
 from . import config as C
+from .workers import court_slot
 
 IDLE = ((None, 0.8), ("up", 0.27), (None, 0.4), ("fwd", 0.33), ("tap", 0.2), ("fwd", 0.13),
         ("tap", 0.2), ("fwd", 0.2))
@@ -11,6 +12,14 @@ CLEAN = (("c1", 0.2), ("c2", 0.2), ("c1", 0.2), ("c2", 0.2), ("c3", 0.2), ("c1",
 GROOMER = (("gdown", 0.27), (None, 0.2)) * 4
 LIFT_S = 0.67
 
+# Queen and brood (phase 12 block 2). Sequences at 15 fps from the look sheet.
+LAY_PULSE = (("q_sqz", 0.27), ("q_tip", 0.33), ("q_sqz", 0.27), ("q_tip", 0.4))
+Q_CLEAN = (("q_c1", 0.2), ("q_c2", 0.2), ("q_c1", 0.2), ("q_c2", 0.2), ("q_cdip", 0.33),
+           ("q_c1", 0.2), ("q_c2", 0.2))
+TEND = ((None, 0.4), ("gdown", 0.27), (None, 0.2), ("gdown", 0.27), (None, 0.2),
+        ("gdown", 0.27), (None, 2.4))
+FPS = 15
+
 
 def _total(seq):
     return sum(d for _, d in seq)
@@ -18,8 +27,12 @@ def _total(seq):
 
 SEQ = {"idle": IDLE, "clean": CLEAN, "groom": GROOMER}
 LEN = {k: _total(v) for k, v in SEQ.items()}
+LAY_PULSE_LEN = _total(LAY_PULSE)
+Q_CLEAN_LEN = _total(Q_CLEAN)
+TEND_LEN = _total(TEND)
 
-# entry: (kind, start, until, ant, x, y, normal, face, lift_at)
+# entry: (kind, start, until, ant, x, y, normal, face, lift_at); a "tear" entry keeps the
+# callow it bites at in the last slot, a "tend" entry loops TEND from its start.
 KIND, START, UNTIL, ANT, X, Y, NORMAL, FACE, LIFT = range(9)
 
 
@@ -35,8 +48,14 @@ def _resting_floor(a):
 
 
 def _still_ok(e, a):
-    if (a.x, a.y, a.normal) != (e[X], e[Y], e[NORMAL]) or not eligible(a):
+    if (a.x, a.y, a.normal) != (e[X], e[Y], e[NORMAL]):
         return False
+    if e[KIND] == "tend":
+        return a.task == "court"
+    if not eligible(a):
+        return False
+    if e[KIND] == "tear":
+        return e[LIFT].emerge > 0
     if e[KIND] in ("low", "groom", "groomed"):
         return _resting_floor(a)
     return True
@@ -46,9 +65,12 @@ def _entry(kind, now, until, a, face=None, lift=0.0):
     return (kind, now, until, a, a.x, a.y, a.normal, face, lift)
 
 
+OUTSIDE_CAP = ("tend", "tear")      # these do not count toward POSE_MAX
+
+
 def _counts(act):
-    anim = sum(1 for e in act.values() if e[KIND] != "low")
-    low = len(act) - anim
+    anim = sum(1 for e in act.values() if e[KIND] != "low" and e[KIND] not in OUTSIDE_CAP)
+    low = sum(1 for e in act.values() if e[KIND] == "low")
     return anim, low
 
 
@@ -115,12 +137,141 @@ def frame(entry, now):
         return "low2" if entry[LIFT] <= now < entry[LIFT] + LIFT_S else "low"
     if kind == "groomed":
         return "up"
+    if kind == "tend":
+        return _seq_at(TEND, (now - entry[START]) % TEND_LEN)
+    if kind == "tear":
+        return nurse_frame(entry[LIFT])
     t = now - entry[START]
     for name, d in SEQ[kind]:
         if t < d:
             return name
         t -= d
     return None
+
+
+def _seq_at(seq, t):
+    for name, d in seq:
+        if t < d:
+            return name
+        t -= d
+    return seq[-1][0]
+
+
+def _queen_ok(q):
+    return (q.kind == "queen" and q.phase not in ("flying", "dead") and not q.winged
+            and q.normal != (0, 0))
+
+
+def queen_frame(q, now, state, rng):
+    """The queen's pose frame: the laying pulse read from her own timer, or a cleaning run
+    now and then while she rests. None is her ordinary sprite."""
+    if not _queen_ok(q):
+        state.pop("queen", None)
+        return None
+    if q.task == "lay":
+        state.pop("queen", None)
+        if q.timer < 0 or q.timer > LAY_PULSE_LEN:
+            return None
+        return _seq_at(LAY_PULSE, LAY_PULSE_LEN - q.timer)
+    if q.task != "rest":
+        state.pop("queen", None)
+        return None
+    key = (q.x, q.y, q.normal, q.task)
+    cur = state.get("queen")
+    if cur is not None:
+        if cur[2] != key or now >= cur[1]:
+            del state["queen"]
+        else:
+            return _seq_at(Q_CLEAN, now - cur[0])
+    if now >= state.get("qnext", 0.0):
+        state["qnext"] = now + C.POSE_CHECK_S
+        if rng.random() < C.QPOSE_RATE * C.POSE_CHECK_S:
+            state["queen"] = (now, now + Q_CLEAN_LEN, key)
+            return Q_CLEAN[0][0]
+    return None
+
+
+def tend_pick(state, col, now, rng, view=None):
+    """Court tenders standing in their slot loop the TEND grooming, each from a random
+    offset so they are out of step. Entries end when the tender moves or leaves court."""
+    act = state.setdefault("act", {})
+    if now < state.get("tnext", 0.0):
+        return act
+    state["tnext"] = now + C.POSE_CHECK_S
+    rank = 0
+    lo = hi = None
+    if view is not None:
+        lo, hi = view[0] - C.POSE_MARGIN_PX, view[0] + view[2] + C.POSE_MARGIN_PX
+    for a in col.workers:
+        if a.task != "court":
+            continue
+        slot = court_slot(col, rank) if rank < C.COURT_N[1] else None
+        rank += 1
+        if (slot is None or (a.x, a.y) != slot or id(a) in act or a.small or a.role == "test"
+                or a.carrying is not None or a.normal == (0, 0)):
+            continue
+        if lo is not None and not lo <= 2 * a.x <= hi:
+            continue
+        act[id(a)] = _entry("tend", now - rng.uniform(0, TEND_LEN), float("inf"), a)
+    return act
+
+
+def emerge_frame(a):
+    """(stage, out, callow, tearing) of a worker coming out, from its emerge countdown:
+    stage "cocoon", "out" (the front `out` of 14 steps shows) or "free"; callow is the frame
+    name (base, walk2, up). Matches the look sheet at 15 fps."""
+    k = max(0, min(int(C.EMERGE_S * FPS) - 1, int((C.EMERGE_S - a.emerge) * FPS)))
+    out = 0 if k < 20 else min(14, (k - 20) // 3 + 1)
+    kicking = 20 <= k < 70
+    callow = "walk2" if kicking and (k // 2) % 2 else "base"
+    if k < 20:
+        stage = "cocoon"
+    elif out < 14:
+        stage = "out"
+    else:
+        stage = "free"
+        if not kicking and (k // 6) % 2 == 0:
+            callow = "up"
+    tearing = k < 20 or (20 <= k < 56 and (k // 3) % 2 == 0)
+    return stage, out, callow, tearing
+
+
+def nurse_frame(callow_ant):
+    k = max(0, min(int(C.EMERGE_S * FPS) - 1, int((C.EMERGE_S - callow_ant.emerge) * FPS)))
+    _, _, _, tearing = emerge_frame(callow_ant)
+    return "gdown" if tearing and (k // 2) % 2 == 0 else None
+
+
+def _head_side(a):
+    if a.dir == 0:
+        return 1
+    if a.dir == 4:
+        return -1
+    return 1 if getattr(a, "hface", 1) > 0 else -1
+
+
+def nurse_pick(state, emerging, ants, now):
+    """A standing worker on the callow's head side, 1 to NURSE_CELLS columns away, bites at
+    the cocoon while it comes out: the nearest one on the same row and floor."""
+    act = state.setdefault("act", {})
+    if not emerging:
+        return act
+    served = {id(e[LIFT]) for e in act.values() if e[KIND] == "tear"}
+    for c in emerging:
+        if id(c) in served or c.emerge <= 0 or c.normal == (0, 0):
+            continue
+        side = _head_side(c)
+        best, best_d = None, None
+        for a in ants:
+            if a is c or id(a) in act or a.y != c.y or a.normal != c.normal or not eligible(a):
+                continue
+            d = (a.x - c.x) * side
+            if 1 <= d <= C.NURSE_CELLS and (best is None or d < best_d):
+                best, best_d = a, d
+        if best is not None:
+            act[id(best)] = _entry("tear", now, float("inf"), best,
+                                   0 if c.x > best.x else 4, c)
+    return act
 
 
 def sig(state, now):

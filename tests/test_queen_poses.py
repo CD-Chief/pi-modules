@@ -62,3 +62,113 @@ def test_callow_differs_from_worker(bank):
         assert bank.callow_sprite(FakeAnt(small=True), name, 0).get_size() == (10, 6)
     assert bank.emerge_cocoon.get_size() == (9, 4)
     assert bank.emerge_case.get_size() == (9, 4)
+
+
+# Frames and picks (phase 12 block 2 step 3)
+import random  # noqa: E402
+import types  # noqa: E402
+
+from modules.antfarm import config as C  # noqa: E402
+from modules.antfarm import poses as P  # noqa: E402
+
+
+def queen(task="rest", timer=5.0, **kw):
+    d = dict(kind="queen", phase="colony", winged=False, normal=(0, -1), task=task,
+             timer=timer, x=50, y=60)
+    d.update(kw)
+    return types.SimpleNamespace(**d)
+
+
+def worker(x=10, y=60, task="rest", **kw):
+    d = dict(kind="worker", role="idle", small=False, carrying=None, climb=0, share_t=0,
+             normal=(0, -1), pause=0.0, task=task, x=x, y=y, dir=0, emerge=0.0, hface=1)
+    d.update(kw)
+    return types.SimpleNamespace(**d)
+
+
+def test_lay_frames_follow_the_timer():
+    q, st, rng = queen("lay", 1.2), {}, random.Random(1)
+    assert P.queen_frame(q, 0, st, rng) == "q_sqz"
+    seen = []
+    t = P.LAY_PULSE_LEN
+    while t > 0:
+        q.timer = t
+        seen.append(P.queen_frame(q, 0, st, rng))
+        t -= 0.01
+    names = [n for i, n in enumerate(seen) if i == 0 or n != seen[i - 1]]
+    assert names == ["q_sqz", "q_tip", "q_sqz", "q_tip"]
+    q.timer = 2.0
+    assert P.queen_frame(q, 0, st, rng) is None
+    q.timer = -1.0
+    assert P.queen_frame(q, 0, st, rng) is None
+
+
+def test_queen_pose_none_when_winged_dead_or_back_wall():
+    rng = random.Random(1)
+    for kw in ({"winged": True}, {"phase": "dead"}, {"normal": (0, 0)}):
+        assert P.queen_frame(queen("lay", 0.5, **kw), 0, {}, rng) is None
+
+
+def test_resting_queen_cleans_then_stops():
+    q, st, rng = queen("rest"), {}, random.Random(1)
+    now, start = 0.0, None
+    for _ in range(600):
+        now += C.POSE_CHECK_S
+        f = P.queen_frame(q, now, st, rng)
+        if f is not None:
+            start = now
+            break
+    assert start is not None and f == "q_c1"
+    assert P.queen_frame(q, start + 0.5, st, rng) in ("q_c1", "q_c2")
+    assert P.queen_frame(q, start + P.Q_CLEAN_LEN + 0.01, st, rng) in (None, "q_c1")
+    q.x += 1
+    st2 = {"queen": (start, start + P.Q_CLEAN_LEN, (50, 60, (0, -1), "rest")), "qnext": 1e9}
+    assert P.queen_frame(q, start + 0.5, st2, rng) is None
+
+
+def test_tenders_out_of_step(monkeypatch):
+    monkeypatch.setattr(P, "court_slot", lambda col, k: (10 + 5 * k, 60))
+    a, b = worker(10, task="court"), worker(15, task="court")
+    col = types.SimpleNamespace(workers=[a, b])
+    st, rng = {}, random.Random(1)
+    P.tend_pick(st, col, 100.0, rng)
+    ea, eb = st["act"][id(a)], st["act"][id(b)]
+    assert ea[P.START] != eb[P.START]
+    assert P.frame(ea, 100.0 + 1.0) == P.frame(ea, 100.0 + 1.0 + P.TEND_LEN)
+    names = {P.frame(ea, 100.0 + i * 0.05) for i in range(100)}
+    assert "gdown" in names
+    a.x = 11                                       # leaves its slot
+    P.pick(st, [a, b], 100.2, rng, (0, 0, 800, 480))
+    assert id(a) not in st["act"] and id(b) in st["act"]
+    b.task = "rest"
+    P.pick(st, [a, b], 100.4, rng, (0, 0, 800, 480))
+    assert id(b) not in st["act"]
+
+
+@pytest.mark.parametrize("left,expect", [(6.0, ("cocoon", 0)), (4.6, ("out", 1)),
+                                          (3.0, ("out", 9)), (1.9, ("free", 14)),
+                                          (1.0, ("free", 14))])
+def test_emerge_frame_stages(left, expect):
+    stage, out, callow, tearing = P.emerge_frame(types.SimpleNamespace(emerge=left))
+    assert (stage, out) == expect
+    assert callow in ("base", "walk2", "up")
+    if left == 6.0:
+        assert tearing and callow == "base"
+    if left == 1.0:
+        assert not tearing and callow in ("base", "up")
+
+
+def test_nurse_ahead_tears():
+    c = worker(30, emerge=6.0, dir=0)
+    near = worker(33, task="rest")
+    far = worker(38, task="rest")
+    behind = worker(27, task="rest")
+    st = {}
+    P.nurse_pick(st, [c], [c, near, far, behind], 0.0)
+    assert list(st["act"]) == [id(near)]
+    e = st["act"][id(near)]
+    assert e[P.KIND] == "tear" and e[P.FACE] == 4
+    assert P.frame(e, 0.0) == "gdown"
+    c.emerge = 0.0
+    P.pick(st, [c, near], 1.0, random.Random(1), (0, 0, 800, 480))
+    assert st["act"] == {}
