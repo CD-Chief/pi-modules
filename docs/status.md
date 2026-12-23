@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 11 block 2 built; block 1 done; phase 10 done (block 7 review round 2 clean), merge waits for the owner; block 6 done; block 5 done; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
+Updated 2026-12-23 (phase 11 block 3 planned; block 2 done; block 1 done; phase 10 done (block 7 review round 2 clean), merge waits for the owner; block 6 done; block 5 done; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
 
 ## Where we are
 
@@ -71,6 +71,7 @@ Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by i
 
 ## Open owner decisions
 
+- Phase 11 block 3 (provisional, overnight): creature weights, gaps, catch and chase rules, not saved, no live-save check; see `docs/owner-review.md`.
 - Phase 11 block 2 (provisional, overnight): 6 aphid clusters, honeydew stock and refill, `CLIMB_P` 0.04 (climbs 16 percent of trips, limit 10), trail followers climb always, ground honeydew unchanged unless the check needs it; see `docs/owner-review.md`.
 - Phase 11 block 1 (provisional, overnight): 4 shrubs, sizes, roots drawn over solid cells only, shown rule; see `docs/owner-review.md`.
 - Phase 10 block 7 fix 1 (provisional, overnight): nests judge `JACCARD_MAX` 0.6 and a finer signature instead of more nest variety; see `docs/owner-review.md`.
@@ -124,3 +125,4 @@ Block 2 adds ant keys `climb`, `perch`, `climb_to`, `climb_t` and colony keys `a
 
 Block 2 CI: first push run 51296940154 failed 3 tests (`test_migrate` slot list, `test_render` clusters, `test_keen` pinned seed with climbing off; fixed in 06f7950); push run 51299057968 green (4 test jobs). Lifecycle run started on dev: 51299938225 (not waited for; the review judges it). Next: review.
 - Block 2 review round 1 (`docs/plans/phase-11-block-2-review.md`): no blocking findings. CI push runs 51299057968 and 51299986719 green; lifecycle run 51299938225 fails only the levels rule (halves 37 percent), the same as before the phase (51279644889, 33 percent; open owner item). Minor left: climber height stepping by frame, climbs 16 percent of trips (limit 10, provisional). Block done.
+- Block 3 planned (`docs/plans/phase-11-block-3.md`, creatures as drawn in `docs/design/phase-11.png`): one passing creature at a time (springtail hops and can be caught as prey, woodlouse slow, ladybird up a stem near aphids and chased off, beetle that surface ants turn away from), 900 to 1800 sim s apart, own random stream, not saved; events `creature` and `chase`. No live-save check. Blocks 4 (wind) and 5 (phase check) named. Next: build.

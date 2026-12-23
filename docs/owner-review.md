@@ -556,3 +556,12 @@ Build note, 2026-12-23 (phase 10 block 6): built as planned, no new choice. Pack
 - Work to change later: one config line for `CLIMB_P`; making followers climb by chance is two lines in `_try_climb`.
 - Also decided: a fourth ant slot `climb_t` (the trip timer in `timer` has to wait while climbing); a descended ant keeps its column in `perch` so it does not roll twice per visit.
 - Demo: `.screenshots/phase-11-block-2/aphids.png` (git-ignored, on the Pi).
+
+## Plan phase 11 block 3 (`docs/plans/phase-11-block-3.md`), 2026-12-23
+
+- Question: the numbers and rules for passing creatures (how often each kind, how they move, how ants react, whether they are saved).
+- Options seen: creatures as world cells or as a float column on the surface row; saved or not; spawning on the colony's random stream (moves pinned seeds) or their own; springtails caught by any touch or only at rest with a chance; ladybird chased by an ant walking at it (a new task) or by a worker reaching its stem; a live-save check or none.
+- Chosen: one at a time, kind weights springtail 0.35, woodlouse 0.25, ladybird 0.2, beetle 0.2; 900 to 1800 sim s between two (2 to 4 per real hour), first 300 to 900 s after a start; float column on the surface row, not saved, own random stream; springtail caught at rest within 2 cells with chance 0.5, one roll per ant, carried home as prey; ladybird climbs to under a cluster, stays 120 to 300 s, flies off when a worker reaches its stem; beetle turns surface ants within 6 cells ahead, once each; camera events `creature` and `chase` weight 5 at zoom 3; no live-save check (a caught springtail adds a few loads per real hour at most). Why: as the owner described, cheapest model, every number one config line, no grid, nav or save change.
+- Files: `modules/antfarm/creatures.py` (new), `config.py`, `colony.py`, `workers.py`, `__init__.py`, `sprites.py`, `palette.py`, `render.py`, `tests/test_creatures.py`.
+- Work to change later: numbers one config line each; saving the creature would add one dict to the save.
+- Demo: none new; creatures as drawn in `docs/design/phase-11.png`. Provisional (overnight).
