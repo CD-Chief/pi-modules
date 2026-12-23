@@ -72,7 +72,10 @@ def emerge_frame(i, t, x0, floor):
     k = i % 90
     coc = S.to_surface(COC, BCOLS)
     case = S.to_surface(S.parse(S.CASE_FINE_TEXT), CASE)
-    callow = S.to_surface(A.BASE, CCOLS)
+    # Legs kick while it pulls itself out (the walk frames, fast), then settle once it stands.
+    kicking = 20 <= k < 70
+    legs = A.WALK2 if kicking and (k // 2) % 2 else A.BASE
+    callow = S.to_surface(legs, CCOLS)
     ctop = floor - 4
     # Stage: 0 to 19 tearing, 20 to 59 coming out (0 to 14 px), 60 on out, standing.
     out = 0 if k < 20 else min(14, (k - 20) // 3 + 1)
@@ -86,7 +89,10 @@ def emerge_frame(i, t, x0, floor):
             t.blit(part, (x0 + 9, floor - 7))
     else:
         t.blit(case, (x0, ctop))
-        g = A.BASE if (k // 6) % 2 else A.A_UP           # the callow stands, antenna moving
+        if kicking:
+            g = legs                                       # still finding its feet
+        else:
+            g = A.BASE if (k // 6) % 2 else A.A_UP         # the callow stands, antenna moving
         t.blit(S.to_surface(g, CCOLS), (x0 + 9, floor - 7))
     tearing = k < 20 or (20 <= k < 56 and (k // 3) % 2 == 0)
     t.blit(w(A.G_DOWN if tearing and (k // 2) % 2 == 0 else A.BASE, True), (nurse_x, floor - 7))
@@ -113,7 +119,7 @@ def frame(i):
     row2 = []
     t = tunnel(48, 12)
     emerge_frame(i, t, 4, fl)
-    row2.append(box("A callow comes out", "the nurse tears the silk, it pulls free, the case stays", t, z))
+    row2.append(box("A callow comes out", "nurse tears the silk, legs kick, it pulls free", t, z))
     t = tunnel(32, 12)
     t.blit(S.to_surface(at(WRIGGLE, i), BCOLS), (4, fl - 5))
     t.blit(S.to_surface(LARVA, BCOLS), (12, fl - 5))
