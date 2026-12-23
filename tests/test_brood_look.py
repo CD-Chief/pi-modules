@@ -165,3 +165,128 @@ def test_nurse_drop_clears_place_keys(monkeypatch):
     assert a.held is None and b in col.brood
     assert b["pile"] == idx[0] and "order" not in b      # re-dressed at the next draw
     assert (b["shape"], b["flip"], b["tone"]) == look
+
+
+# ---- step 3: low heap layout ----
+
+from test_brood import _nest, _room_nest  # noqa: E402
+from modules.antfarm import food as FD  # noqa: E402
+
+
+def _dressed(pile, n_egg=6, n_larva=8, n_pupa=10, seed=7):
+    out = []
+    for b in _mix(n_egg, n_larva, n_pupa):
+        b["pile"] = pile
+        out.append(b)
+    for k, b in enumerate(out):
+        if b["stage"] == "larva":
+            b["age"] = (1 + k % 3 * 6) * C.LIFE_DAY_S
+    B.dress(out, random.Random(seed))
+    return out
+
+
+def _floor_px(n, i):
+    floor, _ = B.pile_floor(n, i)
+    fl = {}
+    for x, y in floor:
+        fl[2 * x] = fl[2 * x + 1] = 2 * y + 2
+    return fl
+
+
+def _rect(b, left, top):
+    w, h = B.sprite_size(b)
+    return left, top, left + w, top + h
+
+
+def _overlap(a, b):
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+@pytest.mark.parametrize("side", [1, -1])
+def test_layout_deterministic_and_nothing_floats(side):
+    n = _room_nest(side)
+    items = _dressed(1)
+    pos = B.pile_layout(items, n)
+    assert pos == B.pile_layout(items, n) and len(pos) == len(items)
+    fl = _floor_px(n, 1)
+    placed = []
+    for b, left, top in pos:
+        w, h = B.sprite_size(b)
+        a = left + w // 4
+        mid = range(a, max(a + 1, left + w - w // 4))
+        yb = top + h - 1
+        on_floor = any(fl[c] == yb + 1 or fl[c] == yb for c in mid)
+        on_brood = any(r[0] <= c < r[2] and r[1] <= yb + 1 < r[3] + 1 for c in mid for r in placed)
+        assert on_floor or on_brood, (b["stage"], left, top)
+        placed.append(_rect(b, left, top))
+
+
+@pytest.mark.parametrize("side", [1, -1])
+def test_reach_seven_px_on_a_flat_room(side):
+    n = _room_nest(side, 40)    # 80 px: two layers of 9 px cocoons hold 12 (18 cells, 36 px, cannot)
+    items = [dict(b) for b in _dressed(1, 0, 0, 12)]
+    pos = B.pile_layout(items, n)
+    floor_px = 2 * 120 + 2
+    for b, left, top in pos:
+        assert floor_px - top <= C.BROOD_REACH, top
+        assert top >= 2 * (116 + 1)
+
+
+def test_bare_dicts_spread_by_the_candidate_walk():
+    n = _room_nest(1, 40)
+    items = [{"stage": "pupa", "age": 0.0, "fed": 0.0, "pile": 1, "small": False} for _ in range(12)]
+    pos = B.pile_layout(items, n)
+    assert all(2 * 120 + 2 - t <= C.BROOD_REACH for _, _, t in pos)
+
+
+@pytest.mark.parametrize("side", [1, -1])
+def test_thirty_items_on_a_short_floor_stay_inside(side):
+    n = _room_nest(side, 8)
+    items = _dressed(1, 10, 10, 10)
+    xs = [x for x, _ in n.rooms[0]["floor"]]
+    for b, left, top in B.pile_layout(items, n):
+        w, h = B.sprite_size(b)
+        assert top >= 2 * (116 + 1)
+        assert 2 * min(xs) <= left and left + w - 1 <= 2 * max(xs) + 1
+
+
+@pytest.mark.parametrize("side", [1, -1])
+def test_no_overlap_with_the_store_heap(side):
+    n = _nest(side)
+    n.rooms = []
+    items = _dressed(0, 12, 12, 12)
+    store = [(FD.STORE_W[k], FD.STORE_HT[k], left, top) for k, left, top in FD.store_layout(n, C.STORE_PELLETS)]
+    boxes = [(left, top, left + w, top + h) for w, h, left, top in store]
+    assert boxes
+    for b, left, top in B.pile_layout(items, n):
+        r = _rect(b, left, top)
+        assert not any(_overlap(r, s) for s in boxes), (b["stage"], r)
+
+
+def test_removing_the_last_dropped_item_moves_nothing():
+    n = _room_nest(1)
+    items = _dressed(1)
+    full = B.pile_layout(items, n)
+    last = max(items, key=lambda b: b["order"])
+    rest = [b for b in items if b is not last]
+    part = B.pile_layout(rest, n)
+    assert [(id(b), l, t) for b, l, t in full if b is not last] == [(id(b), l, t) for b, l, t in part]
+
+
+def test_stage_groups_and_heap_near_anchor():
+    n = _room_nest(1, 18)
+    items = _dressed(1, 8, 12, 12)
+    pos = B.pile_layout(items, n)
+    ax, _ = B.pile_anchor(n, 1)
+
+    def mid(b, left):
+        return left + B.sprite_size(b)[0] / 2
+
+    def mean(sel):
+        v = [mid(b, left) for b, left, _ in pos if sel(b)]
+        return sum(v) / len(v)
+    pup = mean(lambda b: b["stage"] == "pupa")
+    egg = mean(lambda b: b["stage"] == "egg")
+    lar = mean(lambda b: b["stage"] == "larva" and not b["stray"])
+    assert egg > pup > lar                       # the wall is at the right for side 1
+    assert (2 * ax + 1 - pup) / 2 <= C.HEAP_NEAR + 1

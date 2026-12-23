@@ -127,7 +127,7 @@ def test_two_piles_do_not_overlap(monkeypatch):
     assert len(pos) == len(items)
     boxes = []
     for b, left, top in pos:
-        wd, h = B.SIZES[B.size_key(b)]
+        wd, h = B.sprite_size(b)
         boxes.append((b["pile"], left, top, left + wd, top + h))
     for p, *a in boxes:
         for q, *b in boxes:
@@ -148,7 +148,8 @@ def test_room_pile_stays_inside(monkeypatch):
         w_, h = B.SIZES["pupa"]
         assert t >= 2 * top               # inside the chamber's top row at worst
         assert 2 * min(xs) <= left and left + w_ - 1 <= 2 * max(xs) + 1
-        assert t + h - 1 <= 2 * r["floor_y"] + 1
+        # the heap may roll down the ragged floor (block 8): never below the room's lowest floor
+        assert t + h - 1 <= 2 * max(y for _, y in r["floor"]) + 1
 
 
 # Phase 9 block 3 step 2: a small chamber for the pupae of a young nest

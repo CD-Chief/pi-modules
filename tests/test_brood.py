@@ -183,37 +183,23 @@ def test_pile_layout(side):
     xs = [x for x, _ in n.chamber]
     ys = [y for _, y in n.chamber]
     box = (2 * min(xs), 2 * min(ys), 2 * max(xs) + 1, 2 * max(ys) + 1)
-    ax, ay = max(n.floor, key=lambda c: c[0] * side)
     for b, left, top in pos:
-        w, h = B.SIZES[B.size_key(b)]
+        w, h = B.sprite_size(b)
         assert box[0] <= left and left + w - 1 <= box[2]
         assert box[1] <= top and top + h - 1 <= box[3]
-    # First item (a pupa) sits on the floor's bottom pixel row, at the far edge.
-    b, left, top = pos[0]
-    w, h = B.SIZES["pupa"]
-    assert top + h - 1 == 2 * ay + 1
-    if side > 0:
-        assert left + w - 1 == 2 * ax + 1
-    else:
-        assert left == 2 * ax
-    # Drawing order: pupae, larvae oldest first, eggs last; eggs no lower than the pile top.
-    stages = [b["stage"] for b, _, _ in pos]
-    assert stages == ["pupa"] * 3 + ["larva"] * 4 + ["egg"] * 5
-    ages = [b["age"] for b, _, _ in pos if b["stage"] == "larva"]
-    assert ages == sorted(ages, reverse=True)
     assert B.pile_layout(items, n) == pos
 
 
 def test_pile_layout_mirrors():
-    a, b = _nest(1), _nest(-1)
-    items = _brood_mix()
+    a, b = _room_nest(1), _room_nest(-1)
+    items = [dict(i, pile=1) for i in _brood_mix()]
     pa, pb = B.pile_layout(items, a), B.pile_layout(items, b)
-    fa = 2 * max(x for x, _ in a.floor) + 1
-    fb = 2 * min(x for x, _ in b.floor)
+    fa = 2 * max(x for x, _ in a.rooms[0]["floor"]) + 1
+    fb = 2 * min(x for x, _ in b.rooms[0]["floor"])
+    assert len(pa) == len(items)
     for (i1, l1, t1), (i2, l2, t2) in zip(pa, pb):
-        w = B.SIZES[B.size_key(i1)][0]
-        assert fa - (l1 + w - 1) == l2 - fb
-        assert t1 - 2 * a.floor[0][1] == t2 - 2 * b.floor[0][1]
+        w = B.sprite_size(i1)[0]
+        assert fa - (l1 + w - 1) == l2 - fb and t1 == t2
     assert B.pile_layout([], a) == []
 
 
@@ -323,24 +309,6 @@ def test_lay_safety_limit_at_the_edge():
     assert not B.want_lay_open(q, brood, 20, C.COLONY_MAX - 10)
 
 
-def _old_layout(items, n):
-    """The block 4 layout (fixed widths), for small piles."""
-    side = n.side
-    ax, ay = max(n.floor, key=lambda c: c[0] * side)
-    bottom = 2 * ay + 2
-    pupae = [b for b in items if b["stage"] == "pupa"]
-    larvae = sorted((b for b in items if b["stage"] == "larva"), key=lambda b: -b["age"])
-    eggs = [b for b in items if b["stage"] == "egg"]
-    pile = B._pack(pupae + larvae, 0, C.PILE_W, bottom)
-    egg_pos = B._pack(eggs, -B.EGG_IN, B.EGG_W,
-                      B._top_at(pile, -B.EGG_IN - 6, -B.EGG_IN, bottom))
-    out = []
-    for b, left, top in pile + egg_pos:
-        w = B.SIZES[B.size_key(b)][0]
-        out.append((b, 2 * ax + 1 + left if side > 0 else 2 * ax - (left + w - 1), top))
-    return out
-
-
 @pytest.mark.parametrize("side", [1, -1])
 def test_big_pile_stays_below_chamber_top(side):
     n = _nest(side)
@@ -354,14 +322,6 @@ def test_big_pile_stays_below_chamber_top(side):
     assert len(pos) == 30
     for b, left, top in pos:
         assert top >= 2 * (n.ctop + 1), (b["stage"], top)
-
-
-@pytest.mark.parametrize("side", [1, -1])
-@pytest.mark.parametrize("k", range(1, 9))
-def test_small_piles_keep_layout(side, k):
-    n = _nest(side)
-    items = _brood_mix()[:k]
-    assert B.pile_layout(items, n) == _old_layout(items, n)
 
 
 def test_want_lay_open_food_gate():
@@ -392,47 +352,11 @@ def _pupae(k):
             for _ in range(k)]
 
 
-@pytest.mark.parametrize("side", [1, -1])
-def test_pupa_heap_rows(side):
-    n = _room_nest(side)
-    pos = B.pile_layout(_pupae(12), n)
-    ax, ay = B.pile_anchor(n, 1)
-    rows = {}
-    for b, left, top in pos:
-        rows.setdefault(top, []).append(left)
-    assert sorted(len(v) for v in rows.values()) == [3, 4, 5]
-    bottom = max(rows)
-    assert bottom + 4 - 1 == 2 * ay + 1 or bottom + 4 == 2 * ay + 2
-    w = B.SIZES["pupa"][0]
-    lefts = rows[bottom]
-    if side > 0:
-        assert max(lefts) + w - 1 == 2 * ax + 1
-    else:
-        assert min(lefts) == 2 * ax
-
-
-def test_two_pupae_one_row():
-    n = _room_nest(1)
-    pos = B.pile_layout(_pupae(2), n)
-    assert len({top for _, _, top in pos}) == 1
-
-
-def test_mixed_pile_keeps_the_old_layout():
-    n = _room_nest(1)
-    items = _pupae(3) + [{"stage": "larva", "age": 5.0, "fed": 0.5, "pile": 1,
-                          "small": False, "hunger": 0.0}]
-    pos = B.pile_layout(items, n)
-    ax, ay = B.pile_anchor(n, 1)
-    # the old packing starts at the wall too, but in one tight row of widths 9 plus step
-    assert len(pos) == 4
-    assert B._heap(_pupae(3), 2 * ay + 2, 36) != [(b, l, t) for b, l, t in pos[:3]]
-
-
 def test_heap_mirrors():
     a, b = _room_nest(1), _room_nest(-1)
     pa, pb = B.pile_layout(_pupae(12), a), B.pile_layout(_pupae(12), b)
     fa = 2 * max(x for x, _ in a.rooms[0]["floor"]) + 1
     fb = 2 * min(x for x, _ in b.rooms[0]["floor"])
-    w = B.SIZES["pupa"][0]
     for (i1, l1, t1), (i2, l2, t2) in zip(pa, pb):
+        w = B.sprite_size(i1)[0]
         assert t1 == t2 and fa - (l1 + w - 1) == l2 - fb

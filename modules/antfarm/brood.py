@@ -502,7 +502,7 @@ def _layout_one(brood, nest, i, pantry):
     lo_c = cmin
     if i == 0 and not pantry:       # the store heap lies at the near end of the founding chamber
         span = C.STORE_IN + C.STORE_ROWS[0] * C.STORE_STEP + 2
-        if len(surf) - span >= 16:
+        if len(surf) - span >= 10:
             lo_c = cmin + span
             for c in [c for c in surf if c < lo_c]:
                 del surf[c], fl[c]
@@ -530,13 +530,13 @@ def _layout_one(brood, nest, i, pantry):
             centre, spread = lo + b.get("stray_at", 0.5) * (hi - lo), 2.0
         else:
             centre, spread = cc - C.LARVA_OFF, C.HEAP_SPREAD["larva"]
-        x0 = int(round(centre + spot * spread)) - w // 2
+        x0 = max(lo, min(hi - w + 1, int(round(centre + spot * spread)) - w // 2))
         best = None
         tries = [x0]
         for m in range(1, (hi - lo) // max(1, w) + 2):
             tries += [x0 + m * w, x0 - m * w]
         for xt in tries:
-            if not lo - w < xt <= hi:
+            if not lo <= xt <= hi - w + 1:
                 continue
             x, t, floor_y = _drop(surf, fl, lo, hi, xt, w, h)
             if best is None or t > best[1]:
