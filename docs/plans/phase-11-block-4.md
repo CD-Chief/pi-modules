@@ -106,6 +106,8 @@ None saved. Runtime only: `Renderer.sway` (list of 4 surfaces or None), `sway_ke
 
 ## Next steps
 
+Review round 1: no blocking findings (`docs/plans/phase-11-block-4-review.md`). Next block 5, the phase check.
+
 ```
 /clear
 ```
@@ -113,5 +115,8 @@ None saved. Runtime only: `Renderer.sway` (list of 4 surfaces or None), `sway_ke
 /model opus
 ```
 ```
-/review-block docs/plans/phase-11-block-4.md
+/plan-next phase 11
+```
+```
+pwsh scripts/run-block.ps1 -Phase "phase 11" -MaxBlocks 1 -OpusEffort medium
 ```

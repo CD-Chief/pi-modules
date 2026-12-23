@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 11 block 4 built; block 3 done (review round 1 clean); block 2 done; block 1 done; phase 10 done (block 7 review round 2 clean), merge waits for the owner; block 6 done; block 5 done; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
+Updated 2026-12-23 (phase 11 block 4 done (review round 1 clean, CI green; wind perf over 10 percent, device check); block 3 done (review round 1 clean); block 2 done; block 1 done; phase 10 done (block 7 review round 2 clean), merge waits for the owner; block 6 done; block 5 done; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
 
 ## Where we are
 
