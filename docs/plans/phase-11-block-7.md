@@ -108,8 +108,8 @@ None: block 7 is the last block of phase 11. After its review, phase 11 is done;
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-11-block-7.md
+/review-block docs/plans/phase-11-block-7.md
 ```

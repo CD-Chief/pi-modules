@@ -771,3 +771,12 @@ Logs: `.run-block/logs/overnight-20261223-1922` (git-ignored). Full suite: CI on
 - Chosen: `lay_pace` 0.85 to 1.2 (times `LAY_OPEN_D`, claustral laying unchanged), `scout_p` 0.08 to 0.18, `trip_len` 0.85 to 1.2 (times `SEARCH_S`), `keen_share` 0.2 to 0.4 (new hatches only). Why: narrow ranges round today's values, none of them sets the colony's level that the lifecycle rules judge, and multipliers add no colony rng draws.
 - Files: `modules/antfarm/config.py`, `traits.py`, `colony.py`, `workers.py`, `state.py`, tests.
 - Work to change later: small (config ranges; saved worlds keep their rolled values unless the key is removed from the save). Provisional (overnight). No demo.
+
+## Phase 11 block 7 build, docs/plans/phase-11-block-7.md, 2026-12-23
+
+- Question: ranges for the colony traits.
+- Options: wider or narrower ranges; traits on level constants (rejected, the lifecycle judges them).
+- Chose, provisional (overnight): `lay_pace` 0.85 to 1.2, `scout_p` 0.08 to 0.18, `trip_len` 0.85 to 1.2, `keen_share` 0.2 to 0.4. Narrow around today's values, safest.
+- Files: `config.py` (`TRAIT_*`), `traits.py`, `colony.py`, `workers.py`, `state.py`.
+- Change later: small, edit the ranges (new worlds only; saved traits win). Demo: none.
+- Build choice beyond the plan: none.

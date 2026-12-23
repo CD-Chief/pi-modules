@@ -179,3 +179,7 @@ Things the owner does by hand.
 - Sapling crown behind tall grass (zoom 1 and 2); a climber on its blade and a milking drop; each creature kind seen once in the world.
 - Leaves in wind: smooth enough at one move per 0.3 s (`DRIFT_STEP_S` in `config.py`; 0.2 smoother, costs more draw time)? CPU in wind on the device (`python3 tools/health.py`).
 - Merge, after the review and the phase 10 merge: `git checkout main && git merge --no-ff dev -m "Merge dev into main"`.
+
+## Phase 11 block 7: device checks
+
+- Other worlds (`python3 main.py --seed 1 --new-world`, and so on) to see slow and fast layers, bold and shy foragers. Or a lifecycle dispatch with another seed if the input is added.
