@@ -125,6 +125,8 @@ All additive, read by absence or `.get`; save format stays 1.
 
 ## Next steps
 
+Review done (no blocking findings). Next block:
+
 ```
 /clear
 ```
@@ -132,5 +134,5 @@ All additive, read by absence or `.get`; save format stays 1.
 /model opus
 ```
 ```
-/review-block docs/plans/phase-10-block-2.md
+/plan-next phase 10
 ```
