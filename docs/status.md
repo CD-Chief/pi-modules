@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 10 block 3 planned; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
+Updated 2026-12-23 (phase 10 block 3 built; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
 
 ## Where we are
 
@@ -55,7 +55,8 @@ World 1200x360 drawn by view, true-scale grass, food across the surface with a g
 - Block 1 review round 2: no blocking findings. CI run 51232102955 passed. Block done; minor left: the three new-world screenshot runs (seeds 1 to 3) not run.
 - Block 2 planned (`docs/plans/phase-10-block-2.md`): the queen's pile becomes `nest.home`, she moves to a deeper hall at 20 workers and nurses carry her eggs and larvae after her; a warmth switch (Open-Meteo `temperature_2m` and the sun, simulated offline) sends pupae and larvae up to the shallowest gallery and back; nurses feed at the larva's pile. Live-save check in step 6. No new look (approved sprites). Next: build.
 - Block 2 built (steps 1 to 6, decisions.md): `nest.home` (queen's pile), the queen moves to a hall 15 rows deeper at 20 workers (task `relocate`, event `home`) and nurses carry eggs and larvae after her; `temperature_2m` and `sim_temp`, `colony.warm` with hysteresis; pupae and larvae carried up to the shallowest gallery (`warm_room`, `WARM_CAP` 12, tag `up`) and back; nurses feed at the larva's pile. Live-save check (the live nest has no shaped rooms, so the oldest room was set to gallery and the deepest to hall on the copy): no hunger deaths, `dead_larvae` 1 / 1, hunger 0.092 / 0.090 / 0.087 (base, new, new warm), 17 items carried, 12 on the warm room. Perf: tick med 1.132 to 1.187 ms. No screenshot taken (long run on the Pi); check on the device. Review round 1 (`docs/plans/phase-10-block-2-review.md`): no blocking findings, CI run 51243690482 green; three minor findings left (shelter corner field cache key, pupa carried warm room to warm room, screenshot). Block done.
-- Block 3 planned (`docs/plans/phase-10-block-3.md`): the pantry only (the old block 3 split: entrances are block 4, the rest and the phase check block 5). From 15 born workers a small flat grown room (`shape` "pantry") on the shortest valid path; once finished, foragers unload and nurses fill there and the heap (look P1) is a centred pyramid of up to 28 pellets. Live-save check in step 5. Next: build.
+- Block 3 planned (`docs/plans/phase-10-block-3.md`): the pantry only (the old block 3 split: entrances are block 4, the rest and the phase check block 5). From 15 born workers a small flat grown room (`shape` "pantry") on the shortest valid path; once finished, foragers unload and nurses fill there and the heap (look P1) is a centred pyramid of up to 28 pellets. Live-save check in step 5.
+- Block 3 built (steps 1 to 5, decisions.md): `col.pantry()`, `pantry_due()`, shape "pantry" planned at 15 born workers on the shortest path, store (unload and nurse fill) and heap move there once finished, `food.store_view`, stats `pantry`, `pantry_cells`; no new save keys. Live-save check against db851f3: no hunger deaths, hunger 0.0869 / 0.0883, `dead_larvae` 1 / 1; pantry planned at 10 s, finished at 520 s (102 cells, path 49); perf flat. Open: grown floors are ragged, so the heap is about 10 pellets (base 4), not 28; a flatter room would be needed. Screenshot too small to judge, check on the device. Pushed to `dev`. Next: review.
 
 ## Next
 

@@ -453,3 +453,12 @@ Logs: `.run-block/logs/overnight-20261208-2249` (git-ignored). Not run: the full
 - Files: `modules/antfarm/config.py`, `rooms.py`, `colony.py`, `workers.py`, `food.py`, `sprites.py`, `render.py`.
 - Work to change later: small; numbers are config lines, resting in the pantry is one filter.
 - Demo: none new; look P1 in `docs/design/phase-10.png`. Provisional (overnight).
+
+## Phase 10 block 3 build (`docs/plans/phase-10-block-3.md`), 2026-12-23
+
+- Question: the plan asked for a pyramid of up to 28 pellets on a flat floor run; the grown pantry rooms have ragged floors (longest flat row 5 to 9 cells, about 14 needed for a 7 wide base).
+- Options seen: (a) a heap on the longest flat run, base as wide as it fits, rows one narrower (about 10 pellets); (b) let pellets float over a ragged floor to keep 28; (c) force the pantry flat when growing it.
+- Chosen: (a), the safest and closest to look P1's idea; pellets never hang over a drop. Provisional (overnight).
+- Files: `modules/antfarm/food.py` (`_pantry_layout`), `config.py` (`PANTRY_ROWS`).
+- Work to change later: (b) is a few lines in `_pantry_layout`; (c) touches `grow_weight` and is a block of its own.
+- Demo: `.screenshots/phase-10-block-3/pantry.png` (zoom 3, small); check on the device.

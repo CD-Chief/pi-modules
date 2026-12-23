@@ -114,8 +114,8 @@ None saved new. A room dict may carry `shape` "pantry" (the key exists since blo
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-10-block-3.md
+/review-block docs/plans/phase-10-block-3.md
 ```
