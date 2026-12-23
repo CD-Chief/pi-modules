@@ -581,6 +581,61 @@ def side_views(g):
     }
 
 
+def edit_grid(base, clear=(), put=(), shift=None):
+    """A copy of base with cells cleared, cells set to a letter, and optionally a block of
+    cells moved: shift = (rows, cols, dr, dc)."""
+    g = [row[:] for row in base]
+    h, w = len(g), len(g[0])
+    if shift:
+        rows, cols, dr, dc = shift
+        src = {(r, c): base[r][c] for r in rows for c in cols if base[r][c] != "."}
+        for (r, c) in src:
+            g[r][c] = "."
+        for (r, c), ch in src.items():
+            if 0 <= r + dr < h and 0 <= c + dc < w:
+                g[r + dr][c + dc] = ch
+    for r, c in clear:
+        g[r][c] = "."
+    for r, c, ch in put:
+        g[r][c] = ch
+    return g
+
+
+# Worker pose grids (phase 12 block 1), from the side sprite by small pixel edits.
+_POSE_BASE = parse(WORKER_SIDE_FINE_TEXT[0])
+_ANT_BASE = ((0, 12), (1, 11))
+
+
+def _antenna(g, cells):
+    return edit_grid(g, clear=_ANT_BASE, put=[(r, c, "L") for r, c in cells])
+
+
+_FRONT_LEG = ((5, 10), (6, 11))
+_C1 = edit_grid(_POSE_BASE, clear=_ANT_BASE + _FRONT_LEG,
+                put=((4, 10, "L"), (4, 11, "L"), (4, 12, "L"), (1, 12, "L"), (2, 13, "L")))
+_C2 = edit_grid(_POSE_BASE, clear=_ANT_BASE + _FRONT_LEG,
+                put=((4, 10, "L"), (4, 11, "L"), (3, 12, "L"), (0, 13, "L"), (1, 13, "L")))
+_C3 = edit_grid(_POSE_BASE, clear=_ANT_BASE + _FRONT_LEG + ((3, 13),),
+                put=((4, 10, "L"), (4, 11, "L"), (4, 12, "L"), (4, 13, "L"), (1, 12, "L"),
+                     (2, 13, "L")))
+_REST = edit_grid(_POSE_BASE, clear=[(r, c) for r in (5, 6) for c in range(14)])
+_REST = edit_grid(_REST, shift=(range(0, 5), range(0, 14), 2, 0))
+_REST = edit_grid(_REST, clear=((2, 12), (3, 11)), put=((3, 10, "L"), (3, 9, "L")))
+_REST = edit_grid(_REST, put=((6, 6, "L"), (6, 9, "L")))
+_G_DOWN = _antenna(edit_grid(_POSE_BASE, shift=(range(0, 4), range(10, 14), 1, 0)), ())
+
+WORKER_POSE_GRIDS = {
+    "up": _antenna(_POSE_BASE, ((0, 11), (1, 11))),
+    "fwd": _antenna(_POSE_BASE, ((1, 12), (1, 13))),
+    "tap": _antenna(_POSE_BASE, ((2, 13), (4, 13))),
+    "c1": _C1, "c2": _C2, "c3": _C3,
+    "dip": edit_grid(_C1, shift=(range(0, 4), range(10, 14), 1, 0)),
+    "low": _REST,
+    "low2": edit_grid(_REST, clear=((3, 9),), put=((2, 10, "L"),)),
+    "gdown": _G_DOWN,
+}
+
+
 def winged(frame):
     g = parse(QUEEN_E_TEXT[0])
     w = len(g[0])
@@ -743,6 +798,8 @@ class SpriteBank:
         self.queen = [[to_surface(g, qc) for g in eight(
             parse(QUEEN_E_TEXT[f]), parse(QUEEN_NE_TEXT[f]))] for f in (0, 1)]
         self.worker_fine, self.worker_side_fine = self.worker_top, self.worker_side
+        self.worker_pose = {name: {k: to_surface(g, wc) for k, g in side_views(grid).items()}
+                            for name, grid in WORKER_POSE_GRIDS.items()}
         self.winged = []
         for side in (0, 1):
             row = []
@@ -961,8 +1018,12 @@ class SpriteBank:
             return 0 if getattr(ant, "hface", 1) > 0 else 4
         return 2 if getattr(ant, "vface", -1) > 0 else 6
 
-    def sprite_for(self, ant):
-        """Side profile when touching a floor, wall or ceiling, top view on the back wall."""
+    def sprite_for(self, ant, pose=None, face=None):
+        """Side profile when touching a floor, wall or ceiling, top view on the back wall.
+
+        pose names a worker pose grid (side views only); face 0 or 4 overrides the facing on
+        a floor or ceiling."""
+        override = face
         queen = ant.kind == "queen"
         if queen and ant.winged:
             return self.winged[0 if ant.side > 0 else 1][ant.wing_frame]
@@ -986,4 +1047,7 @@ class SpriteBank:
             if v:
                 ant.vface = v
             face = 2 if getattr(ant, "vface", -1) > 0 else 6
+        if pose is not None and not queen and not getattr(ant, "small", False):
+            f = override if (override is not None and nx == 0) else face
+            return self.worker_pose[pose][((-nx, -ny), f)]
         return side[ant.frame][((-nx, -ny), face)]
