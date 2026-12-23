@@ -1,5 +1,6 @@
 """The colony: the founding queen and, for checks, walking workers."""
 import math
+import random
 
 from . import aphids as AP
 from . import creatures as CR
@@ -383,6 +384,7 @@ class Colony:
     def __init__(self, world, rng, test_workers=0):
         self.world = world
         self.rng = rng
+        self.look_rng = random.Random(world.seed * 7919 + 17)   # brood looks only (not saved)
         self.traits = TR.base()
         self.events = Events()
         self.pose_flips = 0
@@ -679,6 +681,7 @@ class Colony:
         c = a.carrying
         a.carrying = None
         if a.held is not None:          # a carried pupa goes back to its pile
+            B.undress(a.held)
             self.brood.append(a.held)
             a.held = None
             self.brood_rev += 1

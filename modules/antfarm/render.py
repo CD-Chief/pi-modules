@@ -18,6 +18,7 @@ from . import plants as PL
 from . import aphids as AP
 from . import wind as WD
 from .config import COLORKEY  # noqa: F401
+from . import brood as BR
 from .brood import pile_layout
 from .food import store_layout, store_view
 from .sprites import SpriteBank, carry_pos, drop_pos, pellet_pos, place_fine
@@ -868,6 +869,8 @@ class Renderer:
         key = (col.brood_rev, len(col.brood), self.light)
         if key != self.pile_key:
             self.pile_key = key
+            if col.brood:
+                BR.dress(col.brood, col.look_rng)
             self.pile_blits = [(bank.brood_sprite(b, self.light), (left, top))
                                for b, left, top in pile_layout(col.brood, col.nest)] \
                 if col.brood and col.nest is not None else []

@@ -205,6 +205,7 @@ def colony_from_dict(d, world):
     c.traits = TR.fill(d.get("traits") or {}, world.seed)
     c.events = Events()
     c.queen = ant_from_dict(d["queen"])
+    c.look_rng = random.Random(world.seed * 7919 + 17 + c.queen.laid)
     c.workers = [ant_from_dict(a) for a in d["workers"]]
     for i, a in enumerate(c.workers):
         if a.side == 0 and a.role != "test":       # a save from before phase 8 fix 5
@@ -376,7 +377,8 @@ NOT_COORD = {
     "room": ("kind", "side", "path", "done", "tunnel", "shape", "half", "target"),
     "item": ("kind", "t", "dumped", "dir", "small", "queen"),
     "food": ("kind", "left", "t", "dropped"),
-    "brood": ("stage", "age", "fed", "pile", "small", "hunger", "neglect", "up"),
+    "brood": ("stage", "age", "fed", "pile", "small", "hunger", "neglect", "up",
+              "shape", "flip", "tone", "spot", "order", "stray", "stray_at"),
 }
 # Tasks whose worker target is a cell; "carry" has (column, -1); "move" has (index, -1);
 # a target left over from an earlier task is not read before the task sets it again.

@@ -6,6 +6,37 @@ from . import config as C
 STAGES = ("egg", "larva", "pupa")
 
 
+PLACE_KEYS = ("spot", "order", "stray", "stray_at")   # where an item lies; the look stays
+
+
+def undress(b):
+    """Forget where b lies (stage change, set down): it is dressed again at the next draw."""
+    for k in PLACE_KEYS:
+        b.pop(k, None)
+
+
+def dress(brood, rng):
+    """Give every brood item the look keys it lacks (shape, flip, tone, spot, order, and for
+    larvae stray and stray_at) from rng, the look rng and never the colony's. Existing keys
+    win, so dressing twice changes nothing."""
+    top = max((b["order"] for b in brood if "order" in b), default=-1)
+    for b in brood:
+        if "shape" not in b:
+            b["shape"] = rng.choice(C.COCOON_SHAPE_PICK)
+        if "flip" not in b:
+            b["flip"] = rng.random() < 0.5
+        if "tone" not in b:
+            b["tone"] = rng.choice((0, 0, 1, 2))
+        if "spot" not in b:
+            b["spot"] = max(-2.5, min(2.5, rng.gauss(0.0, 1.0)))
+        if b["stage"] == "larva" and "stray" not in b:
+            b["stray"] = rng.random() < C.BROOD_STRAY_P
+            b["stray_at"] = rng.random()
+        if "order" not in b:
+            top += 1
+            b["order"] = top
+
+
 def new_egg(small=True, pile=0):
     return {"stage": "egg", "age": 0.0, "fed": 0.0, "pile": pile, "small": small,
             "hunger": 0.0, "neglect": 0.0}
@@ -176,6 +207,7 @@ def _sub(brood, queen, dt, feeding, rng=None, cared=True, dead=None):
             size = larva_size(b)
             if b["age"] >= C.LARVA_D * C.LIFE_DAY_S and b["fed"] >= 1.0:
                 b["stage"], b["age"], b["fed"] = "pupa", 0.0, 0.0
+                undress(b)
                 b["hunger"] = 0.0
                 changed = True
             elif larva_size({"age": b["age"] - dt}) != size:
@@ -191,6 +223,7 @@ def _sub(brood, queen, dt, feeding, rng=None, cared=True, dead=None):
             continue
         if st == "egg" and b["age"] >= C.EGG_D * C.LIFE_DAY_S:
             b["stage"], b["age"], b["fed"] = "larva", 0.0, 0.0
+            undress(b)
             b["hunger"], b["neglect"] = 0.0, 0.0
             changed = True
         elif st == "pupa" and b["age"] >= C.PUPA_D * C.LIFE_DAY_S and cared:

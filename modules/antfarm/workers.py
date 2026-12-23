@@ -677,6 +677,7 @@ def _run_nurse(a, dt, col):
         if arrived(col.world, f.dist, a.x, a.y):
             b = a.held
             b["pile"] = i
+            B.undress(b)
             col.brood.append(b)
             col.brood_rev += 1
             if a.carrying == "brood":
