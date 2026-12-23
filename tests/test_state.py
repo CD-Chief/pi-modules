@@ -547,3 +547,16 @@ def test_old_room_without_grow_keys_loads():
     back = state._room_from_dict(state._room_to_dict(r))
     assert back == r and "seed" not in back
     assert RM.growing_chamber(None, type("N", (), {"rooms": [back]})()) == []
+
+
+def test_pantry_roundtrips_finished_and_growing(monkeypatch):
+    from test_pantry import colony, finish_pantry
+    w, col = colony(monkeypatch)
+    i = finish_pantry(w, col)
+    assert col.stats()["pantry"] == i and col.stats()["pantry_cells"] > 0
+    clear_trails(col)
+    w2, c2, _ = state.restore(roundtrip(state.snapshot(w, col, 1.0)))
+    assert c2.pantry() == i and c2.nest.rooms[i - 1]["shape"] == "pantry"
+    assert c2.stats()["pantry_cells"] == col.stats()["pantry_cells"]
+    c2.nest.rooms[i - 1]["done"] = False          # a pantry being grown reloads unfinished
+    assert c2.pantry() == 0 and not c2.pantry_due()

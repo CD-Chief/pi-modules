@@ -546,6 +546,11 @@ class Colony:
                 return i + 1
         return 0
 
+    def pantry_cells(self):
+        """Open chamber cells of the finished pantry, 0 without one."""
+        i = self.pantry()
+        return len(RM.chamber_cells(self.world, self.nest.rooms[i - 1])) if i else 0
+
     def pantry_due(self):
         """Open nest, no pantry room yet (finished or not), PANTRY_N born workers."""
         n = self.nest
@@ -1315,12 +1320,14 @@ class Colony:
         if n is None:
             return {"rooms": 0, "room_cells": 0, "room_need": RM.room_need(self),
                     "room_work": 0, "room_fails": self.room_fails,
-                    "pupae_moved": self.pupae_moved, "crowd": 0.0, "room_grow": 0}
+                    "pupae_moved": self.pupae_moved, "crowd": 0.0, "room_grow": 0,
+                    "pantry": 0, "pantry_cells": 0}
         return {"rooms": sum(1 for r in n.rooms if r["done"]),
                 "room_cells": RM.room_cells(n, self.world), "room_need": RM.room_need(self),
                 "room_work": len(n.work), "room_fails": self.room_fails,
                 "pupae_moved": self.pupae_moved, "crowd": round(RM.crowd(self), 2),
-                "room_grow": len(RM.growing_chamber(self.world, n))}
+                "room_grow": len(RM.growing_chamber(self.world, n)),
+                "pantry": self.pantry(), "pantry_cells": self.pantry_cells()}
 
     def refuse_stats(self):
         born = [a for a in self.workers if a.role != "test"]

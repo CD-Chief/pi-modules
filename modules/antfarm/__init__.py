@@ -384,6 +384,8 @@ class AntFarm(Module):
             "pupae_moved": c.get("pupae_moved", 0),
             "crowd": c.get("crowd", 0.0),
             "room_grow": c.get("room_grow", 0),
+            "pantry": c.get("pantry", 0),
+            "pantry_cells": c.get("pantry_cells", 0),
             "rest_stack": c.get("rest_stack", 0),
             "pose_flips": c.get("pose_flips", 0),
             "relaxed": c.get("relaxed", 0),
