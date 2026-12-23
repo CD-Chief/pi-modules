@@ -746,3 +746,20 @@ Logs: `.run-block/logs/overnight-20261222-2243` (git-ignored). Full suite: CI on
 - Chosen: a transient `traits_saved` attribute; tests set `col.traits["climb_p"] = 0.0`. Nothing new on screen.
 - Files: `modules/antfarm/state.py`, `__init__.py`, `tests/test_forage.py`, `tests/test_keen.py`.
 - Work to change later: small. Provisional (overnight). No demo.
+
+## Overnight run summary, 2026-12-23 19:22 to 19:47 (25 min)
+
+Stopped: /build docs/plans/phase-11-block-6.md left uncommitted changes. Resume by hand: claude --resume 5e9a72ba-1dda-4c55-9566-6ad347223e61
+
+Commits:
+
+- ee19ea4 Phase 11 block 6: decisions, status, owner review, roadmap
+- 3428d94 Tests turn climbing off through the climb_p trait
+- b2f6761 Nests judge: JACCARD_MAX back to 0.5
+- 89072db Pantry and chamber shape by trait: heap base, width, gallery depth, grow exponent per room
+- dc82b08 Climbing by trait: searcher and follower chances, one follower roll per visit
+- 8223645 Extra entrances by trait: exit_at list, rooms tried in random order, looser limits
+- 0f10b33 Add world traits: roll, save, load, log and tool
+- 7b2aac3 Add world traits: roll, save, load, log and tool
+
+Logs: `.run-block/logs/overnight-20261223-1922` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
