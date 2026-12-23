@@ -437,6 +437,30 @@ def _fit(pupae, larvae, eggs, bottom, limit, max_w):
         w += WIDEN
 
 
+PUPA_STEP = 7      # px between cocoons in a heap (a 9 px cocoon overlaps its neighbour by 2)
+HEAP_ROW = 3       # px a heap row rises above the one below
+HEAP_ROWS = 3      # rows of the heap proper; leftovers go on one more row
+
+
+def _heap(pupae, bottom, max_w):
+    """Cocoons heaped against the wall: the bottom row starts at the wall (x 0) with base
+    cocoons, each row above holds one fewer and shifts half a step away from the wall. The
+    pupae beyond the three rows go on a fourth row."""
+    base = max(1, min(5, max_w // PUPA_STEP))
+    w, h = SIZES["pupa"]
+    out, k, r = [], 0, 0
+    while k < len(pupae):
+        cap = max(1, base - r) if r < HEAP_ROWS else len(pupae) - k
+        shift = (r * PUPA_STEP) // 2
+        top = bottom - h - r * HEAP_ROW
+        for j, b in enumerate(pupae[k:k + cap]):
+            x = -(shift + j * PUPA_STEP)
+            out.append((b, x - w + 1, top))
+        k += cap
+        r += 1
+    return out
+
+
 def _layout_one(brood, nest, i):
     floor, side = pile_floor(nest, i)
     ax, ay = pile_anchor(nest, i)
@@ -447,7 +471,10 @@ def _layout_one(brood, nest, i):
     pupae = [b for b in brood if b["stage"] == "pupa"]
     larvae = sorted((b for b in brood if b["stage"] == "larva"), key=lambda b: -b["age"])
     eggs = [b for b in brood if b["stage"] == "egg"]
-    pile, egg_pos = _fit(pupae, larvae, eggs, bottom, limit, max_w)
+    if i > 0 and pupae and not larvae and not eggs:
+        pile, egg_pos = _heap(pupae, bottom, max_w), []
+    else:
+        pile, egg_pos = _fit(pupae, larvae, eggs, bottom, limit, max_w)
     out = []
     for b, left, top in pile + egg_pos:
         w = SIZES[size_key(b)][0]

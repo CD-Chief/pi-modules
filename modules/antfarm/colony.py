@@ -33,7 +33,8 @@ class Queen(Ant):
     __slots__ = ("phase", "fx", "fy", "sx", "sy", "lx", "ly", "side", "winged",
                  "wing_frame", "extra", "delay", "t", "site", "shed_at",
                  "dx", "task_speed",
-                 "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause")
+                 "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause",
+                 "walk_at")
 
     @classmethod
     def arrive(cls, world, rng):
@@ -73,6 +74,7 @@ class Queen(Ant):
         q.age = 0.0
         q.alone_t = 0.0
         q.cause = ""
+        q.walk_at = 0.0
         return q
 
     def _snap(self):
@@ -269,6 +271,8 @@ class Queen(Ant):
             if self.phase == "colony":
                 if B.want_lay_open(self, col.brood, *col.lay_counts(), *col.lay_food()):
                     self._visit("lay")
+                elif self._start_walk(world, rng, col):
+                    pass
                 else:
                     self.dir = 4 if self.dir == 0 else 0
                     self.heading = self.dir
@@ -283,6 +287,11 @@ class Queen(Ant):
                 self.dir = 4 if self.dir == 0 else 0
                 self.heading = self.dir
                 self.timer = rng.uniform(*C.SEALED_REST_S)
+        elif task == "walk":
+            self.timer -= dt
+            tx, ty = self.target
+            if self.timer <= 0 or self.walk_to(dt, world, rng, tx, ty, C.QUEEN_WALK_SPEED) is None:
+                self._rest(rng)
         elif self.timer < 0:
             f = col.pile_field(0)
             if arrived(world, f.dist, self.x, self.y):
@@ -311,6 +320,29 @@ class Queen(Ant):
                         self.reserve = min(1.0, self.reserve + C.EGG_COST / 2)
                         break
             self._rest(rng)
+
+    def _start_walk(self, world, rng, col):
+        """From rest, colony phase: every QUEEN_WALK_EVERY_S a short slow walk along her
+        chamber floor. The first rest only sets the time. True when a walk starts."""
+        if self.walk_at <= 0:
+            self.walk_at = self.sealed_t + rng.uniform(*C.QUEEN_WALK_EVERY_S)
+            return False
+        if self.sealed_t < self.walk_at:
+            return False
+        self.walk_at = self.sealed_t + rng.uniform(*C.QUEEN_WALK_EVERY_S)
+        dx = rng.randint(*C.QUEEN_WALK_CELLS)
+        cells = []
+        for x, y in col.nest.floor:
+            if abs(x - self.x) == dx and world.walk[y * C.GRID_W + x]:
+                cells.append((x, y))
+        if not cells:
+            return False
+        self.target = rng.choice(sorted(cells))
+        self.task = "walk"
+        self.timer = C.QUEEN_WALK_MAX_S
+        self.pause = 0
+        col.queen_walks += 1
+        return True
 
     def _rest(self, rng):
         self.task = "rest"
@@ -343,6 +375,7 @@ class Colony:
         self.cover_need_d = 0.0
         self.cover_given_d = 0.0
         self.nurse_food = 0.0       # food passed from nurse crops to larvae and the queen
+        self.queen_walks = 0        # walks the queen started (phase 9 block 3)
         self.prey_fed = 0           # prey bits that fed larvae at the pile (phase 9 block 3)
         self.prey_food = 0.0        # food the larvae took from prey bits
         self.reach_now = self.reach_last = 0   # farthest worker above ground, this and last minute
@@ -663,10 +696,17 @@ class Colony:
         if not n.work and n.rooms and not n.rooms[-1]["done"]:
             n.rooms[-1]["done"] = True
             changed = True
-        if (n.work or len(n.rooms) >= C.ROOM_MAX
-                or RM.room_need(self) <= C.ROOM_FILL * RM.room_cells(n, w)):
+        if n.work or len(n.rooms) >= C.ROOM_MAX:
             return changed
-        site = RM.plan_room(w, n, self.rng)
+        width = None
+        if RM.room_need(self) <= C.ROOM_FILL * RM.room_cells(n, w):
+            # A young nest has no finished room yet: its pupae get a small one of their own.
+            if self.finished() or not any(
+                    b["stage"] == "pupa" or (b["stage"] == "larva" and b["fed"] >= 1.0)
+                    for b in self.brood):
+                return changed
+            width = C.PUPA_ROOM_W
+        site = RM.plan_room(w, n, self.rng, width)
         if site is None:
             self.room_fails += 1
             return changed
@@ -1080,7 +1120,7 @@ class Colony:
                 "sharing": sum(1 for a in self.workers if a.share_t > 0),
                 "nurse_feeds": self.nurse_feeds, "queen_feeds": self.queen_feeds,
                 "nurse_food": round(self.nurse_food, 3),
-                "prey_fed": self.prey_fed, "prey_food": round(self.prey_food, 3),
+                "queen_walks": self.queen_walks, "prey_fed": self.prey_fed, "prey_food": round(self.prey_food, 3),
                 "feed_cover": round(self.feed_cover, 3)}
 
     def reach_stats(self):

@@ -394,6 +394,7 @@ class AntFarm(Module):
             "nurse_feeds": c.get("nurse_feeds", 0),
             "queen_feeds": c.get("queen_feeds", 0),
             "nurse_food": c.get("nurse_food", 0.0),
+            "queen_walks": c.get("queen_walks", 0),
             "prey_fed": c.get("prey_fed", 0),
             "prey_food": c.get("prey_food", 0.0),
             "feed_cover": c.get("feed_cover", 1.0),

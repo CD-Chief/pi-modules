@@ -23,7 +23,7 @@ ANT_DEFAULTS = {"age": 0.0, "small": False, "reserve": 1.0, "laid": 0, "eaten": 
                 "liberty": 0.0, "trail_t": 0.0, "trail_wait": 0.0,
                 "prev_n": None, "reach": 0.0, "side": 0,
                 "crop": 0.0, "share_t": 0.0, "share_food": False, "asks": 0,
-                "far": 0.0, "prey_left": 0.0}
+                "far": 0.0, "prey_left": 0.0, "walk_at": 0.0}
 
 
 def _slots(cls):
@@ -136,7 +136,7 @@ def colony_to_dict(c):
             "share_others": c.share_others, "asks": c.asks,
             "nurse_feeds": c.nurse_feeds, "queen_feeds": c.queen_feeds,
             "nurse_food": c.nurse_food,
-            "prey_fed": c.prey_fed, "prey_food": c.prey_food,
+            "queen_walks": c.queen_walks, "prey_fed": c.prey_fed, "prey_food": c.prey_food,
             "brood": [dict(b) for b in c.brood], "born": c.born, "brood_acc": c.brood_acc,
             "food": c.food, "finds": c.finds,
             "foods": [dict(f) for f in c.foods], "food_next": c.food_next,
@@ -190,6 +190,7 @@ def colony_from_dict(d, world):
     c.nurse_feeds = d.get("nurse_feeds", 0)
     c.queen_feeds = d.get("queen_feeds", 0)
     c.nurse_food = d.get("nurse_food", 0.0)
+    c.queen_walks = d.get("queen_walks", 0)
     c.prey_fed = d.get("prey_fed", 0)
     c.prey_food = d.get("prey_food", 0.0)
     c.feed_cover, c.cover_need_d, c.cover_given_d = 1.0, 0.0, 0.0   # recomputed, not saved
@@ -305,7 +306,8 @@ NOT_COORD = {
             "role_t", "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait",
             "reach", "side", "prev_n", "crop", "share_t", "share_food", "asks", "far", "prey_left"),
     "queen": ("phase", "side", "winged", "wing_frame", "extra", "delay", "t", "task_speed",
-              "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause"),
+              "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause",
+              "walk_at"),
     "nest": ("side", "shift", "dug", "opened", "rooms"),
     "room": ("kind", "side", "path", "done", "tunnel"),
     "item": ("kind", "t", "dumped", "dir", "small", "queen"),

@@ -73,8 +73,8 @@ def _site(kind, tun, cells, side, near, wdt, yf, path):
             "floor_y": yf, "path": path, "done": False, "tunnel": len(tun)}
 
 
-def candidate(parent, kind, rng):
-    wdt, h = rng.randint(*C.ROOM_W), rng.randint(*C.ROOM_H)
+def candidate(parent, kind, rng, w=None):
+    wdt, h = rng.randint(*(w or C.ROOM_W)), rng.randint(*C.ROOM_H)
     tw = C.TUNNEL_W
     fy = parent["floor_y"]
     if kind == "chain":          # down from the far end, the chamber runs back
@@ -109,14 +109,14 @@ def parents(nest):
     return [founding(nest)] + [r for r in nest.rooms if r["done"]]
 
 
-def candidates(world, nest, rng):
+def candidates(world, nest, rng, w=None):
     ps = parents(nest)
     weights = [C.ROOM_KINDS[k] for k in KINDS]
     out = []
     for _ in range(C.ROOM_TRIES):
         p = rng.choice(ps)
         kind = rng.choices(KINDS, weights)[0]
-        out.append(candidate(p, kind, rng))
+        out.append(candidate(p, kind, rng, w))
     return out
 
 
@@ -177,9 +177,9 @@ def valid(world, nest, site):
     return True
 
 
-def plan_room(world, nest, rng):
-    """A random valid candidate, or None."""
-    ok = [s for s in candidates(world, nest, rng) if valid(world, nest, s)]
+def plan_room(world, nest, rng, w=None):
+    """A random valid candidate (width range w, default ROOM_W), or None."""
+    ok = [s for s in candidates(world, nest, rng, w) if valid(world, nest, s)]
     return rng.choice(ok) if ok else None
 
 
