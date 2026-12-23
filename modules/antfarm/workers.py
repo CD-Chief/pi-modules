@@ -440,6 +440,75 @@ def _run_feed(a, dt, col):
     _hold_feed(a, col, "larva")
 
 
+def court_cap(col):
+    """Tenders the queen may have round her: 2 to 4 by the workers, none outside the
+    colony phase."""
+    if col.queen.phase != "colony":
+        return 0
+    lo, hi = C.COURT_N
+    return min(hi, max(lo, len(col.workers) // C.COURT_PER))
+
+
+def _danger(col):
+    return any(b["stage"] == "larva" and b.get("hunger", 0.0) >= C.LARVA_DANGER
+               for b in col.brood)
+
+
+def _can_court(col):
+    cap = court_cap(col)
+    if cap <= 0 or _danger(col):
+        return False
+    return sum(1 for x in col.workers if x.task == "court") < cap
+
+
+def court_slot(col, k):
+    """The cell of slot k round the queen, on her row: 0 her head side near, 1 behind her
+    near, 2 head side far, 3 behind far. A cell that is not walkable takes the nearest
+    walkable one within 2 columns, else None."""
+    q = col.queen
+    head = 1 if q.dir == 0 else -1
+    d = C.COURT_DX[k // 2]
+    x0 = q.x + (head if k % 2 == 0 else -head) * d
+    world = col.world
+    for off in (0, 1, -1, 2, -2):
+        x = x0 + off
+        if 0 <= x < C.GRID_W and world.walk[q.y * C.GRID_W + x]:
+            return x, q.y
+    return None
+
+
+def _run_court(a, dt, col):
+    """A tender stands in its slot round the queen facing her, grooming (a one-tick frame
+    twitch every GROOM_S), and feeds her when she is hungry and its crop has food."""
+    q = col.queen
+    a.timer -= dt
+    if a.timer <= 0 or _danger(col) or col.queen.phase != "colony":
+        go_home(a, col)
+        return
+    if a.crop >= C.SHARE_MIN and queen_hungry(col):
+        a.task = "queen"
+        a.timer = C.FEED_MAX_S
+        return
+    rank = 0
+    for x in col.workers:
+        if x is a:
+            break
+        if x.task == "court":
+            rank += 1
+    slot = court_slot(col, rank) if rank < C.COURT_N[1] else None
+    if slot is not None and (a.x, a.y) != slot:
+        if a.walk_to(dt, col.world, col.rng, slot[0], slot[1], a.speed) is not None:
+            return
+    if a.frame == 1:
+        a.frame = 0
+        return
+    _face(a, q.x)
+    a.trail_wait -= dt
+    if a.trail_wait <= 0:
+        a.frame = 1
+        a.trail_wait = col.rng.uniform(*C.GROOM_S)
+
+
 def _run_nurse(a, dt, col):
     if a.task == "fill":
         _fill(a, dt, col)
@@ -463,10 +532,17 @@ def _run_nurse(a, dt, col):
                 a.timer = col.rng.uniform(*C.TEND_S)
         else:
             a.seek(dt, col.world, col.rng, f.dist, a.speed)
+    elif a.task == "court":
+        _run_court(a, dt, col)
     elif a.task == "tend":
         a.timer -= dt
         if a.timer <= 0 and not _take_pupa(a, col):
-            go_home(a, col)
+            if _can_court(col):
+                a.task = "court"
+                a.timer = col.rng.uniform(*C.COURT_S)
+                a.trail_wait = col.rng.uniform(*C.GROOM_S)
+            else:
+                go_home(a, col)
     elif a.task == "move":
         i = a.target[0]
         f = col.pile_field(i)
