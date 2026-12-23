@@ -119,6 +119,8 @@ All additive, read by absence or `.get`; save format stays 1.
 
 ## Next steps
 
+Block 1 is done (review round 2, no blocking findings, CI run 51232102955 passed). Next: block 2.
+
 ```
 /clear
 ```
@@ -126,8 +128,8 @@ All additive, read by absence or `.get`; save format stays 1.
 /model opus
 ```
 ```
-/review-block docs/plans/phase-10-block-1.md
+/plan-next phase 10
 ```
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-10-block-1.md
+pwsh scripts/run-block.ps1 docs/plans/phase-10-block-2.md -OpusEffort medium
 ```

@@ -18,3 +18,10 @@ Checked and fine: CI run 51227937590 (commit 9c7391d, push of dev): failed, 3 fa
 3. fixed, 9fd9a80: seed pinned to 7 (3, 6, 7 pass; 4 fails), comment updated.
 4. skipped: minor; the owner can look at a gallery on the device.
 5. fixed with 1: blob cells shared with the tunnel stay in the chamber (the box keeps them).
+
+## Round 2, 2026-12-23, against main...HEAD (40e8d18)
+1. [minor] docs/plans/phase-10-block-1.md step 6: the three new-world screenshot runs (seeds 1 to 3) are still not run (carried from round 1, finding 4); the live-nest screenshot stands in. The owner may look at a gallery on the device.
+
+Verdict: No blocking findings
+
+Checked and fine: CI run 51232102955 (commit 40e8d18, push of dev): passed (lint and full suite). Round 1 findings: 1 fixed in `chamber_cells` (cells past the tunnel plus the seed blob box, x within 2 and y within 1 of the seed, from `GROW_SEED`; blob cells shared with the tunnel stay in), new test `test_grown_chamber_leaves_the_tunnel_out` (beside room, seed 1) checks chamber cells and floor against the tunnel; `test_rest_spread.py` passes on CI. 2 fixed: `grown_colony` clears `n.rooms` and `n.work`, so the pile test reads its own site. 3 fixed: trail test seed 7, comment updated. 5 fixed with 1. No new code paths in the fix beyond `chamber_cells`, which `_rebuild` and `grow_finish` already call.
