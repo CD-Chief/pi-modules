@@ -249,12 +249,12 @@ REFUSE_MAX = 20             # dropped refuse items at most (owner 2026-12-09: wa
 REFUSE = ("body", "case", "husk")
 
 # New chambers and brood by stage (phase 3 block 4). Cells unless noted.
-ROOM_ANT = 10               # room needed per born worker (6 until 2026-12-09: too crowded)
+ROOM_ANT = 16               # room needed per born worker (6 until 2026-12-09, 10 until 2026-12-23: roomier nest)
 ROOM_BROOD = 2              # per brood item
 ROOM_QUEEN = 20
 ROOM_FILL = 0.8             # plan a chamber when need passes this share of the room
 ROOM_CHECK_S = 30.0         # sim s between checks
-ROOM_MAX = 8                # new chambers at most
+ROOM_MAX = 10               # new chambers at most (8 until 2026-12-23)
 ROOM_W = (18, 28)
 PUPA_ROOM_W = (14, 18)      # a small chamber for pupae in a young nest
 ROOM_H = (4, 6)
@@ -269,8 +269,10 @@ ROOM_GAP = 3                # solid cells kept from other open cells
 ROOM_EDGE = 3               # columns kept from the screen edges
 ROOM_TOP = 12               # chamber top rows below the surface, at least
 ROOM_CLAY = 2               # rows kept above the clay start
-ROOM_PATH_MAX = 140         # estimated walk from the entrance to a far end
+ROOM_PATH_MAX = 220         # estimated walk from the entrance to a far end (140 until 2026-12-23: wider chambers)
 DIG_ROOM_STIM = 0.6
+ROOM_STOP = 0.6             # a growing room is finished once crowding falls under this
+ROOM_MIN_CELLS = 120        # chamber cells a growing room has before ROOM_STOP counts
 # Grown chambers (phase 10 block 1): a seed blob, then diggers pick wall cells by weight.
 GROW_SEED = (5, 3)          # seed blob width and height
 GROW_LOBE = 1.0             # how much recent digging next to a cell raises its weight

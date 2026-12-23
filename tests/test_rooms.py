@@ -341,3 +341,112 @@ def test_ordinary_candidate_still_valid():
     w, n = founded(4)
     rng = random.Random(9)
     assert RM.plan_room(w, n, rng) is not None
+
+
+# Grown rooms: diggers pick the wall cells.
+
+def grown_colony(monkeypatch, seed, small=True, need=None):
+    from modules.antfarm import roles as R
+    from tests.test_opening import fast, opened_colony
+    fast(monkeypatch)
+    w, col = opened_colony(seed)
+    n = col.nest
+    site = RM.plan_room(w, n, random.Random(seed), small)
+    assert site is not None and "seed" in site
+    n.rooms.append(site)
+    n.work = RM.work_cells(w, site)
+    monkeypatch.setattr(R, "pick_role", lambda a, stim, rng: "dig")
+    for a in col.workers:
+        a.role, a.task, a.life_d = "dig", "", 1e9
+    if need is not None:
+        monkeypatch.setattr(RM, "room_need", lambda c: need)
+    return w, col, site
+
+
+def run_until_done(col, site, limit=9000.0):
+    t = 0.0
+    while t < limit and not site["done"]:
+        col.food = C.FOOD_MAX
+        col.update(0.5)
+        t += 0.5
+    return t
+
+
+@pytest.mark.parametrize("seed", [1, 2])
+def test_diggers_grow_a_small_room_to_its_target(monkeypatch, seed):
+    w, col, site = grown_colony(monkeypatch, seed)
+    blob = len(site["cells"])
+    run_until_done(col, site)
+    assert site["done"]
+    assert len(RM.chamber_cells(w, site)) >= site["target"]
+    assert len(site["cells"]) > blob
+    assert site["far_y"] == site["floor_y"] and w.is_open(site["far"], site["far_y"])
+    assert RM.growing(col.nest) is None
+
+
+def test_growing_room_counts_in_the_room_cells(monkeypatch):
+    w, col, site = grown_colony(monkeypatch, 1)
+    before = RM.room_cells(col.nest, w)
+    for c in site["cells"]:
+        w.dig(*c)
+    after = RM.room_cells(col.nest, w)
+    assert after > before
+
+
+def test_room_stops_early_when_not_crowded(monkeypatch):
+    w, col, site = grown_colony(monkeypatch, 1, small=False, need=0.0)
+    run_until_done(col, site)
+    assert site["done"]
+    have = len(RM.chamber_cells(w, site))
+    assert C.ROOM_MIN_CELLS <= have < site["target"]
+
+
+def test_finished_grown_room_works_as_a_pile(monkeypatch):
+    from modules.antfarm import brood as B
+    w, col, site = grown_colony(monkeypatch, 2)
+    run_until_done(col, site)
+    n = col.nest
+    assert site["done"]
+    floor, side = B.pile_floor(n, 1)
+    assert floor and side == site["side"]
+    ax, ay = B.pile_anchor(n, 1)
+    assert w.is_open(ax, ay)
+    assert B.chamber_top(n, 1) <= ay
+
+
+def test_old_style_site_still_digs_and_finishes(monkeypatch):
+    from tests.test_opening import fast, opened_colony
+    fast(monkeypatch)
+    w, col = opened_colony(1)
+    n = col.nest
+    site = RM.plan_room(w, n, random.Random(1), True)
+    site.pop("seed")
+    n.rooms.append(site)
+    n.work = RM.work_cells(w, site)
+    for c in n.work:
+        w.dig(*c)
+    col.room_acc = C.ROOM_CHECK_S
+    col.room_check(0.0)
+    assert site["done"]
+
+
+def test_crowd_counts_the_growing_room(monkeypatch):
+    w, col, site = grown_colony(monkeypatch, 1, need=100.0)
+    base = RM.crowd(col)
+    for c in site["cells"]:
+        w.dig(*c)
+    assert RM.crowd(col) < base
+    st = col.room_stats()
+    assert st["room_grow"] > 0 and st["crowd"] == round(RM.crowd(col), 2)
+
+
+def test_crowd_plans_at_09_not_at_07(monkeypatch):
+    from modules.antfarm.colony import Colony
+    for share, plans in ((0.9, True), (0.7, False)):
+        w, n = founded(6)
+        col = Colony(w, random.Random(1))
+        col.nest = n
+        room = RM.room_cells(n, w)
+        monkeypatch.setattr(RM, "room_need", lambda c, s=share, r=room: s * r)
+        col.room_check(C.ROOM_CHECK_S)
+        assert bool(n.rooms or col.room_fails) == plans

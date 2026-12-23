@@ -431,6 +431,7 @@ class Colony:
         self.room_fails = 0
         self.pupae_moved = 0
         self.room_acc = 0.0
+        self.grow_cache = RM.new_cache()   # wall and dig marks of the growing room (not saved)
         self.number = 1           # colonies so far in this run
         self.peak = 0             # most born workers at once
         self.start_t = 0.0        # sim time the colony began
@@ -691,30 +692,47 @@ class Colony:
         if n is None or not n.opened:
             return False
         changed = False
-        if n.work and not RM.has_work(w, n):
+        if n.work and not RM.work_left(w, n):
             n.work = []
-        if not n.work and n.rooms and not n.rooms[-1]["done"]:
+        r = RM.growing(n)
+        if r is not None and not n.work:
+            if self.grow_done(r):
+                RM.grow_finish(w, r)
+                self.grow_cache = RM.new_cache()
+                changed = True
+        elif not n.work and n.rooms and not n.rooms[-1]["done"]:
             n.rooms[-1]["done"] = True
             changed = True
-        if n.work or len(n.rooms) >= C.ROOM_MAX:
+        if n.work or RM.growing(n) is not None or len(n.rooms) >= C.ROOM_MAX:
             return changed
-        width = None
-        if RM.room_need(self) <= C.ROOM_FILL * RM.room_cells(n, w):
+        small = False
+        if RM.crowd(self) <= C.ROOM_FILL:
             # A young nest has no finished room yet: its pupae get a small one of their own.
             if self.finished() or not any(
                     b["stage"] == "pupa" or (b["stage"] == "larva" and b["fed"] >= 1.0)
                     for b in self.brood):
                 return changed
-            width = C.PUPA_ROOM_W
-        site = RM.plan_room(w, n, self.rng, width)
+            small = True
+        site = RM.plan_room(w, n, self.rng, small)
         if site is None:
             self.room_fails += 1
             return changed
         n.rooms.append(site)
+        self.grow_cache = RM.new_cache()
         n.work = RM.work_cells(w, site)
         if not n.work:
             site["done"] = True
         return True
+
+    def grow_done(self, r):
+        """A growing room is done at its target, when crowding is low enough after
+        ROOM_MIN_CELLS, or when no valid wall cell is left."""
+        have = len(RM.chamber_cells(self.world, r))
+        if have >= r["target"]:
+            return True
+        if have >= C.ROOM_MIN_CELLS and RM.crowd(self) < C.ROOM_STOP:
+            return True
+        return not RM.grow_faces(self.world, r, self.grow_cache, self.rng, 1)
 
     def opened_check(self):
         n = self.nest
@@ -1167,11 +1185,12 @@ class Colony:
         if n is None:
             return {"rooms": 0, "room_cells": 0, "room_need": RM.room_need(self),
                     "room_work": 0, "room_fails": self.room_fails,
-                    "pupae_moved": self.pupae_moved}
+                    "pupae_moved": self.pupae_moved, "crowd": 0.0, "room_grow": 0}
         return {"rooms": sum(1 for r in n.rooms if r["done"]),
                 "room_cells": RM.room_cells(n, self.world), "room_need": RM.room_need(self),
                 "room_work": len(n.work), "room_fails": self.room_fails,
-                "pupae_moved": self.pupae_moved}
+                "pupae_moved": self.pupae_moved, "crowd": round(RM.crowd(self), 2),
+                "room_grow": len(RM.growing_chamber(self.world, n))}
 
     def refuse_stats(self):
         born = [a for a in self.workers if a.role != "test"]
