@@ -5,6 +5,7 @@ from . import config as C
 from .ants import Ant
 from .colony import Colony, Queen
 from .events import Events
+from . import aphids as AP
 from . import food as FD
 from . import workers as WK
 from .nav import Nav
@@ -24,7 +25,8 @@ ANT_DEFAULTS = {"age": 0.0, "small": False, "reserve": 1.0, "laid": 0, "eaten": 
                 "liberty": 0.0, "trail_t": 0.0, "trail_wait": 0.0,
                 "prev_n": None, "reach": 0.0, "side": 0,
                 "crop": 0.0, "share_t": 0.0, "share_food": False, "asks": 0,
-                "far": 0.0, "prey_left": 0.0, "walk_at": 0.0, "keen": False}
+                "far": 0.0, "prey_left": 0.0, "walk_at": 0.0, "keen": False,
+                "climb": 0.0, "perch": -1, "climb_to": 0.0}
 
 
 def _slots(cls):
@@ -159,6 +161,7 @@ def colony_to_dict(c):
             "settle_acc": c.settle_acc, "version": c.version,
             "washed": c.washed, "slid": c.slid, "wash_acc": c.wash_acc,
             "pose_flips": c.pose_flips,
+            "aphid_dew": list(c.aphid_dew), "climbs": c.climbs, "milks": c.milks,
             "scouts": c.scouts, "far_loads": c.far_loads, "reach_now": c.reach_now, "reach_last": c.reach_last,
             "reach_t": c.reach_t,
             "share_acc": c.share_acc, "shares": c.shares, "share_food": c.share_food,
@@ -215,6 +218,12 @@ def colony_from_dict(d, world):
     c.slid = d.get("slid", 0)
     c.wash_acc = d.get("wash_acc", 0.0)
     c.pose_flips = d.get("pose_flips", 0)
+    AP.setup(c)
+    dew = d.get("aphid_dew")
+    c.aphid_dew = [float(v) for v in dew] if dew is not None and len(dew) == len(c.clusters) \
+        else [float(C.APHID_DEW_MAX)] * len(c.clusters)
+    c.climbs = d.get("climbs", 0)
+    c.milks = d.get("milks", 0)
     c.scouts = d.get("scouts", 0)
     c.far_loads = d.get("far_loads", 0)
     c.dug_keen = c.dug_by = 0

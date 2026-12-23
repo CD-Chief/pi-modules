@@ -87,7 +87,8 @@ class Ant:
                  "acc", "pause", "bout", "hist", "hface", "vface", "age", "small",
                  "task", "timer", "target", "carrying", "role", "role_t",
                  "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait", "prev_n",
-                 "reach", "side", "crop", "share_t", "share_food", "asks", "far", "prey_left", "keen")
+                 "reach", "side", "crop", "share_t", "share_food", "asks", "far", "prey_left", "keen",
+                 "climb", "perch", "climb_to")
 
     def __init__(self, kind, x, y, heading, base_speed, rng, world=None):
         self.kind = kind
@@ -128,6 +129,9 @@ class Ant:
         self.share_food = False  # the share passes food (False: an empty ask)
         self.asks = 0           # nestmates it may still ask on this trip to eat
         self.keen = False       # a keen digger: takes up digging far more readily (phase 10 block 5)
+        self.climb = 0.0        # frame px up its stem (0 on the ground, phase 11 block 2)
+        self.perch = -1         # stem index while climbing; the column rolled while searching
+        self.climb_to = 0.0     # height it goes to; 0 coming down
         self.prey_left = 0.0    # food left in a carried prey bit while it is fed to larvae (phase 9 block 3)
 
     @property

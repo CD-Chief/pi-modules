@@ -30,6 +30,9 @@ def pick_room(a, col):
 def go_home(a, col):
     """Task home: walk to a chamber picked at random, then rest (and eat) there."""
     a.task = "home"
+    a.climb = 0.0              # a climber drops back to the ground
+    a.perch = -1
+    a.climb_to = 0.0
     pick_room(a, col)
 
 

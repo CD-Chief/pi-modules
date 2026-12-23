@@ -58,7 +58,7 @@ def recall(col):
     is; a cleaner on its way out drops at the chamber corner. Food carriers walk on."""
     w = col.world
     for a in _born(col):
-        if a.role == "forage" and a.task in ("out", "search", "trail"):
+        if a.role == "forage" and a.task in ("out", "search", "trail", "climb", "milk"):
             WK.go_home(a, col)
         elif a.role == "clean" and a.task == "dump" and WK.above_ground(w, a):
             WK._drop_refuse(a, col)

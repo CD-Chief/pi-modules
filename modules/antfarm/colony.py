@@ -1,6 +1,7 @@
 """The colony: the founding queen and, for checks, walking workers."""
 import math
 
+from . import aphids as AP
 from . import brood as B
 from . import config as C
 from . import food as FD
@@ -380,6 +381,10 @@ class Colony:
         self.events = Events()
         self.pose_flips = 0
         self.scouts = 0             # scout trips started (phase 8 fix 5)
+        AP.setup(self)
+        self.aphid_dew = [float(C.APHID_DEW_MAX)] * len(self.clusters)
+        self.climbs = 0             # climbs started (phase 11 block 2)
+        self.milks = 0              # loads milked from aphids
         self.dug_keen = 0           # cells dug by keen born workers (not saved)
         self.dug_by = 0             # cells dug by born workers (not saved)
         self.far_loads = 0          # loads taken past SCOUT_FAR[0] cells out (phase 9 fix 2)
@@ -1381,6 +1386,7 @@ class Colony:
             changed = True
         if FD.step(self, dt):
             changed = True
+        AP.step(self, dt)
         if self.fill_wait > 0.0:
             self.fill_wait = max(0.0, self.fill_wait - dt)
         if self.room_check(dt):
@@ -1443,7 +1449,12 @@ class Colony:
                 **self.level_stats(), "rest_stack": self.rest_stack(),
                 "pose_flips": self.pose_flips, "relaxed": self.relaxed,
                 "forage_range": WK.forage_range(self), **self.reach_stats(),
-                **self.share_stats()}
+                **self.share_stats(), **self.aphid_stats()}
+
+    def aphid_stats(self):
+        return {"climbs": self.climbs, "milks": self.milks,
+                "climbing": sum(1 for a in self.workers if a.climb > 0),
+                "aphid_dew": round(sum(self.aphid_dew), 2)}
 
     def share_stats(self):
         """Food passed mouth to mouth (cumulative), crops and ants in a share now."""
