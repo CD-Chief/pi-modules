@@ -6,8 +6,8 @@ from . import config as C
 STAGES = ("egg", "larva", "pupa")
 
 
-def new_egg(small=True):
-    return {"stage": "egg", "age": 0.0, "fed": 0.0, "pile": 0, "small": small,
+def new_egg(small=True, pile=0):
+    return {"stage": "egg", "age": 0.0, "fed": 0.0, "pile": pile, "small": small,
             "hunger": 0.0, "neglect": 0.0}
 
 

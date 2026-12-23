@@ -24,6 +24,8 @@ class Nest:
         self.opened = False
         self.rooms = []           # new chambers (rooms.py sites)
         self.work = []            # cells left to dig for the room being dug
+        self.home = 0             # the queen's pile: 0 the founding chamber, i the room rooms[i - 1]
+        self.home_to = None       # the pile she is walking to, or None
 
 
 def _cut(i, j):

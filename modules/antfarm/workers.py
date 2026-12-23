@@ -352,12 +352,12 @@ def _fill(a, dt, col):
 
 
 def _take_pupa(a, col):
-    """After tending: carry the oldest pupa of pile 0 to the nearest finished room with
+    """After tending: carry the oldest pupa of the home pile to the nearest finished room with
     room in its pile. False when there is none to move."""
     i = col.pupa_target()
     if i is None:
         return False
-    pupae = [b for b in col.brood if b["stage"] == "pupa" and B.pile_of(b, col.nest) == 0]
+    pupae = [b for b in col.brood if b["stage"] == "pupa" and B.pile_of(b, col.nest) == col.home()]
     if not pupae:
         return False
     b = max(pupae, key=lambda b: b["age"])
@@ -521,7 +521,7 @@ def _run_nurse(a, dt, col):
     elif a.task == "feed":
         _run_feed(a, dt, col)
     elif a.task == "pile":
-        f = col.pile_field(0)
+        f = col.pile_field()
         if arrived(col.world, f.dist, a.x, a.y):
             _face(a, col.pile_anchor()[0])
             if a.crop >= C.SHARE_MIN and hungry_larvae(col):
@@ -708,7 +708,7 @@ def _run_prey(a, dt, col):
     the larvae from prey_left (share_food marks that it stands there). Done when the bit is
     eaten (the crumb goes to the store, a husk lies at the pile), the time is out, or no
     larva wants food (the rest goes to the store as a normal unload)."""
-    f = col.pile_field(0)
+    f = col.pile_field()
     if not a.share_food:
         if arrived(col.world, f.dist, a.x, a.y):
             _face(a, col.pile_anchor()[0])
@@ -865,11 +865,11 @@ def refuse_field(col):
 
 
 def corner_field(col):
-    world, nest = col.world, col.nest
+    world = col.world
     ax = col.pile_anchor()[0]
 
     def sources():
-        cells = [c for c in nest.floor if world.walk[c[1] * C.GRID_W + c[0]]]
+        cells = [c for c in col.room_floor() if world.walk[c[1] * C.GRID_W + c[0]]]
         cells.sort(key=lambda c: -abs(c[0] - ax))
         return [(x, y, 0) for x, y in cells[:4]]
     return col.nav.field(("corner",), sources)

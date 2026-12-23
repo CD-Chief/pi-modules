@@ -293,7 +293,7 @@ class Queen(Ant):
             if self.timer <= 0 or self.walk_to(dt, world, rng, tx, ty, C.QUEEN_WALK_SPEED) is None:
                 self._rest(rng)
         elif self.timer < 0:
-            f = col.pile_field(0)
+            f = col.pile_field()
             if arrived(world, f.dist, self.x, self.y):
                 self.frame = 0
                 self.pause = 0
@@ -307,7 +307,7 @@ class Queen(Ant):
             if self.timer > 0:
                 return
             if task == "lay":
-                col.brood.append(B.new_egg(self.phase == "sealed"))
+                col.brood.append(B.new_egg(self.phase == "sealed", col.home()))
                 self.reserve = max(0.0, self.reserve - C.EGG_COST)
                 self.laid += 1
                 self.next_lay = B.day(self) + rng.uniform(
@@ -332,7 +332,7 @@ class Queen(Ant):
         self.walk_at = self.sealed_t + rng.uniform(*C.QUEEN_WALK_EVERY_S)
         dx = rng.randint(*C.QUEEN_WALK_CELLS)
         cells = []
-        for x, y in col.nest.floor:
+        for x, y in col.room_floor():
             if abs(x - self.x) == dx and world.walk[y * C.GRID_W + x]:
                 cells.append((x, y))
         if not cells:
@@ -473,22 +473,34 @@ class Colony:
 
     # Brood
 
-    def room_floor(self, i=0):
-        return B.pile_floor(self.nest, i)[0]
+    def home(self):
+        """The queen's pile: nest.home when it names a finished room, else 0."""
+        n = self.nest
+        i = getattr(n, "home", 0)
+        if n is not None and 0 < i <= len(n.rooms) and n.rooms[i - 1]["done"]:
+            return i
+        return 0
 
-    def pile_anchor(self, i=0):
-        """The floor cell of pile i farthest from where its chamber is entered."""
-        return B.pile_anchor(self.nest, i)
+    def room_floor(self, i=None):
+        return B.pile_floor(self.nest, self.home() if i is None else i)[0]
 
-    def pile_stand(self, i=0):
+    def pile_anchor(self, i=None):
+        """The floor cell of pile i (default the home pile) farthest from where its chamber is entered."""
+        return B.pile_anchor(self.nest, self.home() if i is None else i)
+
+    def pile_stand(self, i=None):
         """Floor cells PILE_STAND cells in from pile i's anchor, as nav sources."""
+        if i is None:
+            i = self.home()
         ax = self.pile_anchor(i)[0]
         lo, hi = C.PILE_STAND
         w = self.world
         return [(x, y, 0) for x, y in self.room_floor(i)
                 if lo <= abs(x - ax) <= hi and w.walk[y * C.GRID_W + x]]
 
-    def pile_field(self, i=0):
+    def pile_field(self, i=None):
+        if i is None:
+            i = self.home()
         return self.nav.field(("pile", i), lambda: self.pile_stand(i))
 
     def finished(self):
@@ -508,7 +520,8 @@ class Colony:
         for a in self.workers:
             if a.held is not None and a.target:
                 count[a.target[0]] = count.get(a.target[0], 0) + 1
-        ok = [i for i in self.finished() if count.get(i, 0) < C.PILE_CAP]
+        h = self.home()
+        ok = [i for i in self.finished() if i != h and count.get(i, 0) < C.PILE_CAP]
         return min(ok, key=lambda i: (n.rooms[i - 1]["path"], i)) if ok else None
 
     def lay_food(self):
