@@ -6,9 +6,9 @@ Updated 2026-12-23 (phase 11 block 8 reviewed).
 
 ## Where we are
 
-`main` is at 8ab46ef: phases 1 to 8 done and reviewed. Phases 9 (food sharing), 10 (nest digging) and 11 (living surface, part 2) are on `dev`; phase 10 is done and its merge waits for the owner.
+`main` is at 8a6e9bf: phases 1 to 11 merged (phases 9 to 11 on 2026-12-23). Phases 9 (food sharing), 10 (nest digging) and 11 (living surface, part 2) are on `dev`; phase 10 is done and its merge waits for the owner.
 
-Live farm: on 8939346 (2026-12-11), see `docs/live-farm.md`.
+Live farm: on ca4570d (2026-12-23), see `docs/live-farm.md`.
 
 ## Phase 11 (all blocks done; merge waits for the owner)
 

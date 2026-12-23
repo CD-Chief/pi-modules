@@ -27,6 +27,9 @@ How the farm on the screen runs, saves and gets updated. Phase 6 (appliance) rep
 | 2026-12-11 | 8939346 | phase 9 fix 2 (reviewed, CI passed): scouts roam far; resumed the new world (queen digging, day 0.3); backup `/home/pi/farm-data.backup-2026-12-11-fix2` |
 | 2026-12-20 | 8939346 | restarted by hand after the Pi was unplugged from 2026-12-12 03:17 (the save of 03:15 loaded; colony day 26, queen sealed; zero bytes trimmed from the end of `stats.jsonl`); backup `/home/pi/farm-data.backup-2026-12-20-unplug` |
 | 2026-12-20 | 8939346 | service installed (owner): hand-started farm stopped, `bash /home/pi/farm-live/scripts/appliance-install.sh`, started through the session launcher; from now on update with `systemctl --user stop antfarm` / `start antfarm`; backup `/home/pi/farm-data.backup-2026-12-20-service` |
+| 2026-12-23 | a302f22 | phases 9 to 11 (reviewed, merged into `main` as 8a6e9bf): food sharing, nest digging, shrubs, aphids, creatures, wind; resumed with 62 ants; backup `/home/pi/farm-data.backup-2026-12-23-phase11` |
+| 2026-12-23 | 7827acc | a302f22 plus shrubs drawn in front of the grass (owner); resumed with 64 ants; backup `/home/pi/farm-data.backup-2026-12-23-shrubs` |
+| 2026-12-23 | ca4570d | `dev`: phase 11 blocks 6 to 8 (reviewed, CI and lifecycle passed): world traits rolled on load (`exit_at` [49, 65], `pantry_base` 4, `grow_exp` 4.99, `lay_pace` 0.93), low brood heaps and varied cocoons; resumed with 65 ants (the oldest worker died of age a minute later); backup `/home/pi/farm-data.backup-2026-12-23-traits` |
 
 ## Install the service
 
