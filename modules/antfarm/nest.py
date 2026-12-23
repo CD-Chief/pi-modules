@@ -26,6 +26,32 @@ class Nest:
         self.work = []            # cells left to dig for the room being dug
         self.home = 0             # the queen's pile: 0 the founding chamber, i the room rooms[i - 1]
         self.home_to = None       # the pile she is walking to, or None
+        self.exits = []           # extra entrances (rooms.plan_exit dicts)
+
+    def in_keep(self, x):
+        """True for a column of the founding keep or of any exit's keep (planned or open)."""
+        if self.keep[0] <= x <= self.keep[1]:
+            return True
+        for e in self.exits:
+            if e["keep"][0] <= x <= e["keep"][1]:
+                return True
+        return False
+
+    def open_exits(self):
+        return [e for e in self.exits if e.get("done")]
+
+    def near_entrance(self, x):
+        """(x0, x1) of the founding shaft or the open exit whose columns are nearest x."""
+        best, bd = (self.x0, self.x1), self._gap(x, self.x0, self.x1)
+        for e in self.open_exits():
+            d = self._gap(x, e["x0"], e["x1"])
+            if d < bd:
+                best, bd = (e["x0"], e["x1"]), d
+        return best
+
+    @staticmethod
+    def _gap(x, x0, x1):
+        return x0 - x if x < x0 else (x - x1 if x > x1 else 0)
 
 
 def _cut(i, j):

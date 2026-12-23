@@ -666,7 +666,7 @@ def out_field(col, side=0, rng_x=None):
         lo, hi = (0, C.GRID_W) if rng_x is None else (max(0, cx - rng_x),
                                                      min(C.GRID_W, cx + rng_x + 1))
         for x in range(lo, hi):
-            if nest.keep[0] <= x <= nest.keep[1]:
+            if nest.in_keep(x):
                 continue
             if (side > 0 and x < nest.keep[0]) or (side < 0 and x > nest.keep[1]):
                 continue
@@ -816,7 +816,7 @@ def _run_forage(a, dt, col):
     if a.task == "out":
         if a.timer <= 0:
             new_trip(a, col)            # a new trip: side and time drawn on leaving
-        if above_ground(world, a) and not col.nest.keep[0] <= a.x <= col.nest.keep[1]:
+        if above_ground(world, a) and not col.nest.in_keep(a.x):
             a.task = "search"
             a.heading = 0 if a.side > 0 else 4
             return
@@ -991,7 +991,7 @@ def _run_clean(a, dt, col):
         else:
             a.seek(dt, world, rng, f.dist, a.speed)
     elif a.task == "out":
-        if above_ground(world, a) and not nest.keep[0] <= a.x <= nest.keep[1]:
+        if above_ground(world, a) and not nest.in_keep(a.x):
             a.task = "dump"
             a.timer = 0.0
             a.heading = 0 if a.x >= entrance_x(nest) else 4
@@ -1010,7 +1010,7 @@ def _run_clean(a, dt, col):
             a.seek(dt, world, rng, out_field(col, 0, forage_range(col)).dist, a.speed)
         else:
             Ant.update(a, dt, world, rng)
-        if (above_ground(world, a) and not nest.keep[0] <= a.x <= nest.keep[1]
+        if (above_ground(world, a) and not nest.in_keep(a.x)
                 and abs(a.x - cx) <= forage_range(col)):
             a.timer += dt
             p = C.DUMP_NEAR_P if near_midden(col, a.x, a.y) else C.DUMP_P

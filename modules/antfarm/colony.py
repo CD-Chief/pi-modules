@@ -905,7 +905,8 @@ class Colony:
 
     def spawn_grain(self, x, y, shade):
         nest, w = self.nest, self.world
-        s = 1 if x > (nest.x0 + nest.x1) / 2 else -1
+        e0, e1 = nest.near_entrance(x)
+        s = 1 if x > (e0 + e1) / 2 else -1
         for gx, gy in ((x + s, y), (x + s, y - 1), (x, y - 1)):
             if w.in_bounds(gx, gy) and w.material(gx, gy) == W.AIR:
                 w.set_cell(gx, gy, W.SPOIL, shade)
@@ -921,7 +922,7 @@ class Colony:
             return False
         self.settle_acc += dt
         w, rng = self.world, self.rng
-        keep = self.nest.keep if self.nest else (-1, -1)
+        nest = self.nest
         changed = False
         while self.settle_acc >= C.SETTLE_STEP_S and self.grains:
             self.settle_acc -= C.SETTLE_STEP_S
@@ -935,7 +936,7 @@ class Colony:
                     sides = (-1, 1) if rng.random() < 0.5 else (1, -1)
                     for sd in sides:
                         cx = x + sd
-                        if (0 <= cx < C.GRID_W and not keep[0] <= cx <= keep[1]
+                        if (0 <= cx < C.GRID_W and not (nest and nest.in_keep(cx))
                                 and y + 1 < C.GRID_H
                                 and w.material(cx, y + 1) == W.AIR
                                 and w.material(cx, y) == W.AIR):
@@ -1016,7 +1017,7 @@ class Colony:
         busy.update(f["x"] for f in self.foods)
 
         def free(x):
-            return not (nest.keep[0] <= x <= nest.keep[1]) and x not in busy
+            return not nest.in_keep(x) and x not in busy
         return free
 
     def _land(self, x):

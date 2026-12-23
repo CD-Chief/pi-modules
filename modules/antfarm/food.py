@@ -68,6 +68,16 @@ def _kind(rng):
     return rng.choices(names, weights=[C.FOOD_KINDS[k][1] for k in names])[0]
 
 
+def _outside_keep(nest, x):
+    """The nearest column outside every keep, stepping outward both ways (right first on a
+    tie, as the founding rule did); -1 when none is in range."""
+    for d in range(1, C.GRID_W):
+        for cx in (x + d, x - d):
+            if 0 <= cx < C.GRID_W and not nest.in_keep(cx):
+                return cx
+    return -1
+
+
 def drop(col, x, y):
     """A tap at cell (x, y): one item dropped on the surface of column x when the tap is in
     the sky or at most FOOD_TAP_BELOW cells under the surface. A column in the nest's keep
@@ -78,9 +88,8 @@ def drop(col, x, y):
         return None
     if y >= world.surface[x] + C.FOOD_TAP_BELOW:
         return None
-    k0, k1 = nest.keep
-    if k0 <= x <= k1:
-        x = k0 - 1 if x - k0 < k1 - x or k1 + 1 >= C.GRID_W else k1 + 1
+    if nest.in_keep(x):
+        x = _outside_keep(nest, x)
     if not 0 <= x < C.GRID_W:
         return None
     if sum(1 for it in col.foods if it.get("dropped")) >= C.FOOD_DROP_MAX:
@@ -110,7 +119,7 @@ def spawn(col):
     lo, hi = 3, C.GRID_W - 4
     for _ in range(C.FOOD_TRIES):
         x = rng.randint(lo, hi)
-        if nest.keep[0] <= x <= nest.keep[1]:
+        if nest.in_keep(x):
             continue
         if any(abs(it["x"] - x) < C.FOOD_GAP for it in col.foods):
             continue

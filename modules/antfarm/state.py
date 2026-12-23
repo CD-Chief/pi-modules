@@ -81,10 +81,27 @@ def nest_to_dict(n):
     for k in _NEST_PAIRS:
         d[k] = [list(c) for c in d[k]]
     d["keep"] = list(d["keep"])
+    d["exits"] = [_exit_to_dict(e) for e in n.exits]
     d["ground"] = list(d["ground"])
     d["rooms"] = [_room_to_dict(r) for r in n.rooms]
     d["work"] = [list(c) for c in n.work]
     return d
+
+
+def _exit_to_dict(e):
+    d = dict(e)
+    d["cells"] = [list(c) for c in e["cells"]]
+    d["plug"] = [list(c) for c in e["plug"]]
+    d["keep"] = list(e["keep"])
+    return d
+
+
+def _exit_from_dict(d):
+    e = dict(d)
+    e["cells"] = [tuple(c) for c in d["cells"]]
+    e["plug"] = [tuple(c) for c in d["plug"]]
+    e["keep"] = tuple(d["keep"])
+    return e
 
 
 def _room_to_dict(r):
@@ -121,6 +138,8 @@ def nest_from_dict(d):
             v = list(v)
         elif k == "rooms":
             v = [_room_from_dict(r) for r in v]
+        elif k == "exits":
+            v = [_exit_from_dict(e) for e in v]
         elif k == "work":
             v = [tuple(c) for c in v]
         setattr(n, k, v)
@@ -322,7 +341,8 @@ NOT_COORD = {
     "queen": ("phase", "side", "winged", "wing_frame", "extra", "delay", "t", "task_speed",
               "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause",
               "walk_at"),
-    "nest": ("side", "shift", "dug", "opened", "rooms", "home", "home_to"),
+    "nest": ("side", "shift", "dug", "opened", "rooms", "home", "home_to",
+             "exits"),     # 400x240 saves predate exits; exit cells are never shifted
     "room": ("kind", "side", "path", "done", "tunnel", "shape", "half", "target"),
     "item": ("kind", "t", "dumped", "dir", "small", "queen"),
     "food": ("kind", "left", "t", "dropped"),

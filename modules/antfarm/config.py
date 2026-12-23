@@ -272,6 +272,16 @@ ROOM_GAP = 3                # solid cells kept from other open cells
 ROOM_EDGE = 3               # columns kept from the screen edges
 ROOM_TOP = 12               # chamber top rows below the surface, at least
 ROOM_CLAY = 2               # rows kept above the clay start
+EXIT_AT = (40, 55)          # born workers for the first and the second extra entrance
+EXIT_MAX = 2                # extra entrances
+EXIT_W = 2                  # shaft width
+EXIT_DEPTH = 30             # rows from the surface to the room top, at most
+EXIT_GAP = 30               # columns between an exit's keep and any other entrance's keep
+EXIT_KEEP = 1               # keep columns each side of an exit
+EXIT_TRIES = 12             # room tops tried per plan
+EXIT_SLANT = ROOM_SLANT     # shaft rows per sideways step
+EXIT_MOUND_DIST = (1, 2)    # spoil columns beyond the keep
+EXIT_MOUND_H = 3            # cone height above the old ground, rows
 ROOM_PATH_MAX = 220         # estimated walk from the entrance to a far end (140 until 2026-12-23: wider chambers)
 DIG_ROOM_STIM = 0.6
 ROOM_STOP = 0.6             # a growing room is finished once crowding falls under this
@@ -340,6 +350,7 @@ CAM_EVENTS = {
     "share": (4.0, 60.0, 3),
     "feed": (3.0, 60.0, 2),
     "home": (3.0, 60.0, 2),
+    "exit": (6.0, 90.0, 2),
 }
 CAM_EVENTS_MAX = 24
 CAM_MERGE_CELLS = 24     # same kind this close in cells, on both axes, is one event
