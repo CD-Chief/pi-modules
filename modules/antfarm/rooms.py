@@ -45,11 +45,13 @@ def growing(nest):
 
 
 def chamber_cells(world, site):
-    """Open cells of a grown site's chamber: past the tunnel, or in the seed rows."""
+    """Open cells of a grown site's chamber: past the tunnel, or inside the seed blob box."""
     n = site.get("tunnel", 0)
-    sy = site["seed"][1]
+    sx, sy = site["seed"]
+    hw, hh = C.GROW_SEED[0] // 2, C.GROW_SEED[1] // 2
     return [c for i, c in enumerate(site["cells"])
-            if world.is_open(*c) and (i >= n or c[1] >= sy - 1)]
+            if world.is_open(*c)
+            and (i >= n or (abs(c[0] - sx) <= hw and abs(c[1] - sy) <= hh))]
 
 
 def growing_chamber(world, nest):

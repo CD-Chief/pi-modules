@@ -351,6 +351,8 @@ def grown_colony(monkeypatch, seed, small=True, need=None):
     fast(monkeypatch)
     w, col = opened_colony(seed)
     n = col.nest
+    n.rooms.clear()
+    n.work = []
     site = RM.plan_room(w, n, random.Random(seed), small)
     assert site is not None and "seed" in site
     n.rooms.append(site)
@@ -450,3 +452,16 @@ def test_crowd_plans_at_09_not_at_07(monkeypatch):
         monkeypatch.setattr(RM, "room_need", lambda c, s=share, r=room: s * r)
         col.room_check(C.ROOM_CHECK_S)
         assert bool(n.rooms or col.room_fails) == plans
+
+
+def test_grown_chamber_leaves_the_tunnel_out(monkeypatch):
+    w, col, site = grown_colony(monkeypatch, 1, small=False, need=100.0)
+    assert site["kind"] == "beside"
+    run_until_done(col, site)
+    sx, sy = site["seed"]
+    hw, hh = C.GROW_SEED[0] // 2, C.GROW_SEED[1] // 2
+    tun = set(site["cells"][:site["tunnel"]])
+    inside = {(x, y) for x in range(sx - hw, sx + hw + 1) for y in range(sy - hh, sy + hh + 1)}
+    cells = set(RM.chamber_cells(w, site))
+    assert not ((cells & tun) - inside)
+    assert not any(c in tun and c not in inside for c in site["floor"])

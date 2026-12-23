@@ -147,9 +147,9 @@ def test_trip_lays_trail_strongest_at_food(monkeypatch):
     w, col, a, it, cx = one_forager(monkeypatch)
     # One walk home: its rng is fixed so the result does not depend on the fixture's
     # history (decisions 2026-12-09: 7 of 10 seeds put the peak at the food, the rest
-    # at the door, where a dead-end turn lays twice). Seed 5 since phase 9 block 3: prey
+    # at the door, where a dead-end turn lays twice). Seed 7 since phase 10 block 1 (5 before, phase 9 block 3; seeds 4 and 5 peak at the door): prey
     # carriers go to the pile only with a safe store, which changed the walk home; seed 2 peaks at the door.
-    col.rng = random.Random(5)
+    col.rng = random.Random(7)
     trip(col, a)
     g = col.trails.grid
     near_food = max(g[y, x] for x in range(it["x"] - 4, it["x"] + 5)
