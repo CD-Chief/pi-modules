@@ -118,12 +118,8 @@ None: block 8 is the last block of phase 11. After its review, phase 11 is done;
 
 ## Next steps
 
+No blocking findings (round 1, `docs/plans/phase-11-block-8-review.md`). Phase 11 is done; the merges of phases 10 and 11 into `main` wait for the owner (device checks in `docs/owner-todo.md`). Phase 12 only when the owner asks.
+
 ```
-/clear
-```
-```
-/model opus
-```
-```
-/review-block docs/plans/phase-11-block-8.md
+git checkout main && git merge --no-ff dev -m "Merge dev into main"
 ```

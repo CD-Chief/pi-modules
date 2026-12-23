@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 11 block 8 built).
+Updated 2026-12-23 (phase 11 block 8 reviewed).
 
 ## Where we are
 
@@ -10,7 +10,7 @@ Updated 2026-12-23 (phase 11 block 8 built).
 
 Live farm: on 8939346 (2026-12-11), see `docs/live-farm.md`.
 
-## Phase 11 (block 8 open; merge waits for the owner)
+## Phase 11 (all blocks done; merge waits for the owner)
 
 Shrubs with roots (4 per world), aphid clusters that ants climb to and milk, passing creatures (springtail, woodlouse, ladybird, beetle) and wind (sway, leaves and fluff). Saved keys: block 2's ant and colony keys, read with defaults. Block 5: leaves move on a fixed step (`DRIFT_STEP_S` 0.3), three missing creature tests written. Perf numbers: decisions.md (wind load accepted by the owner). CI: push run 51319142162 green; soak 51320186558 green; lifecycle now passes with the levels rule at 30 percent (block 7, run 51430336857).
 Open minors: draw2 noise in block 1, beetle turns same-way ants, no in-world creature or climber screenshot. Device checks: `docs/owner-todo.md`. The merge to `main` waits for the owner, after phase 10's.
@@ -18,7 +18,7 @@ Open minors: draw2 noise in block 1, beetle turns same-way ants, no in-world cre
 ## Next
 
 1. Phase 11 blocks 1 to 7 are built and reviewed; block 7 (colony traits) round 1 had no blocking findings, CI push run 51430396204 green, lifecycle run 51430336857 passed all rules.
-2. Phase 11 block 8 (brood look) is built: `docs/plans/phase-11-block-8.md`. Light checks pass; perf within 10 percent (draw1 +9 percent vs block 5). Review next. Noted for the review: founding chamber with a full store leaves about 10 px for brood (stacks high); three test deviations in decisions.md.
+2. Phase 11 block 8 (brood look) is built: `docs/plans/phase-11-block-8.md`. Light checks pass; perf within 10 percent (draw1 +9 percent vs block 5). Review round 1: no blocking findings, CI push run 51440146868 green. Open minor: founding chamber with a full store leaves about 10 px for brood (items stack on one spot).
 3. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Phase 12 (small animations, owner 2026-12-23) only when the owner asks; threats are now phase 13.
 
 ## Open owner decisions
