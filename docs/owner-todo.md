@@ -157,3 +157,9 @@ Things the owner does by hand.
 
 - Shrubs and roots at zoom 1 and 2, dusk tone, and a tunnel dug through a root (it should show as open tunnel). Is the sapling lost behind the grass? Tell the planner if shrubs should be taller or the grass shorter near them.
 - Draw time at zoom 2 (draw2 med 4.41 against 3.91 ms in one run on the Pi): `python3 tools/health.py`.
+
+## Phase 11 block 2: device checks (not run overnight)
+
+- Aphids on blades and shrub stems at zoom 2 and 3, an ant climbing up and down, the honeydew drop at a milking ant, the aphids camera shot (`aphids` event, zoom 3). Are the aphids too pale on the light blades (colour `aphid` in `palette.py`)?
+- Climbs per trip: 16 percent in the live-save check against a limit of 1 in 10, mostly trail followers going to aphids. If the owner wants fewer, lower `CLIMB_P` (now 0.04) or `APHID_DEW_MAX`.
+- Files: `modules/antfarm/aphids.py`, `workers.py`, `render.py`, `config.py`, `tests/test_aphids.py`, `tests/test_climb.py`.

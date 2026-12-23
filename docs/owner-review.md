@@ -546,3 +546,13 @@ Build note, 2026-12-23 (phase 10 block 6): built as planned, no new choice. Pack
 - Files: `modules/antfarm/aphids.py` (new), `config.py`, `palette.py`, `colony.py`, `ants.py`, `state.py`, `workers.py`, `render.py`, `sprites.py`, `__init__.py`, `tests/test_aphids.py`, `tests/test_climb.py`.
 - Work to change later: numbers one config line each; a different climb rule is a few lines in `workers.py`.
 - Demo: none new; look A1 and the climbing pose in `docs/design/phase-11.png`. Provisional (overnight).
+
+## Build phase 11 block 2 (`docs/plans/phase-11-block-2.md`), 2026-12-23
+
+- Question: the live-save check showed 22 percent of forager trips with a climb (limit 1 in 10) at `CLIMB_P` 0.1. What now?
+- Options seen: keep 0.1; halve to 0.05 (the plan's one re-run); go lower; also stop trail followers climbing every time.
+- Chosen: `CLIMB_P` 0.04 for the one re-run (a plain halving would not have reached the limit). Result 16 percent (29 climbs in 179 trips), 13 milks, `food_in_d` 8 percent under the base (within 10), no hunger deaths. The rest is trail followers, who climb every time they reach a stem with honeydew (owner rule 2026-12-09), so the limit is not met. Provisional (overnight).
+- Files: `config.py` (`CLIMB_P`), `workers.py` (`_try_climb`).
+- Work to change later: one config line for `CLIMB_P`; making followers climb by chance is two lines in `_try_climb`.
+- Also decided: a fourth ant slot `climb_t` (the trip timer in `timer` has to wait while climbing); a descended ant keeps its column in `perch` so it does not roll twice per visit.
+- Demo: `.screenshots/phase-11-block-2/aphids.png` (git-ignored, on the Pi).
