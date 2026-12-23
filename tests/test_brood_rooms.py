@@ -20,6 +20,15 @@ def add_room(w, col, seed):
     assert site is not None
     for c in RM.work_cells(w, site):
         w.dig(*c)
+    if "seed" in site:                  # grow the chamber to its target, then finish it
+        cache, rng = RM.new_cache(), random.Random(seed)
+        while len(RM.chamber_cells(w, site)) < site["target"]:
+            fs = RM.grow_faces(w, site, cache, rng, 1)
+            if not fs:
+                break
+            w.dig(*fs[0])
+            RM.grow_dug(site, fs[0], cache)
+        RM.grow_finish(w, site)
     site["done"] = True
     n.rooms.append(site)
     return len(n.rooms)
@@ -160,8 +169,8 @@ def test_pupa_plans_a_small_room(monkeypatch):
     col.brood = [pupa()]
     col.room_check(0.0)
     assert len(col.nest.rooms) == 1
-    lo, hi = C.PUPA_ROOM_W
-    assert lo <= len(col.nest.rooms[0]["floor"]) <= hi
+    r = col.nest.rooms[0]
+    assert r["target"] == C.PUPA_ROOM_CELLS and r["half"] == list(C.SMALL_HALF)
 
 
 def test_no_pupa_low_need_plans_none(monkeypatch):

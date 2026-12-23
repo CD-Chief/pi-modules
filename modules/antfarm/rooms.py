@@ -31,7 +31,35 @@ def room_cells(nest, world=None):
             cells.extend(r["cells"])
     if world is None:
         return len(cells)
-    return sum(1 for c in cells if world.is_open(*c))
+    n = sum(1 for c in cells if world.is_open(*c))
+    return n + len(growing_chamber(world, nest))
+
+
+def growing(nest):
+    """The room being grown (has a seed, not done), or None."""
+    if nest is not None and nest.rooms:
+        r = nest.rooms[-1]
+        if not r["done"] and "seed" in r:
+            return r
+    return None
+
+
+def chamber_cells(world, site):
+    """Open cells of a grown site's chamber: past the tunnel, or in the seed rows."""
+    n = site.get("tunnel", 0)
+    sy = site["seed"][1]
+    return [c for i, c in enumerate(site["cells"])
+            if world.is_open(*c) and (i >= n or c[1] >= sy - 1)]
+
+
+def growing_chamber(world, nest):
+    r = growing(nest)
+    return chamber_cells(world, r) if r else []
+
+
+def crowd(col):
+    """Room need over the room there is, the room being dug counted."""
+    return room_need(col) / max(1, room_cells(col.nest, col.world))
 
 
 def room_need(col):
@@ -233,15 +261,38 @@ def work_cells(world, site):
     return tun + rest
 
 
-def has_work(world, nest):
+def work_left(world, nest):
     return any(diggable(world, *c) for c in nest.work)
 
 
-def faces(world, nest, k=C.DIG_FACES):
-    """The first k diggable cells of nest.work with an open side (open cells drop out)."""
+def has_work(world, nest):
+    return work_left(world, nest) or growing(nest) is not None
+
+
+def grow_note(nest, cache, x, y):
+    """A cell was dug: when it borders the growing chamber it joins the room."""
+    r = growing(nest)
+    if r is None:
+        return
+    own = cache["own"] if cache.get("n") == len(r["cells"]) and "own" in cache \
+        else set(r["cells"])
+    if (x, y) in own:
+        return
+    if any((x + dx, y + dy) in own for dx, dy in N4):
+        grow_dug(r, (x, y), cache)
+
+
+def faces(world, nest, k=C.DIG_FACES, cache=None, rng=None):
+    """The first k diggable cells of nest.work with an open side (open cells drop out);
+    once the planned cells are dug, wall cells of the growing room drawn by weight."""
     work = nest.work
     while work and not diggable(world, *work[0]):
         del work[0]
+    if not work:
+        r = growing(nest)
+        if r is not None and cache is not None and rng is not None:
+            return grow_faces(world, r, cache, rng, k)
+        return []
     out = []
     for x, y in work:
         if not diggable(world, x, y):
@@ -359,10 +410,8 @@ def grow_dug(site, cell, cache):
 def grow_finish(world, site):
     """A grown room is done: floor, near and far ends (3 cells in), path, done."""
     n = site.get("tunnel", 0)
-    sy = site["seed"][1]
     cells = site["cells"]
-    chamber = [c for i, c in enumerate(cells)
-               if world.is_open(*c) and (i >= n or c[1] >= sy - 1)]
+    chamber = chamber_cells(world, site)
     floor = [c for c in chamber if not world.is_open(c[0], c[1] + 1)]
     if not floor:
         floor = [max(chamber, key=lambda c: c[1])] if chamber else [cells[-1]]

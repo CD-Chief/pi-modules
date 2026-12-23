@@ -8,7 +8,7 @@ from .ants import DX, Ant, quantise, walkable
 from .nav import arrived
 from .nest import fall, next_plug, stand_cells
 from .roles import on_midden, refuse_inside
-from .rooms import faces
+from .rooms import faces, grow_note
 
 
 def _snap(a):
@@ -240,7 +240,7 @@ def _start_dig(a, col):
         a.target = c
         a.task = "go"
         return
-    fs = faces(col.world, col.nest)
+    fs = faces(col.world, col.nest, C.DIG_FACES, col.grow_cache, col.rng)
     if fs:
         a.target = col.rng.choice(fs)
         a.task = "face"
@@ -298,6 +298,7 @@ def _run_dig(a, dt, col):
                 return
             col.events.emit("dig", x, y)
             nest.dug += 1
+            grow_note(nest, col.grow_cache, x, y)
             a.carrying = W.spoil_shade(old)
             a.target = (col.drop_x(nest), -1)
             a.task = "carry"
