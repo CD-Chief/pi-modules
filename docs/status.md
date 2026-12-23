@@ -121,3 +121,5 @@ CI push run 51277380766 green (block 6).
 - Block 2 built (steps 1 to 5, decisions.md): `aphids.py` (stems, 6 clusters, refill), climb and milk tasks in `workers.py`, aphids on the flora layer, climbers drawn on their stem. Tests: `test_aphids.py`, `test_climb.py`, `test_colony.py`, `test_forage.py` (fixture switches aphids off), `test_shrubs.py` pass on the Pi. Live-save check against c1291da: no hunger deaths, hunger the same, `food_in_d` -8 percent, 13 milks; climbs 16 percent of trips (limit 10, trail followers; one re-run used, `CLIMB_P` 0.1 to 0.04). Perf flat. Screenshot in `.screenshots/phase-11-block-2/`; no climber seen (device check). Next: review.
 
 Block 2 adds ant keys `climb`, `perch`, `climb_to`, `climb_t` and colony keys `aphid_dew`, `climbs`, `milks` (read with defaults; old saves load with full clusters); not on `main` yet.
+
+Block 2 CI: first push run 51296940154 failed 3 tests (`test_migrate` slot list, `test_render` clusters, `test_keen` pinned seed with climbing off; fixed in 06f7950); push run 51299057968 green (4 test jobs). Lifecycle run started on dev: 51299938225 (not waited for; the review judges it). Next: review.
