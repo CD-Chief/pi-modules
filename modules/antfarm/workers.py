@@ -370,6 +370,26 @@ def _take_pupa(a, col):
     return True
 
 
+def _take_brood(a, col):
+    """After tending: carry the oldest egg or larva lying off the home pile to it (the
+    queen moved). At most CARRY_MAX in flight. False when there is none to move."""
+    if sum(1 for w in col.workers if w.carrying == "brood") >= C.CARRY_MAX:
+        return False
+    h = col.home()
+    items = [b for b in col.brood if b["stage"] in ("egg", "larva")
+             and B.pile_of(b, col.nest) != h]
+    if not items:
+        return False
+    b = max(items, key=lambda b: b["age"])
+    col.brood.remove(b)
+    col.brood_rev += 1
+    a.held = b
+    a.carrying = "brood"
+    a.target = (h, -1)
+    a.task = "move"
+    return True
+
+
 def _hold_feed(a, col, kind):
     """Start a hold at the pile (larvae) or with the queen: stand still with a drop."""
     a.share_t = C.SHARE_S
@@ -540,7 +560,7 @@ def _run_nurse(a, dt, col):
         _run_court(a, dt, col)
     elif a.task == "tend":
         a.timer -= dt
-        if a.timer <= 0 and not _take_pupa(a, col):
+        if a.timer <= 0 and not _take_brood(a, col) and not _take_pupa(a, col):
             if _can_court(col):
                 a.task = "court"
                 a.timer = col.rng.uniform(*C.COURT_S)
@@ -555,7 +575,10 @@ def _run_nurse(a, dt, col):
             b["pile"] = i
             col.brood.append(b)
             col.brood_rev += 1
-            col.pupae_moved += 1
+            if a.carrying == "brood":
+                col.brood_carried += 1
+            else:
+                col.pupae_moved += 1
             a.held = None
             a.carrying = None
             _face(a, col.pile_anchor(i)[0])

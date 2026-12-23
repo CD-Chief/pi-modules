@@ -269,7 +269,10 @@ class Queen(Ant):
             if self.timer > 0:
                 return
             if self.phase == "colony":
-                if B.want_lay_open(self, col.brood, *col.lay_counts(), *col.lay_food()):
+                if col.nest.home_to is not None:
+                    self.task = "relocate"
+                    self.timer = C.HOME_MOVE_MAX_S
+                elif B.want_lay_open(self, col.brood, *col.lay_counts(), *col.lay_food()):
                     self._visit("lay")
                 elif self._start_walk(world, rng, col):
                     pass
@@ -287,6 +290,20 @@ class Queen(Ant):
                 self.dir = 4 if self.dir == 0 else 0
                 self.heading = self.dir
                 self.timer = rng.uniform(*C.SEALED_REST_S)
+        elif task == "relocate":
+            self.timer -= dt
+            to = col.nest.home_to
+            f = col.pile_field(to) if to is not None else None
+            if to is None or self.timer <= 0:
+                col.home_giveup()
+                self._rest(rng)
+            elif arrived(world, f.dist, self.x, self.y):
+                col.nest.home, col.nest.home_to = to, None
+                col.home_moves += 1
+                col.events.emit("home", self.x, self.y, self)
+                self._rest(rng)
+            else:
+                self.seek(dt, world, rng, f.dist, C.QUEEN_WALK_SPEED)
         elif task == "walk":
             self.timer -= dt
             tx, ty = self.target
@@ -444,6 +461,10 @@ class Colony:
         self.plugs = 0            # plug cells placed
         self.shelters = 0         # shelters started
         self.warm = False         # warm sunny air: brood goes up (saved in step 5)
+        self.home_moves = 0       # times the queen moved her pile
+        self.brood_carried = 0    # eggs and larvae carried between piles
+        self.home_acc = 0.0
+        self.home_wait = 0.0      # sim s before another move is tried
         self.weather_init()
 
     def weather_init(self):
@@ -597,7 +618,7 @@ class Colony:
             self.brood.append(a.held)
             a.held = None
             self.brood_rev += 1
-        if c == "pupa":
+        if c in ("pupa", "brood"):
             pass
         elif isinstance(c, int) and not isinstance(c, bool):
             if self.nest is not None:
@@ -744,6 +765,38 @@ class Colony:
         if not n.work:
             site["done"] = True
         return True
+
+    def home_giveup(self):
+        """The queen did not get there: forget the move, try again after HOME_RETRY_S."""
+        self.nest.home_to = None
+        self.home_wait = C.LIFE_DAY_S
+
+    def home_check(self, dt):
+        """Every ROOM_CHECK_S: with HOME_MOVE_N workers and a finished hall HOME_DEEPER rows
+        below the home floor, send the queen to the deepest such hall (one move at a time)."""
+        self.home_acc += dt
+        self.home_wait = max(0.0, self.home_wait - dt)
+        if self.home_acc < C.ROOM_CHECK_S:
+            return
+        self.home_acc = 0.0
+        n = self.nest
+        if n is None or not n.opened or n.home_to is not None or self.home_wait > 0 \
+                or self.queen.phase != "colony":
+            return
+        if sum(1 for a in self.workers if a.role != "test") < C.HOME_MOVE_N:
+            return
+        h = self.home()
+        row = max(y for _, y in self.room_floor(h))
+        best = None
+        for i in self.finished():
+            r = n.rooms[i - 1]
+            if i == h or r.get("shape") != "hall":
+                continue
+            far = r.get("far_y", r["floor_y"])
+            if far - row >= C.HOME_DEEPER and (best is None or (-far, r["path"], i) < best[0]):
+                best = ((-far, r["path"], i), i)
+        if best is not None:
+            n.home_to = best[1]
 
     def grow_done(self, r):
         """A growing room is done at its target, when crowding is low enough after
@@ -1096,6 +1149,7 @@ class Colony:
             changed = True
         if self.room_check(dt):
             changed = True
+        self.home_check(dt)
         out, ch = B.step(self, dt)
         if ch:
             changed = True

@@ -334,6 +334,7 @@ CAM_EVENTS = {
     "unplug": (6.0, 90.0, 3),
     "share": (4.0, 60.0, 3),
     "feed": (3.0, 60.0, 2),
+    "home": (3.0, 60.0, 2),
 }
 CAM_EVENTS_MAX = 24
 CAM_MERGE_CELLS = 24     # same kind this close in cells, on both axes, is one event
@@ -390,6 +391,12 @@ TEMP_DAY_AMP = 5.0         # day swing: low near 05:00, high near 15:00
 TEMP_DAY_JITTER = (-3.0, 3.0)   # a seeded offset per day
 TEMP_RAIN_DROP = 3.0       # degrees off at full rain
 TEMP_LAT = 50.0            # latitude when none is known
+HOME_MOVE_N = 20           # workers before the queen can move her pile deeper
+HOME_DEEPER = 15           # a hall must lie this many rows below the home floor
+HOME_MOVE_MAX_S = 600.0    # the queen gives up a move after this long
+CARRY_MAX = 3              # eggs and larvae carried at once
+WARM_ROWS = 45             # a warm gallery tops within this many rows of the surface
+WARM_CAP = 12              # brood items on the warm room, in flight counted
 LIVE_THUNDER = (95, 96, 99)
 LIVE_DRIZZLE = (51, 53, 55, 56, 57)
 LIVE_CLOUDY_CODES = (2, 3, 45, 48, 71, 73, 75, 77, 85, 86)   # fog and snow show as cloudy

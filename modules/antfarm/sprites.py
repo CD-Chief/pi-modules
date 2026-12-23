@@ -771,7 +771,7 @@ class SpriteBank:
         """The 3x3 pellet an ant carries, or None: an int is a spoil shade, "prey" the
         prey bit, "seed" a 3x2 seed pellet, "crop" (food in the crop) nothing."""
         c = ant.carrying
-        if c is None or c == "crop" or c in ("body", "body_s", "pupa"):
+        if c is None or c == "crop" or c in ("body", "body_s", "pupa", "brood"):
             return None
         if c == "prey":
             return self.prey_sprite(light)
@@ -796,9 +796,11 @@ class SpriteBank:
 
     def carried_pupa(self, ant, light=1.0):
         """The cocoon at the light level when the ant carries a pupa, or None."""
-        if ant.carrying != "pupa":
-            return None
-        return self.brood_sprite({"stage": "pupa"}, light)
+        if ant.carrying == "pupa":
+            return self.brood_sprite({"stage": "pupa"}, light)
+        if ant.carrying == "brood" and ant.held is not None:
+            return self.brood_sprite(ant.held, light)
+        return None
 
     def facing(self, ant):
         """Direction the drawn sprite faces: E or W on floors and ceilings, N or S on walls,

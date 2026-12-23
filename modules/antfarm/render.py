@@ -653,7 +653,7 @@ class Renderer:
                 out.append((dr, drop_pos(s.get_width(), s.get_height(), pos[0], pos[1],
                                          bank.facing(a))))
             b = None
-            if a.carrying == "pupa":
+            if a.carrying in ("pupa", "brood"):
                 b = bank.carried_pupa(a, self.light)
             elif a.carrying is not None:
                 b = bank.carried_body(a)
