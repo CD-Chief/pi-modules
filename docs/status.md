@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 11 block 5 reviewed, round 1 clean: phase 11 done).
+Updated 2026-12-23 (phase 11 block 6 planned).
 
 ## Where we are
 
@@ -17,10 +17,12 @@ Open minors: draw2 noise in block 1, climbs 16 percent of trips (limit 10), beet
 
 ## Next
 
-1. Phase 11 blocks 6 and 7, world personality (owner, 2026-12-23, roadmap phase 11): plan block 6.
+1. Phase 11 block 6, nest and surface traits: planned, `docs/plans/phase-11-block-6.md`; build it. Then block 7 (colony traits, lifecycle rule).
 2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Phase 12 only when the owner asks.
 
 ## Open owner decisions
+
+- Phase 11 block 6 (provisional, overnight): traits dict saved per world, ranges for exits, climbing, pantry and chambers, traits off in tests, `JACCARD_MAX` 0.5; see `docs/owner-review.md`.
 
 - Settled 2026-12-23: wind load accepted, climbing kept at 16 percent, lifecycle levels rule loosened to 30 percent (block 7).
 - Phase 11 block 4 (provisional, overnight): sway B (6 px at wind 1, shrubs half, 4 cached frames from wind 0.3), leaves at most 8 in the air and 12 settled from wind 0.5, wind blows east; demo `docs/design/phase-11-block-4.html`, see `docs/owner-review.md`.

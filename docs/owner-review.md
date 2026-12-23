@@ -729,3 +729,12 @@ Logs: `.run-block/logs/overnight-20261222-2243` (git-ignored). Full suite: CI on
 - Climbing (phase 11 block 2): kept, 16 percent of trips is fine.
 - Lifecycle levels rule: loosened to 30 percent, in phase 11 block 7.
 - Extra entrances, pantry heap, nest variety: become per-world traits in phase 11 blocks 6 and 7 (world personality).
+
+## Plan phase 11 block 6 (`docs/plans/phase-11-block-6.md`), 2026-12-23
+
+- Question: how world personality works for the nest and surface (extra entrances, climbing, pantry heap, chamber shape), and how wide each trait may roll.
+- Options seen: per-world scaling of the config constants at import (leaks between worlds in one process) or a saved traits dict on the colony; rolled traits in tests too (moves every pinned test) or off in tests by a conftest switch; exits at the shallowest room top or a random suitable room; followers climbing always or by a rolled chance.
+- Chosen: a `traits` dict on the colony, rolled once from the seed on its own stream, saved, missing keys rolled on load (the live farm gets traits on its next start, its rooms stay). Exits 0 to 3 per world (weights 1, 3, 3, 2), first at 30 to 60 born workers, each next 10 to 25 later, rooms tried in random order, limits `EXIT_DEPTH` 46 / `EXIT_GAP` 22 (the pair that worked on the live nest). Climb chance 0.02 to 0.06, followers 0.4 to 1.0 once per stem visit. Pantry half width 10 to 14, heap base 4 to 7 (10 to 28 pellets). Gallery depth 30 to 60 rows, `GROW_EXP` 3.5 to 5.0, kept per room. Tests run with traits off; CI's main.py runs use them. Nests judge `JACCARD_MAX` back to 0.5. Why: every value stays inside what earlier blocks measured, nothing on screen changes look, old saves keep working.
+- Files: `modules/antfarm/traits.py` (new), `config.py`, `colony.py`, `state.py`, `__init__.py`, `rooms.py`, `workers.py`, `food.py`, `tools/traits.py` (new), `tools/nests.py`, `tests/conftest.py`, `tests/test_traits.py` (new), `tests/test_exits.py`, `tests/test_climb.py`, `tests/test_room_grow.py`, `tests/test_pantry.py`.
+- Work to change later: ranges are one config line each; turning traits off is `TRAITS_ON = False`; a trait dropped later is one key in `traits.py`.
+- Demo: none (no new look). Provisional (overnight).
