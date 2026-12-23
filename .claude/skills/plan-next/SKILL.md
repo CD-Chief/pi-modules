@@ -21,6 +21,7 @@ You plan; you do not build. Input: $ARGUMENTS
    - Goal, and "Done when" (testable)
    - Steps, numbered, one commit each: files, what to add, tests, the check to run (pyflakes plus only the one or two test files for the code the step changes; wider batches run on CI after the build pushes)
    - A live-save check (headless run on a copy of the farm's save) only when the block changes balance: food, growth, lifecycle
+   - Time budget (owner, 2026-12-23: a block should take about 30 minutes, not an hour): at most one headless run on the Pi, under 15 minutes; `tools/perf.py` only when the block changes drawing or tick cost; no new-world grow runs or extra seeds on the Pi (name them as a device check for the owner instead); a CI lifecycle run only when the block changes balance, started by the build and judged by the review, never waited on by the build
    - Data model (exact structures, fields, keys; additive changes), or "none"
    - Effects on other areas (runner, other modules, autostart, performance), or "none"
    - Skills and rules the builder must load and keep
