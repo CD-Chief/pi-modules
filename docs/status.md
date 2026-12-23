@@ -27,13 +27,8 @@ Shrubs, aphids, creatures, wind, traits, brood look; perf and CI runs in decisio
 - Phase 12 block 3 plan (provisional, overnight): aphids as blits out of the flora layer, real-clock leg frames, aphid shift and drop rates, springtail crouch and ladybird open times; see `docs/owner-review.md`.
 - Phase 12 block 2 plan (provisional, overnight): 6 s callow hold (saved key `emerge`), hatch cut every 900 sim s at most and preempting, queen cleaning rate, tender and nurse rules; see `docs/owner-review.md`.
 - Phase 12 block 1 plan (provisional, overnight): pose rates and caps (4 animated, 6 low at once), born workers only; see `docs/owner-review.md`.
-- Phase 11 block 8 plan (provisional, overnight): brood heap within 14 cells of the pile anchor (nurses unchanged), eggs wall side; wriggle frames and rates drawn by the builder; see `docs/owner-review.md`.
-- Phase 11 block 7 plan (provisional, overnight): colony trait ranges `lay_pace` 0.85 to 1.2, `scout_p` 0.08 to 0.18, `trip_len` 0.85 to 1.2, `keen_share` 0.2 to 0.4; see `docs/owner-review.md`.
-- Phase 11 block 6 (provisional, overnight): traits dict saved per world, ranges for exits, climbing, pantry and chambers, traits off in tests, `JACCARD_MAX` 0.5; see `docs/owner-review.md`.
-
+- Phase 11 blocks 1 to 8 and phase 10 block 7 fix 1 (provisional, overnight): shrubs, aphids, creatures, sway, traits, brood heap, nests judge; see `docs/owner-review.md`.
 - Settled 2026-12-23: wind load accepted, climbing kept at 16 percent, lifecycle levels rule loosened to 30 percent (block 7).
-- Phase 11 blocks 1 to 4 (provisional, overnight): shrubs and roots, aphids and `CLIMB_P` 0.04, creature rules, sway and leaves; see `docs/owner-review.md`.
-- Phase 10 block 7 fix 1 (provisional, overnight): nests judge `JACCARD_MAX` 0.6 and a finer signature instead of more nest variety; see `docs/owner-review.md`.
 
 Older choices: `docs/owner-review.md`.
 
