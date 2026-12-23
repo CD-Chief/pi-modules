@@ -526,3 +526,20 @@ LADYBIRD_CLIMB_PX = 4.0             # frame px per sim s up a stem
 LADYBIRD_FLY_PX = 20.0              # frame px per sim s in flight
 BEETLE_AVOID = 6                    # cells ahead of a beetle where a searcher turns
 CREATURE_WIDTHS = {"springtail": 9, "woodlouse": 25, "ladybird": 16, "beetle": 32}  # frame px
+
+# Wind (phase 11 block 4); every number provisional (overnight, owner review)
+SWAY_MIN = 0.3                      # wind from which plants sway; under it they draw as today
+SWAY_WIND_STEP = 0.25               # the wind is rounded to this for the sway frames
+SWAY_FRAMES = 4                     # cached flora frames in a sway cycle
+SWAY_STEP_S = 0.4                   # real s per sway frame
+SWAY_PX = 6.0                       # blade tip lean at wind 1, frame px
+SWAY_SHRUB_K = 0.5                  # shrubs sway this share of a blade
+DRIFT_MIN = 0.5                     # wind from which leaves and fluff drift
+DRIFT_MAX = 8                       # in the air at once
+DRIFT_GAP_S = 2.4                   # real s between two at wind 1 (times 0.5 to 1.5, over wind)
+FLUFF_SHARE = 0.33                  # share of drifting things that are seed fluff
+LEAF_PX_S = (22.0, 5.0)             # frame px per real s at wind 1: east, down
+FLUFF_PX_S = (30.0, 1.5)
+LEAF_STAY_S = 40.0                  # a settled leaf stays, then fades
+LEAF_FADE_S = 20.0
+SETTLED_MAX = 12

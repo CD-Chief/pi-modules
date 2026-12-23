@@ -46,6 +46,14 @@ UI = {
     "trail": (120, 255, 120),     # the --trails check overlay
 }
 
+# Wind (phase 11 block 4, from docs/design/phases-9-11-sheets.py)
+WIND = {
+    "leaf": _rgbs("#8a9a3a", "#b08a3a", "#5fa046"),
+    "settled": _rgb("#7a7a3a"),
+    "fluff": (226, 226, 218),
+    "fluff_hi": (250, 250, 244),
+}
+
 SKY = {
     "night": _rgbs("#0b1030", "#1a2350"),
     "twilight": _rgbs("#1a2350", "#3a3d6a"),
