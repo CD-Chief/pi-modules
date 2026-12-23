@@ -131,6 +131,8 @@ The base centre is frame px (2 * x + 1, 2 * surface[x] + 1). Stats: `shrubs`, `r
 
 ## Next steps
 
+Review round 1: no blocking findings (`docs/plans/phase-11-block-1-review.md`). Block 1 is done. Next: block 2 (aphids with climbing).
+
 ```
 /clear
 ```
@@ -138,5 +140,8 @@ The base centre is frame px (2 * x + 1, 2 * surface[x] + 1). Stats: `shrubs`, `r
 /model opus
 ```
 ```
-/review-block docs/plans/phase-11-block-1.md
+/plan-next phase 11
+```
+```
+pwsh scripts/run-block.ps1 -Phase 11 -OpusEffort medium
 ```
