@@ -12,3 +12,12 @@
 Checked and fine: CI run 51208967933 (push of 1363b32) FAILED: 9 failed, 895 passed (the nine tests above; lint passed). Books for prey: `food_in`/`food_used` booked per bite, the crumb to the store, the husk once; `prey_fed` once per bit. Heap: rows 5, 4, 3, mirrored, wall side touching the anchor; `PILE_CAP` 12 keeps the fourth row from running off the floor. Queen walk: colony phase only, lay wins, first rest only sets `walk_at`, save fields in `ANT_DEFAULTS` and `NOT_COORD`. Court: slots, danger exit, queen meal as planned. Live-save check numbers are in decisions.md (not re-run).
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed: the fixture sets `queen_walks` to 0 (commit "tests independent of the cached colony").
+2. Fixed: both tests mark the early room done and clear the work first, same commit.
+3. Fixed: the other workers drop what they carry before the recall, same commit.
+4. Fixed: `court_cap` is 0 below `COURT_PER` (12) workers, so a tiny colony keeps its nurses at the pile; the plan's cap of 4 stays. `test_nursing.py` all pass.
+5. Skipped: look check on the device, already in owner-todo; no new shots taken on the Pi.
+6. Skipped: only a repeated cosmetic `feed` event, no book effect.
+7. Fixed: line wrapped.

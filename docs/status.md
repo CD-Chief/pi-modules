@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 9 block 3 review round 1).
+Updated 2026-12-23 (phase 9 block 3 review round 1 fixed).
 
 ## Where we are
 
@@ -43,6 +43,7 @@ World 1200x360 drawn by view, true-scale grass, food across the surface with a g
 - Block 3 planned (`docs/plans/phase-9-block-3.md`, looks A and D from `docs/design/phase-9-block-3.png`): prey carriers feed the larvae at the pile, a small pupa chamber for a young nest, pupae heaped against its end wall, the queen walks every 2 to 5 sim minutes, 2 to 4 tenders round her. Live-save check in step 6. Next: build.
 - Block 3 built (steps 1 to 6, decisions.md): prey feeds larvae at the pile (`prey_left`, `prey_fed`, `prey_food`), small pupa room (`PUPA_ROOM_W`), pupa heap, queen walks (`walk_at`, `queen_walks`), tenders (`court`, `court_n`). Live-save check against b8cb99f: larval deaths 1 / 1, hunger no worse, no hunger deaths, 20 bits fed larvae, 12 queen walks, court mean 2.5; perf flat. Screenshots at zoom 4 (camera max) are too crowded to judge looks A and D: check on the device. Pushed to `dev`. Lifecycle failure from fix 4 still known.
 - Block 3 review round 1 (`docs/plans/phase-9-block-3-review.md`): fix the findings. Blocking: CI run 51208967933 failed 9 tests (4 in `test_queen_walk.py`: `queen_walks` not zero at the start; 3 in `test_rooms.py` and 1 in `test_shelter.py`: the early pupa room and a changed sim path; `test_nursing.py[2]`: no pupa, likely the court floor of 2 tenders in a 6-worker colony). Minor: screenshots at zoom 4, no prey shot.
+- Block 3 round 1 fixed: the 9 tests (fixtures independent of the early room and cached colony; `court_cap` 0 below 12 workers). Needs round 2 and a CI run.
 
 ## Next
 
