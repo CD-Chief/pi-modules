@@ -847,3 +847,12 @@ Logs: `.run-block/logs/overnight-20261223-2008` (git-ignored). Full suite: CI on
 - Files that depend on it: `modules/antfarm/poses.py`, `modules/antfarm/config.py` (phase 12 block 1 group), `modules/antfarm/render.py`.
 - Work to change later: numbers in config, a few minutes; making poses sim tasks would be a new block with a live-save check.
 - Demo: `docs/design/phase-12-block-1.gif` (approved look); the build's screenshot `.screenshots/phase-12-block-1/poses.png`.
+
+## Plan phase 12 block 2, docs/plans/phase-12-block-2.md, 2026-12-23
+
+- Question: how the approved queen and brood look (`docs/design/phase-12-block-2.gif`) runs in the game: how the callow stays put while it comes out, how often the director cuts to a hatch, and the rates.
+- Options seen: (a) a 6 s sim hold after each hatch (new saved key `emerge`, default 0) so the new worker stands where it came out; (b) a draw-only emergence with no hold (the real ant walks off in the first tick, so the picture would lie); (c) a nurse walking to the cocoon as a sim task (new task, live-save check).
+- Chosen: (a), provisional (overnight). Hatch cut at most every 900 sim s and as a preempting cut so it lands while the callow is coming out (today the cut waits out the current 20 to 30 s hold and misses it); queen cleaning about every 40 s of rest (`QPOSE_RATE` 1/40); laying pulse in the last 1.27 s before each egg, read from her timer; tenders loop the 4 s grooming sequence from a random offset; a nurse only when an idle standing worker is within 6 columns ahead of the callow, and it does not back off (draw-only poses never move ants). Why: smallest sim change that keeps the picture honest; everything else is config numbers.
+- Files that depend on it: `modules/antfarm/ants.py`, `state.py`, `colony.py`, `workers.py` (the hold), `config.py` (phase 12 block 2 group, `CAM_PREEMPT`), `poses.py`, `render.py`, `sprites.py`.
+- Work to change later: numbers in config, minutes; dropping the hold is one line in `workers.update` plus the renderer test; the saved `emerge` key can stay.
+- Demo: `docs/design/phase-12-block-2.gif` (approved look); the build's screenshot `.screenshots/phase-12-block-2/queen.png`.

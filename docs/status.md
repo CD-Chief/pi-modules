@@ -1,8 +1,8 @@
 # Status
 
-Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
+Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-23 (phase 12 block 1 built).
+Updated 2026-12-23 (phase 12 block 2 planned).
 
 ## Where we are
 
@@ -12,17 +12,18 @@ Live farm: on ca4570d (2026-12-23), see `docs/live-farm.md`.
 
 ## Phase 11 (all blocks done; merge waits for the owner)
 
-Shrubs with roots, aphids with climbing, passing creatures, wind, world and colony traits, brood look. Perf numbers: decisions.md (wind load accepted by the owner). CI: push run 51319142162 green; soak 51320186558 green; lifecycle now passes with the levels rule at 30 percent (block 7, run 51430336857).
-Open minors: draw2 noise in block 1, beetle turns same-way ants, no in-world creature or climber screenshot. Device checks: `docs/owner-todo.md`. The merge to `main` waits for the owner, after phase 10's.
+Shrubs, aphids, creatures, wind, traits, brood look; perf and CI runs in decisions.md. Open minors: draw2 noise in block 1, beetle turns same-way ants. Device checks: `docs/owner-todo.md`.
 
 ## Next
 
-1. Phase 11 blocks 1 to 8 are built and reviewed (no blocking findings; last CI push run 51440146868 green). Open minor: a founding chamber with a full store leaves about 10 px for brood.
+1. Phase 11 blocks 1 to 8 reviewed (last CI push run 51440146868 green). Open minor: a founding chamber with a full store leaves about 10 px for brood.
 2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Threats are now phase 13.
-3. Phase 12 (small animations) block 1, worker poses (draw only): built on `dev`, `docs/plans/phase-12-block-1.md`. Perf: tick 0.912, draw1 3.481, draw2 3.587 ms (better than block 8; only 16 workers in the sample). Zoom 4 strip `.screenshots/phase-12-block-1/poses.png` is cramped (ants bunched at the pile); a device check is in owner-todo. Review round 1: one blocking finding (groomer facing), fixed; round 2: no blocking findings, block done. Blocks 2 (queen and brood) and 3 (surface) follow.
+3. Phase 12 (small animations) block 1, worker poses (draw only): built on `dev`, `docs/plans/phase-12-block-1.md`. Perf in decisions.md; review round 2: no blocking findings, block done.
+4. Phase 12 block 2, queen and brood (laying pulse, cleaning, tenders, a callow coming out with a 6 s hold, hatch cut with a cooldown): planned, `docs/plans/phase-12-block-2.md`. Block 3 (surface) follows.
 
 ## Open owner decisions
 
+- Phase 12 block 2 plan (provisional, overnight): 6 s callow hold (saved key `emerge`), hatch cut every 900 sim s at most and preempting, queen cleaning rate, tender and nurse rules; see `docs/owner-review.md`.
 - Phase 12 block 1 plan (provisional, overnight): pose rates and caps (4 animated, 6 low at once), born workers only; see `docs/owner-review.md`.
 - Phase 11 block 8 plan (provisional, overnight): brood heap within 14 cells of the pile anchor (nurses unchanged), eggs wall side; wriggle frames and rates drawn by the builder; see `docs/owner-review.md`.
 - Phase 11 block 7 plan (provisional, overnight): colony trait ranges `lay_pace` 0.85 to 1.2, `scout_p` 0.08 to 0.18, `trip_len` 0.85 to 1.2, `keen_share` 0.2 to 0.4; see `docs/owner-review.md`.
