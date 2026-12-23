@@ -577,6 +577,15 @@ def plan_exit(col):
         reach = C.EXIT_GAP - t[0] // 2 - C.EXIT_W - 1
         return all(t[1] < k0 - reach or t[1] > k1 + reach for k0, k1 in keeps)
     tops = [t for t in exit_tops(world, nest) if t[0] <= C.EXIT_DEPTH and far_enough(t)]
+    by_room = {}
+    for t in tops:                      # shallowest first inside each room
+        by_room.setdefault(t[3], []).append(t)
+    order = list(by_room)
+    rng.shuffle(order)
+    lists = [sorted(by_room[ri]) for ri in order]
+    tops = []
+    for k in range(max((len(v) for v in lists), default=0)):     # round robin over rooms
+        tops += [v[k] for v in lists if k < len(v)]
     tops = tops[:C.EXIT_TRIES]
     for depth, tx, ty, ri in tops:
         s = rng.choice((1, -1))

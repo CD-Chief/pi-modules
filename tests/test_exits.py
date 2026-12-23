@@ -224,7 +224,7 @@ from test_brood_rooms import add_room
 from test_pantry import born
 
 
-def exit_colony(monkeypatch, seed=1, workers=C.EXIT_AT[0], pantry=False):
+def exit_colony(monkeypatch, seed=1, workers=C.EXIT_AT[0], pantry=False):  # base trait exit_at
     fast(monkeypatch)
     w, col = opened_colony(seed)
     col.nest.rooms[:] = []
@@ -434,3 +434,39 @@ def test_stats_and_roundtrip_mid_dig(monkeypatch):
     old = roundtrip(state.snapshot(w, col, 1.0))
     del old["colony"]["exit_fails"]
     assert state.restore(old)[1].exit_fails == 0
+
+
+def test_exit_at_empty_plans_none(monkeypatch):
+    w, col = exit_colony(monkeypatch, workers=80)
+    col.traits["exit_at"] = []
+    assert not col.exit_due()
+
+
+def test_exit_at_third(monkeypatch):
+    w, col = exit_colony(monkeypatch, workers=20)
+    col.traits["exit_at"] = [20, 30, 45]
+    assert col.exit_due()
+    for i, k in enumerate((20, 30)):
+        col.nest.exits.append({"done": True, "cells": [], "keep": (0, 0)})
+    assert not col.exit_due()
+    born(col, 44)
+    assert not col.exit_due()
+    born(col, 45)
+    assert col.exit_due()
+
+
+def test_plan_exit_room_order_follows_rng():
+    picks = set()
+    for seed in range(1, 9):
+        w, col, cells = room_fixture()
+        x0 = min(x for x, _ in cells)
+        y0 = max(w.surface[x] for x in range(x0 - 70, x0 - 58)) + 14
+        c2 = [(x, y) for y in range(y0, y0 + 4) for x in range(x0 - 70, x0 - 58)]
+        for c in c2:
+            w.dig(*c)
+        col.nest.rooms.append({"kind": "chain", "cells": c2, "floor": [], "done": True, "path": 50})
+        col.rng = random.Random(seed)
+        e = RM.plan_exit(col)
+        if e:
+            picks.add(e["room"])
+    assert picks == {1, 2}

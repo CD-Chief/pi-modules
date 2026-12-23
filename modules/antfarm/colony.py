@@ -967,11 +967,12 @@ class Colony:
     def exit_due(self):
         """Open nest, room for another exit, none being dug, enough born workers."""
         n = self.nest
-        if n is None or not n.opened or len(n.exits) >= C.EXIT_MAX \
+        at = self.traits["exit_at"]
+        if n is None or not n.opened or len(n.exits) >= min(len(at), C.EXIT_MAX) \
                 or self.exit_digging() is not None:
             return False
         born = sum(1 for a in self.workers if a.role != "test")
-        return born >= C.EXIT_AT[len(n.exits)]
+        return born >= at[len(n.exits)]
 
     def exit_digging(self):
         """The extra entrance being dug, or None."""
