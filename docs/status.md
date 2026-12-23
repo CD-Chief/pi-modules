@@ -71,6 +71,7 @@ Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by i
 
 ## Open owner decisions
 
+- Phase 11 block 5 (provisional, overnight): leaves move on a 0.2 s step (`DRIFT_STEP_S`) to meet the wind load rule, 0.3 once if still over; see `docs/owner-review.md`.
 - Phase 11 block 4 (provisional, overnight): sway B (6 px at wind 1, shrubs half, 4 cached frames from wind 0.3), leaves at most 8 in the air and 12 settled from wind 0.5, wind blows east; demo `docs/design/phase-11-block-4.html`, see `docs/owner-review.md`.
 - Phase 11 block 3 (provisional, overnight): creature weights, gaps, catch and chase rules, not saved, no live-save check; see `docs/owner-review.md`.
 - Phase 11 block 2 (provisional, overnight): 6 aphid clusters, honeydew stock and refill, `CLIMB_P` 0.04 (climbs 16 percent of trips, limit 10), trail followers climb always, ground honeydew unchanged unless the check needs it; see `docs/owner-review.md`.
@@ -124,6 +125,8 @@ CI push run 51277380766 green (block 6).
 - Block 3 built (`docs/plans/phase-11-block-3.md`, decisions.md): `creatures.py` (one creature at a time, own random stream, not saved, not cells), kinds springtail (hops, catchable when resting), woodlouse, ladybird (stem, chased by a worker), beetle (searchers ahead turn once); events `creature` and `chase`; stats `creatures`, `creature`, `caught`, `chased`, `avoids`; sprites 1.3x from the approved sheet, drawn in `_build_blits`. Tests: `tests/test_creatures.py` (15), `test_colony.py`. CI push run 51307376598 failed 6 round trips in `test_state.py` (a creature is not saved), fixed by turning creatures off there; run 51309253447 green. Not tested: the prey books through unload (existing path, device or CI check). `creatures.step` with a beetle and 100 workers 0.063 ms (aim 0.05). Perf (rain, no creature in the run, against block 2 numbers): tick med 1.347 (1.19 to 1.25 before), draw1 3.20, draw2 4.14, CPU 13.2, RSS 157.2: tick +8 to 13 percent, inside the farm's noise, no new work without a creature. Screenshot: sprites only (`.screenshots/phase-11-block-3/sprites.png`); no in-world shot (device check). No save change.
 
 - Block 4 built (CI push run 51314031725 green; `docs/plans/phase-11-block-4.md`, decisions.md): `wind.py`, sway frames (4, from wind 0.3, rain unchanged), stem followers, leaves and fluff from wind 0.5; drawing only, no save keys. Tests `test_wind.py` 14 passed, `test_shrubs.py` passed. Perf in wind against 7f1b118: draw1 5.21 to 4.45, draw2 2.93 to 3.74, CPU 11.54 to 13.51, RSS +8.6 MB: draw2 and CPU over 10 percent, `SWAY_STEP_S` 0.6 did not help (the leaves redraw every frame); left for the review and a device check. Rain unchanged. Screenshot `.screenshots/phase-11-block-4/wind.png` shows lean but no leaf; check on the device.
+
+- Block 5 planned (`docs/plans/phase-11-block-5.md`, the phase check): leaves on a 0.2 s step to cut wind redraws, the three missing creature tests, perf in rain and wind against fa8c6ba, lifecycle and soak dispatched on CI for the review, phase summary and device checks; merge waits for the owner. Next: build.
 
 Block 2 adds ant keys `climb`, `perch`, `climb_to`, `climb_t` and colony keys `aphid_dew`, `climbs`, `milks` (read with defaults; old saves load with full clusters); not on `main` yet.
 

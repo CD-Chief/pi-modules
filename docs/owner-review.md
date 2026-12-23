@@ -574,3 +574,12 @@ Build note, 2026-12-23 (phase 10 block 6): built as planned, no new choice. Pack
 - Files: `modules/antfarm/wind.py` (new), `config.py`, `palette.py`, `render.py`, `__init__.py`, `tests/test_wind.py`.
 - Work to change later: numbers one config line each; a live wind direction needs the forecast's direction field and a sign in `wind.py`.
 - Demo: `docs/design/phase-11-block-4.html` (rows: sway A, B, C; leaves 4, 8, 12; gold = built). Provisional (overnight).
+
+## Plan phase 11 block 5 (`docs/plans/phase-11-block-5.md`), 2026-12-23
+
+- Question: the wind state is over the 10 percent load rule (block 4: draw2 +27 percent, CPU +17 percent); how to cut it back.
+- Options seen: leaves moved on a fixed step (fewer full redraws, same 8 leaves); fewer leaves (`DRIFT_MAX` 4, still a redraw every frame while one is in the air); fewer sway frames (block 4 showed the sway is not the cost); no leaves (against the approved look); accept the cost.
+- Chosen: leaves move every 0.2 real s (`DRIFT_STEP_S`, about 5 moves a second), one more try at 0.3 if still over; past that the numbers come back here for you to decide. Why: keeps the approved look, cuts redraws about fourfold, one config line.
+- Files: `modules/antfarm/config.py`, `modules/antfarm/wind.py`, `tests/test_wind.py`.
+- Work to change later: one config line (0 restores per-frame motion).
+- Demo: none (motion rate only); check on the device that leaves do not look jerky. Provisional (overnight).
