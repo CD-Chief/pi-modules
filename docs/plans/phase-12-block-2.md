@@ -116,10 +116,10 @@ About 30 minutes. One headless run on the Pi: the step 5 `tools/perf.py` (about 
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-12-block-2.md
+/review-block docs/plans/phase-12-block-2.md
 ```
 ```
 pwsh scripts/run-block.ps1 -Phase 12 -OpusEffort medium -MaxBlocks 1

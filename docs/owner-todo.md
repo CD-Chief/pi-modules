@@ -191,3 +191,7 @@ Things the owner does by hand.
 ## Phase 12 block 1: device checks
 
 - Worker poses on the farm at zoom 3 or 4: antenna up and tapping, cleaning, resting low, grooming; not too busy. Tune `POSE_MAX`, `POSE_RATE`, `POSE_LOW_P` in `config.py` if it is.
+
+## Phase 12 block 2: device checks
+
+- Queen's chamber at zoom 3 or 4: laying pulse, cleaning, tenders out of step, a callow coming out; a hatch cut now and then, not too often. Tune `QPOSE_RATE`, `HATCH_CAM_S`, `EMERGE_S`, `NURSE_CELLS` in `config.py` if it is too busy or too rare.
