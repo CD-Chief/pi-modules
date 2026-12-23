@@ -865,3 +865,43 @@ Logs: `.run-block/logs/overnight-20261223-2008` (git-ignored). Full suite: CI on
 - Files that depend on it: `modules/antfarm/sprites.py`, `palette.py` (ladybird wing colour), `poses.py`, `config.py` (phase 12 block 3 group), `render.py`.
 - Work to change later: numbers in config, minutes; putting aphids back into the flora layer is a revert of step 3.
 - Demo: `docs/design/phase-12-block-3.gif` (approved look); the build's screenshot `.screenshots/phase-12-block-3/surface.png`.
+
+## Overnight run summary, 2026-12-23 21:41 to 23:25 (104 min)
+
+Phases up to 12 done (the -EndPhase limit); later phases not started. This run: phase 11 done (run the long tests, then merge dev into main); docs/plans/phase-12-block-1.md (review round 2 clean); docs/plans/phase-12-block-2.md (review round 2 clean); docs/plans/phase-12-block-3.md (review round 1 clean); phase 12 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- 4341064 Review phase 12 block 3 round 1: no blocking findings
+- 68557f3 Status: CI green for phase 12 block 3
+- b033265 Fix render test: aphid blits are not ants
+- 8caaf1e Phase 12 block 3: perf, decisions, status, owner todo
+- d8b87c9 Renderer: creature pose frames, aphids as blits with shift and drop
+- 7013646 Creature and aphid frames: creature_frame, aphid_shift, aphid_drop
+- 8501cca Creature pose grids and frame sprites
+- 0747e68 Status: shorter open owner decisions
+- 657558a Phase 12 block 3 plan: surface creatures and aphids
+- 747cbae Review phase 12 block 2 round 2: no blocking findings
+- 99fc596 Phase 12 block 2 fix 1: review notes, decisions, status
+- 99cf2b8 Fix seeded tests at the cause: hatch hold off in the far-trail and keen fixtures, old seed and spur count restored
+- 389bfc8 Review phase 12 block 2 round 1: one blocking finding
+- 7b61a9c Status: CI green for phase 12 block 2
+- ea8620c Fix CI: classify emerge, free ants in the forage fixture, keen and far-trail fixtures after the rng shift
+- 200a1b8 Phase 12 block 2: decisions, status, roadmap, owner todo
+- 1861aee Colony keeps the hatch cut time as a class default, director test uses a dig event
+- b2610ed Renderer draws the queen poses, tenders, nurses and the callow coming out
+- dbe0f85 Queen, tender, nurse and emergence frames
+- 3aeddf2 New workers hold still while they come out, hatch cut with a cooldown
+- 9279039 Queen pose and callow sprites, pose names kept apart
+- 10132ea Plan phase 12 block 2: queen and brood animations, callow emergence
+- 72019c8 Review phase 12 block 1 round 2: no blocking findings
+- 0b323ae Phase 12 block 1 fix 1: review fixes, status, decisions
+- 120e9de Groomer keeps its facing on base sprite frames
+- ba27df2 Review phase 12 block 1 round 1: one blocking finding
+- 953917d Phase 12 block 1: decisions, status, device check
+- 185a7f0 Renderer draws worker poses on its own clock and rng
+- 93e76ec Pose picker: standing workers wave, clean, rest low and groom
+- a053c55 Worker pose sprites and sprite_for pose argument
+- 3d0c417 Plan phase 12 block 1: worker poses (antennae, cleaning, resting low, grooming)
+
+Logs: `.run-block/logs/overnight-20261223-2141` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
