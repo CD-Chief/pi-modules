@@ -115,6 +115,8 @@ Yes (step 6): foraging walks can change once ants use a second hole.
 
 ## Next steps
 
+Review round 1: no blocking findings (`docs/plans/phase-10-block-4-review.md`). Next block:
+
 ```
 /clear
 ```
@@ -122,11 +124,8 @@ Yes (step 6): foraging walks can change once ants use a second hole.
 /model opus
 ```
 ```
-/review-block docs/plans/phase-10-block-4.md
+/plan-next phase 10
 ```
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 10" -MaxBlocks 1 -OpusEffort medium
-```
-```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 10" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-10.log 2>&1 &
 ```
