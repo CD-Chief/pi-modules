@@ -122,20 +122,8 @@ Phase 9 is done after this block's review. Then phase 10 block 1 (nest digging, 
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-9-block-3.md
-```
-
-Unattended, in the terminal:
-
-```
-pwsh scripts/run-block.ps1 docs/plans/phase-9-block-3.md -OpusEffort medium
-```
-
-Detached, no questions:
-
-```
-setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-9-block-3.md -NoQuestions -OpusEffort medium > .run-block/phase-9-block-3.log 2>&1 &
+/review-block docs/plans/phase-9-block-3.md
 ```
