@@ -197,6 +197,9 @@ STORE_PELLETS = 12
 STORE_ROWS = (5, 4, 3)
 STORE_PATTERN = "SHSSHSHSSHSH"   # pellet i: S seed, H honeydew drop
 STORE_STEP = 4              # between pellets in a row; each row starts STEP // 2 further in
+PANTRY_PELLETS = 28         # pellets in the pantry heap
+PANTRY_ROWS = (7, 6, 5, 4, 3, 2, 1)     # a centred pyramid, bottom row first
+PANTRY_PATTERN = "SHSPSHSPSHSPSHSPSHSPSHSPSHSP"   # S seed, H honeydew drop, P prey bit
 STORE_IN = 2                # from the floor's near end to the first pellet
 
 # Trails (phase 5 block 2). Sim s, cells, or strength units.

@@ -751,8 +751,10 @@ class SpriteBank:
         return self.food[lv][(k, 0 if k == "seed" else food_size(item))]
 
     def store_sprite(self, kind, light=1.0):
-        """A store heap pellet: kind "S" the seed, "H" the honeydew drop."""
+        """A store heap pellet: kind "S" the seed, "H" the honeydew drop, "P" the prey bit."""
         lv = max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))
+        if kind == "P":
+            return self.prey[lv]
         return self.food[lv][("seed", 0) if kind == "S" else ("drop", 0)]
 
     @staticmethod

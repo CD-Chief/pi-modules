@@ -17,7 +17,7 @@ from . import blend as BL
 from . import plants as PL
 from .config import COLORKEY  # noqa: F401
 from .brood import pile_layout
-from .food import store_count, store_layout
+from .food import store_layout, store_view
 from .sprites import SpriteBank, carry_pos, drop_pos, pellet_pos, place_fine
 
 
@@ -492,7 +492,7 @@ class Renderer:
             changed = True
         col = self.colony
         ants_changed = col is not None and col.version != self.drawn_version
-        if col is not None and store_count(col.food) != self.drawn_store:
+        if col is not None and col.nest is not None and store_view(col) != self.drawn_store:
             ants_changed = True
         if self.show_trails and self._trail_key() != self.trail_key:
             ants_changed = True
@@ -552,7 +552,7 @@ class Renderer:
             screen.blit(badge, (screen.get_width() - BADGE_IN - badge.get_width(), BADGE_IN))
         if col is not None:
             self.drawn_version = col.version
-            self.drawn_store = store_count(col.food)
+            self.drawn_store = store_view(col) if col.nest is not None else None
         self.frames += 1
         return True
 
@@ -628,12 +628,12 @@ class Renderer:
                 continue
             s = bank.food_sprite(it, self.light)
             out.append((s, place_fine(s.get_width(), s.get_height(), it["x"], it["y"], (0, -1))))
-        n = store_count(col.food) if col.nest is not None else 0
-        skey = (n, self.light)
+        n, pan = store_view(col) if col.nest is not None else (0, 0)
+        skey = (n, pan, self.light)
         if skey != self.store_key:
             self.store_key = skey
             self.store_blits = [(bank.store_sprite(k, self.light), (left, top))
-                                for k, left, top in store_layout(col.nest, n)] if n else []
+                                for k, left, top in store_layout(col.nest, n, pan)] if n else []
         out.extend(self.store_blits)
         key = (col.brood_rev, len(col.brood), self.light)
         if key != self.pile_key:
