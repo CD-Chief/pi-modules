@@ -166,8 +166,9 @@ def test_warm_room_rules(monkeypatch):
 
 
 def test_warm_brings_brood_up_and_down(monkeypatch):
-    w, col, idx = nursing(monkeypatch, 3)
+    w, col, idx = nursing(monkeypatch, 3, rooms=2)
     monkeypatch.setattr(C, "WARM_CAP", 4)
+    col.nest.rooms[idx[1] - 1]["shape"] = "hall"
     monkeypatch.setattr(C, "LIFE_DAY_S", 1e7)       # the brood does not develop
     gallery(monkeypatch, col, idx[0])
     wr = idx[0]
