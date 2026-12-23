@@ -207,6 +207,7 @@ Done when: trees stand on the surface with roots; ants climb to aphids and milk 
 
 Goal: small animations for everything, so the farm looks alive close up. Each block starts with a moving demo (HTML, about 15 fps) for the owner to approve.
 
+- Block 1 look approved (owner, 2026-12-23): `docs/design/phase-12-block-1.gif` (still `phase-12-block-1-still.png`, drawn by `docs/design/phase-12-anim-sheet.py`): antenna up, forward and tapping; cleaning with the front leg over the antenna and a head dip; resting low on the floor with legs tucked (never floating); grooming a nestmate by head bobs; ants out of step with each other. Blocks: 1 workers, 2 queen and brood (emerging callow), 3 surface.
 - Workers: antennae waving while standing, self-cleaning (front legs over the antennae, a head rub), grooming each other, settling low when resting, jaws working when digging or feeding a nestmate.
 - Queen: self-cleaning, the gaster pulsing when she lays, a tender grooming her.
 - Brood: a new adult working its way out of its cocoon, a nurse pulling at the silk (block 8 of phase 11 brings the wriggle and twitch).
