@@ -565,3 +565,12 @@ Build note, 2026-12-23 (phase 10 block 6): built as planned, no new choice. Pack
 - Files: `modules/antfarm/creatures.py` (new), `config.py`, `colony.py`, `workers.py`, `__init__.py`, `sprites.py`, `palette.py`, `render.py`, `tests/test_creatures.py`.
 - Work to change later: numbers one config line each; saving the creature would add one dict to the save.
 - Demo: none new; creatures as drawn in `docs/design/phase-11.png`. Provisional (overnight).
+
+## Plan phase 11 block 4 (`docs/plans/phase-11-block-4.md`), 2026-12-23
+
+- Question: how strongly grass and shrubs sway, from what wind, how many leaves and fluff blow across, how long settled leaves stay, and which way the wind blows.
+- Options seen: sway A (3 px at the blade tip at wind 1), B (6 px), C (12 px); per-frame repaint or a few cached frames (2, 4); leaves in the air at most 4, 8 or 12; wind direction from the live forecast (not fetched today) or fixed east as clouds and rain already drift; things on a stem (climbers, ladybird, aphid dots) kept still with their stem or moved with it.
+- Chosen: sway B, shrubs at half, 4 cached frames one step every 0.4 s, only from wind 0.3 (so rain draws as today); leaves and fluff from wind 0.5, at most 8 in the air (fluff one in three), 12 settled, a settled leaf stays 40 s then fades over 20 s; wind blows east; climbers, ladybirds and aphid dots move with their stem. Why: visible but calm on a 5 inch screen, cheapest way to meet the 10 percent load rule, rain (the heavy case) untouched, every number one config line.
+- Files: `modules/antfarm/wind.py` (new), `config.py`, `palette.py`, `render.py`, `__init__.py`, `tests/test_wind.py`.
+- Work to change later: numbers one config line each; a live wind direction needs the forecast's direction field and a sign in `wind.py`.
+- Demo: `docs/design/phase-11-block-4.html` (rows: sway A, B, C; leaves 4, 8, 12; gold = built). Provisional (overnight).
