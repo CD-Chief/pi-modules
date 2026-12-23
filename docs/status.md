@@ -6,7 +6,7 @@ Updated 2026-12-23 (phase 11 block 7 planned).
 
 ## Where we are
 
-`main` is at 8ab46ef: phases 1 to 8 done and reviewed. Phases 9 (food sharing), 10 (nest digging) and 11 (living surface, part 2) are on `dev`; phase 10 is done and its merge waits for the owner. Phase 9 fix 4 left the lifecycle levels rule failing (halves 29 percent, peak 121; known, owner item). Older detail: `docs/decisions.md`, git log.
+`main` is at 8ab46ef: phases 1 to 8 done and reviewed. Phases 9 (food sharing), 10 (nest digging) and 11 (living surface, part 2) are on `dev`; phase 10 is done and its merge waits for the owner. Phase 9 fix 4 left the lifecycle levels rule failing (halves 29 percent, peak 121; known, owner item).
 
 Live farm: on 8939346 (2026-12-11), see `docs/live-farm.md`.
 
@@ -31,6 +31,6 @@ Open minors: draw2 noise in block 1, beetle turns same-way ants, no in-world cre
 
 All in `docs/owner-review.md` (older phase 9 and 10 choices too).
 
-Saved data this block: colony key `traits` (additive), room site key `exp`, not on `main` yet.
+Saved data: phase 11 blocks 6 and 7 add colony key `traits` and room site key `exp`.
 
 Saved data: format 1, additive keys only, read with defaults; fields by block in `docs/decisions.md`; phase 9 to 11 keys are not on `main` yet.
