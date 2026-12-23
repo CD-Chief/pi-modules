@@ -300,6 +300,23 @@ class World:
         self.dirty.add((x, y))
         self.version += 1
 
+    def fill_shade(self, x, y):
+        """Spoil shade for packing cell (x, y): that of the commonest natural soil among
+        its 8 neighbours (ties to the deeper layer), DIRT's when there is none."""
+        cnt = {TOPSOIL: 0, DIRT: 0, CLAY: 0}
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if (dx or dy) and self.in_bounds(x + dx, y + dy):
+                    m = int(self.cells[y + dy, x + dx])
+                    if m in cnt:
+                        cnt[m] += 1
+        best = max(cnt.values())
+        if best == 0:
+            return SPOIL_SHADE[DIRT]
+        for m in (CLAY, DIRT, TOPSOIL):
+            if cnt[m] == best:
+                return SPOIL_SHADE[m]
+
     def _solid_at(self, x, y):
         return 0 <= x < C.GRID_W and 0 <= y < C.GRID_H and not self.open[y * C.GRID_W + x]
 

@@ -117,3 +117,105 @@ def test_fill_wait_counts_down(monkeypatch):
     assert col.fill_wait == pytest.approx(0.5)
     col.update(5.0)
     assert col.fill_wait == 0.0
+
+
+# Step 2: the next cell and its shade
+
+def open_all(w, sp):
+    for c in sp["cells"]:
+        w.set_cell(c[0], c[1], W.TUNNEL)
+
+
+def start_fill(w, col, sp):
+    open_all(w, sp)
+    sp["fill"] = True
+    col.fill_wait = 0.0
+    col.shelter = col.rain_plug = False
+    for a in [col.queen] + col.workers:
+        a.x, a.y = 1, 1
+    col.items = []
+
+
+def test_target_is_tip_first_upper_before_floor(monkeypatch):
+    w, col, sp = done_spur(monkeypatch)
+    start_fill(w, col, sp)
+    cells = [tuple(c) for c in sp["cells"]]
+    order = []
+    while True:
+        t = col.fill_target()
+        if t is None:
+            break
+        order.append(t)
+        w.set_cell(t[0], t[1], W.SPOIL, 1)
+    assert order == cells[::-1]
+    assert order[0][1] < order[1][1] or order[0][0] != order[1][0]   # upper before floor
+    assert order[0] == cells[-1]
+
+
+def test_ant_on_or_past_target(monkeypatch):
+    w, col, sp = done_spur(monkeypatch)
+    start_fill(w, col, sp)
+    cells = [tuple(c) for c in sp["cells"]]
+    a = col.workers[0]
+    a.x, a.y = cells[-1]
+    assert col.fill_target() is None
+    a.x, a.y = cells[-3]
+    assert col.fill_target() == cells[-1]      # tip-ward of the ant: safe
+    a.x, a.y = cells[0]
+    assert col.fill_target() == cells[-1]
+    a.x, a.y = 1, 1
+    assert col.fill_target() == cells[-1]
+
+
+def test_item_skips_cell(monkeypatch):
+    w, col, sp = done_spur(monkeypatch)
+    start_fill(w, col, sp)
+    cells = [tuple(c) for c in sp["cells"]]
+    col.items = [{"kind": "crumb", "x": cells[-1][0], "y": cells[-1][1]}]
+    assert col.fill_target() == cells[-2]
+
+
+def test_protected_cell_never_returned(monkeypatch):
+    w, col, sp = done_spur(monkeypatch)
+    start_fill(w, col, sp)
+    cells = [tuple(c) for c in sp["cells"]]
+    col.nest.rooms[0]["cells"] = list(col.nest.rooms[0]["cells"]) + [cells[-1], cells[-2]]
+    assert col.fill_target() == cells[-3]
+
+
+def test_solid_spur_is_removed(monkeypatch):
+    w, col, sp = done_spur(monkeypatch)
+    start_fill(w, col, sp)
+    for c in sp["cells"]:
+        w.set_cell(c[0], c[1], W.SPOIL, 1)
+    assert col.fill_target() is None
+    assert sp not in col.nest.spurs and col.backfills == 1
+
+
+def test_fill_wait_blocks(monkeypatch):
+    w, col, sp = done_spur(monkeypatch)
+    start_fill(w, col, sp)
+    col.fill_wait = 5.0
+    assert col.fill_target() is None and sp in col.nest.spurs
+
+
+def test_fill_shade():
+    w = W.World(3)
+    x = 100
+    y = w.surface[x] + 12
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            w.set_cell(x + dx, y + dy, W.TOPSOIL)
+    assert w.fill_shade(x, y) == 0
+    for dx in (-1, 0, 1):
+        w.set_cell(x + dx, y + 1, W.DIRT)
+        w.set_cell(x + dx, y, W.DIRT)
+    assert w.fill_shade(x, y) == 1
+    for dx in (-1, 0, 1):
+        w.set_cell(x + dx, y + 1, W.CLAY)
+        w.set_cell(x + dx, y - 1, W.CLAY)
+    assert w.fill_shade(x, y) == 2
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            w.set_cell(x + dx, y + dy, W.TUNNEL)
+    assert w.fill_shade(x, y) == 1

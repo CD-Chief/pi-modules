@@ -871,6 +871,51 @@ class Colony:
         if self.rng.random() < C.BACKFILL_P:
             min(idle, key=lambda sp: sp["used"])["fill"] = True
 
+    def fill_target(self):
+        """The next spur cell to pack, or None. Walks the filling spur from its tip inward;
+        skips protected cells, cells with an item, and any cell with an ant on it or past it.
+        A spur with no open unprotected cell left is removed (and counted)."""
+        n = self.nest
+        if n is None or self.fill_wait > 0.0 or self.shelter or self.rain_plug:
+            return None
+        sp = next((s for s in n.spurs if s.get("fill") and s["done"]), None)
+        if sp is None:
+            return None
+        w = self.world
+        prot = set(n.chamber)
+        prot.update(n.shaft)
+        prot.update(n.plug)
+        for r in n.rooms:
+            prot.update(r["cells"])
+        for e in n.exits:
+            prot.update(e["cells"])
+        for o in n.spurs:
+            if o is not sp:
+                prot.update(o["cells"])
+        busy = {(a.x, a.y) for a in [self.queen] + self.workers}
+        items = {(it["x"], it["y"]) for it in self.items}
+        guard = False
+        found = None
+        left = False
+        for c in reversed(sp["cells"]):
+            c = tuple(c)
+            if not w.is_open(*c):
+                continue
+            if n.in_keep(c[0]) or c in prot:
+                continue
+            left = True
+            if c in busy:
+                guard = True
+            if found is None and not guard and c not in items:
+                found = c
+                break
+        if not left:
+            n.spurs.remove(sp)
+            self.backfills += 1
+            self.version += 1
+            return None
+        return found
+
     def spur_check(self):
         """A short dead-end side passage, with chance SPUR_P per check once the colony has
         room enough (the caller returns before planning a room). True when one is planned."""
