@@ -537,6 +537,22 @@ class Colony:
         return [i + 1 for i, r in enumerate(self.nest.rooms) if r["done"]] \
             if self.nest is not None else []
 
+    def pantry(self):
+        """Index of the first finished pantry room, else 0."""
+        if self.nest is None:
+            return 0
+        for i, r in enumerate(self.nest.rooms):
+            if r["done"] and r.get("shape") == "pantry":
+                return i + 1
+        return 0
+
+    def pantry_due(self):
+        """Open nest, no pantry room yet (finished or not), PANTRY_N born workers."""
+        n = self.nest
+        if n is None or not n.opened or any(r.get("shape") == "pantry" for r in n.rooms):
+            return False
+        return sum(1 for a in self.workers if a.role != "test") >= C.PANTRY_N
+
     def warm_room(self):
         """The shallowest finished gallery that is not home and tops within WARM_ROWS of
         the surface above its seed, or None (rooms without a shape never count)."""
@@ -570,7 +586,8 @@ class Colony:
             if a.held is not None and a.target:
                 count[a.target[0]] = count.get(a.target[0], 0) + 1
         h = self.home()
-        ok = [i for i in self.finished() if i != h and count.get(i, 0) < C.PILE_CAP]
+        pan = self.pantry()
+        ok = [i for i in self.finished() if i != h and i != pan and count.get(i, 0) < C.PILE_CAP]
         wr = self.warm_room()
         if wr is not None:          # the warm room is warmth's, unless it is the only room
             rest = [i for i in ok if i != wr]
@@ -769,17 +786,20 @@ class Colony:
         elif not n.work and n.rooms and not n.rooms[-1]["done"]:
             n.rooms[-1]["done"] = True
             changed = True
-        if n.work or RM.growing(n) is not None or len(n.rooms) >= C.ROOM_MAX:
+        if n.work or RM.growing(n) is not None:
+            return changed
+        pantry = self.pantry_due()
+        if len(n.rooms) >= C.ROOM_MAX and not pantry:
             return changed
         small = False
-        if RM.crowd(self) <= C.ROOM_FILL:
+        if not pantry and RM.crowd(self) <= C.ROOM_FILL:
             # A young nest has no finished room yet: its pupae get a small one of their own.
             if self.finished() or not any(
                     b["stage"] == "pupa" or (b["stage"] == "larva" and b["fed"] >= 1.0)
                     for b in self.brood):
                 return changed
             small = True
-        site = RM.plan_room(w, n, self.rng, small)
+        site = RM.plan_room(w, n, self.rng, small, pantry)
         if site is None:
             self.room_fails += 1
             return changed

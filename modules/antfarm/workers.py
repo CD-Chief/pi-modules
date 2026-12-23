@@ -23,7 +23,8 @@ def chamber_field(col):
 
 def pick_room(a, col):
     """A finished chamber at random (0, the founding one, included)."""
-    a.room = col.rng.choice([0] + col.finished())
+    pan = col.pantry()
+    a.room = col.rng.choice([0] + [i for i in col.finished() if i != pan])
 
 
 def go_home(a, col):
