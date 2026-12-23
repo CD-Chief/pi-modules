@@ -371,23 +371,62 @@ def _take_pupa(a, col):
 
 
 def _take_brood(a, col):
-    """After tending: carry the oldest egg or larva lying off the home pile to it (the
-    queen moved). At most CARRY_MAX in flight. False when there is none to move."""
+    """After tending, carry one egg, larva or pupa (CARRY_MAX in flight at most):
+    (a) an egg off the home pile, or a larva off it that is not on the warm room while
+    warm, goes to the home pile (the queen moved, or the warmth ended);
+    (b) while warm, with room on the warm room (WARM_CAP), the oldest pupa else larva
+    goes up to it;
+    (c) while not warm, pupae on the warm room go to a pupa room else home.
+    False when there is nothing to move."""
     if sum(1 for w in col.workers if w.carrying == "brood") >= C.CARRY_MAX:
         return False
-    h = col.home()
-    items = [b for b in col.brood if b["stage"] in ("egg", "larva")
-             and B.pile_of(b, col.nest) != h]
-    if not items:
+    nest, h, wr = col.nest, col.home(), col.warm_room()
+    up = col.warm and wr is not None
+    dest = None
+    pool = []
+    for b in col.brood:
+        st, p = b["stage"], B.pile_of(b, nest)
+        if st == "egg" and p != h:
+            pool.append(b)
+        elif st == "larva" and p != h and not (up and p == wr):
+            pool.append(b)
+    if pool:
+        dest = h
+    elif up:
+        n = sum(1 for b in col.brood if B.pile_of(b, nest) == wr)
+        n += sum(1 for w in col.workers if w.held is not None and w.target and w.target[0] == wr)
+        if n < C.WARM_CAP:
+            for stage in ("pupa", "larva"):
+                pool = [b for b in col.brood if b["stage"] == stage and B.pile_of(b, nest) != wr]
+                if pool:
+                    dest = wr
+                    break
+    elif wr is not None:
+        pool = [b for b in col.brood if b["stage"] == "pupa" and B.pile_of(b, nest) == wr]
+        if pool:
+            dest = col.pupa_target()
+            if dest is None:
+                dest = h
+    if dest is None or not pool:
         return False
-    b = max(items, key=lambda b: b["age"])
+    b = max(pool, key=lambda b: b["age"])
     col.brood.remove(b)
     col.brood_rev += 1
     a.held = b
     a.carrying = "brood"
-    a.target = (h, -1)
+    a.target = (dest, -1)
     a.task = "move"
     return True
+
+
+def feed_pile(a, col):
+    """The pile a nurse walks to: with a crop and hungry larvae, the pile of the larva
+    first in feed_order; else the home pile."""
+    if a.crop >= C.SHARE_MIN:
+        order = B.feed_order(col.brood)
+        if order:
+            return B.pile_of(order[0], col.nest)
+    return col.home()
 
 
 def _hold_feed(a, col, kind):
@@ -397,7 +436,7 @@ def _hold_feed(a, col, kind):
     a.share_food = True
     if kind == "larva":
         col.nurse_feeds += 1
-        _face(a, col.pile_anchor()[0])
+        _face(a, col.pile_anchor(a.target[0] if a.target else None)[0])
     else:
         col.queen_feeds += 1
 
@@ -541,10 +580,12 @@ def _run_nurse(a, dt, col):
     elif a.task == "feed":
         _run_feed(a, dt, col)
     elif a.task == "pile":
-        f = col.pile_field()
+        i = feed_pile(a, col)
+        f = col.pile_field(i)
         if arrived(col.world, f.dist, a.x, a.y):
-            _face(a, col.pile_anchor()[0])
+            _face(a, col.pile_anchor(i)[0])
             if a.crop >= C.SHARE_MIN and hungry_larvae(col):
+                a.target = (i, -1)
                 a.task = "feed"
                 a.timer = C.FEED_MAX_S
                 col.events.emit("feed", a.x, a.y, a)

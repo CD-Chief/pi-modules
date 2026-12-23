@@ -4,6 +4,12 @@ from modules.antfarm import workers as WK
 from test_brood_rooms import pupa, nursing
 
 
+def halls(col):
+    """Make every room a hall so none counts as the warm room."""
+    for r in col.nest.rooms:
+        r["shape"] = "hall"
+
+
 def test_home_default_and_egg(monkeypatch):
     w, col, idx = nursing(monkeypatch, 3)
     assert col.home() == 0
@@ -24,6 +30,7 @@ def test_home_unfinished_falls_back(monkeypatch):
 
 def test_pupa_target_skips_home(monkeypatch):
     w, col, idx = nursing(monkeypatch, 3)
+    halls(col)
     assert col.pupa_target() == idx[0]
     col.nest.home = idx[0]
     assert col.pupa_target() is None
@@ -31,6 +38,7 @@ def test_pupa_target_skips_home(monkeypatch):
 
 def test_take_pupa_from_home(monkeypatch):
     w, col, idx = nursing(monkeypatch, 3, rooms=2)
+    halls(col)
     col.nest.home = idx[0]
     col.brood.append(pupa(5.0, pile=idx[0]))
     col.brood.append(pupa(9.0, pile=0))
@@ -123,3 +131,80 @@ def test_unreachable_move_times_out(monkeypatch):
     run(col, 20)
     assert col.nest.home_to is None and col.nest.home == 0
     assert col.home_wait > 0
+
+
+def mkbrood(stage, age, pile=0):
+    return {"stage": stage, "age": age, "fed": 1.0, "pile": pile, "small": False,
+            "hunger": 0.0, "neglect": 0.0}
+
+
+def gallery(monkeypatch, col, i):
+    monkeypatch.setattr(C, "WARM_ROWS", 10 ** 6)
+    r = col.nest.rooms[i - 1]
+    r["shape"] = "gallery"
+    r.setdefault("seed", (r["cells"][0][0], r["cells"][0][1]))
+
+
+def on(col, i):
+    return [b for b in col.brood if B.pile_of(b, col.nest) == i]
+
+
+def test_warm_room_rules(monkeypatch):
+    w, col, idx = nursing(monkeypatch, 3)
+    halls(col)
+    assert col.warm_room() is None
+    gallery(monkeypatch, col, idx[0])
+    assert col.warm_room() == idx[0]
+    col.nest.home = idx[0]
+    assert col.warm_room() is None
+    col.nest.home = 0
+    monkeypatch.setattr(C, "WARM_ROWS", -10 ** 6)
+    assert col.warm_room() is None
+    del col.nest.rooms[idx[0] - 1]["shape"]
+    monkeypatch.setattr(C, "WARM_ROWS", 10 ** 6)
+    assert col.warm_room() is None
+
+
+def test_warm_brings_brood_up_and_down(monkeypatch):
+    w, col, idx = nursing(monkeypatch, 3)
+    monkeypatch.setattr(C, "WARM_CAP", 4)
+    monkeypatch.setattr(C, "LIFE_DAY_S", 1e7)       # the brood does not develop
+    gallery(monkeypatch, col, idx[0])
+    wr = idx[0]
+    for k in range(4):
+        col.brood.append(mkbrood("pupa", 1.0 + k))
+        col.brood.append(mkbrood("larva", 1.0 + k))
+    col.brood.append(mkbrood("egg", 1.0))
+    col.warm = True
+    for _ in range(40):
+        run(col, 20)
+        assert len(on(col, wr)) <= 4
+    up = on(col, wr)
+    assert len(up) == 4 and col.stats()["brood_up"] == 4
+    assert all(b["stage"] != "egg" for b in up)
+    col.warm = False
+    run(col, 600)
+    assert on(col, wr) == []
+    assert any(b["stage"] == "egg" for b in on(col, 0))
+
+
+def test_no_warm_room_no_moves(monkeypatch):
+    w, col, idx = nursing(monkeypatch, 3)
+    halls(col)
+    monkeypatch.setattr(C, "LIFE_DAY_S", 1e7)
+    col.brood.append(mkbrood("larva", 2.0))
+    col.warm = True
+    run(col, 100)
+    assert col.brood_carried == 0
+
+
+def test_nurse_feeds_at_larva_pile(monkeypatch):
+    w, col, idx = nursing(monkeypatch, 3)
+    b = mkbrood("larva", 2.0, idx[0])
+    b["fed"] = 0.2
+    col.brood.append(b)
+    a = col.workers[0]
+    a.crop = C.NURSE_CROP
+    assert WK.feed_pile(a, col) == idx[0]
+    a.crop = 0.0
+    assert WK.feed_pile(a, col) == 0

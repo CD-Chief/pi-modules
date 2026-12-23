@@ -537,9 +537,29 @@ class Colony:
         return [i + 1 for i, r in enumerate(self.nest.rooms) if r["done"]] \
             if self.nest is not None else []
 
+    def warm_room(self):
+        """The shallowest finished gallery that is not home and tops within WARM_ROWS of
+        the surface above its seed, or None (rooms without a shape never count)."""
+        n = self.nest
+        if n is None:
+            return None
+        h = self.home()
+        surf = self.world.surface
+        best = None
+        for i in self.finished():
+            r = n.rooms[i - 1]
+            if i == h or r.get("shape") != "gallery" or "seed" not in r:
+                continue
+            top = B.chamber_top(n, i)
+            sx = min(max(r["seed"][0], 0), C.GRID_W - 1)
+            if top - surf[sx] <= C.WARM_ROWS and (best is None or (top, i) < best):
+                best = (top, i)
+        return best[1] if best else None
+
     def pupa_target(self):
         """The nearest finished room (by path) whose pile holds fewer than PILE_CAP
-        items, counting pupae on their way there, or None."""
+        items, counting pupae on their way there, or None. Home and the warm room are
+        left out."""
         n = self.nest
         if n is None:
             return None
@@ -550,7 +570,8 @@ class Colony:
             if a.held is not None and a.target:
                 count[a.target[0]] = count.get(a.target[0], 0) + 1
         h = self.home()
-        ok = [i for i in self.finished() if i != h and count.get(i, 0) < C.PILE_CAP]
+        wr = self.warm_room()
+        ok = [i for i in self.finished() if i != h and i != wr and count.get(i, 0) < C.PILE_CAP]
         return min(ok, key=lambda i: (n.rooms[i - 1]["path"], i)) if ok else None
 
     def lay_food(self):
@@ -765,6 +786,13 @@ class Colony:
         if not n.work:
             site["done"] = True
         return True
+
+    def brood_up(self):
+        """Brood items lying on the warm room now."""
+        wr = self.warm_room()
+        if wr is None:
+            return 0
+        return sum(1 for b in self.brood if B.pile_of(b, self.nest) == wr)
 
     def home_giveup(self):
         """The queen did not get there: forget the move, try again after HOME_RETRY_S."""
@@ -1180,6 +1208,9 @@ class Colony:
         return {"ants": 1 + len(self.workers), "walking": walking,
                 "queen": q.phase, "items": len(self.items),
                 "warm": 1 if self.warm else 0,
+                "home": self.home(), "home_moves": self.home_moves,
+                "brood_carried": self.brood_carried,
+                "brood_up": self.brood_up(),
                 "dug": self.nest.dug if self.nest else 0, "spoil": self.spoil,
                 "grains": len(self.grains), "nav_builds": self.nav.builds,
                 "nav_ms": round(self.nav.ms, 1),
