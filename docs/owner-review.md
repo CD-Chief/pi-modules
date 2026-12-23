@@ -508,3 +508,5 @@ Logs: `.run-block/logs/overnight-20261208-2249` (git-ignored). Not run: the full
 - Files: `modules/antfarm/config.py`, `colony.py`, `state.py`, `world.py`, `roles.py`, `workers.py`.
 - Work to change later: numbers one config line each; backfilling rooms is a block of its own (index remapping).
 - Demo: none new; look F1 in `docs/design/phase-10.png`. Provisional (overnight).
+
+Build note, 2026-12-23 (phase 10 block 6): built as planned, no new choice. Packing is offered only when no dig face exists (faces first). The optional spur screenshot was skipped (Pi time budget): device check, look F1 in `docs/design/phase-10.png`.

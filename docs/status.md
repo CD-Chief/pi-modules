@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 10 block 6 planned; block 5 done; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
+Updated 2026-12-23 (phase 10 block 6 built; block 5 done; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
 
 ## Where we are
 
@@ -96,3 +96,5 @@ CI push run 51273292925 green (first push run 51270530360 failed 9 tests, fixed 
 
 Block 5 adds nest key `spurs` and ant key `keen` (read with defaults; old saves load with none and keen by index); not on `main` yet.
 - Block 6 planned (`docs/plans/phase-10-block-6.md`, look F1): spurs idle for 5 colony days are now and then packed with spoil by diggers, one cell per 45 sim s from the tip inward, never a cell with an ant at or past it, never a keep, shaft, room or exit cell; a filled spur leaves `nest.spurs`; stat `backfills`. No live-save check (no balance change). Next: build. Block 7 (phase check on CI) after it.
+
+- Block 6 built (steps 1 to 3, decisions.md): spurs idle 5 colony days are packed with spoil by diggers, one cell per 45 sim s from the tip inward (`fill_check`, `fill_target`, `World.fill_shade`, task "pack", stat `backfills`, colony `fill_wait`); filled spurs leave `nest.spurs`. Tests in `tests/test_backfill.py` (18 pass), stat key list in `test_colony.py`. No live-save check, no perf run, no screenshot (device check, look F1). Block 6 adds spur keys `used`, `fill` and colony keys `backfills`, `fill_wait` (read with defaults); not on `main` yet. Next: review, then block 7.

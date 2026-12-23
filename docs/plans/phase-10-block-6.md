@@ -107,10 +107,10 @@ About 30 minutes. At most one headless run on the Pi (the optional screenshot, u
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-10-block-6.md
+/review-block docs/plans/phase-10-block-6.md
 ```
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 10" -MaxBlocks 1 -OpusEffort medium
