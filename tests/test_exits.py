@@ -459,9 +459,9 @@ def test_plan_exit_room_order_follows_rng():
     picks = set()
     for seed in range(1, 9):
         w, col, cells = room_fixture()
-        x0 = min(x for x, _ in cells)
-        y0 = max(w.surface[x] for x in range(x0 - 70, x0 - 58)) + 14
-        c2 = [(x, y) for y in range(y0, y0 + 4) for x in range(x0 - 70, x0 - 58)]
+        x2 = col.nest.keep[0] - 72
+        y0 = max(w.surface[x] for x in range(x2, x2 + 12)) + 14
+        c2 = [(x, y) for y in range(y0, y0 + 4) for x in range(x2, x2 + 12)]
         for c in c2:
             w.dig(*c)
         col.nest.rooms.append({"kind": "chain", "cells": c2, "floor": [], "done": True, "path": 50})
