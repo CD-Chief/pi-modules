@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 10 block 7 review round 1 fixed, needs round 2 and a `job=nests` re-dispatch; phase 10 block 7 planned; block 6 done; block 5 done; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
+Updated 2026-12-23 (phase 11 block 1 planned; phase 10 done (block 7 review round 2 clean), merge waits for the owner; block 6 done; block 5 done; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
 
 ## Where we are
 
@@ -71,6 +71,7 @@ Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by i
 
 ## Open owner decisions
 
+- Phase 11 block 1 (provisional, overnight): 4 shrubs, sizes, roots drawn over solid cells only, shown rule; see `docs/owner-review.md`.
 - Phase 10 block 7 fix 1 (provisional, overnight): nests judge `JACCARD_MAX` 0.6 and a finer signature instead of more nest variety; see `docs/owner-review.md`.
 
 All in `docs/owner-review.md`. Provisional (overnight): phase 9 fix 4, two tries at most and the nurse stimulus as the lever; try 1 failed the halves (29 percent) and the safety limit (121). Phase 9 block 3: the carrier feeds prey itself, tender counts, queen walk timing, early pupa room, heap rows. Phase 10 block 1: chamber sizes, gallery depth, crowding levels, `ROOM_ANT` 16, `ROOM_MAX` 10, `ROOM_PATH_MAX` 220, `GROW_EXP` 4. Phase 10 block 2: queen move at 20 workers to a hall 15 rows deeper, warm at 20 degrees and sun 0.5 (cool under 15 or sun 0.15), warm gallery within 45 rows, 12 items, offline temperature model. Phase 10 block 3: pantry at 15 workers, 12 by 3 half size, shortest path, one over `ROOM_MAX`, no resting in it, 28-pellet heap; the block split. Phase 10 block 5: bands hidden, band and bend numbers, spurs (20 workers, at most 6, 15 percent a check), keen diggers 3 in 10, the split into blocks 5 to 7. Phase 10 block 6: spurs only backfilled, idle 5 colony days, 5 percent a check, one cell per 45 s, abstract spoil, filled spurs leave the list. Phase 10 block 7: judge numbers (60 workers, fill 0.90, Jaccard 0.5, room cells x1.5), seeds 1 to 3, 4.5 M tick cap, map as the main artifact. Phase 10 block 4: exits at 40 and 55 workers, from any finished room, 30 rows deep and 30 columns apart at most and least, 2-cell shaft, cones up to 3 rows, plugged in storms, forage measured from the founding entrance.
@@ -109,3 +110,7 @@ CI push run 51277380766 green (block 6).
 - Block 7 CI: push run 51279615233 green (4 test jobs). Dispatched on dev: nests 51279640270, lifecycle 51279644889, soak 51279650172 (not waited for; the review judges them).
 - Block 7 review round 1 (`docs/plans/phase-10-block-7-review.md`): two blocking: the shot step's `camera` output has the pygame banner and cell coordinates instead of frame px (all three nests jobs red); the judge rule `different` FAILS on the real worlds (seeds 1 and 2 jaccard 0.55, seeds 2 and 3 same room signature). Passing: workers 60 x3, irregular (fill under 0.71), grows (room cells x2.9 to x3.1), soak run 51279650172. Lifecycle run 51279644889 failed only the known "levels off" (halves 33 percent, phase 9 fix 4, owner to decide). Two minor (spurs and backfills metrics always 0, nests dispatch also runs the soak). Next: fix.
 - Block 7 review round 2 (`docs/plans/phase-10-block-7-review.md`): no blocking findings. Fix CI push run 51285594365 green; the fixed judge passes all four rules on the round 1 worlds (seeds 1 to 3, jaccard 0.55 / 0.16 / 0.16 under the provisional 0.6); the camera line and shot checked on the Pi. Two minor (judge loosened, owner may want site jitter; nests not re-dispatched). Block 7 done; phase 10 done, merge to `main` waits for the owner (lifecycle "levels off" and the loosened judge are open owner decisions).
+
+## Phase 11 (living surface, part 2)
+
+- Block 1 planned (`docs/plans/phase-11-block-1.md`, looks S1 to S3 from `docs/design/phase-11.png`): 4 seeded shrubs (bush, sapling, twigs) on the plant layer behind the grass, roots drawn into the soil over solid cells only (no sim change, no save keys), stats `shrubs`, `root_ms`, perf against the base commit (10 percent rule). Blocks 2 (aphids with climbing), 3 (creatures), 4 (wind), 5 (phase check) named in the plan. Next: build.

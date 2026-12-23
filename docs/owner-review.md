@@ -528,3 +528,12 @@ Build note, 2026-12-23 (phase 10 block 6): built as planned, no new choice. Pack
 - Files: `tools/nests.py`, `tests/test_nests_tool.py`.
 - Work to change later: one constant; option (a) is a block of its own.
 - Demo: none. Re-dispatch `job=nests` to see the three PASS lines.
+
+## Plan phase 11 block 1 (`docs/plans/phase-11-block-1.md`), 2026-12-23
+
+- Question: how many shrubs, how big, how the roots work with digging, and when a shrub hides.
+- Options seen: 3 to 6 shrubs per world; roots as soil cells (dig slower, saved, touches navigation) or drawn over solid cells only; a shrub hides like grass whenever its foot is not grass, or only when its base column is dug out; shrubs in the plants' random stream (moves every grass blade) or their own.
+- Chosen: 4 shrubs, 160 columns apart; bush 150 to 210, sapling 240 to 320, twigs 130 to 190 frame px tall; roots 50 to 90 px deep, drawn only over solid cells (a tunnel through a root shows open, no sim change); a shrub stays under a spoil cone and hides only if its base column top cell is open; own random stream, so grass is unchanged. Why: no change to the simulation or saves, every number one config line, the approved looks S1 to S3.
+- Files: `modules/antfarm/plants.py`, `config.py`, `palette.py`, `render.py`, `__init__.py`, `tests/test_shrubs.py`.
+- Work to change later: numbers one config line each; roots as cells would be a block of its own.
+- Demo: none new; looks S1, S2, S3 in `docs/design/phase-11.png`. Provisional (overnight).
