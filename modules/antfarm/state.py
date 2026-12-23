@@ -8,6 +8,7 @@ from .events import Events
 from . import aphids as AP
 from . import creatures as CR
 from . import food as FD
+from . import traits as TR
 from . import workers as WK
 from .nav import Nav
 from .nest import Nest
@@ -188,6 +189,7 @@ def colony_to_dict(c):
             "room_fails": c.room_fails, "exit_fails": c.exit_fails, "backfills": c.backfills, "fill_wait": c.fill_wait, "pupae_moved": c.pupae_moved, "room_acc": c.room_acc,
             "warm": c.warm, "home_moves": c.home_moves, "brood_carried": c.brood_carried,
             "number": c.number, "peak": c.peak, "start_t": c.start_t, "t": c.t,
+            "traits": dict(c.traits),
             "rng": [s[0], list(s[1]), s[2]]}
 
 
@@ -199,6 +201,8 @@ def keen_by(i):
 def colony_from_dict(d, world):
     c = Colony.__new__(Colony)
     c.world = world
+    c.traits_saved = bool(d.get("traits"))
+    c.traits = TR.fill(d.get("traits") or {}, world.seed)
     c.events = Events()
     c.queen = ant_from_dict(d["queen"])
     c.workers = [ant_from_dict(a) for a in d["workers"]]

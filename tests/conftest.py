@@ -20,3 +20,10 @@ def clear_farm_log():
     _clear_farm_log()
     yield
     _clear_farm_log()
+
+
+@pytest.fixture(autouse=True)
+def traits_off(monkeypatch):
+    """Pinned tests keep today's constants; trait tests turn the roll on."""
+    from modules.antfarm import config as C
+    monkeypatch.setattr(C, "TRAITS_ON", False)

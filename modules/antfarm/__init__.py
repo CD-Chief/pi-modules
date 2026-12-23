@@ -12,6 +12,7 @@ from runner import openmeteo, savefile, sun
 from . import config as C
 from . import food as FD
 from . import palette
+from . import traits as TR
 from . import workers as WK
 from . import state
 from . import camera as camera_mod
@@ -112,6 +113,9 @@ class AntFarm(Module):
         if not self.resumed:
             self.sim_time = 0.0
             self.new_world(self.seed)
+        how = "new" if getattr(self.colony, "traits_saved", None) is None else \
+            ("saved" if self.colony.traits_saved else "rolled on load")
+        logging.getLogger("farm").info("traits %s (%s)", TR.line(self.colony.traits), how)
 
     def _realign_clock(self):
         """Events are stamped on start_t + t but the director ages them on sim_time. A
@@ -132,6 +136,8 @@ class AntFarm(Module):
         self.world = World(seed)
         rng = random.Random(seed ^ 0x5A17)
         self.colony = Colony(self.world, rng, self.settings.get("test_workers", 0))
+        self.colony.traits = TR.roll(seed) if C.TRAITS_ON else TR.base()
+        self.colony.traits_saved = None
         self.colony.number = number
         self.colony.start_t = self.sim_time
         self.rng = self.colony.rng

@@ -10,6 +10,7 @@ from . import roles as R
 from . import shelter as SH
 from . import share as SR
 from . import rooms as RM
+from . import traits as TR
 from . import workers as WK
 from . import world as W
 from .events import Events
@@ -379,6 +380,7 @@ class Colony:
     def __init__(self, world, rng, test_workers=0):
         self.world = world
         self.rng = rng
+        self.traits = TR.base()
         self.events = Events()
         self.pose_flips = 0
         self.scouts = 0             # scout trips started (phase 8 fix 5)

@@ -294,12 +294,12 @@ ROOM_EDGE = 3               # columns kept from the screen edges
 ROOM_TOP = 12               # chamber top rows below the surface, at least
 ROOM_CLAY = 2               # rows kept above the clay start
 EXIT_AT = (40, 55)          # born workers for the first and the second extra entrance
-EXIT_MAX = 2                # extra entrances
+EXIT_MAX = 3                # extra entrances
 EXIT_W = 2                  # shaft width
-EXIT_DEPTH = 30             # rows from the surface to the room top, at most
-EXIT_GAP = 30               # columns between an exit's keep and any other entrance's keep
+EXIT_DEPTH = 46             # rows from the surface to the room top, at most
+EXIT_GAP = 22               # columns between an exit's keep and any other entrance's keep
 EXIT_KEEP = 1               # keep columns each side of an exit
-EXIT_TRIES = 12             # room tops tried per plan
+EXIT_TRIES = 40             # room tops tried per plan
 EXIT_SLANT = ROOM_SLANT     # shaft rows per sideways step
 EXIT_MOUND_DIST = (1, 2)    # spoil columns beyond the keep
 EXIT_MOUND_H = 3            # cone height above the old ground, rows
@@ -544,3 +544,16 @@ FLUFF_PX_S = (30.0, 1.5)
 LEAF_STAY_S = 40.0                  # a settled leaf stays, then fades
 LEAF_FADE_S = 20.0
 SETTLED_MAX = 12
+
+
+# World traits (phase 11 block 6, provisional overnight): each world rolls these once from its seed
+TRAITS_ON = True
+TRAIT_EXIT_WEIGHTS = (1, 3, 3, 2)   # weights for 0, 1, 2, 3 extra entrances
+TRAIT_EXIT_FIRST = (30, 60)         # born workers when the first entrance opens
+TRAIT_EXIT_STEP = (10, 25)          # born workers between entrances
+TRAIT_CLIMB_P = (0.02, 0.06)        # searcher climb chance per stem visit
+TRAIT_FOLLOW_CLIMB = (0.4, 1.0)     # trail follower climb chance per stem visit
+TRAIT_PANTRY_BASE = (4, 7)          # pantry heap bottom row
+TRAIT_PANTRY_HW = (10, 14)          # pantry half width
+TRAIT_GALLERY_DEPTH = (30, 60)      # rows below the surface where halls turn to galleries
+TRAIT_GROW_EXP = (3.5, 5.0)         # steepness of the pull toward the planned ellipse
