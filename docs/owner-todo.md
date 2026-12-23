@@ -173,3 +173,9 @@ Things the owner does by hand.
 
 - A real wind spell: do grass and shrubs sway (4 frames, 0.4 s) without looking jumpy, do climbers and aphids stay on their stems, do leaves and fluff drift east and settle, fade after 40 s. CPU in wind on the device (headless: draw2 +27 percent, CPU +17 percent against the base; if too much, lower `DRIFT_MAX` or `DRIFT_GAP_S` in `config.py`).
 - Files: `modules/antfarm/wind.py`, `render.py`, `config.py`, `tests/test_wind.py`.
+
+## Phase 11 block 5: device checks and merge (not run overnight)
+
+- Sapling crown behind tall grass (zoom 1 and 2); a climber on its blade and a milking drop; each creature kind seen once in the world.
+- Leaves in wind: smooth enough at one move per 0.3 s (`DRIFT_STEP_S` in `config.py`; 0.2 smoother, costs more draw time)? CPU in wind on the device (`python3 tools/health.py`).
+- Merge, after the review and the phase 10 merge: `git checkout main && git merge --no-ff dev -m "Merge dev into main"`.

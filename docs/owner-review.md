@@ -583,3 +583,12 @@ Build note, 2026-12-23 (phase 10 block 6): built as planned, no new choice. Pack
 - Files: `modules/antfarm/config.py`, `modules/antfarm/wind.py`, `tests/test_wind.py`.
 - Work to change later: one config line (0 restores per-frame motion).
 - Demo: none (motion rate only); check on the device that leaves do not look jerky. Provisional (overnight).
+
+## Build phase 11 block 5 (`docs/plans/phase-11-block-5.md`), 2026-12-23
+
+- Question: wind is over the 10 percent load rule after the leaf step; accept the wind cost, or cut leaves or sway?
+- Options seen: `DRIFT_STEP_S` 0.2 (draw2 +27.7 %, CPU +10.0 %), 0.3 (draw2 +15.1 %, CPU +12.3 %), fewer leaves (`DRIFT_MAX`), fewer sway frames (`SWAY_FRAMES`, showed no gain in block 4). Rain: draw2 +10.1 %, CPU +2.6 %. Run noise about 10 %.
+- Chosen (provisional, overnight): step 0.3, nothing cut. Why: closer to the rule on draw2, look unchanged, one config line. Open: accept, or cut leaves or sway.
+- Files: `modules/antfarm/config.py`, `wind.py`, `tests/test_wind.py`. Numbers: `docs/decisions.md`.
+- Work to change later: one config line each.
+- Demo: none; check on the device that 0.3 s leaves do not look jerky. Provisional (overnight).

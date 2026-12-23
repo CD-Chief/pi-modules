@@ -105,7 +105,7 @@ Config only: `DRIFT_STEP_S = 0.2`. No save change, no stats change.
 
 ## Decisions
 
-- Leaves move on a fixed step of 0.2 real s (`DRIFT_STEP_S`), about 5 moves a second, to bring wind under the 10 percent load rule while keeping the approved 8 leaves; one more try at 0.3 if still over; past that the owner decides. Provisional (overnight); no demo (motion rate only, the look of each leaf is unchanged); see `docs/owner-review.md`.
+- Built with 0.3 s after the perf run (see decisions.md). Leaves move on a fixed step (`DRIFT_STEP_S`), planned 0.2 real s, about 5 moves a second, to bring wind under the 10 percent load rule while keeping the approved 8 leaves; one more try at 0.3 if still over; past that the owner decides. Provisional (overnight); no demo (motion rate only, the look of each leaf is unchanged); see `docs/owner-review.md`.
 
 ## Next blocks
 
@@ -117,14 +117,8 @@ Config only: `DRIFT_STEP_S = 0.2`. No save change, no stats change.
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-11-block-5.md
-```
-```
-pwsh scripts/run-block.ps1 docs/plans/phase-11-block-5.md -OpusEffort medium
-```
-```
-setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-11-block-5.md -OpusEffort medium -NoQuestions > .run-block/phase-11-block-5.log 2>&1 &
+/review-block docs/plans/phase-11-block-5.md
 ```
