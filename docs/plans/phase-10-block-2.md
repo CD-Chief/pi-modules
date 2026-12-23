@@ -129,14 +129,8 @@ All additive, read by absence or `.get`; save format stays 1.
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-10-block-2.md
-```
-```
-pwsh scripts/run-block.ps1 docs/plans/phase-10-block-2.md -OpusEffort medium
-```
-```
-setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-10-block-2.md -OpusEffort medium -NoQuestions > .run-block/phase-10-block-2.log 2>&1 &
+/review-block docs/plans/phase-10-block-2.md
 ```

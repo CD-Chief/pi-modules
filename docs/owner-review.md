@@ -434,3 +434,13 @@ Logs: `.run-block/logs/overnight-20261208-2249` (git-ignored). Not run: the full
 - Files: `runner/openmeteo.py`, `modules/antfarm/weather.py`, `colony.py`, `workers.py`, `brood.py`, `nest.py`, `state.py`, `config.py`, `__init__.py`.
 - Work to change later: small; every number is one config line. A soil temperature by depth would be about one step.
 - Demo: none (no new look; the approved sprites of `docs/design/phase-10.png` and `docs/design/phase-9-block-3.png`). Provisional (overnight).
+
+## Build phase 10 block 2 (`docs/plans/phase-10-block-2.md`), 2026-12-23
+
+- Question: carried brood and warm-room bookkeeping the plan left open: what stops pupae ping-ponging between the warm room and the pupa rooms, and which look the carried egg or larva has.
+- Options seen: tag brood carried up by warmth (`up`) and bring only tagged pupae down; leave the warm room out of `pupa_target` always (broke 5 old tests where it was the only room); show a carried egg or larva as a cocoon.
+- Chosen: the `up` tag; `pupa_target` leaves the warm room out while warm, and while not warm unless it is the only room with space; carried eggs and larvae drawn with their own stage sprite. Why: no loops, old tests unchanged, no new art.
+- Files: `modules/antfarm/colony.py`, `workers.py`, `sprites.py`, `render.py`, `state.py`.
+- Work to change later: small (one tag and one filter).
+- Also provisional: the live nest has no shaped rooms (old stamps), so the live-save check set shapes by hand on a copy; the zoom 2 screenshot of brood on the gallery floor was not taken (long run on the Pi). Look on the device once the farm runs this build and grows a gallery.
+- Demo: none (approved sprites).
