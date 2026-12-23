@@ -1,0 +1,129 @@
+import json
+import os
+import sys
+from types import SimpleNamespace
+
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+import nests                                    # noqa: E402
+from modules.antfarm import config as C         # noqa: E402
+from modules.antfarm import world as W          # noqa: E402
+
+
+def carve(w, cells):
+    for x, y in cells:
+        w.cells[y, x] = W.TUNNEL
+
+
+def room(cells, shape="hall", seed=None, tunnel=0):
+    sx, sy = seed
+    return {"cells": list(cells), "done": True, "shape": shape, "seed": (sx, sy),
+            "tunnel": tunnel}
+
+
+@pytest.fixture
+def world():
+    return W.World(3)
+
+
+def box(x0, y0, w, h):
+    return [(x, y) for y in range(y0, y0 + h) for x in range(x0, x0 + w)]
+
+
+def test_fill_rectangle_and_lobed(world):
+    y = world.surface[100] + 30
+    rect = box(100, y, 10, 5)
+    carve(world, rect)
+    lobed = [c for c in box(200, y, 10, 5) if (c[0] - 200) % 3 != 1 or c[1] == y]
+    carve(world, lobed)
+    f1 = nests.room_fill(world, room(rect, seed=(105, y + 2)))
+    f2 = nests.room_fill(world, room(lobed, seed=(205, y + 2)))
+    assert f1[0] == 1.0 and f1[1] == 5
+    assert f2[0] < 0.9
+
+
+def rows_for(counts):
+    return [{"m_workers": n, "m_dug": n * 10, "m_room_cells": n * 5, "m_queen_age_d": n}
+            for n in counts]
+
+
+def test_metrics_steps_and_open_cells(world):
+    y = world.surface[300] + 20
+    r = room(box(300, y, 8, 4), seed=(304, y + 2))
+    carve(world, r["cells"])
+    nest = SimpleNamespace(x0=299, x1=301, rooms=[r], exits=[])
+    m = nests.metrics(world, nest, rows_for(range(0, 61, 5)))
+    assert m["workers"] == 60 and m["rooms"] == 1 and m["shapes"] == ["hall"]
+    assert m["steps"]["20"] == {"dug": 200, "room_cells": 100}
+    assert m["steps"]["60"]["dug"] == 600
+    cells = nests.open_cells(world, nest)
+    assert len(cells) == 32
+    assert cells[0][0] == 300 - 300      # shifted to the entrance column
+
+
+def test_map_written_with_world_size(world, tmp_path):
+    pg = pytest.importorskip("pygame")
+    y = world.surface[300] + 20
+    r = room(box(300, y, 8, 4), seed=(304, y + 2))
+    carve(world, r["cells"])
+    nest = SimpleNamespace(x0=299, x1=301, rooms=[r], exits=[])
+    p = tmp_path / "m" / "nest.png"
+    nests.draw_map(world, nest, str(p))
+    assert pg.image.load(str(p)).get_size() == (C.GRID_W, C.GRID_H)
+
+
+def good(seed, shift=0, shapes=("hall", "gallery"), fills=(0.7, 0.8), heights=(5, 7)):
+    return {"seed": seed, "workers": 60, "rooms": len(shapes), "shapes": list(shapes),
+            "fill": list(fills), "heights": list(heights),
+            "cells": [[x + shift, 5] for x in range(100)],
+            "steps": {"20": {"dug": 100, "room_cells": 100},
+                      "40": {"dug": 200, "room_cells": 150},
+                      "60": {"dug": 300, "room_cells": 200}}}
+
+
+def names(worlds):
+    return {n: ok for n, ok, _d in nests.checks(worlds)}
+
+
+def test_all_pass():
+    assert all(names([good(1), good(2, 500, ("hall",)), good(3, 900, ("gallery", "hall"))]).values())
+
+
+def test_identical_worlds_fail_different():
+    r = names([good(1), good(2)])
+    assert not r["different"] and r["workers"] and r["grows"]
+
+
+def test_rectangle_fails_irregular():
+    a = good(1, fills=(1.0,), heights=(5,))
+    assert not names([a, good(2, 500, ("hall",))])["irregular"]
+
+
+def test_flat_dug_fails_grows():
+    a = good(1)
+    a["steps"]["40"]["dug"] = 100
+    assert not names([a, good(2, 500, ("hall",))])["grows"]
+
+
+def test_room_cells_must_grow():
+    a = good(1)
+    a["steps"]["60"]["room_cells"] = 120
+    assert not names([a, good(2, 500, ("hall",))])["grows"]
+
+
+def test_59_workers_fail(tmp_path):
+    a = good(1)
+    a["workers"] = 59
+    assert not names([a, good(2, 500, ("hall",))])["workers"]
+
+
+def test_judge_exit_codes(tmp_path):
+    dirs = []
+    for i, m in enumerate([good(1), good(2, 500, ("hall",))]):
+        d = tmp_path / str(i)
+        d.mkdir()
+        (d / "nest.json").write_text(json.dumps(m))
+        dirs.append(str(d))
+    assert nests.judge(dirs) == 0
+    assert nests.main(["x", "judge", dirs[0]]) == 2
