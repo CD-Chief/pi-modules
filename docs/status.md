@@ -123,3 +123,4 @@ CI push run 51277380766 green (block 6).
 Block 2 adds ant keys `climb`, `perch`, `climb_to`, `climb_t` and colony keys `aphid_dew`, `climbs`, `milks` (read with defaults; old saves load with full clusters); not on `main` yet.
 
 Block 2 CI: first push run 51296940154 failed 3 tests (`test_migrate` slot list, `test_render` clusters, `test_keen` pinned seed with climbing off; fixed in 06f7950); push run 51299057968 green (4 test jobs). Lifecycle run started on dev: 51299938225 (not waited for; the review judges it). Next: review.
+- Block 2 review round 1 (`docs/plans/phase-11-block-2-review.md`): no blocking findings. CI push runs 51299057968 and 51299986719 green; lifecycle run 51299938225 fails only the levels rule (halves 37 percent), the same as before the phase (51279644889, 33 percent; open owner item). Minor left: climber height stepping by frame, climbs 16 percent of trips (limit 10, provisional). Block done.

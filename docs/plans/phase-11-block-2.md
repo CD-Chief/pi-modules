@@ -134,6 +134,8 @@ Additive, save format stays 1.
 
 ## Next steps
 
+No blocking findings (`docs/plans/phase-11-block-2-review.md`). Next block:
+
 ```
 /clear
 ```
@@ -141,7 +143,7 @@ Additive, save format stays 1.
 /model opus
 ```
 ```
-/review-block docs/plans/phase-11-block-2.md
+/plan-next phase 11
 ```
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 11" -MaxBlocks 1 -OpusEffort medium
