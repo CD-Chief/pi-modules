@@ -98,6 +98,8 @@ None. No new save keys; `wants_food` is a function. Config values only change as
 
 ## Next steps
 
+Review round 1 found no blocking findings (`docs/plans/phase-9-fix-4-review.md`). The lifecycle failure is recorded as known; next is phase 9 block 3.
+
 ```
 /clear
 ```
@@ -105,8 +107,5 @@ None. No new save keys; `wants_food` is a function. Config values only change as
 /model opus
 ```
 ```
-/review-block docs/plans/phase-9-fix-4.md
-```
-```
-pwsh scripts/run-block.ps1 docs/plans/phase-9-fix-4.md -OpusEffort medium
+/plan-next
 ```
