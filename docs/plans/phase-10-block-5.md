@@ -134,5 +134,5 @@ Review round 1: no blocking findings. Next block 6 (backfill, look F1).
 /plan-next phase 10
 ```
 ```
-pwsh scripts/run-block.ps1 -Phase 10 -OpusEffort medium
+pwsh scripts/run-block.ps1 -Phase "phase 10" -MaxBlocks 1 -OpusEffort medium
 ```
