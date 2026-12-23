@@ -123,10 +123,10 @@ All additive, read by absence or `.get`; save format stays 1.
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
-/review-block docs/plans/phase-10-block-1.md
+/fix docs/plans/phase-10-block-1-review.md
 ```
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-10-block-1.md
