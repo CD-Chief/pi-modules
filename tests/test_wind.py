@@ -114,7 +114,7 @@ def _leaf_x_after(secs, hz, monkeypatch, step):
 
 
 def test_drift_moves_five_times_a_second(screen, monkeypatch):
-    _, n = _leaf_x_after(1.0, 30, monkeypatch, C.DRIFT_STEP_S)
+    _, n = _leaf_x_after(1.0, 30, monkeypatch, 0.2)
     assert 4 <= n <= 6
 
 
