@@ -152,3 +152,30 @@ Things the owner does by hand.
 - Night: the grass is dim, not bright green. Rain: it is darker, with the ground.
 - Dusk and dawn: watch for a brief stall (a plant repaint is about 42 ms on the Pi) when the light steps.
 - CPU against the block 1 numbers: `python3 tools/health.py` (CPU median, rain and clear).
+
+## Phase 11 block 1: device checks (not run overnight)
+
+- Shrubs and roots at zoom 1 and 2, dusk tone, and a tunnel dug through a root (it should show as open tunnel). Is the sapling lost behind the grass? Tell the planner if shrubs should be taller or the grass shorter near them.
+- Draw time at zoom 2 (draw2 med 4.41 against 3.91 ms in one run on the Pi): `python3 tools/health.py`.
+
+## Phase 11 block 2: device checks (not run overnight)
+
+- Aphids on blades and shrub stems at zoom 2 and 3, an ant climbing up and down, the honeydew drop at a milking ant, the aphids camera shot (`aphids` event, zoom 3). Are the aphids too pale on the light blades (colour `aphid` in `palette.py`)?
+- Climbs per trip: 16 percent in the live-save check against a limit of 1 in 10, mostly trail followers going to aphids. If the owner wants fewer, lower `CLIMB_P` (now 0.04) or `APHID_DEW_MAX`.
+- Files: `modules/antfarm/aphids.py`, `workers.py`, `render.py`, `config.py`, `tests/test_aphids.py`, `tests/test_climb.py`.
+
+## Phase 11 block 3: device checks (not run overnight)
+
+- A creature crossing now and then: springtail hopping and caught, woodlouse, ladybird up a stem near aphids chased off, beetle with ants turning away; the director's creature shots. Do the sizes read right against a worker (9, 16, 25, 32 px)?
+- Files: `modules/antfarm/creatures.py`, `sprites.py`, `render.py`, `workers.py`, `tests/test_creatures.py`.
+
+## Phase 11 block 4: device checks (not run overnight)
+
+- A real wind spell: do grass and shrubs sway (4 frames, 0.4 s) without looking jumpy, do climbers and aphids stay on their stems, do leaves and fluff drift east and settle, fade after 40 s. CPU in wind on the device (headless: draw2 +27 percent, CPU +17 percent against the base; if too much, lower `DRIFT_MAX` or `DRIFT_GAP_S` in `config.py`).
+- Files: `modules/antfarm/wind.py`, `render.py`, `config.py`, `tests/test_wind.py`.
+
+## Phase 11 block 5: device checks and merge (not run overnight)
+
+- Sapling crown behind tall grass (zoom 1 and 2); a climber on its blade and a milking drop; each creature kind seen once in the world.
+- Leaves in wind: smooth enough at one move per 0.3 s (`DRIFT_STEP_S` in `config.py`; 0.2 smoother, costs more draw time)? CPU in wind on the device (`python3 tools/health.py`).
+- Merge, after the review and the phase 10 merge: `git checkout main && git merge --no-ff dev -m "Merge dev into main"`.

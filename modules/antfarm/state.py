@@ -5,10 +5,13 @@ from . import config as C
 from .ants import Ant
 from .colony import Colony, Queen
 from .events import Events
+from . import aphids as AP
+from . import creatures as CR
 from . import food as FD
 from . import workers as WK
 from .nav import Nav
 from .nest import Nest
+from .rooms import new_cache as new_grow_cache
 from .trails import Trails
 from .world import World
 
@@ -21,7 +24,10 @@ ANT_DEFAULTS = {"age": 0.0, "small": False, "reserve": 1.0, "laid": 0, "eaten": 
                 "role": None, "role_t": 0.0, "hunger": 0.0, "life_d": None,
                 "held": None, "room": 0, "alone_t": 0.0, "cause": "",
                 "liberty": 0.0, "trail_t": 0.0, "trail_wait": 0.0,
-                "prev_n": None, "reach": 0.0, "side": 0}
+                "prev_n": None, "reach": 0.0, "side": 0,
+                "crop": 0.0, "share_t": 0.0, "share_food": False, "asks": 0,
+                "far": 0.0, "prey_left": 0.0, "walk_at": 0.0, "keen": False,
+                "climb": 0.0, "perch": -1, "climb_to": 0.0, "climb_t": 0.0}
 
 
 def _slots(cls):
@@ -78,16 +84,38 @@ def nest_to_dict(n):
     for k in _NEST_PAIRS:
         d[k] = [list(c) for c in d[k]]
     d["keep"] = list(d["keep"])
+    d["exits"] = [_exit_to_dict(e) for e in n.exits]
+    d["spurs"] = [dict(sp, cells=[list(c) for c in sp["cells"]]) for sp in n.spurs]
     d["ground"] = list(d["ground"])
     d["rooms"] = [_room_to_dict(r) for r in n.rooms]
     d["work"] = [list(c) for c in n.work]
     return d
 
 
+def _exit_to_dict(e):
+    d = dict(e)
+    d["cells"] = [list(c) for c in e["cells"]]
+    d["plug"] = [list(c) for c in e["plug"]]
+    d["keep"] = list(e["keep"])
+    return d
+
+
+def _exit_from_dict(d):
+    e = dict(d)
+    e["cells"] = [tuple(c) for c in d["cells"]]
+    e["plug"] = [tuple(c) for c in d["plug"]]
+    e["keep"] = tuple(d["keep"])
+    return e
+
+
 def _room_to_dict(r):
     d = dict(r)
     d["cells"] = [list(c) for c in r["cells"]]
     d["floor"] = [list(c) for c in r["floor"]]
+    if "seed" in r:
+        d["seed"] = list(r["seed"])
+    if "half" in r:
+        d["half"] = list(r["half"])
     return d
 
 
@@ -95,6 +123,8 @@ def _room_from_dict(d):
     r = dict(d)
     r["cells"] = [tuple(c) for c in d["cells"]]
     r["floor"] = [tuple(c) for c in d["floor"]]
+    if "seed" in d:
+        r["seed"] = tuple(d["seed"])
     return r
 
 
@@ -112,8 +142,12 @@ def nest_from_dict(d):
             v = list(v)
         elif k == "rooms":
             v = [_room_from_dict(r) for r in v]
+        elif k == "exits":
+            v = [_exit_from_dict(e) for e in v]
         elif k == "work":
             v = [tuple(c) for c in v]
+        elif k == "spurs":
+            v = [dict(sp, cells=[tuple(c) for c in sp["cells"]]) for sp in v]
         setattr(n, k, v)
     return n
 
@@ -128,8 +162,14 @@ def colony_to_dict(c):
             "settle_acc": c.settle_acc, "version": c.version,
             "washed": c.washed, "slid": c.slid, "wash_acc": c.wash_acc,
             "pose_flips": c.pose_flips,
-            "scouts": c.scouts, "reach_now": c.reach_now, "reach_last": c.reach_last,
+            "aphid_dew": list(c.aphid_dew), "climbs": c.climbs, "milks": c.milks,
+            "scouts": c.scouts, "far_loads": c.far_loads, "reach_now": c.reach_now, "reach_last": c.reach_last,
             "reach_t": c.reach_t,
+            "share_acc": c.share_acc, "shares": c.shares, "share_food": c.share_food,
+            "share_others": c.share_others, "asks": c.asks,
+            "nurse_feeds": c.nurse_feeds, "queen_feeds": c.queen_feeds,
+            "nurse_food": c.nurse_food,
+            "queen_walks": c.queen_walks, "prey_fed": c.prey_fed, "prey_food": c.prey_food,
             "brood": [dict(b) for b in c.brood], "born": c.born, "brood_acc": c.brood_acc,
             "food": c.food, "finds": c.finds,
             "foods": [dict(f) for f in c.foods], "food_next": c.food_next,
@@ -145,9 +185,15 @@ def colony_to_dict(c):
             "shelter": c.shelter, "shelter_t": c.shelter_t, "brave": c.brave,
             "rain_plug": c.rain_plug, "plug_hold": c.plug_hold, "plugs": c.plugs,
             "shelters": c.shelters,
-            "room_fails": c.room_fails, "pupae_moved": c.pupae_moved, "room_acc": c.room_acc,
+            "room_fails": c.room_fails, "exit_fails": c.exit_fails, "backfills": c.backfills, "fill_wait": c.fill_wait, "pupae_moved": c.pupae_moved, "room_acc": c.room_acc,
+            "warm": c.warm, "home_moves": c.home_moves, "brood_carried": c.brood_carried,
             "number": c.number, "peak": c.peak, "start_t": c.start_t, "t": c.t,
             "rng": [s[0], list(s[1]), s[2]]}
+
+
+def keen_by(i):
+    """Keen digger by hatch order (no random draw): KEEN_SHARE of workers, spread evenly."""
+    return (i * C.KEEN_STEP + 0.5) % 1 < C.KEEN_SHARE
 
 
 def colony_from_dict(d, world):
@@ -159,6 +205,10 @@ def colony_from_dict(d, world):
     for i, a in enumerate(c.workers):
         if a.side == 0 and a.role != "test":       # a save from before phase 8 fix 5
             a.side = 1 if i % 2 == 0 else -1
+        if "keen" not in d["workers"][i] and a.role != "test":    # a save from before keen diggers
+            a.keen = keen_by(i)
+        if a.carrying == "crop" and a.crop <= 0:   # a save from before phase 9
+            a.crop = C.FOOD_LOAD
     c.items = [dict(i) for i in d["items"]]
     c.nest = nest_from_dict(d["nest"]) if d["nest"] else None
     c.grains = [list(g) for g in d["grains"]]
@@ -169,10 +219,31 @@ def colony_from_dict(d, world):
     c.slid = d.get("slid", 0)
     c.wash_acc = d.get("wash_acc", 0.0)
     c.pose_flips = d.get("pose_flips", 0)
+    AP.setup(c)
+    CR.init(c)
+    dew = d.get("aphid_dew")
+    c.aphid_dew = [float(v) for v in dew] if dew is not None and len(dew) == len(c.clusters) \
+        else [float(C.APHID_DEW_MAX)] * len(c.clusters)
+    c.climbs = d.get("climbs", 0)
+    c.milks = d.get("milks", 0)
     c.scouts = d.get("scouts", 0)
+    c.far_loads = d.get("far_loads", 0)
+    c.dug_keen = c.dug_by = 0
     c.reach_now = d.get("reach_now", 0)
     c.reach_last = d.get("reach_last", 0)
     c.reach_t = d.get("reach_t", 0.0)
+    c.share_acc = d.get("share_acc", 0.0)
+    c.shares = d.get("shares", 0)
+    c.share_food = d.get("share_food", 0.0)
+    c.share_others = d.get("share_others", 0.0)
+    c.nurse_feeds = d.get("nurse_feeds", 0)
+    c.queen_feeds = d.get("queen_feeds", 0)
+    c.nurse_food = d.get("nurse_food", 0.0)
+    c.queen_walks = d.get("queen_walks", 0)
+    c.prey_fed = d.get("prey_fed", 0)
+    c.prey_food = d.get("prey_food", 0.0)
+    c.feed_cover, c.cover_need_d, c.cover_given_d = 1.0, 0.0, 0.0   # recomputed, not saved
+    c.asks = d.get("asks", 0)
     c.relax_cols, c.relax_acc, c.relaxed = set(), 0.0, 0
     c.relax_busy, c.relax_busy_t = set(), 0.0
     c.relax_all()
@@ -216,8 +287,17 @@ def colony_from_dict(d, world):
     c.weather_init()
     c.refuse_rev = 0
     c.room_fails = d.get("room_fails", 0)
+    c.exit_fails = d.get("exit_fails", 0)
+    c.backfills = d.get("backfills", 0)
+    c.fill_wait = d.get("fill_wait", 0.0)
     c.pupae_moved = d.get("pupae_moved", 0)
+    c.warm = d.get("warm", False)
+    c.home_moves = d.get("home_moves", 0)
+    c.brood_carried = d.get("brood_carried", 0)
+    c.home_acc = 0.0
+    c.home_wait = 0.0
     c.room_acc = d.get("room_acc", 0.0)
+    c.grow_cache = new_grow_cache()       # rebuilt from the cells, marks start empty
     c.number = d.get("number", 1)
     c.peak = d.get("peak", sum(1 for a in c.workers if a.role != "test"))
     c.start_t = d.get("start_t", 0.0)
@@ -264,14 +344,14 @@ SHIFT_Y = {
     "ant": ("y",),
     "queen": ("y", "fy", "sy", "ly"),
     "nest": ("base", "ctop", "plug_below"),
-    "room": ("floor_y",),
+    "room": ("floor_y", "near_y", "far_y"),
     "item": ("y",), "food": ("y",),
 }
 SHIFT_PAIRS = {
     "ant": (),                      # target is task dependent, see _shift_target
     "queen": ("site", "shed_at", "target"),
     "nest": ("shaft", "chamber", "plug", "floor", "todo", "work"),
-    "room": ("cells", "floor"),
+    "room": ("cells", "floor", "seed"),
 }
 SPECIAL = {                         # moved by code in migrate()
     "ant": ("target",),
@@ -282,14 +362,17 @@ NOT_COORD = {
     "ant": ("kind", "heading", "dir", "frame", "normal", "speed", "acc", "pause", "bout",
             "hist", "hface", "vface", "age", "small", "task", "timer", "carrying", "role",
             "role_t", "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait",
-            "reach", "side", "prev_n"),
+            "reach", "side", "keen", "prev_n", "crop", "share_t", "share_food", "asks", "far", "prey_left",
+            "climb", "perch", "climb_to", "climb_t"),
     "queen": ("phase", "side", "winged", "wing_frame", "extra", "delay", "t", "task_speed",
-              "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause"),
-    "nest": ("side", "shift", "dug", "opened", "rooms"),
-    "room": ("kind", "side", "path", "done", "tunnel"),
+              "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause",
+              "walk_at"),
+    "nest": ("side", "shift", "dug", "opened", "rooms", "home", "home_to",
+             "exits", "spurs"),   # 400x240 saves predate exits and spurs; their cells are never shifted
+    "room": ("kind", "side", "path", "done", "tunnel", "shape", "half", "target"),
     "item": ("kind", "t", "dumped", "dir", "small", "queen"),
     "food": ("kind", "left", "t", "dropped"),
-    "brood": ("stage", "age", "fed", "pile", "small", "hunger", "neglect"),
+    "brood": ("stage", "age", "fed", "pile", "small", "hunger", "neglect", "up"),
 }
 # Tasks whose worker target is a cell; "carry" has (column, -1); "move" has (index, -1);
 # a target left over from an earlier task is not read before the task sets it again.

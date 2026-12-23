@@ -217,14 +217,17 @@ def test_pile_layout_mirrors():
     assert B.pile_layout([], a) == []
 
 
-# Open nest (phase 3 block 2): nurses feed from colony food.
+# Open nest (phase 3 block 2, phase 9 block 2): nurses feed from their crops.
 
-def open_colony(items, nurses=1, food=0.5, **kw):
+def open_colony(items, nurses=1, food=0.5, crop=1.0, **kw):
+    """Open nest; each nurse stands at the pile (task feed) with crop food."""
     import types
     col = colony(items, phase="colony", **kw)
     col.food = food
-    col.workers = [types.SimpleNamespace(role="nurse") for _ in range(nurses)] + \
-        [types.SimpleNamespace(role="forage")]
+    col.food_used = col.nurse_food = 0.0
+    col.workers = [types.SimpleNamespace(role="nurse", task="feed", crop=crop)
+                   for _ in range(nurses)] + \
+        [types.SimpleNamespace(role="forage", task="", crop=0.0)]
     return col
 
 
@@ -239,12 +242,15 @@ def test_sealed_feeds_from_reserve_not_food():
     assert col.brood[0]["fed"] > 0 and col.queen.reserve < 1.0 and col.food == 0.5
 
 
-def test_open_feeds_from_food_not_reserve():
+def test_open_feeds_from_crop_not_reserve_or_store():
     col = open_colony(larvae(1), reserve=1.0)
     run(col, DAY)
-    assert col.brood[0]["fed"] == pytest.approx(1 / C.LARVA_FEED_D, abs=0.01)
+    assert col.brood[0]["fed"] == pytest.approx(C.FEED_BOOST / C.LARVA_FEED_D, abs=0.01)
     assert col.queen.reserve == 1.0
-    assert col.food == pytest.approx(0.5 - C.FEED_COST_D, abs=0.001)
+    assert col.food == 0.5
+    cost = C.FEED_COST_D * C.FEED_BOOST
+    assert col.workers[0].crop == pytest.approx(1.0 - cost, abs=0.001)
+    assert col.nurse_food == pytest.approx(cost, abs=0.001) and col.food_used == col.nurse_food
 
 
 def test_nurse_cap_oldest_first():
@@ -263,30 +269,28 @@ def test_nurse_cap_oldest_first():
     assert all(b["fed"] > 0 for b in col.brood)
 
 
-def test_no_feeding_without_food_or_nurse():
-    col = open_colony(larvae(2), food=0.0, reserve=0.5)
+def test_no_feeding_without_crop_or_nurse():
+    """A full store alone feeds nobody: the food has to be in a nurse's crop."""
+    col = open_colony(larvae(2), crop=0.0, reserve=0.5)
     run(col, DAY)
-    assert all(b["fed"] == 0 for b in col.brood) and col.food == 0 and col.queen.reserve == 0.5
+    assert all(b["fed"] == 0 for b in col.brood) and col.food == 0.5
+    assert col.queen.reserve == 0.5
     col = open_colony(larvae(2), nurses=0, reserve=0.5)
     run(col, DAY)
     assert all(b["fed"] == 0 for b in col.brood) and col.food == 0.5
     assert col.queen.reserve == 0.5
 
 
-def test_queen_refill_from_food():
+def test_queen_not_refilled_from_the_store():
     col = open_colony([], reserve=0.5)
     run(col, DAY)
-    assert col.queen.reserve == pytest.approx(0.5 + C.QUEEN_FEED_D, abs=0.002)
-    assert col.food == pytest.approx(0.5 - C.QUEEN_FEED_D, abs=0.002)
-    col = open_colony([], reserve=0.999)
-    run(col, DAY)
-    assert col.queen.reserve == pytest.approx(1.0)
+    assert col.queen.reserve == 0.5 and col.food == 0.5
 
 
 def test_food_bounds():
     col = open_colony(larvae(8), nurses=2, food=0.001, reserve=0.2)
     run(col, 5 * DAY)
-    assert col.food == 0
+    assert col.food == 0.001
     col = open_colony([], food=5.0)
     run(col, 10)
     assert col.food == C.FOOD_MAX
@@ -365,8 +369,70 @@ def test_want_lay_open_food_gate():
     n = 10
     brood = [B.new_egg()] * n
     need = B.food_need_d(n, 0.3)
-    assert B.want_lay_open(q, brood, 5, 10, 1.0, need, 0.3)
-    assert not B.want_lay_open(q, brood, 5, 10, 1.0, need - 0.001, 0.3)
-    assert not B.want_lay_open(q, brood, 5, 10, C.LAY_FOOD_MIN - 0.01, need, 0.3)
+    assert B.want_lay_open(q, brood, 5, 40, 1.0, need, 0.3)
+    assert not B.want_lay_open(q, brood, 5, 40, 1.0, need - 0.001, 0.3)
+    assert not B.want_lay_open(q, brood, 5, 40, C.LAY_FOOD_MIN - 0.01, need, 0.3)
     # More brood on the way, same intake and use: no laying.
-    assert not B.want_lay_open(q, [B.new_egg()] * 30, 10, 10, 1.0, need, 0.3)
+    assert not B.want_lay_open(q, [B.new_egg()] * 20, 10, 40, 1.0, need, 0.3)
+
+
+# Phase 9 block 3 step 3: pupae heaped against the end wall of their chamber
+
+def _room_nest(side, width=18):
+    n = _nest(side)
+    xs = range(100, 100 + width)
+    floor = [(x, 120) for x in xs]
+    cells = [(x, y) for x in xs for y in range(116, 121)]
+    n.rooms = [{"floor": floor, "side": side, "cells": cells, "tunnel": 0, "done": True}]
+    return n
+
+
+def _pupae(k):
+    return [{"stage": "pupa", "age": 0.0, "fed": 0.0, "pile": 1, "small": False}
+            for _ in range(k)]
+
+
+@pytest.mark.parametrize("side", [1, -1])
+def test_pupa_heap_rows(side):
+    n = _room_nest(side)
+    pos = B.pile_layout(_pupae(12), n)
+    ax, ay = B.pile_anchor(n, 1)
+    rows = {}
+    for b, left, top in pos:
+        rows.setdefault(top, []).append(left)
+    assert sorted(len(v) for v in rows.values()) == [3, 4, 5]
+    bottom = max(rows)
+    assert bottom + 4 - 1 == 2 * ay + 1 or bottom + 4 == 2 * ay + 2
+    w = B.SIZES["pupa"][0]
+    lefts = rows[bottom]
+    if side > 0:
+        assert max(lefts) + w - 1 == 2 * ax + 1
+    else:
+        assert min(lefts) == 2 * ax
+
+
+def test_two_pupae_one_row():
+    n = _room_nest(1)
+    pos = B.pile_layout(_pupae(2), n)
+    assert len({top for _, _, top in pos}) == 1
+
+
+def test_mixed_pile_keeps_the_old_layout():
+    n = _room_nest(1)
+    items = _pupae(3) + [{"stage": "larva", "age": 5.0, "fed": 0.5, "pile": 1,
+                          "small": False, "hunger": 0.0}]
+    pos = B.pile_layout(items, n)
+    ax, ay = B.pile_anchor(n, 1)
+    # the old packing starts at the wall too, but in one tight row of widths 9 plus step
+    assert len(pos) == 4
+    assert B._heap(_pupae(3), 2 * ay + 2, 36) != [(b, l, t) for b, l, t in pos[:3]]
+
+
+def test_heap_mirrors():
+    a, b = _room_nest(1), _room_nest(-1)
+    pa, pb = B.pile_layout(_pupae(12), a), B.pile_layout(_pupae(12), b)
+    fa = 2 * max(x for x, _ in a.rooms[0]["floor"]) + 1
+    fb = 2 * min(x for x, _ in b.rooms[0]["floor"])
+    w = B.SIZES["pupa"][0]
+    for (i1, l1, t1), (i2, l2, t2) in zip(pa, pb):
+        assert t1 == t2 and fa - (l1 + w - 1) == l2 - fb

@@ -20,6 +20,15 @@ def add_room(w, col, seed):
     assert site is not None
     for c in RM.work_cells(w, site):
         w.dig(*c)
+    if "seed" in site:                  # grow the chamber to its target, then finish it
+        cache, rng = RM.new_cache(), random.Random(seed)
+        while len(RM.chamber_cells(w, site)) < site["target"]:
+            fs = RM.grow_faces(w, site, cache, rng, 1)
+            if not fs:
+                break
+            w.dig(*fs[0])
+            RM.grow_dug(site, fs[0], cache)
+        RM.grow_finish(w, site)
     site["done"] = True
     n.rooms.append(site)
     return len(n.rooms)
@@ -140,3 +149,42 @@ def test_room_pile_stays_inside(monkeypatch):
         assert t >= 2 * top               # inside the chamber's top row at worst
         assert 2 * min(xs) <= left and left + w_ - 1 <= 2 * max(xs) + 1
         assert t + h - 1 <= 2 * r["floor_y"] + 1
+
+
+# Phase 9 block 3 step 2: a small chamber for the pupae of a young nest
+
+def young(monkeypatch, seed=1):
+    fast(monkeypatch)
+    w, col = opened_colony(seed)
+    col.nest.rooms[:] = []
+    col.nest.work = []
+    col.brood = []
+    col.room_acc = C.ROOM_CHECK_S
+    monkeypatch.setattr(RM, "room_need", lambda c: 0.0)
+    return w, col
+
+
+def test_pupa_plans_a_small_room(monkeypatch):
+    w, col = young(monkeypatch)
+    col.brood = [pupa()]
+    col.room_check(0.0)
+    assert len(col.nest.rooms) == 1
+    r = col.nest.rooms[0]
+    assert r["target"] == C.PUPA_ROOM_CELLS and r["half"] == list(C.SMALL_HALF)
+
+
+def test_no_pupa_low_need_plans_none(monkeypatch):
+    w, col = young(monkeypatch)
+    col.brood = [B.new_egg(False)]
+    col.room_check(0.0)
+    assert col.nest.rooms == []
+
+
+def test_finished_room_means_no_pupa_room(monkeypatch):
+    w, col = young(monkeypatch)
+    add_room(w, col, 3)
+    col.brood = [pupa()]
+    col.room_acc = C.ROOM_CHECK_S
+    col.room_check(0.0)
+    assert len(col.nest.rooms) == 1
+    assert col.pupa_target() == 1

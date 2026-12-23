@@ -15,10 +15,12 @@ from . import world as W
 from . import edges as E
 from . import blend as BL
 from . import plants as PL
+from . import aphids as AP
+from . import wind as WD
 from .config import COLORKEY  # noqa: F401
 from .brood import pile_layout
-from .food import store_count, store_layout
-from .sprites import SpriteBank, carry_pos, pellet_pos, place_fine
+from .food import store_layout, store_view
+from .sprites import SpriteBank, carry_pos, drop_pos, pellet_pos, place_fine
 
 
 def paint(lut, m, s, fac):
@@ -172,6 +174,14 @@ class Renderer:
     def __init__(self, world, palette, sky, colony=None, trails=False, mono=time.monotonic):
         self.world = world
         self.rain = Rain(getattr(world, "seed", 0) or 0, mono)
+        self.mono = mono
+        self.drift = WD.Drift(getattr(world, "seed", 0) or 0, mono)
+        self.sway = [None] * C.SWAY_FRAMES   # span-sized flora frames while the wind sways
+        self.sway_key = None
+        self.sway_shown = None               # the sway frame last composed (None: the still layer)
+        self.sway_ws = 0.0                   # the wind step the frames were built for
+        self.sway_builds = 0
+        self.sway_ms = 0.0
         self.show_trails = trails and colony is not None
         self.trail_surf = None           # the cached overlay (checks only, --trails)
         self.trail_key = None
@@ -219,6 +229,20 @@ class Renderer:
         for p in self.plants:
             self.plant_cols[p["roots"][0]:p["roots"][1] + 1] = True
             self.plant_box.append((2 * p["roots"][0] - FLORA_REACH, 2 * p["roots"][1] + FLORA_REACH))
+        self.shrubs = PL.shrubs(getattr(world, "seed", 0) or 0)   # fixed per world, not saved
+        self.shrubs_shown = 0
+        self.shrub_box = []          # per shrub: frame x range its stems and leaves can reach
+        for sh in self.shrubs:
+            self.plant_cols[sh["roots"][0]:sh["roots"][1] + 1] = True
+            self.shrub_box.append((2 * sh["x"] + 1 - sh["reach"] - 4,
+                                   2 * sh["x"] + 1 + sh["reach"] + 4))
+        self.stems = AP.stems(getattr(world, "seed", 0) or 0)      # same tables as the colony
+        self.clusters, _ = AP.clusters(getattr(world, "seed", 0) or 0, self.stems)
+        self.root_spr = [None] * len(self.shrubs)    # per shrub: (sprite, (frame x, frame y))
+        self.root_key = [None] * len(self.shrubs)
+        self.root_stale = [True] * len(self.shrubs)
+        self.root_builds = 0
+        self.root_ms = 0.0
         self.big = None              # the view's sky and ground, rebuilt only on change
         self.big_size = None
         self.card = None             # the end card surface while it shows
@@ -234,6 +258,7 @@ class Renderer:
         self.zoom_draws = 0
         self.full_redraw()
         self._paint_flora()
+        self._roots_update()
 
     def set_end(self, summary, left):
         """Show the end card for summary (None hides it); rebuilt when the minutes shown
@@ -363,6 +388,8 @@ class Renderer:
                 out.append(tuple(sf[(2 * p["x"] + b["dx"]) // 2] for b in p["blades"]))
             else:
                 out.append(sf[p["x"]])
+        for sh in self.shrubs:
+            out.append(int(sf[sh["x"]]) if PL.shrub_shown(w, sh) else None)
         return tuple(out)
 
     def _flora_band(self):
@@ -370,33 +397,70 @@ class Renderer:
         surface to just under the lowest."""
         sf = self.world.surface
         top = max(0, 2 * min(sf) - 2 * C.PLANT_BLADE_H[1] - 4)
+        for sh in self.shrubs:
+            top = min(top, max(0, 2 * int(sf[sh["x"]]) + 1 - sh["h"] - 4))
         bottom = min(C.GRID_H * C.SCALE, 2 * max(sf) + 2)
         return top, bottom - top
 
-    def _paint_flora(self):
-        """Draw every shown plant into the band layer (colorkey elsewhere)."""
+    def _paint_flora(self, k=None):
+        """Draw every shown plant into the band layer (colorkey elsewhere). With a sway frame
+        index k, draw the painted span into a new span-sized surface, bent by the wind step
+        the frames are built for, and return it (nothing else changes)."""
         t0 = time.perf_counter()
         w = self.world
         y0, h = self._flora_band()
         size = (C.GRID_W * C.SCALE, h)
-        if self.flora is None or self.flora.get_size() != size:
-            self.flora = pygame.Surface(size)
-            self.flora.set_colorkey(COLORKEY)
-        self.flora_y0 = y0
-        if self.cur_view is None:
-            vw = camera.SCREEN_W
-            vx = (C.GRID_W * C.SCALE - vw) // 2
+        if k is None:
+            if self.flora is None or self.flora.get_size() != size:
+                self.flora = pygame.Surface(size)
+                self.flora.set_colorkey(COLORKEY)
+            self.flora_y0 = y0
+            if self.cur_view is None:
+                vw = camera.SCREEN_W
+                vx = (C.GRID_W * C.SCALE - vw) // 2
+            else:
+                vx, vw = self.cur_view[0], self.cur_view[2]
+            span = (max(0, vx - FLORA_MARGIN), min(size[0], vx + vw + FLORA_MARGIN))
+            self.flora_span = span
+            fl = self.flora
+            ox = 0
         else:
-            vx, vw = self.cur_view[0], self.cur_view[2]
-        span = (max(0, vx - FLORA_MARGIN), min(size[0], vx + vw + FLORA_MARGIN))
-        self.flora_span = span
-        fl = self.flora
+            span = self.flora_span
+            fl = pygame.Surface((span[1] - span[0], h))
+            fl.set_colorkey(COLORKEY)
+            ox = span[0]
+        ws = self.sway_ws if k is not None else 0.0
         fl.fill(COLORKEY)
         pal = self.palette
         blade = [self._tone(c) for c in pal["blade"]]
         clover, hi = self._tone(pal["clover"]), self._tone(pal["clover_hi"])
         stalk = self._tone(pal["stalk"])
         sf = w.surface
+        bark, stem = self._tone(pal["shrub_bark"]), self._tone(pal["shrub_stem"])
+        leaf = [self._tone(c) for c in pal["shrub_leaf"]]
+        ns = 0
+        for sh, box in zip(self.shrubs, self.shrub_box):
+            if not PL.shrub_shown(w, sh):
+                continue
+            ns += 1
+            if box[1] < span[0] or box[0] > span[1]:
+                continue
+            bx, by = 2 * sh["x"] + 1, 2 * int(sf[sh["x"]]) + 1 - y0
+            amp = C.SWAY_PX * C.SWAY_SHRUB_K * ws
+            sway = WD.bend(amp, WD.phase(bx), k) if ws else 0.0
+            hh = float(sh["h"])
+
+            def sx(dx, dy):
+                return dx + sway * (max(0, -dy) / hh) ** 2 if sway else dx
+            bx -= ox
+            for st in sh["stems"]:
+                col = bark if sh["form"] == "sapling" and st["w"] > 2 else stem
+                pygame.draw.lines(fl, col, False,
+                                  [(round(bx + sx(dx, dy)), by + dy) for dx, dy in st["pts"]],
+                                  st["w"])
+            for dx, dy, r, shade in sh["leaves"]:
+                pygame.draw.circle(fl, leaf[shade], (round(bx + sx(dx, dy)), by + dy), r)
+        self.shrubs_shown = ns
         n = 0
         for p, box in zip(self.plants, self.plant_box):
             if not PL.shown(w, p):
@@ -409,13 +473,15 @@ class Renderer:
                 for b in p["blades"]:
                     bx = 2 * x + b["dx"]
                     by = 2 * sf[bx // 2] + 1 - y0
-                    poly, mid = PL.blade_outline(b, bx, by)
+                    if ws:
+                        b = {**b, "lean": b["lean"] + WD.bend(C.SWAY_PX * ws, WD.phase(bx), k)}
+                    poly, mid = PL.blade_outline(b, bx - ox, by)
                     pygame.draw.polygon(fl, blade[b["shade"]], [(round(a), round(c)) for a, c in poly])
                     if b["w"] >= 4:
                         pygame.draw.lines(fl, blade[min(3, b["shade"] + 1)], False,
                                           [(round(a), round(c)) for a, c in mid])
                 continue
-            bx, by = 2 * x, 2 * sf[x] + 1 - y0
+            bx, by = 2 * x - ox, 2 * sf[x] + 1 - y0
             if p["kind"] == "clover":
                 r = p["r"]
                 for i, st in enumerate(p["stems"]):
@@ -431,6 +497,27 @@ class Renderer:
                            (bx + sd * ln, by - rise), (bx + sd * ln * 0.4, by - rise + 3)]
                     pygame.draw.polygon(fl, hi if i % 2 else clover,
                                         [(round(a), round(c)) for a, c in pts])
+        aph = [self._tone(c) for c in pal["aphid"]]
+        for cl in self.clusters:
+            st = self.stems[cl["stem"]]
+            if not AP.shown(w, st):
+                continue
+            fx = 2 * st["x"] + st["bx"]
+            if fx + 80 < span[0] or fx - 80 > span[1]:
+                continue
+            fy = 2 * int(sf[st["x"]]) + 1 - y0
+            fx -= ox
+            for dx, dy in cl["aphids"]:
+                cx, cy = fx + dx, fy + dy
+                if ws:
+                    cx += round(WD.stem_dx(st, -dy, ws, k))
+                fl.fill(aph[0], (cx - 1, cy, 3, 1))
+                fl.fill(aph[0], (cx, cy - 1, 1, 3))
+                fl.set_at((cx, cy - 1), aph[1])
+        if k is not None:
+            self.sway_builds += 1
+            self.sway_ms += (time.perf_counter() - t0) * 1000
+            return fl
         self.flora_shown = n
         self.flora_key = self._flora_state()
         self.flora_rev = w.surface_rev
@@ -448,6 +535,42 @@ class Renderer:
             return False
         self._paint_flora()
         return True
+
+    def _sway_update(self):
+        """Keep the sway frames for the wind: freed under SWAY_MIN, cleared when the wind step,
+        the tone, the surface under a plant or the painted span changed, one built per call.
+        True when the frame to show differs from the one composed last."""
+        wx = self.sky.weather
+        ws = WD.wind_step(wx.wind) if wx is not None else 0.0
+        if ws == 0.0:
+            if self.sway_shown is not None or any(f is not None for f in self.sway):
+                self.sway = [None] * C.SWAY_FRAMES
+                self.sway_key = None
+                self.sway_shown = None
+                return True
+            return False
+        key = (ws, self.light, self.wet, self.flora_key, self.flora_span)
+        if key != self.sway_key:
+            self.sway = [None] * C.SWAY_FRAMES
+            self.sway_key = key
+            self.sway_ws = ws
+            self.sway_shown = None
+        k = int(self.mono() / C.SWAY_STEP_S) % C.SWAY_FRAMES
+        if self.sway[k] is None:
+            self.sway[k] = self._paint_flora(k)
+        return k != self.sway_shown
+
+    def _on_stems(self, col):
+        """True when a climber, milker or a ladybird on its stem is on the colony."""
+        cr = col.creature
+        if cr is not None and cr.kind == "ladybird" and cr.state in ("climb", "wait", "fly"):
+            return True
+        return any(a.climb > 0 for a in col.workers)
+
+    def _stem_x(self, st, py):
+        """Sideways sway offset (frame px) of the point at stem height -py in the frame shown."""
+        k = self.sway_shown
+        return 0.0 if k is None else WD.stem_dx(st, -py, self.sway_ws, k)
 
     def draw(self, screen, view=None, badge=None):
         """view: (x, y, w, h, zoom) of the frame to show (frame pixels, 2 per cell), or None
@@ -471,13 +594,25 @@ class Renderer:
         if w.dirty:
             sf, cols = w.surface, self.plant_cols
             touched = any(cols[x] and abs(y - sf[x]) <= 1 for x, y in w.dirty)
+            for i, spr in enumerate(self.root_spr):
+                if spr is not None and not self.root_stale[i]:
+                    (sp, (fx, fy)) = spr
+                    bx0, by0 = fx // 2, fy // 2
+                    bx1, by1 = (fx + sp.get_width() - 1) // 2, (fy + sp.get_height() - 1) // 2
+                    if any(bx0 <= x <= bx1 and by0 <= y <= by1 for x, y in w.dirty):
+                        self.root_stale[i] = True
             self._redraw_tiles()
+            changed = True
+        if self._roots_update():
             changed = True
         if self._flora_check(touched):
             changed = True
         elif moved and self.flora_span != (max(0, vx - FLORA_MARGIN),
                                            min(C.GRID_W * C.SCALE, vx + vw + FLORA_MARGIN)):
             self._paint_flora()      # the view left the painted part of the world
+            changed = True
+        sway_moved = self._sway_update()
+        if sway_moved:
             changed = True
         if self.stale is not None and self.stale.any():
             self._paint_stale(rect)
@@ -492,14 +627,17 @@ class Renderer:
             changed = True
         col = self.colony
         ants_changed = col is not None and col.version != self.drawn_version
-        if col is not None and store_count(col.food) != self.drawn_store:
+        if col is not None and col.nest is not None and store_view(col) != self.drawn_store:
             ants_changed = True
         if self.show_trails and self._trail_key() != self.trail_key:
+            ants_changed = True
+        if sway_moved and col is not None and self._on_stems(col):
             ants_changed = True
         wx = self.sky.weather
         raining = wx is not None and self.rain.step(w, wx.rain, wx.wind, rect)
         if raining:
             ants_changed = True
+        drifting = self.drift.step(w, wx.wind if wx is not None else 0.0, rect)
         if self.card_dirty:
             self.card_dirty = False
             changed = True
@@ -507,7 +645,7 @@ class Renderer:
             self.drawn_view = view
             self.drawn_badge = badge
             changed = True
-        if not changed and not ants_changed:
+        if not changed and not ants_changed and not drifting:
             return False
         if changed:
             self._compose_big(rect)
@@ -527,6 +665,8 @@ class Renderer:
         target.blit(self.big, (0, 0))
         if raining:
             self.rain.draw(target, mix(self.sky.low, SKY["drop"], 0.7))
+        if self.drift.items:
+            self.drift.draw(target, rect, self.light)
         if self.blit_list:
             ex, ey = vx + vw, vy + vh
             seen = [(sp, (x - vx, y - vy)) for sp, (x, y) in self.blit_list
@@ -552,7 +692,7 @@ class Renderer:
             screen.blit(badge, (screen.get_width() - BADGE_IN - badge.get_width(), BADGE_IN))
         if col is not None:
             self.drawn_version = col.version
-            self.drawn_store = store_count(col.food)
+            self.drawn_store = store_view(col) if col.nest is not None else None
         self.frames += 1
         return True
 
@@ -579,10 +719,74 @@ class Renderer:
             self.big.blit(self.sky_big, (S * cx0 - vx, S * cy0 - vy))
         fl = self.flora
         ya, yb = max(vy, self.flora_y0), min(vy + vh, self.flora_y0 + fl.get_height())
-        if yb > ya:
+        k = int(self.mono() / C.SWAY_STEP_S) % C.SWAY_FRAMES if self.sway_key is not None else None
+        sw = self.sway[k] if k is not None else None
+        self.sway_shown = k if sw is not None else None
+        if yb > ya and sw is not None:
+            s0 = self.flora_span[0]
+            xa, xb = max(vx, s0), min(vx + vw, s0 + sw.get_width())
+            if xb > xa:
+                self.big.blit(sw, (xa - vx, ya - vy), (xa - s0, ya - self.flora_y0, xb - xa, yb - ya))
+        elif yb > ya:
             self.big.blit(fl, (0, ya - vy), (vx, ya - self.flora_y0, vw, yb - ya))
         self.big.blit(self.base, (0, 0), rect)
+        for spr in self.root_spr:
+            if spr is None:
+                continue
+            sf_, (fx, fy) = spr
+            if fx < vx + vw and fy < vy + vh and fx + sf_.get_width() > vx \
+                    and fy + sf_.get_height() > vy:
+                self.big.blit(sf_, (fx - vx, fy - vy))
         self.scene_builds += 1
+
+    def _roots_update(self):
+        """Rebuild the root sprites that are stale or whose base row or tone changed. True
+        when any was rebuilt."""
+        w = self.world
+        sf = w.surface
+        any_built = False
+        for i, sh in enumerate(self.shrubs):
+            shown = PL.shrub_shown(w, sh)
+            key = (self.light, int(sf[sh["x"]]), shown)
+            if not self.root_stale[i] and key == self.root_key[i]:
+                continue
+            t0 = time.perf_counter()
+            self.root_key[i] = key
+            self.root_stale[i] = False
+            self.root_spr[i] = self._build_roots(sh) if shown else None
+            self.root_builds += 1
+            any_built = True
+            self.root_ms += (time.perf_counter() - t0) * 1000
+        return any_built
+
+    def _build_roots(self, sh):
+        """(sprite, (frame x, frame y)): the shrub's root lines, kept only over solid cells."""
+        w = self.world
+        x0, y0, x1, y1 = sh["root_box"]
+        ox, oy = 2 * sh["x"] + 1 + x0, 2 * int(w.surface[sh["x"]]) + 1 + y0
+        sw, shh = x1 - x0 + 1, y1 - y0 + 1
+        spr = pygame.Surface((sw, shh))
+        spr.fill(COLORKEY)
+        spr.set_colorkey(COLORKEY)
+        cols = [self._tone(c) for c in self.palette["root"]]
+        for i, ln in enumerate(sh["root_lines"]):
+            pts = ln["pts"]
+            for k, wd in enumerate(ln["w"]):
+                a, b = pts[k], pts[k + 1]
+                pygame.draw.line(spr, cols[(i + k) % 2], (a[0] - x0, a[1] - y0),
+                                 (b[0] - x0, b[1] - y0), wd)
+        cx0, cy0 = ox // 2, oy // 2
+        cx1, cy1 = (ox + sw - 1) // 2, (oy + shh - 1) // 2
+        cells = w.cells[max(0, cy0):cy1 + 1, max(0, cx0):cx1 + 1]
+        opn = (cells == W.AIR) | (cells == W.TUNNEL)
+        big = np.repeat(np.repeat(opn, 2, axis=0), 2, axis=1)
+        offx, offy = ox - 2 * max(0, cx0), oy - 2 * max(0, cy0)
+        mask = big[offy:offy + shh, offx:offx + sw]
+        if mask.shape == (shh, sw) and mask.any():
+            px = pygame.surfarray.pixels2d(spr)
+            px[mask.T] = spr.map_rgb(COLORKEY)
+            del px
+        return spr, (ox, oy)
 
     def _trail_key(self):
         tr = self.colony.trails
@@ -609,6 +813,31 @@ class Renderer:
             del px
         target.blit(self.trail_surf, (0, 0), rect)
 
+    def _creature_blit(self, out, cr):
+        """The passing creature: feet on the ground row, lifted by its hop or flight; a
+        ladybird on its stem is drawn up the stem, to the right of it."""
+        bank, lo, hi = self.bank, *self.food_span
+        left = cr.dir < 0
+        if cr.kind == "ladybird" and cr.state in ("climb", "wait", "fly"):
+            st = self.stems[cr.stem]
+            if not AP.shown(self.world, st):
+                return
+            px, py = AP.point(st, cr.lift)
+            fx = 2 * st["x"] + st["bx"] + px + self._stem_x(st, py)
+            fy = 2 * int(self.world.surface[st["x"]]) + 1 + py
+            fy -= max(0.0, cr.lift - st["len"])      # in flight it rises past the tip
+            if not lo <= fx < hi:
+                return
+            s = bank.creature("ladybird", self.light, False, True)
+            out.append((s, (round(fx) + 1, round(fy) - s.get_height() // 2)))
+            return
+        fx = 2 * cr.fx
+        if not lo <= fx < hi:
+            return
+        s = bank.creature(cr.kind, self.light, left)
+        out.append((s, (round(fx) - s.get_width() // 2,
+                        2 * cr.y + 2 - s.get_height() - round(cr.lift))))
+
     def _build_blits(self):
         """Sprites at screen pixels (the world is drawn 2x)."""
         col, bank = self.colony, self.bank
@@ -628,12 +857,12 @@ class Renderer:
                 continue
             s = bank.food_sprite(it, self.light)
             out.append((s, place_fine(s.get_width(), s.get_height(), it["x"], it["y"], (0, -1))))
-        n = store_count(col.food) if col.nest is not None else 0
-        skey = (n, self.light)
+        n, pan = store_view(col) if col.nest is not None else (0, 0)
+        skey = (n, pan, self.light)
         if skey != self.store_key:
             self.store_key = skey
             self.store_blits = [(bank.store_sprite(k, self.light), (left, top))
-                                for k, left, top in store_layout(col.nest, n)] if n else []
+                                for k, left, top in store_layout(col.nest, n, pan)] if n else []
         out.extend(self.store_blits)
         key = (col.brood_rev, len(col.brood), self.light)
         if key != self.pile_key:
@@ -643,13 +872,32 @@ class Renderer:
                 if col.brood and col.nest is not None else []
         out.extend(self.pile_blits)
         ants = col.workers if col.queen.phase == "dead" else col.workers + [col.queen]
+        sf = self.world.surface
         for a in ants:
+            if a.climb > 0 and 0 <= a.perch < len(self.stems) and a.kind != "queen":
+                st = self.stems[a.perch]
+                if AP.shown(self.world, st):
+                    px, py = AP.point(st, a.climb)
+                    fx = 2 * st["x"] + st["bx"] + px + self._stem_x(st, py)
+                    fy = 2 * int(sf[st["x"]]) + 1 + py
+                    s = bank.climb_sprite(a, a.climb_to > 0 or a.task == "milk")
+                    left, top = round(fx) - 1 - s.get_width(), round(fy) - s.get_height() // 2
+                    out.append((s, (left, top)))
+                    if a.task == "milk":
+                        out.append((bank.share_drop[max(0, min(C.LIGHT_LEVELS,
+                                                             round(self.light * C.LIGHT_LEVELS)))],
+                                    (left + s.get_width() // 2 - 1, top - 3)))
+                    continue
             s = bank.sprite_for(a)
             normal = (0, -1) if a.kind == "queen" and a.winged else a.normal
             pos = place_fine(s.get_width(), s.get_height(), a.x, a.y, normal)
             out.append((s, pos))
+            dr = bank.drop(a, self.light) if a.kind != "queen" else None
+            if dr is not None:
+                out.append((dr, drop_pos(s.get_width(), s.get_height(), pos[0], pos[1],
+                                         bank.facing(a))))
             b = None
-            if a.carrying == "pupa":
+            if a.carrying in ("pupa", "brood"):
                 b = bank.carried_pupa(a, self.light)
             elif a.carrying is not None:
                 b = bank.carried_body(a)
@@ -661,5 +909,8 @@ class Renderer:
             if p is not None:
                 out.append((p, pellet_pos(s.get_width(), s.get_height(), pos[0], pos[1],
                                           bank.facing(a))))
+        cr = col.creature
+        if cr is not None and cr.state != "gone":
+            self._creature_blit(out, cr)
         self.blit_list = out
         self.blits_light = self.light

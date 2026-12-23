@@ -12,7 +12,7 @@ DAY = C.LIFE_DAY_S
 
 
 def ant(days=0.0, role="idle"):
-    return types.SimpleNamespace(age=days * DAY, role=role)
+    return types.SimpleNamespace(age=days * DAY, role=role, keen=False)
 
 
 def colony(phase="sealed", workers=(), brood=(), opened=False, food=0.0, solid=1.0, items=()):
@@ -47,19 +47,40 @@ def test_dig_follows_the_plug():
 def test_nurse_stimulus():
     assert R.decide(colony())["nurse"] == 0
     assert R.decide(colony(brood=[larva(1.0)]))["nurse"] == 0
-    assert R.decide(colony(brood=[larva()] * 2))["nurse"] == 0.5
-    assert R.decide(colony(brood=[larva()] * 9))["nurse"] == 1.0
-    c = colony(brood=[larva()] * 8, workers=[ant(1, "nurse"), ant(1, "nurse")])
+    n = C.NURSE_LARVAE
+    assert R.decide(colony(brood=[larva()] * (n // 2)))["nurse"] == 0.5
+    assert R.decide(colony(brood=[larva()] * (2 * n + 1)))["nurse"] == 1.0
+    c = colony(brood=[larva()] * (2 * n), workers=[ant(1, "nurse"), ant(1, "nurse")])
     assert R.decide(c)["nurse"] == 1.0
-    c = colony(brood=[larva()] * 4, workers=[ant(1, "nurse"), ant(1, "nurse")])
+    c = colony(brood=[larva()] * n, workers=[ant(1, "nurse"), ant(1, "nurse")])
     assert R.decide(c)["nurse"] == 0.5
+
+
+def test_grown_larva_with_hunger_draws_nurses():
+    g = larva(1.0)
+    g["hunger"] = 0.3
+    assert R.decide(colony(brood=[g]))["nurse"] > 0
+    g2 = larva(1.0)
+    g2["hunger"] = 0.0
+    assert R.decide(colony(brood=[g2]))["nurse"] == 0
 
 
 def test_forage_stimulus():
     assert R.decide(colony(food=0.0))["forage"] == 0
     assert R.decide(colony(opened=True, food=0.0))["forage"] == 1.0
-    assert R.decide(colony(opened=True, food=C.FOOD_MAX))["forage"] == 0
+    assert R.decide(colony(opened=True, food=C.FOOD_MAX))["forage"] == C.FORAGE_BASE
     assert R.decide(colony(opened=True, food=C.FOOD_MAX / 4))["forage"] == pytest.approx(0.75)
+
+
+def test_forage_base_and_shelter():
+    full = colony(opened=True, food=C.FOOD_MAX)
+    assert R.decide(full)["forage"] == C.FORAGE_BASE
+    low = colony(opened=True, food=C.FOOD_MAX * 0.1)
+    assert R.decide(low)["forage"] == pytest.approx(0.9)
+    full.shelter = True
+    low.shelter = True
+    assert R.decide(full)["forage"] == 0
+    assert R.decide(low)["forage"] == 0
 
 
 def test_engage():

@@ -87,7 +87,8 @@ class Ant:
                  "acc", "pause", "bout", "hist", "hface", "vface", "age", "small",
                  "task", "timer", "target", "carrying", "role", "role_t",
                  "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait", "prev_n",
-                 "reach", "side")
+                 "reach", "side", "crop", "share_t", "share_food", "asks", "far", "prey_left", "keen",
+                 "climb", "perch", "climb_to", "climb_t")
 
     def __init__(self, kind, x, y, heading, base_speed, rng, world=None):
         self.kind = kind
@@ -120,8 +121,19 @@ class Ant:
         self.liberty = 0.0      # 0 to PHER_LIBERTY_MAX: how readily it ignores a trail
         self.trail_t = 0.0      # sim s since it took its load
         self.trail_wait = 0.0   # sim s before it may choose to follow again
-        self.reach = 0.0        # cells from the entrance this foraging trip goes
+        self.reach = 0.0        # farthest cells from the entrance this foraging trip (phase 9 fix 1)
+        self.far = 0.0          # scout: cells out before it takes food; 0 means not a scout (phase 9 fix 2)
         self.side = 0           # +1 or -1: the side of the entrance it forages (0 unset)
+        self.crop = 0.0         # food units of honeydew in its crop (phase 9)
+        self.share_t = 0.0      # sim s left standing still in a share or an ask
+        self.share_food = False  # the share passes food (False: an empty ask)
+        self.asks = 0           # nestmates it may still ask on this trip to eat
+        self.keen = False       # a keen digger: takes up digging far more readily (phase 10 block 5)
+        self.climb = 0.0        # frame px up its stem (0 on the ground, phase 11 block 2)
+        self.perch = -1         # stem index while climbing; the column rolled while searching
+        self.climb_to = 0.0     # height it goes to; 0 coming down
+        self.climb_t = 0.0      # sim s left waiting at the top or milking (the trip timer stays in timer)
+        self.prey_left = 0.0    # food left in a carried prey bit while it is fed to larvae (phase 9 block 3)
 
     @property
     def walking(self):

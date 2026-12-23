@@ -43,6 +43,10 @@ DEFAULT_CLOUD_COVER = 0.4
 # Ants
 WORKER_SPEED = 6.0          # cells per sim second
 QUEEN_SPEED = 3.0
+QUEEN_WALK_EVERY_S = (120.0, 300.0)   # sim s between the queen's short walks
+QUEEN_WALK_CELLS = (3, 8)   # columns a walk goes
+QUEEN_WALK_SPEED = 1.5      # cells per sim s (half QUEEN_SPEED)
+QUEEN_WALK_MAX_S = 30.0     # a walk ends after this long
 SPEED_JITTER = 0.2          # each ant gets a speed factor of 1 +- this
 TURN_WEIGHTS = (10.0, 4.0, 1.0, 0.2, 0.05)   # turns of 0, 45, 90, 135, 180 degrees
 WALK_BOUT_S = 4.0           # mean walking bout, exponential
@@ -69,7 +73,7 @@ QUEEN_SEARCH_EXTRA_S = 60.0
 MAX_TEST_WORKERS = 200
 
 # Navigation
-NAV_MAX_DIST = 720            # covers a scout home: FORAGE_MAX * SCOUT_REACH[1] + REACH_SLACK plus the nest (fix 5)
+NAV_MAX_DIST = 1560           # GRID_W + GRID_H: home and chamber fields reach the far edges of the surface from the deepest room (phase 9 fix 1)
 NAV_REBUILD_S = 0.25
 NAV_CACHE = 24
 
@@ -88,6 +92,23 @@ KEEP_CLEAR = 2              # columns beside the shaft no grain may enter
 QUEEN_REACH = 5
 QUEEN_TASK_SPEED = 6.0
 DIG_CELL_S = (1.0, 2.0)
+HARD_BANDS = (3, 5)         # hard soil bands per world
+HARD_BAND_H = (2, 5)        # rows thick
+HARD_LEVEL = (0.5, 1.0)
+HARD_WAVE = 3.0             # rows of column wobble
+HARD_GROW = 4.0             # grow weight divided by 1 + this * hardness
+BEND_MAX = 4               # columns a tunnel may step aside round stones
+SPUR_AT = 20                # born workers before side passages are cut
+SPUR_MAX = 6
+SPUR_P = 0.15               # chance per room check when no room is needed
+SPUR_LEN = (8, 18)          # columns
+SPUR_DOWN = 0.3             # chance the floor steps down in a column
+SPUR_TRIES = 8
+BACKFILL_IDLE_S = 4320.0    # sim s a spur stays unused (5 colony days) before it may be packed
+BACKFILL_P = 0.05           # chance per room check that an idle spur starts to fill
+BACKFILL_GAP_S = 45.0       # sim s between two packed cells
+BACKFILL_STIM = 0.3         # dig stimulus while a cell is offered
+HARD_DIG = 1.0              # dig time times 1 + this * hardness
 DROP_S = 0.5
 SEALED_REST_S = (5.0, 20.0)
 
@@ -135,8 +156,22 @@ NURSE_AGE_D = 20.0          # under this: nurse first
 DIG_AGE_D = 40.0            # under this: dig first; over: forage first
 THETA_PREF = 0.2
 THETA_OTHER = 0.6
+KEEN_SHARE = 0.3            # share of workers that are keen diggers
+KEEN_STEP = 0.381966        # golden step: spreads keen workers evenly over hatch order
+THETA_KEEN = 0.1            # dig threshold of a keen digger
+KEEN_SLACK = 1.6            # the others' dig threshold is this many times as high
 NURSE_LARVAE = 4
-QUEEN_FEED_D = 0.05
+FEED_BOOST = 3.0            # a nurse at the pile feeds this many times the plain rate (nurses are there part of the time)
+COURT_N = (2, 4)            # tenders round the queen, fewest and most
+COURT_PER = 12              # workers per tender
+COURT_DX = (4, 8)           # columns from the queen: near and far slots
+COURT_S = (60.0, 180.0)     # a tender stays this long
+GROOM_S = (2.0, 5.0)        # sim s between grooming twitches
+PREY_MAX_S = 60.0           # longest a forager stands at the pile feeding larvae from a prey bit
+FEED_MAX_S = 60.0           # longest a nurse feeds at the pile or waits at the queen in one go
+QUEEN_FEED_AT = 0.9         # reserve below which nurses feed the queen
+QUEEN_MEAL = 0.02           # most a nurse gives the queen in one meal
+NURSE_CROP = 0.02           # food a nurse takes into its crop at the store (the same as FOOD_LOAD)
 LAY_OPEN_D = (0.5, 1.0)
 FOOD_MAX = 3.0              # colony store; a bigger buffer for bad spells (phase 5 block 4)
 FOOD_TREND_D = 5.0          # days the food in and use rates are smoothed over
@@ -145,6 +180,8 @@ FOOD_SURPLUS = 0.9          # store at this share of FOOD_MAX counts as near ful
 FULL_HEADROOM = 1.15        # near full store: intake counts this many times what is measured
 BROOD_PER_WORKER = 0.4      # brood allowed per worker ...
 BROOD_BASE = 8              # ... plus this many (so a small colony cannot stack up brood)
+RAMP_MIN = 1.0              # share of that allowance a colony of no workers gets; 1.0 = ramp off by the owner's choice (2026-12-20), 0.5 halved growth
+RAMP_N = 40                 # workers at which the allowance is whole
 LAY_FOOD_MIN = 0.5          # store at least this full to lay in an open colony
 FOOD_LOAD = 0.02
 SEARCH_S = (120.0, 300.0)
@@ -152,12 +189,11 @@ FORAGE_RANGE = 90           # cells each side of the entrance: the floor of the 
 FORAGE_PER_WORKER = 2.0     # range cells per worker (phase 8 fix 3)
 FORAGE_MAX = 200            # the range never goes past this
 FORAGE_STEP = 10            # the range moves in steps, so few out fields are built
-# Reach per foraging trip (phase 8 fix 5): times the colony range above
-REACH_F = (0.5, 1.2)        # a usual trip goes this far
-SCOUT_P = 0.05              # chance a trip is a scout trip ...
-SCOUT_REACH = (2.0, 3.0)    # ... reaching this far
-TURN_BACK_P = 0.5           # per sim s: chance a searcher past its reach turns toward the entrance
-REACH_SLACK = 20            # cells past its reach where a searcher always turns back
+# Foraging trips (phase 9 fix 1): no reach limit, a trip ends by its timer
+SCOUT_P = 0.125             # chance a trip is a scout trip (1 in 8, phase 9 fix 2) ...
+SCOUT_TIME = (2.0, 3.0)     # ... searching this many times as long
+SCOUT_FAR = (300, 700)      # cells from the entrance a scout passes food and trails by before it takes food (phase 9 fix 2)
+FORAGE_BASE = 0.15          # forage stimulus floor while the nest is open: steady traffic outside even with a full store (phase 9 fix 1)
 SIDE_KEEP = 0.8             # chance a forager keeps its side of the entrance on a new trip
 
 # Food on the surface (phase 5 block 1). Kind: (loads, spawn weight, what a forager carries).
@@ -182,12 +218,16 @@ STORE_PELLETS = 12
 STORE_ROWS = (5, 4, 3)
 STORE_PATTERN = "SHSSHSHSSHSH"   # pellet i: S seed, H honeydew drop
 STORE_STEP = 4              # between pellets in a row; each row starts STEP // 2 further in
+PANTRY_PELLETS = 28         # pellets in the pantry heap
+PANTRY_ROWS = (7, 6, 5, 4, 3, 2, 1)     # a centred pyramid, bottom row first
+PANTRY_PATTERN = "SHSPSHSPSHSPSHSPSHSPSHSPSHSP"   # S seed, H honeydew drop, P prey bit
 STORE_IN = 2                # from the floor's near end to the first pellet
 
 # Trails (phase 5 block 2). Sim s, cells, or strength units.
 PHER_MAX = 4.0
 PHER_LAY = 1.0              # laid per cell at the food
 PHER_LAY_HALF_S = 60.0      # laid amount halves for each 60 s of the trip home
+PHER_FAR_HALF_S = 180.0     # ... and each 180 s for a load taken past SCOUT_FAR[0] cells out (phase 9 fix 2)
 PHER_HALF_S = 200.0         # grid half-life
 PHER_RAIN_WASH = 4.0        # rain shortens it: half-life / (1 + this * rain), 5 times as fast at full rain
 PHER_SPREAD = 0.08          # share passed to the four neighbours per step
@@ -217,19 +257,30 @@ DUMP_NEAR_P = 0.5           # drop chance per sim s near dropped refuse
 MIDDEN_NEAR = 3             # cells
 DUMP_MAX_S = 120.0          # sim s outside before dropping anyway
 DRY_D = 3.0                 # a body draws dried after this
+# Food passed mouth to mouth (phase 9 block 1). Sim seconds, cells and food units.
+SHARE_CHECK_S = 1.0         # how often the contact pass runs
+SHARE_DX = 7                # columns apart for a contact (about a body length)
+SHARE_DY = 2                # rows apart for a contact
+SHARE_MIN = 0.002           # crop a donor needs to give
+SHARE_AT = 0.15             # hunger at which a nestmate is fed
+CROP_KEEP = 0.005           # a fed nestmate keeps this much more to pass on
+SHARE_S = 3.0               # both ants stand still this long in a share
+ASK_S = 1.0                 # both ants stand still this long in an empty ask
+ASK_MAX = 2                 # nestmates a hungry ant asks before eating at the store
 DECAY_D = {"body": 10.0, "case": 3.0, "husk": 3.0}   # owner 2026-12-09: was 30, 10, 10
 WINGS_D = 10.0              # the queen's shed wings fade after this (they stayed for good before)
 REFUSE_MAX = 20             # dropped refuse items at most (owner 2026-12-09: was 60)
 REFUSE = ("body", "case", "husk")
 
 # New chambers and brood by stage (phase 3 block 4). Cells unless noted.
-ROOM_ANT = 10               # room needed per born worker (6 until 2026-12-09: too crowded)
+ROOM_ANT = 16               # room needed per born worker (6 until 2026-12-09, 10 until 2026-12-23: roomier nest)
 ROOM_BROOD = 2              # per brood item
 ROOM_QUEEN = 20
 ROOM_FILL = 0.8             # plan a chamber when need passes this share of the room
 ROOM_CHECK_S = 30.0         # sim s between checks
-ROOM_MAX = 8                # new chambers at most
+ROOM_MAX = 10               # new chambers at most (8 until 2026-12-23)
 ROOM_W = (18, 28)
+PUPA_ROOM_W = (14, 18)      # a small chamber for pupae in a young nest
 ROOM_H = (4, 6)
 TUNNEL_W = 4
 ROOM_DROP = (9, 16)         # tunnel rows down
@@ -242,8 +293,32 @@ ROOM_GAP = 3                # solid cells kept from other open cells
 ROOM_EDGE = 3               # columns kept from the screen edges
 ROOM_TOP = 12               # chamber top rows below the surface, at least
 ROOM_CLAY = 2               # rows kept above the clay start
-ROOM_PATH_MAX = 140         # estimated walk from the entrance to a far end
+EXIT_AT = (40, 55)          # born workers for the first and the second extra entrance
+EXIT_MAX = 2                # extra entrances
+EXIT_W = 2                  # shaft width
+EXIT_DEPTH = 30             # rows from the surface to the room top, at most
+EXIT_GAP = 30               # columns between an exit's keep and any other entrance's keep
+EXIT_KEEP = 1               # keep columns each side of an exit
+EXIT_TRIES = 12             # room tops tried per plan
+EXIT_SLANT = ROOM_SLANT     # shaft rows per sideways step
+EXIT_MOUND_DIST = (1, 2)    # spoil columns beyond the keep
+EXIT_MOUND_H = 3            # cone height above the old ground, rows
+ROOM_PATH_MAX = 220         # estimated walk from the entrance to a far end (140 until 2026-12-23: wider chambers)
 DIG_ROOM_STIM = 0.6
+ROOM_STOP = 0.6             # a growing room is finished once crowding falls under this
+ROOM_MIN_CELLS = 120        # chamber cells a growing room has before ROOM_STOP counts
+# Grown chambers (phase 10 block 1): a seed blob, then diggers pick wall cells by weight.
+GROW_SEED = (5, 3)          # seed blob width and height
+GROW_LOBE = 1.0             # how much recent digging next to a cell raises its weight
+GROW_EXP = 4                # steepness of the pull toward the planned ellipse (3 in the sheet: galleries only 3:1)
+GROW_DECAY = 0.985          # dig marks fade by this per dig
+GALLERY_DEPTH = 45          # a seed above this many rows below the surface grows a gallery
+GALLERY_HALF = ((36, 50), (3.0, 4.0))   # half width and half height ranges, long and flat
+HALL_HALF = ((14, 19), (8.0, 10.0))     # rounder brood hall, deeper
+PANTRY_N = 15               # born workers before the pantry is planned
+PANTRY_HALF = (12, 3.0)     # half size of the pantry chamber
+SMALL_HALF = (8, 3.5)       # half size of the small pupa room
+PUPA_ROOM_CELLS = 90        # target cells of the small room for pupae in a young nest
 DIG_FACES = 3
 PILE_CAP = 12               # brood items per pile before nurses use the next chamber
 
@@ -293,6 +368,13 @@ CAM_EVENTS = {
     "wind": (6.0, 90.0, 2),
     "plug": (9.0, 120.0, 3),
     "unplug": (6.0, 90.0, 3),
+    "share": (4.0, 60.0, 3),
+    "feed": (3.0, 60.0, 2),
+    "home": (3.0, 60.0, 2),
+    "exit": (6.0, 90.0, 2),
+    "aphids": (3.0, 60.0, 3),
+    "creature": (5.0, 90.0, 3),   # phase 11 block 3, provisional overnight
+    "chase": (5.0, 60.0, 3),
 }
 CAM_EVENTS_MAX = 24
 CAM_MERGE_CELLS = 24     # same kind this close in cells, on both axes, is one event
@@ -339,6 +421,22 @@ LIVE_SKEW_S = 900.0        # a sample up to this far in the future still counts 
 LIVE_CLOUDY_PCT = 60       # cloud cover percent that reads as cloudy
 LIVE_WIND_KMH = 30.0       # mean wind for the wind state
 LIVE_GUST_KMH = 45.0       # or gusts this strong
+# Warmth (phase 10 block 2): the air and the sun send brood up to a warm gallery and back
+WARM_C = 20.0              # warm turns on at this air temperature (C) with sun >= WARM_SUN
+COOL_C = 15.0              # and off below this
+WARM_SUN = 0.5             # sun strength (daylight x clear sky) that warms the nest
+NIGHT_SUN = 0.15           # warm turns off under this
+TEMP_MONTH_C = (2.0, 3.0, 6.0, 10.0, 14.0, 17.0, 19.0, 19.0, 16.0, 11.0, 6.0, 3.0)  # mid-latitude north, Jan to Dec
+TEMP_DAY_AMP = 5.0         # day swing: low near 05:00, high near 15:00
+TEMP_DAY_JITTER = (-3.0, 3.0)   # a seeded offset per day
+TEMP_RAIN_DROP = 3.0       # degrees off at full rain
+TEMP_LAT = 50.0            # latitude when none is known
+HOME_MOVE_N = 20           # workers before the queen can move her pile deeper
+HOME_DEEPER = 15           # a hall must lie this many rows below the home floor
+HOME_MOVE_MAX_S = 600.0    # the queen gives up a move after this long
+CARRY_MAX = 3              # eggs and larvae carried at once
+WARM_ROWS = 45             # a warm gallery tops within this many rows of the surface
+WARM_CAP = 12              # brood items on the warm room, in flight counted
 LIVE_THUNDER = (95, 96, 99)
 LIVE_DRIZZLE = (51, 53, 55, 56, 57)
 LIVE_CLOUDY_CODES = (2, 3, 45, 48, 71, 73, 75, 77, 85, 86)   # fog and snow show as cloudy
@@ -384,3 +482,65 @@ PLANT_TUFTS_PER_400 = 22      # short thin tufts
 PLANT_TUFT_H = (4, 12)        # tuft blade height
 PLANT_LOW_PER_400 = 3         # clover patches and dandelion leaf rosettes
 PLANT_EDGE = 6                # no roots this close to the world's sides
+# Shrubs (phase 11 block 1; values provisional overnight, see docs/owner-review.md).
+SHRUBS_PER_400 = 1.25         # 4 on 1200 columns
+SHRUB_GAP = 160               # columns between shrub bases
+SHRUB_BUSH_H = (150, 210)     # frame px, base to top leaf
+SHRUB_SAPLING_H = (240, 320)
+SHRUB_TWIGS_H = (130, 190)
+SHRUB_ROOT_DEPTH = (50, 90)   # frame px down
+SHRUB_ROOT_SPREAD = (60, 100) # frame px half width
+SHRUB_ROOTS = (6, 10)         # main roots
+
+# Aphids and climbing (phase 11 block 2; provisional overnight, see docs/owner-review.md)
+APHID_CLUSTERS = 6            # per 1200 columns, on blades and shrub stems
+APHID_N = (5, 9)              # aphids in a cluster
+APHID_AT = (0.45, 0.8)        # cluster height as a share of the stem length
+APHID_DEW_MAX = 4             # honeydew loads a cluster holds
+APHID_DEW_S = 240.0           # sim s for one load to come back
+CLIMB_P = 0.04                # chance per stem visit that a searcher climbs
+CLIMB_SPEED = 6.0             # frame px per sim s (half a walker's 12)
+CLIMB_TO = (0.3, 0.9)         # share of the stem length a climber on a bare stem goes up
+CLIMB_WAIT_S = (2.0, 6.0)     # sim s at the top before coming down
+MILK_S = 6.0                  # sim s to stroke the aphids for one load
+
+# Passing creatures (phase 11 block 3; numbers provisional overnight, owner-review.md).
+CREATURES_ON = True
+CREATURE_GAP_S = (900.0, 1800.0)    # sim s between two creatures (2 to 4 per real hour)
+CREATURE_FIRST_S = (300.0, 900.0)   # before the first after a start or load
+# kind: weight, speed (cells per sim s; ladybird: ground speed), walk distance in cells
+CREATURE_KINDS = {
+    "springtail": {"w": 0.35, "speed": 4.0, "dist": (40, 120)},
+    "woodlouse": {"w": 0.25, "speed": 0.8, "dist": (30, 80)},
+    "ladybird": {"w": 0.2, "speed": 1.0, "dist": (10, 30)},
+    "beetle": {"w": 0.2, "speed": 9.0, "dist": (150, 400)},
+}
+SPRINGTAIL_REST_S = (1.0, 4.0)
+SPRINGTAIL_HOP = (3, 8)             # cells per hop
+SPRINGTAIL_HOP_PX = 10              # frame px peak of a hop
+SPRINGTAIL_TOUCH = 2                # cells
+SPRINGTAIL_CATCH_P = 0.5
+LADYBIRD_STAY_S = (120.0, 300.0)
+LADYBIRD_FLY_S = 2.0
+LADYBIRD_CLIMB_PX = 4.0             # frame px per sim s up a stem
+LADYBIRD_FLY_PX = 20.0              # frame px per sim s in flight
+BEETLE_AVOID = 6                    # cells ahead of a beetle where a searcher turns
+CREATURE_WIDTHS = {"springtail": 9, "woodlouse": 25, "ladybird": 16, "beetle": 32}  # frame px
+
+# Wind (phase 11 block 4); every number provisional (overnight, owner review)
+SWAY_MIN = 0.3                      # wind from which plants sway; under it they draw as today
+SWAY_WIND_STEP = 0.25               # the wind is rounded to this for the sway frames
+SWAY_FRAMES = 4                     # cached flora frames in a sway cycle
+SWAY_STEP_S = 0.4                   # real s per sway frame
+SWAY_PX = 6.0                       # blade tip lean at wind 1, frame px
+SWAY_SHRUB_K = 0.5                  # shrubs sway this share of a blade
+DRIFT_MIN = 0.5                     # wind from which leaves and fluff drift
+DRIFT_MAX = 8                       # in the air at once
+DRIFT_STEP_S = 0.3                  # real s between two leaf moves; provisional overnight, phase 11 block 5 (0.2 gave draw2 +28 percent in wind, 0.3 +15)
+DRIFT_GAP_S = 2.4                   # real s between two at wind 1 (times 0.5 to 1.5, over wind)
+FLUFF_SHARE = 0.33                  # share of drifting things that are seed fluff
+LEAF_PX_S = (22.0, 5.0)             # frame px per real s at wind 1: east, down
+FLUFF_PX_S = (30.0, 1.5)
+LEAF_STAY_S = 40.0                  # a settled leaf stays, then fades
+LEAF_FADE_S = 20.0
+SETTLED_MAX = 12

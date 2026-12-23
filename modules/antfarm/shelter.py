@@ -19,6 +19,10 @@ def plug_tops(nest):
     for x, y in nest.plug:
         if nest.x0 <= x <= nest.x1 and (x not in tops or y < tops[x]):
             tops[x] = y
+    for e in nest.open_exits():         # every open exit: its topmost plug cell per column
+        for x, y in e["plug"]:
+            if e["x0"] <= x <= e["x1"] and (x not in tops or y < tops[x]):
+                tops[x] = y
     return sorted(tops.items())
 
 
@@ -54,7 +58,7 @@ def recall(col):
     is; a cleaner on its way out drops at the chamber corner. Food carriers walk on."""
     w = col.world
     for a in _born(col):
-        if a.role == "forage" and a.task in ("out", "search", "trail"):
+        if a.role == "forage" and a.task in ("out", "search", "trail", "climb", "milk"):
             WK.go_home(a, col)
         elif a.role == "clean" and a.task == "dump" and WK.above_ground(w, a):
             WK._drop_refuse(a, col)
@@ -180,7 +184,7 @@ def _work(a, dt, col, key, stands):
     if a.timer < 0:
         f = col.nav.field(key, stands)
         if WK.arrived(col.world, f.dist, a.x, a.y):
-            a.timer = col.rng.uniform(*C.DIG_CELL_S)
+            a.timer = col.rng.uniform(*C.DIG_CELL_S) * col.world.dig_mult(x, y)
             a.frame = 0
             q = WK.quantise(x - a.x, y - a.y)
             if q is not None:
@@ -248,7 +252,10 @@ def run_unplug(a, dt, col):
     if a.target is not None:
         a.target = tuple(a.target)
     if a.target is None or not w.is_solid(*a.target):
-        c = next_plug(w, nest)
+        cells = list(nest.plug)
+        for e in nest.open_exits():
+            cells.extend(e["plug"])
+        c = next_plug(w, nest, cells)
         if c is None:
             a.target = None
             WK.go_home(a, col)
@@ -261,7 +268,7 @@ def run_unplug(a, dt, col):
     old = w.dig(x, y)
     a.target = None
     if old is not None:
-        col.push_out(W.spoil_shade(old))
+        col.push_out(W.spoil_shade(old), x)
         col.version += 1
         if not col.unplug_said:
             col.unplug_said = True

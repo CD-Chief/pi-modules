@@ -6,8 +6,8 @@ from . import config as C
 STAGES = ("egg", "larva", "pupa")
 
 
-def new_egg(small=True):
-    return {"stage": "egg", "age": 0.0, "fed": 0.0, "pile": 0, "small": small,
+def new_egg(small=True, pile=0):
+    return {"stage": "egg", "age": 0.0, "fed": 0.0, "pile": pile, "small": small,
             "hunger": 0.0, "neglect": 0.0}
 
 
@@ -18,14 +18,18 @@ def chance(rng, rate_d, days):
     return rng.random() < 1.0 - math.exp(-rate_d * days)
 
 
+def wants_food(b):
+    """A larva that wants food: still growing (fed under 1) or hungry."""
+    return b["stage"] == "larva" and (b["fed"] < 1.0 or b.get("hunger", 0.0) > 0.0)
+
+
 def feed_order(brood):
     """Larvae that want food: those in danger (hunger at or above LARVA_DANGER) first,
     hungriest first; then the rest, oldest first (ties: the most fed)."""
     def key(b):
         h = b.get("hunger", 0.0)
         return (0, -h, -b["age"]) if h >= C.LARVA_DANGER else (1, -b["age"], -b["fed"])
-    return sorted((b for b in brood if b["stage"] == "larva"
-                   and (b["fed"] < 1.0 or b.get("hunger", 0.0) > 0.0)), key=key)
+    return sorted((b for b in brood if wants_food(b)), key=key)
 
 
 def feed_one(b, days):
@@ -78,12 +82,18 @@ def want_lay(queen, brood):
     return d >= C.SECOND_BATCH_D and queen.laid < C.FIRST_CLUTCH + C.SECOND_BATCH
 
 
+def ramp(workers):
+    """Share of the brood allowance a colony of this many workers gets: RAMP_MIN at none,
+    1 from RAMP_N workers."""
+    return C.RAMP_MIN + (1.0 - C.RAMP_MIN) * min(1.0, workers / C.RAMP_N)
+
+
 def brood_ok(brood, nurses, workers):
     """The brood and safety rules for laying: brood under BROOD_PER_NURSE per nurse (at
-    least one), brood within BROOD_PER_WORKER * workers + BROOD_BASE, workers plus brood
-    under COLONY_MAX."""
+    least one), brood within (BROOD_PER_WORKER * workers + BROOD_BASE) * ramp(workers),
+    workers plus brood under COLONY_MAX."""
     return (len(brood) < C.BROOD_PER_NURSE * max(1, nurses)
-            and len(brood) <= C.BROOD_PER_WORKER * workers + C.BROOD_BASE
+            and len(brood) <= (C.BROOD_PER_WORKER * workers + C.BROOD_BASE) * ramp(workers)
             and workers + len(brood) < C.COLONY_MAX)
 
 
@@ -192,26 +202,44 @@ def _sub(brood, queen, dt, feeding, rng=None, cared=True, dead=None):
     return out, changed
 
 
-def feed_open(colony, dt, nurses):
-    """Open nest: nurses feed larvae (danger first, then oldest, NURSE_LARVAE each) and refill the
-    queen's reserve while food is above FOOD_SPARE, all from colony.food, which stays within 0 to FOOD_MAX."""
+def feed_open(colony, dt):
+    """Open nest: each worker in task feed with food in its crop feeds up to NURSE_LARVAE
+    larvae (danger first, then oldest) at FEED_BOOST times the plain rate, from its crop.
+    colony.food is not touched. Returns the number of feeders."""
     days = dt / C.LIFE_DAY_S
-    q = colony.queen
-    before = colony.food
-    food = min(C.FOOD_MAX, max(0.0, colony.food))
-    if nurses > 0:
-        for b in feed_order(colony.brood)[:C.NURSE_LARVAE * nurses]:
-            if food <= 0:
+    colony.food = min(C.FOOD_MAX, max(0.0, colony.food))
+    colony._cover_need = C.FEED_COST_D * days * sum(
+        1 for b in colony.brood if wants_food(b))
+    colony._cover_given = 0.0
+    feeders = [a for a in getattr(colony, "workers", ())
+               if (a.task == "feed" and a.crop > 0)
+               or (a.task == "prey" and a.share_food and a.prey_left > 0)]
+    if not feeders:
+        return 0
+    order = feed_order(colony.brood)
+    k = 0
+    for a in feeders:
+        prey = a.task == "prey"
+        for b in order[k:k + C.NURSE_LARVAE]:
+            if (a.prey_left if prey else a.crop) <= 0:
                 break
-            share = feed_one(b, days)
-            food = max(0.0, food - C.FEED_COST_D * days * share)
-        if food > C.FOOD_SPARE and q.reserve < 1.0:
-            g = min(C.QUEEN_FEED_D * days, food - C.FOOD_SPARE, 1.0 - q.reserve)
-            q.reserve += g
-            food -= g
-    colony.food = min(C.FOOD_MAX, max(0.0, food))
-    if colony.food != before:
-        colony.food_used = getattr(colony, "food_used", 0.0) + (before - colony.food)
+            d = days * C.FEED_BOOST
+            share = feed_one(b, d)
+            if prey:
+                cost = min(a.prey_left, C.FEED_COST_D * d * share)
+                if cost > 0 and a.prey_left >= C.FOOD_LOAD:
+                    colony.prey_fed += 1
+                a.prey_left -= cost
+                colony.food_in += cost      # the bit never went through the store
+                colony.prey_food += cost
+            else:
+                cost = min(a.crop, C.FEED_COST_D * d * share)
+                a.crop -= cost
+                colony.nurse_food += cost
+            colony.food_used += cost
+            colony._cover_given += cost
+        k += C.NURSE_LARVAE
+    return len(feeders)
 
 
 def _born(colony):
@@ -264,25 +292,35 @@ def _step_trend(colony):
     colony._trend_in, colony._trend_use = fin, fuse
 
 
+def _step_cover(colony):
+    """Smooth the food given to larvae and what they needed this step (per colony day);
+    feed_cover is their ratio, 1.0 when no larva is hungry."""
+    need = getattr(colony, "_cover_need", 0.0)
+    given = getattr(colony, "_cover_given", 0.0)
+    colony.cover_need_d = trend(getattr(colony, "cover_need_d", 0.0), need, 1.0)
+    colony.cover_given_d = trend(getattr(colony, "cover_given_d", 0.0), given, 1.0)
+    n = colony.cover_need_d
+    colony.feed_cover = 1.0 if n < 1e-9 else min(1.0, colony.cover_given_d / n)
+
+
 def step(colony, dt):
     """Advance the brood on BROOD_STEP_S steps. Returns (pupae that came out, changed).
-    Sealed: the queen feeds larvae from her reserve. Open: nurses feed from colony.food.
+    Sealed: the queen feeds larvae from her reserve. Open: nurses feed from their crops.
     Larvae starve and eggs and pupae rot by chance (colony.rng); the counts go to the
     colony counters dead_eggs, dead_larvae, dead_pupae and food_back."""
     colony.brood_acc += dt
     q = colony.queen
     feeding = q.phase == "sealed"
     is_open = q.phase == "colony" or getattr(getattr(colony, "nest", None), "opened", False)
-    nurses = sum(1 for a in getattr(colony, "workers", ()) if a.role == "nurse") \
-        if is_open else 0
     cared = q.phase not in ("flying", "dead") or _born(colony)
     rng = getattr(colony, "rng", None)
     out, changed = [], False
     while colony.brood_acc >= C.BROOD_STEP_S:
         colony.brood_acc -= C.BROOD_STEP_S
         if is_open:
-            feed_open(colony, C.BROOD_STEP_S, nurses)
+            feed_open(colony, C.BROOD_STEP_S)
             _step_trend(colony)
+            _step_cover(colony)
         if not colony.brood:
             continue
         dead = []
@@ -399,6 +437,30 @@ def _fit(pupae, larvae, eggs, bottom, limit, max_w):
         w += WIDEN
 
 
+PUPA_STEP = 7      # px between cocoons in a heap (a 9 px cocoon overlaps its neighbour by 2)
+HEAP_ROW = 3       # px a heap row rises above the one below
+HEAP_ROWS = 3      # rows of the heap proper; leftovers go on one more row
+
+
+def _heap(pupae, bottom, max_w):
+    """Cocoons heaped against the wall: the bottom row starts at the wall (x 0) with base
+    cocoons, each row above holds one fewer and shifts half a step away from the wall. The
+    pupae beyond the three rows go on a fourth row."""
+    base = max(1, min(5, max_w // PUPA_STEP))
+    w, h = SIZES["pupa"]
+    out, k, r = [], 0, 0
+    while k < len(pupae):
+        cap = max(1, base - r) if r < HEAP_ROWS else len(pupae) - k
+        shift = (r * PUPA_STEP) // 2
+        top = bottom - h - r * HEAP_ROW
+        for j, b in enumerate(pupae[k:k + cap]):
+            x = -(shift + j * PUPA_STEP)
+            out.append((b, x - w + 1, top))
+        k += cap
+        r += 1
+    return out
+
+
 def _layout_one(brood, nest, i):
     floor, side = pile_floor(nest, i)
     ax, ay = pile_anchor(nest, i)
@@ -409,7 +471,10 @@ def _layout_one(brood, nest, i):
     pupae = [b for b in brood if b["stage"] == "pupa"]
     larvae = sorted((b for b in brood if b["stage"] == "larva"), key=lambda b: -b["age"])
     eggs = [b for b in brood if b["stage"] == "egg"]
-    pile, egg_pos = _fit(pupae, larvae, eggs, bottom, limit, max_w)
+    if i > 0 and pupae and not larvae and not eggs:
+        pile, egg_pos = _heap(pupae, bottom, max_w), []
+    else:
+        pile, egg_pos = _fit(pupae, larvae, eggs, bottom, limit, max_w)
     out = []
     for b, left, top in pile + egg_pos:
         w = SIZES[size_key(b)][0]

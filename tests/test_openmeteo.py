@@ -96,3 +96,15 @@ def test_thread_refetches():
         time.sleep(0.01)
     f.stop()
     assert f.ok >= 2
+
+
+def test_parse_temp():
+    d = reply()
+    assert om.parse(d).temp is None
+    d["current"]["temperature_2m"] = 18.5
+    assert om.parse(d).temp == 18.5
+    d["current"]["temperature_2m"] = "warm"
+    assert om.parse(d).temp is None
+    d["current"]["temperature_2m"] = True
+    assert om.parse(d).temp is None
+    assert "temperature_2m" in om.url(50.0, 8.0)

@@ -1,6 +1,8 @@
 """Born workers: tasks by role (no pygame). Test workers keep their random walk."""
+from . import aphids as AP
 from . import brood as B
 from . import config as C
+from . import creatures as CR
 from . import food as FD
 from . import trails as TR
 from . import world as W
@@ -8,11 +10,11 @@ from .ants import DX, Ant, quantise, walkable
 from .nav import arrived
 from .nest import fall, next_plug, stand_cells
 from .roles import on_midden, refuse_inside
-from .rooms import faces
+from .rooms import faces, grow_note
 
 
 def _snap(a):
-    return (a.x, a.y, a.dir, a.frame, a.carrying)
+    return (a.x, a.y, a.dir, a.frame, a.carrying, a.share_t > 0, a.share_food)
 
 
 def chamber_field(col):
@@ -23,12 +25,17 @@ def chamber_field(col):
 
 def pick_room(a, col):
     """A finished chamber at random (0, the founding one, included)."""
-    a.room = col.rng.choice([0] + col.finished())
+    pan = col.pantry()
+    a.room = col.rng.choice([0] + [i for i in col.finished() if i != pan])
 
 
 def go_home(a, col):
     """Task home: walk to a chamber picked at random, then rest (and eat) there."""
     a.task = "home"
+    a.climb = 0.0              # a climber drops back to the ground
+    a.perch = -1
+    a.climb_to = 0.0
+    a.climb_t = 0.0
     pick_room(a, col)
 
 
@@ -43,6 +50,11 @@ def room_field(col, i):
         (x, y, 0) for x, y in floor if world.walk[y * C.GRID_W + x]])
 
 
+def store_field(col):
+    """Nav field to the store: the pantry floor once it is finished, else the founding chamber."""
+    return room_field(col, col.pantry())
+
+
 def hunger_step(a, dt):
     """Hunger rises over STARVE_D base days: --brood-speed does not make workers hungrier."""
     a.hunger = min(1.0, a.hunger + dt / (C.STARVE_D * C.LIFE_DAY_BASE))
@@ -55,10 +67,22 @@ def update(a, dt, col):
     if a.held is not None:
         a.held["age"] += dt             # a carried pupa keeps ageing
     hunger_step(a, dt)
+    if a.share_t > 0:
+        # In a share or an ask: stand still, head to head, until it ends.
+        a.share_t -= dt
+        if a.share_t <= 0:
+            a.share_t = 0.0
+            a.share_food = False
+        return _snap(a) != before
     if col.nest is None:
         return False
+    if a.hunger >= C.EAT_AT and a.crop > 0:
+        eat_crop(a, col)
+        if a.task == "eat" and a.hunger < C.EAT_AT:
+            a.task = ""
     if a.task == "" and a.hunger >= C.EAT_AT and can_eat(col):
         a.task = "eat"
+        a.asks = C.ASK_MAX
         pick_room(a, col)
     if a.task == "eat":
         _run_eat(a, dt, col)
@@ -81,8 +105,24 @@ def can_eat(col):
     return col.queen.reserve > C.FEED_MIN_RESERVE
 
 
+def eat_crop(a, col):
+    """Eat from the ant's own crop first. A forager still carrying its load counts what it
+    eats as come in and used; other crops were counted when they were filled."""
+    got = min(a.crop, C.MEAL_FOOD * a.hunger)
+    if got <= 0:
+        return 0.0
+    a.crop -= got
+    col.food_used += got
+    if a.carrying == "crop":
+        col.food_in += got
+    a.hunger = max(0.0, a.hunger - got / C.MEAL_FOOD)
+    return got
+
+
 def eat(a, col):
-    """Take a meal for the present hunger from the store; hunger drops in proportion."""
+    """Take a meal for the present hunger: from the ant's own crop, then the store; hunger
+    drops in proportion."""
+    eat_crop(a, col)
     want = C.MEAL_FOOD * a.hunger
     if col.nest.opened:
         got = min(col.food, want)
@@ -212,7 +252,14 @@ def _start_dig(a, col):
         a.target = c
         a.task = "go"
         return
-    fs = faces(col.world, col.nest)
+    fs = faces(col.world, col.nest, C.DIG_FACES, col.grow_cache, col.rng)
+    if not fs:
+        c = col.fill_target()
+        if c is not None:
+            a.target = c
+            a.task = "pack"
+            a.timer = -1.0
+            return
     if fs:
         a.target = col.rng.choice(fs)
         a.task = "face"
@@ -229,7 +276,7 @@ def _dig_at(a, dt, col, key, stands):
         f = col.nav.field(key, stands)
         if arrived(world, f.dist, a.x, a.y):
             a.task = "dig" if a.task == "go" else "cut"
-            a.timer = col.rng.uniform(*C.DIG_CELL_S)
+            a.timer = col.rng.uniform(*C.DIG_CELL_S) * world.dig_mult(x, y)
             a.frame = 0
             q = quantise(x - a.x, y - a.y)
             if q is not None:
@@ -241,6 +288,36 @@ def _dig_at(a, dt, col, key, stands):
     if a.timer > 0:
         return False, None
     return True, world.dig(x, y)
+
+
+def _run_pack(a, dt, col):
+    """Walk to a stand cell beside the offered spur cell, work on it, then pack it with spoil
+    if it is still the colony's fill target."""
+    world = col.world
+    x, y = a.target = tuple(a.target)
+    if world.is_solid(x, y):
+        a.task = ""
+        return
+    if a.timer < 0:
+        f = col.nav.field(("pack", x, y), lambda: stand_cells(world, x, y))
+        if not arrived(world, f.dist, a.x, a.y):
+            a.seek(dt, world, col.rng, f.dist, a.speed)
+            return
+        a.timer = col.rng.uniform(*C.DIG_CELL_S)
+        a.frame = 0
+        q = quantise(x - a.x, y - a.y)
+        if q is not None:
+            a.dir = q
+        return
+    a.timer -= dt
+    if a.timer > 0:
+        return
+    if col.fill_target() == (x, y):
+        world.set_cell(x, y, W.SPOIL, world.fill_shade(x, y))
+        col.lift()
+        col.fill_wait = C.BACKFILL_GAP_S
+        col.version += 1
+    done(a, col)
 
 
 def _run_dig(a, dt, col):
@@ -258,6 +335,8 @@ def _run_dig(a, dt, col):
                 col.push_out(W.spoil_shade(old))
                 col.opened_check()
             done(a, col)
+    elif a.task == "pack":
+        _run_pack(a, dt, col)
     elif a.task in ("face", "cut"):
         x, y = a.target
         if not world.is_solid(x, y):
@@ -270,8 +349,16 @@ def _run_dig(a, dt, col):
                 return
             col.events.emit("dig", x, y)
             nest.dug += 1
+            if a.role != "test":
+                col.dug_by += 1
+                col.dug_keen += a.keen
+            grow_note(nest, col.grow_cache, x, y)
             a.carrying = W.spoil_shade(old)
-            a.target = (col.drop_x(nest), -1)
+            e = col.exit_digging()
+            if e is not None and (x, y) in e["cells"]:
+                a.target = (col.exit_drop_x(e), -1)
+            else:
+                a.target = (col.drop_x(nest), -1)
             a.task = "carry"
     elif a.task == "carry":
         f = col.drop_field(a.target[0])
@@ -286,19 +373,49 @@ def _run_dig(a, dt, col):
         done(a, col)
 
 
-# Nurse: stand at the pile for TEND_S (feeding is counted in brood.step), then rest.
+# Nurse: fill the crop at the store, feed the larvae at the pile and the queen, then tend and rest.
+
+def hungry_larvae(col):
+    return any(b["stage"] == "larva" and (b["fed"] < 1.0 or b.get("hunger", 0.0) > 0.0)
+               for b in col.brood)
+
+
+def queen_hungry(col):
+    q = col.queen
+    return q.phase == "colony" and q.reserve < C.QUEEN_FEED_AT
+
 
 def _start_nurse(a, col):
+    a.task = "pile"
+    if a.crop < C.SHARE_MIN and col.nest.opened and col.food > 0 \
+            and (hungry_larvae(col) or (queen_hungry(col) and col.food > C.FOOD_SPARE)):
+        a.task = "fill"
+
+
+def _fill(a, dt, col):
+    """At the store (the pantry once finished, else the founding chamber) take a crop of NURSE_CROP from colony.food. A
+    crop for the queen alone leaves FOOD_SPARE behind for the larvae."""
+    f = store_field(col)
+    if not arrived(col.world, f.dist, a.x, a.y):
+        a.seek(dt, col.world, col.rng, f.dist, a.speed)
+        return
+    larvae = hungry_larvae(col)
+    keep = 0.0 if larvae else C.FOOD_SPARE
+    take = min(C.NURSE_CROP - a.crop, col.food - keep)
+    if take >= C.SHARE_MIN:
+        col.food -= take
+        a.crop += take
+    a.frame = 0
     a.task = "pile"
 
 
 def _take_pupa(a, col):
-    """After tending: carry the oldest pupa of pile 0 to the nearest finished room with
+    """After tending: carry the oldest pupa of the home pile to the nearest finished room with
     room in its pile. False when there is none to move."""
     i = col.pupa_target()
     if i is None:
         return False
-    pupae = [b for b in col.brood if b["stage"] == "pupa" and B.pile_of(b, col.nest) == 0]
+    pupae = [b for b in col.brood if b["stage"] == "pupa" and B.pile_of(b, col.nest) == col.home()]
     if not pupae:
         return False
     b = max(pupae, key=lambda b: b["age"])
@@ -311,19 +428,249 @@ def _take_pupa(a, col):
     return True
 
 
+def _take_brood(a, col):
+    """After tending, carry one egg, larva or pupa (CARRY_MAX in flight at most):
+    (a) an egg off the home pile, or a larva off it that is not on the warm room while
+    warm, goes to the home pile (the queen moved, or the warmth ended);
+    (b) while warm, with room on the warm room (WARM_CAP), the oldest pupa else larva
+    goes up to it;
+    (c) while not warm, pupae on the warm room go to a pupa room else home.
+    False when there is nothing to move."""
+    if sum(1 for w in col.workers if w.carrying == "brood") >= C.CARRY_MAX:
+        return False
+    nest, h, wr = col.nest, col.home(), col.warm_room()
+    up = col.warm and wr is not None
+    dest = None
+    pool = []
+    for b in col.brood:
+        st, p = b["stage"], B.pile_of(b, nest)
+        if st == "egg" and p != h:
+            pool.append(b)
+        elif st == "larva" and p != h and not (up and p == wr):
+            pool.append(b)
+    if pool:
+        dest = h
+    elif up:
+        n = sum(1 for b in col.brood if B.pile_of(b, nest) == wr)
+        n += sum(1 for w in col.workers if w.held is not None and w.target and w.target[0] == wr)
+        if n < C.WARM_CAP:
+            for stage in ("pupa", "larva"):
+                pool = [b for b in col.brood if b["stage"] == stage and B.pile_of(b, nest) != wr]
+                if pool:
+                    dest = wr
+                    break
+    elif wr is not None:
+        pool = [b for b in col.brood if b["stage"] == "pupa" and b.get("up")
+                and B.pile_of(b, nest) == wr]
+        if pool:
+            dest = col.pupa_target()
+            if dest is None:
+                dest = h
+    if dest is None or not pool:
+        return False
+    b = max(pool, key=lambda b: b["age"])
+    col.brood.remove(b)
+    col.brood_rev += 1
+    if dest == wr and up:
+        b["up"] = True          # brought up by warmth: goes down again when it ends
+    else:
+        b.pop("up", None)
+    a.held = b
+    a.carrying = "brood"
+    a.target = (dest, -1)
+    a.task = "move"
+    return True
+
+
+def feed_pile(a, col):
+    """The pile a nurse walks to: with a crop and hungry larvae, the pile of the larva
+    first in feed_order; else the home pile."""
+    if a.crop >= C.SHARE_MIN:
+        order = B.feed_order(col.brood)
+        if order:
+            return B.pile_of(order[0], col.nest)
+    return col.home()
+
+
+def _hold_feed(a, col, kind):
+    """Start a hold at the pile (larvae) or with the queen: stand still with a drop."""
+    a.share_t = C.SHARE_S
+    a.timer -= C.SHARE_S          # update() skips the run while holding: count the hold here
+    a.share_food = True
+    if kind == "larva":
+        col.nurse_feeds += 1
+        _face(a, col.pile_anchor(a.target[0] if a.target else None)[0])
+    else:
+        col.queen_feeds += 1
+
+
+def _after_feed(a, col):
+    """A nurse done feeding: refill when out of crop and the store has food, else go on to
+    the queen, else tend for a while (then move a pupa or rest)."""
+    if a.crop < C.SHARE_MIN:
+        if col.food > 0 and (hungry_larvae(col)
+                             or (queen_hungry(col) and col.food > C.FOOD_SPARE)):
+            a.task = "fill"
+            return
+    elif queen_hungry(col):
+        a.task = "queen"
+        a.timer = C.FEED_MAX_S
+        return
+    a.task = "tend"
+    a.timer = col.rng.uniform(*C.TEND_S)
+
+
+def _run_queen(a, dt, col):
+    """Walk to the queen and give her a meal from the crop, face to face."""
+    q = col.queen
+    a.timer -= dt
+    if a.crop < C.SHARE_MIN or not queen_hungry(col) or a.timer <= 0:
+        a.task = "tend"
+        a.timer = col.rng.uniform(*C.TEND_S)
+        return
+    if abs(a.x - q.x) <= C.SHARE_DX and abs(a.y - q.y) <= C.SHARE_DY:
+        if q.task != "rest":
+            a.frame = 0           # she is busy: wait beside her
+            return
+        g = min(a.crop, C.QUEEN_MEAL, 1.0 - q.reserve)
+        a.crop -= g
+        q.reserve += g
+        col.food_used += g
+        col.nurse_food += g
+        q.timer = max(q.timer, C.SHARE_S)
+        dx = q.x - a.x
+        if dx:
+            a.dir = 0 if dx > 0 else 4
+            a.hface = 1 if dx > 0 else -1
+            q.dir = 4 if dx > 0 else 0
+            q.hface = -a.hface
+            q.heading = q.dir
+        a.heading = a.dir
+        a.frame = 0
+        _hold_feed(a, col, "queen")
+        col.events.emit("feed", a.x, a.y, a)
+        return
+    f = col.nav.field(("queen", q.x, q.y), lambda: [(q.x, q.y, 0)])
+    a.seek(dt, col.world, col.rng, f.dist, a.speed)
+
+
+def _run_feed(a, dt, col):
+    """At the pile: hold after hold, the feeding itself is in brood.feed_open."""
+    a.timer -= dt
+    if a.crop < C.SHARE_MIN or a.timer <= 0 or not hungry_larvae(col):
+        _after_feed(a, col)
+        return
+    _hold_feed(a, col, "larva")
+
+
+def court_cap(col):
+    """Tenders the queen may have round her: 2 to 4 by the workers, none below
+    COURT_PER workers or outside the colony phase."""
+    if col.queen.phase != "colony":
+        return 0
+    lo, hi = C.COURT_N
+    n = len(col.workers) // C.COURT_PER
+    if n < 1:
+        return 0            # a tiny colony keeps its nurses at the pile
+    return min(hi, max(lo, n))
+
+
+def _danger(col):
+    return any(b["stage"] == "larva" and b.get("hunger", 0.0) >= C.LARVA_DANGER
+               for b in col.brood)
+
+
+def _can_court(col):
+    cap = court_cap(col)
+    if cap <= 0 or _danger(col):
+        return False
+    return sum(1 for x in col.workers if x.task == "court") < cap
+
+
+def court_slot(col, k):
+    """The cell of slot k round the queen, on her row: 0 her head side near, 1 behind her
+    near, 2 head side far, 3 behind far. A cell that is not walkable takes the nearest
+    walkable one within 2 columns, else None."""
+    q = col.queen
+    head = 1 if q.dir == 0 else -1
+    d = C.COURT_DX[k // 2]
+    x0 = q.x + (head if k % 2 == 0 else -head) * d
+    world = col.world
+    for off in (0, 1, -1, 2, -2):
+        x = x0 + off
+        if 0 <= x < C.GRID_W and world.walk[q.y * C.GRID_W + x]:
+            return x, q.y
+    return None
+
+
+def _run_court(a, dt, col):
+    """A tender stands in its slot round the queen facing her, grooming (a one-tick frame
+    twitch every GROOM_S), and feeds her when she is hungry and its crop has food."""
+    q = col.queen
+    a.timer -= dt
+    if a.timer <= 0 or _danger(col) or col.queen.phase != "colony":
+        go_home(a, col)
+        return
+    if a.crop >= C.SHARE_MIN and queen_hungry(col):
+        a.task = "queen"
+        a.timer = C.FEED_MAX_S
+        return
+    rank = 0
+    for x in col.workers:
+        if x is a:
+            break
+        if x.task == "court":
+            rank += 1
+    slot = court_slot(col, rank) if rank < C.COURT_N[1] else None
+    if slot is not None and (a.x, a.y) != slot:
+        if a.walk_to(dt, col.world, col.rng, slot[0], slot[1], a.speed) is not None:
+            return
+    if a.frame == 1:
+        a.frame = 0
+        return
+    _face(a, q.x)
+    a.trail_wait -= dt
+    if a.trail_wait <= 0:
+        a.frame = 1
+        a.trail_wait = col.rng.uniform(*C.GROOM_S)
+
+
 def _run_nurse(a, dt, col):
-    if a.task == "pile":
-        f = col.pile_field(0)
+    if a.task == "fill":
+        _fill(a, dt, col)
+    elif a.task == "queen":
+        _run_queen(a, dt, col)
+    elif a.task == "feed":
+        _run_feed(a, dt, col)
+    elif a.task == "pile":
+        i = feed_pile(a, col)
+        f = col.pile_field(i)
         if arrived(col.world, f.dist, a.x, a.y):
-            _face(a, col.pile_anchor()[0])
-            a.task = "tend"
-            a.timer = col.rng.uniform(*C.TEND_S)
+            _face(a, col.pile_anchor(i)[0])
+            if a.crop >= C.SHARE_MIN and hungry_larvae(col):
+                a.target = (i, -1)
+                a.task = "feed"
+                a.timer = C.FEED_MAX_S
+                col.events.emit("feed", a.x, a.y, a)
+            elif a.crop >= C.SHARE_MIN and queen_hungry(col):
+                a.task = "queen"
+                a.timer = C.FEED_MAX_S
+            else:
+                a.task = "tend"
+                a.timer = col.rng.uniform(*C.TEND_S)
         else:
             a.seek(dt, col.world, col.rng, f.dist, a.speed)
+    elif a.task == "court":
+        _run_court(a, dt, col)
     elif a.task == "tend":
         a.timer -= dt
-        if a.timer <= 0 and not _take_pupa(a, col):
-            go_home(a, col)
+        if a.timer <= 0 and not _take_brood(a, col) and not _take_pupa(a, col):
+            if _can_court(col):
+                a.task = "court"
+                a.timer = col.rng.uniform(*C.COURT_S)
+                a.trail_wait = col.rng.uniform(*C.GROOM_S)
+            else:
+                go_home(a, col)
     elif a.task == "move":
         i = a.target[0]
         f = col.pile_field(i)
@@ -332,7 +679,10 @@ def _run_nurse(a, dt, col):
             b["pile"] = i
             col.brood.append(b)
             col.brood_rev += 1
-            col.pupae_moved += 1
+            if a.carrying == "brood":
+                col.brood_carried += 1
+            else:
+                col.pupae_moved += 1
             a.held = None
             a.carrying = None
             _face(a, col.pile_anchor(i)[0])
@@ -356,17 +706,19 @@ def forage_range(col):
     return int(r) // C.FORAGE_STEP * C.FORAGE_STEP
 
 
-def out_field(col, side=0):
-    """Nav field to the surface within the range outside keep; side +1 or -1 keeps only
-    that side of the entrance (a forager's side), 0 both."""
+def out_field(col, side=0, rng_x=None):
+    """Nav field to the surface outside keep; side +1 or -1 keeps only that side of the
+    entrance (a forager's side), 0 both. rng_x limits it to that many cells each side
+    (dumpers keep the forage range); None takes the whole surface."""
     world, nest = col.world, col.nest
     cx = entrance_x(nest)
-    rng_x = forage_range(col)
 
     def sources():
         out = []
-        for x in range(max(0, cx - rng_x), min(C.GRID_W, cx + rng_x + 1)):
-            if nest.keep[0] <= x <= nest.keep[1]:
+        lo, hi = (0, C.GRID_W) if rng_x is None else (max(0, cx - rng_x),
+                                                     min(C.GRID_W, cx + rng_x + 1))
+        for x in range(lo, hi):
+            if nest.in_keep(x):
                 continue
             if (side > 0 and x < nest.keep[0]) or (side < 0 and x > nest.keep[1]):
                 continue
@@ -374,7 +726,8 @@ def out_field(col, side=0):
             if y >= 0 and world.walk[y * C.GRID_W + x]:
                 out.append((x, y, 0))
         return out
-    return col.nav.field(("out", rng_x, side), sources)
+    key = ("out", side) if rng_x is None else ("out", rng_x, side)
+    return col.nav.field(key, sources)
 
 
 def above_ground(world, a):
@@ -393,7 +746,8 @@ FOOD_CARRIES = ("seed", "prey", "crop")
 
 
 def _lay_trail(col, a, x0, y0):
-    amount = C.PHER_LAY * 0.5 ** (a.trail_t / C.PHER_LAY_HALF_S)
+    half = C.PHER_FAR_HALF_S if a.reach >= C.SCOUT_FAR[0] else C.PHER_LAY_HALF_S
+    amount = C.PHER_LAY * 0.5 ** (a.trail_t / half)
     if amount <= 0:
         return
     surf = col.world.surface
@@ -403,44 +757,166 @@ def _lay_trail(col, a, x0, y0):
 
 
 def _lost(a, col):
-    """Off the trail: search on from here, with this spot as the trip's reach."""
+    """Off the trail: search on from here."""
     a.task = "search"
     a.trail_wait = C.PHER_RECHECK_S
-    a.reach = float(abs(a.x - entrance_x(col.nest)))
 
 
 def new_trip(a, col):
-    """A searcher's trip starts: keep the side or switch, draw the reach (now and then a
-    scout's) and the search time, longer for a trip past the colony range."""
+    """A searcher's trip starts: keep the side or switch, and draw the search time (now and
+    then a scout's, longer). There is no reach limit; reach records the trip's farthest point."""
     rng = col.rng
-    rng_x = forage_range(col)
     if a.side == 0:
         a.side = rng.choice((1, -1))
     elif rng.random() >= C.SIDE_KEEP:
         a.side = -a.side
+    a.timer = rng.uniform(*C.SEARCH_S)
+    a.far = 0.0
     if rng.random() < C.SCOUT_P:
-        a.reach = rng_x * rng.uniform(*C.SCOUT_REACH)
+        a.timer *= rng.uniform(*C.SCOUT_TIME)
         col.scouts += 1
-    else:
-        a.reach = rng_x * rng.uniform(*C.REACH_F)
-    a.timer = rng.uniform(*C.SEARCH_S) * max(1.0, a.reach / rng_x)
+        # A scout passes food by until it is this far out, capped by the room on its side.
+        cx = entrance_x(col.nest)
+        edge = C.GRID_W - 1 - cx if a.side > 0 else cx
+        far = min(rng.uniform(*C.SCOUT_FAR), edge - 20)
+        if far >= C.SCOUT_FAR[0] / 2:
+            a.far = float(far)
+    a.reach = 0.0
+
+
+def _hungry_out(a, col):
+    """A searcher with nothing in its crop and nothing carried ends its trip when hungry,
+    only if it can eat at home; with the store empty it searches on (famine)."""
+    return a.hunger >= C.EAT_AT and a.crop <= 0 and a.carrying is None and can_eat(col)
+
+
+def fill_crop(a, col):
+    """A honeydew take fills the crop. A residual crop kept from feeding was already counted
+    in food_in; it joins the load and comes out of food_in, which the load counts again when
+    it is eaten, shared or unloaded (books balance)."""
+    col.food_in -= a.crop
+    a.crop += C.FOOD_LOAD
+
+
+def _start_climb(a, col, i):
+    """Start up stem i from its foot: to the cluster's height, else part way up."""
+    st = col.stems[i]
+    ci = col.stem_cluster.get(i)
+    a.task = "climb"
+    a.perch = i
+    a.climb = 0.0
+    a.climb_t = 0.0
+    a.climb_to = col.clusters[ci]["s"] if ci is not None \
+        else st["len"] * col.rng.uniform(*C.CLIMB_TO)
+    col.climbs += 1
+
+
+def _try_climb(a, col, following):
+    """At the foot of a shown stem (a.x is a column with stems). A trail follower climbs
+    when the stem has a cluster with honeydew; a searcher rolls CLIMB_P once per visit to
+    the column. True when a climb started."""
+    ids = [i for i in col.stem_at[a.x] if AP.shown(col.world, col.stems[i])]
+    if not ids:
+        return False
+    if following:
+        ids = [i for i in ids if col.stem_cluster.get(i) is not None
+               and col.aphid_dew[col.stem_cluster[i]] >= 1.0]
+        if not ids:
+            return False
+        _start_climb(a, col, ids[0])
+        return True
+    if a.perch == a.x:
+        return False                    # rolled on this visit already
+    a.perch = a.x
+    if C.CLIMB_P <= 0 or col.rng.random() >= C.CLIMB_P:
+        return False
+    with_c = [i for i in ids if i in col.stem_cluster]
+    _start_climb(a, col, with_c[0] if with_c else col.rng.choice(ids))
+    return True
+
+
+def _run_climb(a, dt, col):
+    """A climber goes up its stem (the cell stays at the foot), milks the aphids when the
+    cluster has a load, waits a little at the top and comes down. The trip timer waits;
+    hunger does not."""
+    if a.perch < 0 or a.perch >= len(col.stems):
+        a.climb, a.perch, a.climb_to = 0.0, -1, 0.0
+        a.task = "search"
+        return
+    if a.carrying is None and _hungry_out(a, col):
+        go_home(a, col)
+        return
+    ci = col.stem_cluster.get(a.perch)
+    if a.task == "milk":
+        a.frame = 0
+        a.climb_t -= dt
+        if a.climb_t <= 0:
+            if col.aphid_dew[ci] >= 1.0:
+                col.aphid_dew[ci] -= 1.0
+                a.carrying = "crop"
+                fill_crop(a, col)
+                a.trail_t = 0.0
+                col.milks += 1
+                col.version += 1
+                cx, cy = a.x, a.y
+                col.events.emit("aphids", cx, cy)
+            a.task = "climb"
+            a.climb_to = 0.0
+        return
+    if a.climb_to > 0:
+        if a.climb < a.climb_to:
+            a.climb = min(a.climb_to, a.climb + C.CLIMB_SPEED * dt)
+            a.frame = int(a.climb // 3) % 2
+            if a.climb >= a.climb_to:
+                if ci is not None and a.carrying is None and col.aphid_dew[ci] >= 1.0 \
+                        and a.climb_to == col.clusters[ci]["s"]:
+                    a.task = "milk"
+                    a.climb_t = C.MILK_S
+                else:
+                    a.climb_t = col.rng.uniform(*C.CLIMB_WAIT_S)
+        else:
+            a.climb_t -= dt
+            if a.climb_t <= 0:
+                a.climb_to = 0.0
+        return
+    a.climb -= C.CLIMB_SPEED * dt
+    a.frame = int(a.climb // 3) % 2
+    if a.climb <= 0:
+        a.climb = 0.0
+        a.frame = 0
+        a.perch = -1
+        if a.carrying is not None:
+            go_home(a, col)
+        else:
+            a.task = "search"
+            a.perch = a.x               # still this visit: no second roll
 
 
 def _run_trail(a, dt, col):
     """Follow a trail up its strength, at the usual stop-start pace, until food is touched,
     the trail is lost, the ant drifts off or its time runs out."""
     world, rng = col.world, col.rng
+    if _hungry_out(a, col):
+        go_home(a, col)
+        return
     if a.follow(dt, world, rng, col.trails.grid) is None:
         _lost(a, col)
         return
+    a.reach = max(a.reach, float(abs(a.x - entrance_x(col.nest))))
     item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
     if item is not None:
         a.carrying = FD.take(col, item)
+        if a.carrying == "crop":
+            fill_crop(a, col)
+        if abs(a.x - entrance_x(col.nest)) > C.SCOUT_FAR[0]:
+            col.far_loads += 1
         a.trail_t = 0.0
         col.version += 1
         if a.carrying == "prey":
             col.events.emit("prey", a.x, a.y, a)
         go_home(a, col)
+        return
+    if a.x in col.stem_at and above_ground(world, a) and _try_climb(a, col, True):
         return
     if a.liberty > 0 and rng.random() < dt * a.liberty / C.PHER_LEAVE_S:
         _lost(a, col)
@@ -450,12 +926,45 @@ def _run_trail(a, dt, col):
         go_home(a, col)
 
 
+def _run_prey(a, dt, col):
+    """A prey carrier at the pile: stand facing it with the bit while brood.feed_open feeds
+    the larvae from prey_left (share_food marks that it stands there). Done when the bit is
+    eaten (the crumb goes to the store, a husk lies at the pile), the time is out, or no
+    larva wants food (the rest goes to the store as a normal unload)."""
+    f = col.pile_field()
+    if not a.share_food:
+        if arrived(col.world, f.dist, a.x, a.y):
+            _face(a, col.pile_anchor()[0])
+            a.share_food = True
+            col.events.emit("feed", a.x, a.y, a)
+        else:
+            a.seek(dt, col.world, col.rng, f.dist, a.speed)
+        return
+    a.frame = 0
+    a.timer -= dt
+    if a.prey_left < C.SHARE_MIN:
+        crumb = a.prey_left
+        room = max(0.0, C.FOOD_MAX - col.food)
+        col.food_in += min(room, crumb)
+        col.food_over += max(0.0, crumb - room)
+        col.food = min(C.FOOD_MAX, col.food + crumb)
+        col.finds += 1
+        col.add_husk()
+        a.carrying = None
+        a.prey_left = 0.0
+        a.share_food = False
+        go_home(a, col)
+    elif a.timer <= 0 or not hungry_larvae(col):
+        a.share_food = False
+        go_home(a, col)         # keeps carrying prey: the unload takes prey_left
+
+
 def _run_forage(a, dt, col):
     world, rng = col.world, col.rng
     if a.task == "out":
         if a.timer <= 0:
-            new_trip(a, col)            # a new trip: side, reach and time drawn on leaving
-        if above_ground(world, a) and not col.nest.keep[0] <= a.x <= col.nest.keep[1]:
+            new_trip(a, col)            # a new trip: side and time drawn on leaving
+        if above_ground(world, a) and not col.nest.in_keep(a.x):
             a.task = "search"
             a.heading = 0 if a.side > 0 else 4
             return
@@ -466,28 +975,39 @@ def _run_forage(a, dt, col):
             # Wandered back down the entrance: walk out again, the same trip going on.
             a.task = "out"
             return
-        cx = entrance_x(col.nest)
-        reach = a.reach if a.reach > 0 else forage_range(col)
-        off = abs(a.x - cx)
-        if off > reach + C.REACH_SLACK:
-            # Backstop: heading flipped, and walk back toward the range.
-            if DX[a.heading] * (a.x - cx) > 0:
-                a.heading = (a.heading + 4) % 8
-            a.seek(dt, world, rng, out_field(col).dist, a.speed)
-        else:
-            if (off > reach and DX[a.heading] * (a.x - cx) >= 0
-                    and rng.random() < C.TURN_BACK_P * dt):
-                a.heading = 4 if a.x > cx else 0     # turn toward the entrance
-            Ant.update(a, dt, world, rng)
+        if _hungry_out(a, col):
+            go_home(a, col)
+            return
+        Ant.update(a, dt, world, rng)
+        a.reach = max(a.reach, float(abs(a.x - entrance_x(col.nest))))
+        if a.far > 0:
+            if a.reach < a.far:
+                # A scout on its way out passes food and trails by.
+                a.timer -= dt
+                if a.timer <= 0:
+                    go_home(a, col)
+                return
+            a.far = 0.0
         item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
         if item is not None:
             a.carrying = FD.take(col, item)
+            if a.carrying == "crop":
+                fill_crop(a, col)
+            if abs(a.x - entrance_x(col.nest)) > C.SCOUT_FAR[0]:
+                col.far_loads += 1
             a.trail_t = 0.0
             col.version += 1
             if a.carrying == "prey":
                 col.events.emit("prey", a.x, a.y, a)
             go_home(a, col)
             return
+        if col.creature is not None and above_ground(world, a) and CR.catch(a, col):
+            go_home(a, col)
+            return
+        if a.x in col.stem_at and above_ground(world, a) and _try_climb(a, col, False):
+            return
+        if a.perch >= 0 and a.x not in col.stem_at:
+            a.perch = -1                # left the column: the next visit rolls again
         a.trail_wait -= dt
         if (a.role == "forage" and a.trail_wait <= 0 and above_ground(world, a)):
             c = col.trails.at(a.x, a.y)
@@ -505,14 +1025,31 @@ def _run_forage(a, dt, col):
             go_home(a, col)
     elif a.task == "trail":
         _run_trail(a, dt, col)
+    elif a.task in ("climb", "milk"):
+        _run_climb(a, dt, col)
+    elif a.task == "prey":
+        _run_prey(a, dt, col)
     else:
         if a.task == "home" and a.carrying is not None:
-            f = chamber_field(col)
+            f = store_field(col)
             if arrived(world, f.dist, a.x, a.y):
+                if a.carrying == "prey" and a.prey_left <= 0 \
+                        and col.food >= C.FOOD_MAX * 0.25 and hungry_larvae(col):
+                    # Prey home while a larva wants food and the store is safe: carry it to
+                    # the pile and feed. A low store takes the bit as a normal unload.
+                    a.prey_left = C.FOOD_LOAD
+                    a.task = "prey"
+                    a.timer = C.PREY_MAX_S
+                    a.share_food = False
+                    return
+                load = a.prey_left if a.prey_left > 0 else C.FOOD_LOAD
+                a.prey_left = 0.0
+                if a.carrying == "crop":
+                    load, a.crop = a.crop, 0.0    # what is left after sharing on the way
                 room = max(0.0, C.FOOD_MAX - col.food)
-                col.food_in += min(room, C.FOOD_LOAD)
-                col.food_over += max(0.0, C.FOOD_LOAD - room)
-                col.food = min(C.FOOD_MAX, col.food + C.FOOD_LOAD)
+                col.food_in += min(room, load)
+                col.food_over += max(0.0, load - room)
+                col.food = min(C.FOOD_MAX, col.food + load)
                 col.finds += 1
                 if a.carrying == "prey":
                     col.add_husk()
@@ -520,7 +1057,7 @@ def _run_forage(a, dt, col):
                 if a.hunger >= C.EAT_AT and can_eat(col):
                     eat(a, col)
             else:
-                # Food goes to the founding chamber first, then the ant walks on to its room.
+                # Food goes to the store first, then the ant walks on to its room.
                 # On the way it lays trail on the cells above ground it steps on.
                 lay = a.carrying in FOOD_CARRIES
                 if lay:
@@ -560,11 +1097,11 @@ def refuse_field(col):
 
 
 def corner_field(col):
-    world, nest = col.world, col.nest
+    world = col.world
     ax = col.pile_anchor()[0]
 
     def sources():
-        cells = [c for c in nest.floor if world.walk[c[1] * C.GRID_W + c[0]]]
+        cells = [c for c in col.room_floor() if world.walk[c[1] * C.GRID_W + c[0]]]
         cells.sort(key=lambda c: -abs(c[0] - ax))
         return [(x, y, 0) for x, y in cells[:4]]
     return col.nav.field(("corner",), sources)
@@ -611,12 +1148,12 @@ def _run_clean(a, dt, col):
         else:
             a.seek(dt, world, rng, f.dist, a.speed)
     elif a.task == "out":
-        if above_ground(world, a) and not nest.keep[0] <= a.x <= nest.keep[1]:
+        if above_ground(world, a) and not nest.in_keep(a.x):
             a.task = "dump"
             a.timer = 0.0
             a.heading = 0 if a.x >= entrance_x(nest) else 4
             return
-        a.seek(dt, world, rng, out_field(col).dist, a.speed)
+        a.seek(dt, world, rng, out_field(col, 0, forage_range(col)).dist, a.speed)
     elif a.task == "dump":
         if not above_ground(world, a):
             # Wandered back down the entrance: dropping happens only above ground, so
@@ -627,10 +1164,10 @@ def _run_clean(a, dt, col):
         if abs(a.x - cx) > forage_range(col):
             if DX[a.heading] * (a.x - cx) > 0:
                 a.heading = (a.heading + 4) % 8
-            a.seek(dt, world, rng, out_field(col).dist, a.speed)
+            a.seek(dt, world, rng, out_field(col, 0, forage_range(col)).dist, a.speed)
         else:
             Ant.update(a, dt, world, rng)
-        if (above_ground(world, a) and not nest.keep[0] <= a.x <= nest.keep[1]
+        if (above_ground(world, a) and not nest.in_keep(a.x)
                 and abs(a.x - cx) <= forage_range(col)):
             a.timer += dt
             p = C.DUMP_NEAR_P if near_midden(col, a.x, a.y) else C.DUMP_P

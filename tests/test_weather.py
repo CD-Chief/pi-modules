@@ -184,3 +184,48 @@ def test_live_stats_keys():
     w.update(T0)
     s = w.stats()
     assert (s["wx_ok"], s["wx_fail"], s["wx_age"], s["weather_src"]) == (3, 1, -1, "sim")
+
+
+def test_sim_temp_deterministic_and_day_curve():
+    d = dt.date(2026, 7, 10)
+    at = lambda h: dt.datetime.combine(d, dt.time(h))
+    assert WX.sim_temp(5, at(15), 50.0) == WX.sim_temp(5, at(15), 50.0)
+    assert WX.sim_temp(5, at(5), 50.0) < WX.sim_temp(5, at(15), 50.0) - 5
+    assert WX.sim_temp(5, at(15), 50.0) > WX.sim_temp(5, at(23), 50.0)
+
+
+def test_sim_temp_season_by_latitude():
+    jan = dt.datetime(2026, 1, 15, 12)
+    jul = dt.datetime(2026, 7, 15, 12)
+    n = sum(WX.sim_temp(s, jul, 50.0) - WX.sim_temp(s, jan, 50.0) for s in range(20))
+    s_ = sum(WX.sim_temp(s, jul, -35.0) - WX.sim_temp(s, jan, -35.0) for s in range(20))
+    assert n > 0 > s_
+    assert WX.sim_temp(1, jul, None) == WX.sim_temp(1, jul, 50.0)
+
+
+def test_sim_temp_rain_drop():
+    t = dt.datetime(2026, 5, 1, 12)
+    assert WX.sim_temp(1, t, 50.0, rain=1.0) == WX.sim_temp(1, t, 50.0) - C.TEMP_RAIN_DROP
+
+
+def test_weather_temp_live_wins():
+    live = FakeLive(S(3, t=T0.timestamp())._replace(temp=22.5))
+    w = WX.Weather(1, live=live)
+    w.update(T0)
+    assert w.temp == 22.5 and w.temp_src == "live"
+    assert w.stats()["temp_c"] == 22.5
+    w2 = WX.Weather(1)
+    w2.update(T0)
+    assert w2.temp_src == "sim"
+
+
+def test_warm_hysteresis():
+    from modules.antfarm.colony import Colony
+    col = Colony.__new__(Colony)
+    col.warm = False
+    col.wx = {}
+    for temp, sun, want in ((25, 1.0, True), (17, 1.0, True), (14, 1.0, False),
+                            (17, 1.0, False), (21, 0.4, False), (22, 0.8, True),
+                            (22, 0.1, False), (None, 1.0, False)):
+        col.set_weather("clear", 0.0, 0.0, 0.0, temp, sun)
+        assert col.warm is want, (temp, sun)

@@ -20,11 +20,19 @@ def larva(age_d=0.0):
 
 def colony(items, seed=1, phase="sealed", reserve=1.0, nurses=0, food=0.0, born=0):
     q = types.SimpleNamespace(phase=phase, reserve=reserve, x=0, y=0)
-    workers = [types.SimpleNamespace(role="nurse") for _ in range(nurses)] + \
-        [types.SimpleNamespace(role="forage") for _ in range(born)]
+    workers = [types.SimpleNamespace(role="nurse", task="feed", crop=1.0) for _ in range(nurses)] + \
+        [types.SimpleNamespace(role="forage", task="", crop=0.0) for _ in range(born)]
     return types.SimpleNamespace(brood=items, brood_acc=0.0, queen=q, workers=workers,
                                  food=food, rng=random.Random(seed), nest=None,
-                                 dead_eggs=0, dead_larvae=0, dead_pupae=0, food_back=0.0)
+                                 dead_eggs=0, dead_larvae=0, dead_pupae=0, food_back=0.0,
+                                 food_used=0.0, nurse_food=0.0)
+
+
+def refill(col):
+    """Nurses feed from their crops; keep each crop full (the store is not modelled here)."""
+    for a in col.workers:
+        if a.task == "feed":
+            a.crop = 1.0
 
 
 def days_until_gone(col, limit_d):
@@ -71,6 +79,7 @@ def test_hungriest_first_keeps_the_oldest_alive():
     oldest = items[-1]
     col = colony(items, phase="colony", nurses=1, food=1.0, born=1)
     for _ in range(int(12 * C.LIFE_DAY_S)):
+        refill(col)
         B.step(col, C.BROOD_STEP_S)
     assert oldest in col.brood
 
@@ -198,6 +207,7 @@ def _raise(n_larvae, seed, days=40):
     came_out = 0
     for _ in range(int(days * C.LIFE_DAY_S / C.BROOD_STEP_S)):
         col.food = 1.0
+        refill(col)
         out, _ = B.step(col, C.BROOD_STEP_S)
         came_out += len(out)
     pupae = sum(1 for b in col.brood if b["stage"] == "pupa")

@@ -1,11 +1,14 @@
 """The colony: the founding queen and, for checks, walking workers."""
 import math
 
+from . import aphids as AP
+from . import creatures as CR
 from . import brood as B
 from . import config as C
 from . import food as FD
 from . import roles as R
 from . import shelter as SH
+from . import share as SR
 from . import rooms as RM
 from . import workers as WK
 from . import world as W
@@ -14,7 +17,7 @@ from .ants import Ant, POSE_FLIPS, quantise, surface_normal
 from .nav import arrived, Nav
 from .trails import Trails
 from .roles import on_midden, refuse_inside
-from .nest import fall, next_cell, plan_nest, plug_open_column, stand_cells
+from .nest import diggable, fall, next_cell, plan_nest, plug_open_column, stand_cells
 
 
 def good_site(world, x, y):
@@ -32,7 +35,8 @@ class Queen(Ant):
     __slots__ = ("phase", "fx", "fy", "sx", "sy", "lx", "ly", "side", "winged",
                  "wing_frame", "extra", "delay", "t", "site", "shed_at",
                  "dx", "task_speed",
-                 "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause")
+                 "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause",
+                 "walk_at")
 
     @classmethod
     def arrive(cls, world, rng):
@@ -72,6 +76,7 @@ class Queen(Ant):
         q.age = 0.0
         q.alone_t = 0.0
         q.cause = ""
+        q.walk_at = 0.0
         return q
 
     def _snap(self):
@@ -182,7 +187,7 @@ class Queen(Ant):
             if arrived(world, f.dist, self.x, self.y):
                 self.task = "dig"
                 self.target = c
-                self.timer = rng.uniform(*C.DIG_CELL_S)
+                self.timer = rng.uniform(*C.DIG_CELL_S) * world.dig_mult(*c)
                 self.frame = 0
                 q = quantise(c[0] - self.x, c[1] - self.y)
                 if q is not None:
@@ -266,8 +271,13 @@ class Queen(Ant):
             if self.timer > 0:
                 return
             if self.phase == "colony":
-                if B.want_lay_open(self, col.brood, *col.lay_counts(), *col.lay_food()):
+                if col.nest.home_to is not None:
+                    self.task = "relocate"
+                    self.timer = C.HOME_MOVE_MAX_S
+                elif B.want_lay_open(self, col.brood, *col.lay_counts(), *col.lay_food()):
                     self._visit("lay")
+                elif self._start_walk(world, rng, col):
+                    pass
                 else:
                     self.dir = 4 if self.dir == 0 else 0
                     self.heading = self.dir
@@ -282,8 +292,27 @@ class Queen(Ant):
                 self.dir = 4 if self.dir == 0 else 0
                 self.heading = self.dir
                 self.timer = rng.uniform(*C.SEALED_REST_S)
+        elif task == "relocate":
+            self.timer -= dt
+            to = col.nest.home_to
+            f = col.pile_field(to) if to is not None else None
+            if to is None or self.timer <= 0:
+                col.home_giveup()
+                self._rest(rng)
+            elif arrived(world, f.dist, self.x, self.y):
+                col.nest.home, col.nest.home_to = to, None
+                col.home_moves += 1
+                col.events.emit("home", self.x, self.y, self)
+                self._rest(rng)
+            else:
+                self.seek(dt, world, rng, f.dist, C.QUEEN_WALK_SPEED)
+        elif task == "walk":
+            self.timer -= dt
+            tx, ty = self.target
+            if self.timer <= 0 or self.walk_to(dt, world, rng, tx, ty, C.QUEEN_WALK_SPEED) is None:
+                self._rest(rng)
         elif self.timer < 0:
-            f = col.pile_field(0)
+            f = col.pile_field()
             if arrived(world, f.dist, self.x, self.y):
                 self.frame = 0
                 self.pause = 0
@@ -297,7 +326,7 @@ class Queen(Ant):
             if self.timer > 0:
                 return
             if task == "lay":
-                col.brood.append(B.new_egg(self.phase == "sealed"))
+                col.brood.append(B.new_egg(self.phase == "sealed", col.home()))
                 self.reserve = max(0.0, self.reserve - C.EGG_COST)
                 self.laid += 1
                 self.next_lay = B.day(self) + rng.uniform(
@@ -310,6 +339,29 @@ class Queen(Ant):
                         self.reserve = min(1.0, self.reserve + C.EGG_COST / 2)
                         break
             self._rest(rng)
+
+    def _start_walk(self, world, rng, col):
+        """From rest, colony phase: every QUEEN_WALK_EVERY_S a short slow walk along her
+        chamber floor. The first rest only sets the time. True when a walk starts."""
+        if self.walk_at <= 0:
+            self.walk_at = self.sealed_t + rng.uniform(*C.QUEEN_WALK_EVERY_S)
+            return False
+        if self.sealed_t < self.walk_at:
+            return False
+        self.walk_at = self.sealed_t + rng.uniform(*C.QUEEN_WALK_EVERY_S)
+        dx = rng.randint(*C.QUEEN_WALK_CELLS)
+        cells = []
+        for x, y in col.room_floor():
+            if abs(x - self.x) == dx and world.walk[y * C.GRID_W + x]:
+                cells.append((x, y))
+        if not cells:
+            return False
+        self.target = rng.choice(sorted(cells))
+        self.task = "walk"
+        self.timer = C.QUEEN_WALK_MAX_S
+        self.pause = 0
+        col.queen_walks += 1
+        return True
 
     def _rest(self, rng):
         self.task = "rest"
@@ -330,6 +382,28 @@ class Colony:
         self.events = Events()
         self.pose_flips = 0
         self.scouts = 0             # scout trips started (phase 8 fix 5)
+        AP.setup(self)
+        CR.init(self)
+        self.aphid_dew = [float(C.APHID_DEW_MAX)] * len(self.clusters)
+        self.climbs = 0             # climbs started (phase 11 block 2)
+        self.milks = 0              # loads milked from aphids
+        self.dug_keen = 0           # cells dug by keen born workers (not saved)
+        self.dug_by = 0             # cells dug by born workers (not saved)
+        self.far_loads = 0          # loads taken past SCOUT_FAR[0] cells out (phase 9 fix 2)
+        self.share_acc = 0.0        # food passed mouth to mouth (phase 9 block 1)
+        self.shares = 0             # shares that passed food
+        self.share_food = 0.0       # food passed (eaten and kept)
+        self.share_others = 0.0     # food eaten by recipients that are not foragers
+        self.asks = 0               # asks by hungry ants
+        self.nurse_feeds = 0        # holds feeding larvae at the pile (phase 9 block 2)
+        self.queen_feeds = 0        # holds feeding the queen
+        self.feed_cover = 1.0       # food given to larvae over the last day / what they needed (not saved)
+        self.cover_need_d = 0.0
+        self.cover_given_d = 0.0
+        self.nurse_food = 0.0       # food passed from nurse crops to larvae and the queen
+        self.queen_walks = 0        # walks the queen started (phase 9 block 3)
+        self.prey_fed = 0           # prey bits that fed larvae at the pile (phase 9 block 3)
+        self.prey_food = 0.0        # food the larvae took from prey bits
         self.reach_now = self.reach_last = 0   # farthest worker above ground, this and last minute
         self.reach_t = 0.0
         self.relax_cols, self.relax_acc, self.relaxed = set(), 0.0, 0   # not saved
@@ -381,8 +455,12 @@ class Colony:
         self.refuse_rev = 0       # bumped on every refuse change (not saved)
         self.refuse_acc = 0.0
         self.room_fails = 0
+        self.exit_fails = 0       # exit plans that found no shaft
+        self.backfills = 0        # spurs packed solid
+        self.fill_wait = 0.0      # sim s until the next spur cell is offered
         self.pupae_moved = 0
         self.room_acc = 0.0
+        self.grow_cache = RM.new_cache()   # wall and dig marks of the growing room (not saved)
         self.number = 1           # colonies so far in this run
         self.peak = 0             # most born workers at once
         self.start_t = 0.0        # sim time the colony began
@@ -394,6 +472,11 @@ class Colony:
         self.plug_hold = 0.0      # sim s left before unplugging
         self.plugs = 0            # plug cells placed
         self.shelters = 0         # shelters started
+        self.warm = False         # warm sunny air: brood goes up (saved in step 5)
+        self.home_moves = 0       # times the queen moved her pile
+        self.brood_carried = 0    # eggs and larvae carried between piles
+        self.home_acc = 0.0
+        self.home_wait = 0.0      # sim s before another move is tried
         self.weather_init()
 
     def weather_init(self):
@@ -403,10 +486,17 @@ class Colony:
         self.recruit_acc = 0.0
         self.unplug_said = False
 
-    def set_weather(self, state, strength, rain, wind):
-        """The weather seen this update; called by the module before every update."""
+    def set_weather(self, state, strength, rain, wind, temp=None, sun=None):
+        """The weather seen this update; called by the module before every update. temp (C)
+        and sun (0 to 1) drive `warm`: on at WARM_C with sun, off when cool or dark."""
         wx = self.wx
         wx["state"], wx["strength"], wx["rain"], wx["wind"] = state, strength, rain, wind
+        if temp is None or sun is None:
+            self.warm = False
+        elif temp >= C.WARM_C and sun >= C.WARM_SUN:
+            self.warm = True
+        elif temp < C.COOL_C or sun < C.NIGHT_SUN:
+            self.warm = False
 
     def decide(self):
         return R.decide(self)
@@ -424,22 +514,34 @@ class Colony:
 
     # Brood
 
-    def room_floor(self, i=0):
-        return B.pile_floor(self.nest, i)[0]
+    def home(self):
+        """The queen's pile: nest.home when it names a finished room, else 0."""
+        n = self.nest
+        i = getattr(n, "home", 0)
+        if n is not None and 0 < i <= len(n.rooms) and n.rooms[i - 1]["done"]:
+            return i
+        return 0
 
-    def pile_anchor(self, i=0):
-        """The floor cell of pile i farthest from where its chamber is entered."""
-        return B.pile_anchor(self.nest, i)
+    def room_floor(self, i=None):
+        return B.pile_floor(self.nest, self.home() if i is None else i)[0]
 
-    def pile_stand(self, i=0):
+    def pile_anchor(self, i=None):
+        """The floor cell of pile i (default the home pile) farthest from where its chamber is entered."""
+        return B.pile_anchor(self.nest, self.home() if i is None else i)
+
+    def pile_stand(self, i=None):
         """Floor cells PILE_STAND cells in from pile i's anchor, as nav sources."""
+        if i is None:
+            i = self.home()
         ax = self.pile_anchor(i)[0]
         lo, hi = C.PILE_STAND
         w = self.world
         return [(x, y, 0) for x, y in self.room_floor(i)
                 if lo <= abs(x - ax) <= hi and w.walk[y * C.GRID_W + x]]
 
-    def pile_field(self, i=0):
+    def pile_field(self, i=None):
+        if i is None:
+            i = self.home()
         return self.nav.field(("pile", i), lambda: self.pile_stand(i))
 
     def finished(self):
@@ -447,9 +549,50 @@ class Colony:
         return [i + 1 for i, r in enumerate(self.nest.rooms) if r["done"]] \
             if self.nest is not None else []
 
+    def pantry(self):
+        """Index of the first finished pantry room, else 0."""
+        if self.nest is None:
+            return 0
+        for i, r in enumerate(self.nest.rooms):
+            if r["done"] and r.get("shape") == "pantry":
+                return i + 1
+        return 0
+
+    def pantry_cells(self):
+        """Open chamber cells of the finished pantry, 0 without one."""
+        i = self.pantry()
+        return len(RM.chamber_cells(self.world, self.nest.rooms[i - 1])) if i else 0
+
+    def pantry_due(self):
+        """Open nest, no pantry room yet (finished or not), PANTRY_N born workers."""
+        n = self.nest
+        if n is None or not n.opened or any(r.get("shape") == "pantry" for r in n.rooms):
+            return False
+        return sum(1 for a in self.workers if a.role != "test") >= C.PANTRY_N
+
+    def warm_room(self):
+        """The shallowest finished gallery that is not home and tops within WARM_ROWS of
+        the surface above its seed, or None (rooms without a shape never count)."""
+        n = self.nest
+        if n is None:
+            return None
+        h = self.home()
+        surf = self.world.surface
+        best = None
+        for i in self.finished():
+            r = n.rooms[i - 1]
+            if i == h or r.get("shape") != "gallery" or "seed" not in r:
+                continue
+            top = B.chamber_top(n, i)
+            sx = min(max(r["seed"][0], 0), C.GRID_W - 1)
+            if top - surf[sx] <= C.WARM_ROWS and (best is None or (top, i) < best):
+                best = (top, i)
+        return best[1] if best else None
+
     def pupa_target(self):
         """The nearest finished room (by path) whose pile holds fewer than PILE_CAP
-        items, counting pupae on their way there, or None."""
+        items, counting pupae on their way there, or None. Home is left out; the warm
+        room too while it is warm, and when another room has space."""
         n = self.nest
         if n is None:
             return None
@@ -459,7 +602,13 @@ class Colony:
         for a in self.workers:
             if a.held is not None and a.target:
                 count[a.target[0]] = count.get(a.target[0], 0) + 1
-        ok = [i for i in self.finished() if count.get(i, 0) < C.PILE_CAP]
+        h = self.home()
+        pan = self.pantry()
+        ok = [i for i in self.finished() if i != h and i != pan and count.get(i, 0) < C.PILE_CAP]
+        wr = self.warm_room()
+        if wr is not None:          # the warm room is warmth's, unless it is the only room
+            rest = [i for i in ok if i != wr]
+            ok = rest if (rest or self.warm) else ok
         return min(ok, key=lambda i: (n.rooms[i - 1]["path"], i)) if ok else None
 
     def lay_food(self):
@@ -495,6 +644,7 @@ class Colony:
             a.role_t = 0.0
             a.liberty = (self.born * 0.618034) % 1.0 * C.PHER_LIBERTY_MAX
             a.side = 1 if self.born % 2 == 0 else -1
+            a.keen = (self.born * C.KEEN_STEP + 0.5) % 1 < C.KEEN_SHARE
             self.workers.append(a)
             self.born += 1
             self.events.emit("hatch", x, y)
@@ -513,6 +663,8 @@ class Colony:
         """A worker dies: it leaves a body below it and drops what it carried."""
         w = self.world
         self.workers.remove(a)
+        if a.crop > 0 and a.carrying != "crop":
+            self.food_used += a.crop        # the crop is lost with the body (books balance)
         if cause == "age":
             self.deaths_age += 1
         else:
@@ -525,7 +677,7 @@ class Colony:
             self.brood.append(a.held)
             a.held = None
             self.brood_rev += 1
-        if c == "pupa":
+        if c in ("pupa", "brood"):
             pass
         elif isinstance(c, int) and not isinstance(c, bool):
             if self.nest is not None:
@@ -641,23 +793,252 @@ class Colony:
         if n is None or not n.opened:
             return False
         changed = False
-        if n.work and not RM.has_work(w, n):
+        if n.work and not RM.work_left(w, n):
             n.work = []
-        if not n.work and n.rooms and not n.rooms[-1]["done"]:
+        r = RM.growing(n)
+        if r is not None and not n.work:
+            if self.grow_done(r):
+                RM.grow_finish(w, r)
+                self.grow_cache = RM.new_cache()
+                changed = True
+        elif not n.work and n.rooms and not n.rooms[-1]["done"]:
             n.rooms[-1]["done"] = True
             changed = True
-        if (n.work or len(n.rooms) >= C.ROOM_MAX
-                or RM.room_need(self) <= C.ROOM_FILL * RM.room_cells(n, w)):
+        e = self.exit_digging()
+        if e is not None and not n.work:
+            e["done"] = True
+            self.events.emit("exit", e["x0"], min(y for _, y in e["cells"]))
+            self.version += 1
+            changed = True
+        sp = self.spur_digging()
+        if sp is not None and not n.work:
+            sp["done"] = True
+            sp["used"] = self.t
+            self.version += 1
+            changed = True
+        self.fill_check()
+        if n.work or RM.growing(n) is not None:
             return changed
-        site = RM.plan_room(w, n, self.rng)
+        pantry = self.pantry_due()
+        if not pantry and self.exit_due():
+            site = RM.plan_exit(self)
+            if site is not None:
+                n.exits.append(site)
+                n.work = [c for c in site["cells"] if diggable(w, *c)]
+                if not n.work:
+                    site["done"] = True
+                self.version += 1
+                return True
+            self.exit_fails += 1
+        if len(n.rooms) >= C.ROOM_MAX and not pantry:
+            return self.spur_check() or changed
+        small = False
+        if not pantry and RM.crowd(self) <= C.ROOM_FILL:
+            # A young nest has no finished room yet: its pupae get a small one of their own.
+            if self.finished() or not any(
+                    b["stage"] == "pupa" or (b["stage"] == "larva" and b["fed"] >= 1.0)
+                    for b in self.brood):
+                return self.spur_check() or changed
+            small = True
+        site = RM.plan_room(w, n, self.rng, small, pantry)
         if site is None:
             self.room_fails += 1
             return changed
         n.rooms.append(site)
+        self.grow_cache = RM.new_cache()
         n.work = RM.work_cells(w, site)
         if not n.work:
             site["done"] = True
         return True
+
+    def fill_check(self):
+        """Note when each done spur was last used; now and then start packing the oldest
+        idle one (one at a time, never in a storm)."""
+        n = self.nest
+        if not n.spurs:
+            return
+        busy = set()
+        for a in [self.queen] + self.workers:
+            busy.add((a.x, a.y))
+        for it in self.items:
+            busy.add((it["x"], it["y"]))
+        idle = []
+        filling = False
+        for sp in n.spurs:
+            if not sp["done"]:
+                continue
+            if sp.get("fill"):
+                filling = True
+            if sp.get("used") is None or any(tuple(c) in busy for c in sp["cells"]):
+                sp["used"] = self.t
+            if self.t - sp["used"] >= C.BACKFILL_IDLE_S:
+                idle.append(sp)
+        if filling or not idle or self.shelter or self.rain_plug:
+            return
+        if self.rng.random() < C.BACKFILL_P:
+            min(idle, key=lambda sp: sp["used"])["fill"] = True
+
+    def fill_target(self):
+        """The next spur cell to pack, or None. Walks the filling spur from its tip inward;
+        skips protected cells, cells with an item, and any cell with an ant on it or past it.
+        A spur with no open unprotected cell left is removed (and counted)."""
+        n = self.nest
+        if n is None or self.fill_wait > 0.0 or self.shelter or self.rain_plug:
+            return None
+        sp = next((s for s in n.spurs if s.get("fill") and s["done"]), None)
+        if sp is None:
+            return None
+        w = self.world
+        prot = set(n.chamber)
+        prot.update(n.shaft)
+        prot.update(n.plug)
+        for r in n.rooms:
+            prot.update(r["cells"])
+        for e in n.exits:
+            prot.update(e["cells"])
+        for o in n.spurs:
+            if o is not sp:
+                prot.update(o["cells"])
+        busy = {(a.x, a.y) for a in [self.queen] + self.workers}
+        items = {(it["x"], it["y"]) for it in self.items}
+        guard = False
+        found = None
+        left = False
+        for c in reversed(sp["cells"]):
+            c = tuple(c)
+            if not w.is_open(*c):
+                continue
+            if n.in_keep(c[0]) or c in prot:
+                continue
+            left = True
+            if c in busy:
+                guard = True
+            if found is None and not guard and c not in items:
+                found = c
+                break
+        if not left:
+            n.spurs.remove(sp)
+            self.backfills += 1
+            self.version += 1
+            return None
+        return found
+
+    def spur_check(self):
+        """A short dead-end side passage, with chance SPUR_P per check once the colony has
+        room enough (the caller returns before planning a room). True when one is planned."""
+        n = self.nest
+        if not self.spur_due() or self.rng.random() >= C.SPUR_P:
+            return False
+        sp = RM.plan_spur(self)
+        if sp is None:
+            return False
+        n.spurs.append(sp)
+        n.work = [c for c in sp["cells"] if diggable(self.world, *c)]
+        if not n.work:
+            sp["done"] = True
+        self.version += 1
+        return True
+
+    def spur_due(self):
+        """Open nest, nothing being dug, born workers enough, room for another spur, and no
+        room needed now."""
+        n = self.nest
+        if n is None or not n.opened or n.work or len(n.spurs) >= C.SPUR_MAX \
+                or self.spur_digging() is not None or self.exit_digging() is not None \
+                or RM.growing(n) is not None or any(not r["done"] for r in n.rooms):
+            return False
+        if self.pantry_due() or self.exit_due():
+            return False
+        if len(n.rooms) < C.ROOM_MAX and RM.crowd(self) > C.ROOM_FILL:
+            return False
+        born = sum(1 for a in self.workers if a.role != "test")
+        return born >= C.SPUR_AT
+
+    def spur_digging(self):
+        """The spur being dug, or None."""
+        if self.nest is not None:
+            for sp in self.nest.spurs:
+                if not sp["done"]:
+                    return sp
+        return None
+
+    def exit_due(self):
+        """Open nest, room for another exit, none being dug, enough born workers."""
+        n = self.nest
+        if n is None or not n.opened or len(n.exits) >= C.EXIT_MAX \
+                or self.exit_digging() is not None:
+            return False
+        born = sum(1 for a in self.workers if a.role != "test")
+        return born >= C.EXIT_AT[len(n.exits)]
+
+    def exit_digging(self):
+        """The extra entrance being dug, or None."""
+        if self.nest is not None:
+            for e in self.nest.exits:
+                if not e["done"]:
+                    return e
+        return None
+
+    def exit_drop_x(self, e):
+        """Where spoil of exit e goes: EXIT_MOUND_DIST columns past its keep on a random
+        side, walking outward while the cone there is EXIT_MOUND_H above the old ground."""
+        w, nest = self.world, self.nest
+        s = self.rng.choice((-1, 1))
+        d = self.rng.randint(*C.EXIT_MOUND_DIST)
+        x = e["keep"][0] - d if s < 0 else e["keep"][1] + d
+        while 1 < x < C.GRID_W - 2 and (nest.in_keep(x) or
+                                        nest.ground[x] - w.surface[x] >= C.EXIT_MOUND_H):
+            x += s
+        return max(1, min(C.GRID_W - 2, x))
+
+    def brood_up(self):
+        """Brood items lying on the warm room now."""
+        wr = self.warm_room()
+        if wr is None:
+            return 0
+        return sum(1 for b in self.brood if B.pile_of(b, self.nest) == wr)
+
+    def home_giveup(self):
+        """The queen did not get there: forget the move, try again after HOME_RETRY_S."""
+        self.nest.home_to = None
+        self.home_wait = C.LIFE_DAY_S
+
+    def home_check(self, dt):
+        """Every ROOM_CHECK_S: with HOME_MOVE_N workers and a finished hall HOME_DEEPER rows
+        below the home floor, send the queen to the deepest such hall (one move at a time)."""
+        self.home_acc += dt
+        self.home_wait = max(0.0, self.home_wait - dt)
+        if self.home_acc < C.ROOM_CHECK_S:
+            return
+        self.home_acc = 0.0
+        n = self.nest
+        if n is None or not n.opened or n.home_to is not None or self.home_wait > 0 \
+                or self.queen.phase != "colony":
+            return
+        if sum(1 for a in self.workers if a.role != "test") < C.HOME_MOVE_N:
+            return
+        h = self.home()
+        row = max(y for _, y in self.room_floor(h))
+        best = None
+        for i in self.finished():
+            r = n.rooms[i - 1]
+            if i == h or r.get("shape") != "hall":
+                continue
+            far = r.get("far_y", r["floor_y"])
+            if far - row >= C.HOME_DEEPER and (best is None or (-far, r["path"], i) < best[0]):
+                best = ((-far, r["path"], i), i)
+        if best is not None:
+            n.home_to = best[1]
+
+    def grow_done(self, r):
+        """A growing room is done at its target, when crowding is low enough after
+        ROOM_MIN_CELLS, or when no valid wall cell is left."""
+        have = len(RM.chamber_cells(self.world, r))
+        if have >= r["target"]:
+            return True
+        if have >= C.ROOM_MIN_CELLS and RM.crowd(self) < C.ROOM_STOP:
+            return True
+        return not RM.grow_faces(self.world, r, self.grow_cache, self.rng, 1)
 
     def opened_check(self):
         n = self.nest
@@ -683,10 +1064,18 @@ class Colony:
         return self.nav.field(("drop", dx), lambda: [
             (dx, y, 0) for y in range(w.surface[dx]) if w.walk[y * C.GRID_W + dx]])
 
-    def push_out(self, shade):
-        """A grain from the plug appears on the grass past the keep, on the mound side."""
+    def push_out(self, shade, x=None):
+        """A grain from the plug appears on the grass past the keep, on the mound side. With
+        x in an open exit's columns it goes just past that exit's keep, on the side with the
+        lower surface (right on a tie)."""
         nest, w = self.nest, self.world
-        x = nest.keep[0] - 1 if nest.side > 0 else nest.keep[1] + 1
+        e = next((e for e in nest.open_exits() if x is not None and e["x0"] <= x <= e["x1"]),
+                 None)
+        if e is not None:
+            lx, rx = max(0, e["keep"][0] - 1), min(C.GRID_W - 1, e["keep"][1] + 1)
+            x = lx if w.surface[lx] < w.surface[rx] else rx
+        else:
+            x = nest.keep[0] - 1 if nest.side > 0 else nest.keep[1] + 1
         x = max(0, min(C.GRID_W - 1, x))
         y = w.surface[x] - 1
         while y > 0 and w.material(x, y) != W.AIR:
@@ -700,7 +1089,8 @@ class Colony:
 
     def spawn_grain(self, x, y, shade):
         nest, w = self.nest, self.world
-        s = 1 if x > (nest.x0 + nest.x1) / 2 else -1
+        e0, e1 = nest.near_entrance(x)
+        s = 1 if x > (e0 + e1) / 2 else -1
         for gx, gy in ((x + s, y), (x + s, y - 1), (x, y - 1)):
             if w.in_bounds(gx, gy) and w.material(gx, gy) == W.AIR:
                 w.set_cell(gx, gy, W.SPOIL, shade)
@@ -716,7 +1106,7 @@ class Colony:
             return False
         self.settle_acc += dt
         w, rng = self.world, self.rng
-        keep = self.nest.keep if self.nest else (-1, -1)
+        nest = self.nest
         changed = False
         while self.settle_acc >= C.SETTLE_STEP_S and self.grains:
             self.settle_acc -= C.SETTLE_STEP_S
@@ -730,7 +1120,7 @@ class Colony:
                     sides = (-1, 1) if rng.random() < 0.5 else (1, -1)
                     for sd in sides:
                         cx = x + sd
-                        if (0 <= cx < C.GRID_W and not keep[0] <= cx <= keep[1]
+                        if (0 <= cx < C.GRID_W and not (nest and nest.in_keep(cx))
                                 and y + 1 < C.GRID_H
                                 and w.material(cx, y + 1) == W.AIR
                                 and w.material(cx, y) == W.AIR):
@@ -811,7 +1201,7 @@ class Colony:
         busy.update(f["x"] for f in self.foods)
 
         def free(x):
-            return not (nest.keep[0] <= x <= nest.keep[1]) and x not in busy
+            return not nest.in_keep(x) and x not in busy
         return free
 
     def _land(self, x):
@@ -984,6 +1374,8 @@ class Colony:
             a.age += dt
             if a.small and B.callow_level(a.age) != lv:
                 changed = True
+        if SR.step(self, dt):
+            changed = True
         if SH.step(self, dt):
             changed = True
         self.trails.step(dt, self.wx["rain"])
@@ -996,8 +1388,13 @@ class Colony:
             changed = True
         if FD.step(self, dt):
             changed = True
+        AP.step(self, dt)
+        CR.step(self, dt)
+        if self.fill_wait > 0.0:
+            self.fill_wait = max(0.0, self.fill_wait - dt)
         if self.room_check(dt):
             changed = True
+        self.home_check(dt)
         out, ch = B.step(self, dt)
         if ch:
             changed = True
@@ -1027,6 +1424,10 @@ class Colony:
             walking += 1
         return {"ants": 1 + len(self.workers), "walking": walking,
                 "queen": q.phase, "items": len(self.items),
+                "warm": 1 if self.warm else 0,
+                "home": self.home(), "home_moves": self.home_moves,
+                "brood_carried": self.brood_carried,
+                "brood_up": self.brood_up(),
                 "dug": self.nest.dug if self.nest else 0, "spoil": self.spoil,
                 "grains": len(self.grains), "nav_builds": self.nav.builds,
                 "nav_ms": round(self.nav.ms, 1),
@@ -1050,18 +1451,42 @@ class Colony:
                 "plugs": self.plugs, "shelters": self.shelters, **self.brood_deaths(),
                 **self.level_stats(), "rest_stack": self.rest_stack(),
                 "pose_flips": self.pose_flips, "relaxed": self.relaxed,
-                "forage_range": WK.forage_range(self), **self.reach_stats()}
+                "forage_range": WK.forage_range(self), **self.reach_stats(),
+                **self.share_stats(), **self.aphid_stats(), **self.creature_stats()}
+
+    def creature_stats(self):
+        return {"creatures": self.creatures, "creature": self.creature.kind if self.creature else "",
+                "caught": self.caught, "chased": self.chased, "avoids": self.avoids}
+
+    def aphid_stats(self):
+        return {"climbs": self.climbs, "milks": self.milks,
+                "climbing": sum(1 for a in self.workers if a.climb > 0),
+                "aphid_dew": round(sum(self.aphid_dew), 2)}
+
+    def share_stats(self):
+        """Food passed mouth to mouth (cumulative), crops and ants in a share now."""
+        return {"shares": self.shares, "share_food": round(self.share_food, 3),
+                "share_others": round(self.share_others, 3), "asks": self.asks,
+                "crop_food": round(sum(a.crop for a in self.workers), 3),
+                "sharing": sum(1 for a in self.workers if a.share_t > 0),
+                "nurse_feeds": self.nurse_feeds, "queen_feeds": self.queen_feeds,
+                "nurse_food": round(self.nurse_food, 3),
+                "queen_walks": self.queen_walks,
+                "court_n": sum(1 for a in self.workers if a.task == "court"),
+                "prey_fed": self.prey_fed, "prey_food": round(self.prey_food, 3),
+                "feed_cover": round(self.feed_cover, 3)}
 
     def reach_stats(self):
-        """Scout trips, the farthest worker above ground this minute, and searchers above
-        ground past the colony range now."""
-        far = 0
+        """Scout trips, the farthest worker above ground this minute, searchers above
+        ground past the colony range now, and workers above ground now (out_n)."""
+        far = out = 0
         if self.nest is not None:
             cx, r, surf = WK.entrance_x(self.nest), WK.forage_range(self), self.world.surface
             far = sum(1 for a in self.workers
                       if a.task == "search" and a.y < surf[a.x] and abs(a.x - cx) > r)
-        return {"scouts": self.scouts, "reach_max": max(self.reach_now, self.reach_last),
-                "forage_far": far}
+            out = sum(1 for a in self.workers if a.y < surf[a.x])
+        return {"scouts": self.scouts, "far_loads": self.far_loads, "reach_max": max(self.reach_now, self.reach_last),
+                "forage_far": far, "out_n": out}
 
     def rest_stack(self):
         """The most resting workers on one cell."""
@@ -1093,11 +1518,19 @@ class Colony:
         if n is None:
             return {"rooms": 0, "room_cells": 0, "room_need": RM.room_need(self),
                     "room_work": 0, "room_fails": self.room_fails,
-                    "pupae_moved": self.pupae_moved}
+                    "pupae_moved": self.pupae_moved, "crowd": 0.0, "room_grow": 0,
+                    "pantry": 0, "pantry_cells": 0, "exits": 0,
+                    "exit_fails": self.exit_fails, "spurs": 0, "backfills": self.backfills, "keen_dig": 0.0}
         return {"rooms": sum(1 for r in n.rooms if r["done"]),
                 "room_cells": RM.room_cells(n, self.world), "room_need": RM.room_need(self),
                 "room_work": len(n.work), "room_fails": self.room_fails,
-                "pupae_moved": self.pupae_moved}
+                "pupae_moved": self.pupae_moved, "crowd": round(RM.crowd(self), 2),
+                "room_grow": len(RM.growing_chamber(self.world, n)),
+                "pantry": self.pantry(), "pantry_cells": self.pantry_cells(),
+                "exits": len(n.open_exits()), "exit_fails": self.exit_fails,
+                "spurs": sum(1 for sp in n.spurs if sp["done"]),
+                "backfills": self.backfills,
+                "keen_dig": round(self.dug_keen / self.dug_by, 3) if self.dug_by else 0.0}
 
     def refuse_stats(self):
         born = [a for a in self.workers if a.role != "test"]

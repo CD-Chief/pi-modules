@@ -1,5 +1,6 @@
 """Worker roles by a response-threshold rule (no pygame). decide() is the one colony hook."""
 from . import config as C
+from .brood import wants_food
 from .rooms import has_work
 
 TASKS = ("nurse", "dig", "forage", "clean")
@@ -48,12 +49,16 @@ def decide(colony):
                 dig = share
         elif has_work(colony.world, n):
             dig = C.DIG_ROOM_STIM
-    hungry = sum(1 for b in colony.brood if b["stage"] == "larva" and b["fed"] < 1.0)
+        elif n.spurs and colony.fill_target() is not None:
+            dig = C.BACKFILL_STIM
+    hungry = sum(1 for b in colony.brood if wants_food(b))
     nurses = sum(1 for a in workers if a.role == "nurse")
     nurse = min(1.0, hungry / (C.NURSE_LARVAE * max(1, nurses)))
+    if n is not None and getattr(n, "opened", False) and q.phase == "colony":
+        nurse = max(nurse, max(0.0, (C.QUEEN_FEED_AT - q.reserve) / C.QUEEN_FEED_AT))
     forage = 0.0
     if n is not None and getattr(n, "opened", False):
-        forage = max(0.0, 1.0 - colony.food / C.FOOD_MAX)
+        forage = max(C.FORAGE_BASE, 1.0 - colony.food / C.FOOD_MAX)
         if getattr(colony, "shelter", False):
             forage = 0.0
     clean = min(1.0, len(refuse_inside(colony)) / C.CLEAN_N) if n is not None else 0.0
@@ -76,6 +81,8 @@ def engage(s, theta):
 def pick_role(ant, stim, rng):
     for i, task in enumerate(prefs(age_days(ant))):
         theta = C.THETA_PREF if i == 0 else C.THETA_OTHER
+        if task == "dig":
+            theta = C.THETA_KEEN if ant.keen else theta * C.KEEN_SLACK
         if rng.random() < engage(stim.get(task, 0.0), theta):
             return task
     return "idle"

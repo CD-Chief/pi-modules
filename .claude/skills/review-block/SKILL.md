@@ -1,6 +1,6 @@
 ---
 name: review-block
-description: Review a built block against its plan (Opus). Writes ranked findings to the review file next to the plan.
+description: Review a built block against its plan (Sonnet, high effort). Writes ranked findings to the review file next to the plan.
 disable-model-invocation: true
 argument-hint: "plan file, for example: docs/plans/phase-2-block-1.md"
 ---
@@ -11,9 +11,9 @@ Plan file: $ARGUMENTS
 
 Do not edit code. The only files you write are the review file, this block's lines in `docs/status.md`, and Next steps in the plan.
 
-1. Review file: the plan's name with `-review` added (for example `phase-2-block-1-review.md`). No file: this is round 1. A "## Round 1" section: this is round 2. A "## Round 2" section already: do not review; say "Review limit reached (two rounds)" and stop.
+1. Review file: the plan's name with `-review` added (for example `phase-2-block-1-review.md`). No file: this is round 1; each "## Round N" section already there adds one. Rounds go by severity (owner, 2026-12-22): a new round follows only while the last round had a [blocking] finding, at most three rounds. A "## Round 3" section already, or a last round with no blocking findings: do not review; say "Review limit reached (three rounds)" or "Block done" and stop. A [blocking] finding that repeats a finding of the round before unchanged (same cause, fix tried and failed) is marked "(repeat)"; in round 3 a repeat stays for the owner.
 2. Read the plan and `docs/status.md`, and load the skills the plan names.
-3. Read `git diff main...HEAD` for the files this block touched (`git log` since the plan commit). Read whole files where the diff does not show the behaviour. In round 2, also check how each round 1 finding was fixed or why it was skipped.
+3. Read `git diff main...HEAD` for the files this block touched (`git log` since the plan commit). Read whole files where the diff does not show the behaviour. From round 2, also check how each finding of the round before was fixed or why it was skipped. Only real defects are [blocking] (wrong behaviour, failing CI, a broken plan rule or owner decision); style, tuning short of the plan and nice-to-haves are [minor], so a block does not take another round for them.
 4. If the plan has screens, compare the screenshots with the demo. Missing screenshots are a finding.
 5. Report only: correctness bugs, plan or demo mismatches, broken rules from CLAUDE.md or the skills, module boundary breaks, missing required tests. No style nits, refactors or "consider".
 6. Verify each finding in the code; drop what you cannot confirm. Do not run wide test batches on the Pi; read the CI run instead.

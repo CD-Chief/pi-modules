@@ -2,43 +2,32 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-09 (phase 8 fix 5, fix round 1 done).
+Updated 2026-12-23 (phase 11 block 6 planned).
 
 ## Where we are
 
-`main` is at ac0e178 ("Merge dev into main"): phases 1 to 7 are done and reviewed.
+`main` is at 8ab46ef: phases 1 to 8 done and reviewed. Phases 9 (food sharing), 10 (nest digging) and 11 (living surface, part 2) are on `dev`; phase 10 is done and its merge waits for the owner. Phase 9 fix 4 left the lifecycle levels rule failing (halves 29 percent, peak 121; known, owner item). Older detail: `docs/decisions.md`, git log.
 
-Phase 6 (service) is built, not installed. `dev` is ahead of `main` and pushed (CI runs the full suite).
+Live farm: on 8939346 (2026-12-11), see `docs/live-farm.md`.
 
-## Checks on the merged code
+## Phase 11 (done, merge waits for the owner)
 
-Full suite, lifecycle and soak on `main` passed on CI (phase 7 merge); soak RSS 73.6 MB.
-
-## Live farm
-
-On 0c0c357 (phase 8 fix 3, deployed 2026-12-09 22:23, `docs/live-farm.md`); resumed with 74 ants, backup `/home/pi/farm-data.backup-2026-12-09-fix3`. The 400x240 save is in `/home/pi/farm-data.backup-2026-12-09-phase8`.
-
-## Phase 8 (blocks 1 and 2, fixes 1 to 4 reviewed with no blocking findings; fix 5 built)
-
-- Block 1: world 1200x360, drawn by view. Minor left: zoom 1 draw budget (device check), a seam ridge.
-- Block 2: true-scale grass (`plants.py`). Minor left: rain draw1, 42 ms plant repaint (device check).
-- Fix 1: the camera clock realigned on resume, so close-ups show again.
-- Fix 2: ants settle on a quiet floor cell instead of the doorway. Stat `rest_stack`.
-- Fix 3: food over the whole surface at the old density, forage range 90 growing to 200 with the workers. Live-save copy: intake 0.507 a day against need 0.477. Stat `forage_range`. On the live farm.
-- Fix 4 (reviewed, round 1: no blocking findings; 2 minor left: relax rechecks busy columns every tick, about 0.2 ms; the first pass after a load takes 222 ms in one tick): ants keep the floor pose beside steps of up to `STEP_MAX` 2 rows; the mound's loose top relaxes (`Colony.relax`, `RELAX_MAX` 8 grains per sim s). Live-save copy, 1200 sim s: pose flips 9262 to 6504; the save's mound already had steps of 1, so nothing relaxed. Stats `pose_flips`, `relaxed`. Needs deploying to the live farm.
-- Fix 5 (reviewed, round 2: no blocking findings, CI 48434226919 green; round 1's 3 blocking fixed; 1 minor left: nav ms 625 to 4006, watch on the live farm): reach drawn per trip (0.5 to 1.2 times the range, 1 in 20 a scout at 2 to 3), soft turn-back, a side per forager with its own out field, searchers in the shaft walk out, trails followed past the range, rain washes trails, `NAV_MAX_DIST` 720 so scouts find home. Fix 4 minors fixed (busy relax columns rechecked once a sim s; `relax_all` marks mound columns only). Live-save copy, 2592 sim s, fix 4 / fix 5: intake 0.536 / 0.774 a day, need 0.502 / 0.507, taken past range 11 / 77, searchers underground 16 / 0, right share 78 / 59 percent, nav ms 625 / 4006 (perf ticks unchanged). Stats `scouts`, `reach_max`, `forage_far`. Needs deploying (`docs/live-farm.md`, "Update it").
-- Not run: full suite, soak (CI on push). Plans, reviews and numbers: `docs/plans/phase-8-*`, `docs/decisions.md`.
+Shrubs with roots (4 per world), aphid clusters that ants climb to and milk, passing creatures (springtail, woodlouse, ladybird, beetle) and wind (sway, leaves and fluff). Saved keys: block 2's ant and colony keys, read with defaults. Block 5: leaves move on a fixed step (`DRIFT_STEP_S` 0.3), three missing creature tests written. Perf against fa8c6ba (rain / wind): draw1 -2.6 / +7.9 percent, draw2 +10.1 / +15.1 (0.2 s step: +27.7), CPU +2.6 / +12.3 (0.2: +10.0); wind is still over the 10 percent rule, numbers in decisions.md. CI: push run 51319142162 green; soak 51320186558 green; lifecycle 51320180718 failed only the levels rule (halves differ 25 percent, 33 before the phase; known).
+Open minors: draw2 noise in block 1, climbs 16 percent of trips (limit 10), beetle turns same-way ants, wind perf over the rule, no in-world creature or climber screenshot. Device checks: `docs/owner-todo.md`. The merge to `main` waits for the owner, after phase 10's.
 
 ## Next
 
-1. Deploy fixes 4 and 5 (`docs/live-farm.md`, "Update it"). Then merge phase 8 into `main` (CI first).
-2. Then, in order (`docs/roadmap.md`): phase 9 food sharing, phase 10 nest digging, phase 11 trees, aphids with climbing, creatures, wind; phase 12 threats; zoom 0.5 last. Do not start phase 12 until the owner asks.
-3. Owner: device checks in `docs/owner-todo.md` (phase 8 blocks 2 and 1, then the phase 6 service and touch), and `docs/owner-review.md`.
-
-## Saved data
-
-Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by it is 1200x360, and a 400x240 save is migrated on load (an older build cannot read the new size). Every field added in phases 3 to 7 is additive and read with a default, so older saves load (the live farm resumed this way). Fields by block are in `docs/decisions.md`. Fix 4 adds `pose_flips` (colony) and `prev_n` (each ant); fix 5 adds `reach` and `side` (each ant; side filled on load) and `scouts`, `reach_now`, `reach_last`, `reach_t` (colony); all read with defaults; not on `main` yet.
+1. Phase 11 block 6, nest and surface traits: planned, `docs/plans/phase-11-block-6.md`; build it. Then block 7 (colony traits, lifecycle rule).
+2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Phase 12 only when the owner asks.
 
 ## Open owner decisions
 
-All in `docs/owner-review.md`.
+- Phase 11 block 6 (provisional, overnight): traits dict saved per world, ranges for exits, climbing, pantry and chambers, traits off in tests, `JACCARD_MAX` 0.5; see `docs/owner-review.md`.
+
+- Settled 2026-12-23: wind load accepted, climbing kept at 16 percent, lifecycle levels rule loosened to 30 percent (block 7).
+- Phase 11 blocks 1 to 4 (provisional, overnight): shrubs and roots, aphids and `CLIMB_P` 0.04, creature rules, sway and leaves; see `docs/owner-review.md`.
+- Phase 10 block 7 fix 1 (provisional, overnight): nests judge `JACCARD_MAX` 0.6 and a finer signature instead of more nest variety; see `docs/owner-review.md`.
+
+All in `docs/owner-review.md` (older phase 9 and 10 choices too).
+
+Saved data: format 1, additive keys only, read with defaults; fields by block in `docs/decisions.md`; phase 9 to 11 keys are not on `main` yet.

@@ -23,6 +23,12 @@ def test_hooks_in_a_growing_colony(monkeypatch):
     arrive = [ev for ev in col.events.items if ev["kind"] == "arrive"]
     assert not arrive or arrive[0]["ant"] is col.queen
     t_open = col.start_t + col.t
+    # Every item an insect from here on, so a forager meets prey whatever the run's draw
+    # (with mixed food a take of prey in this short-lived colony was luck; phase 9 fix 1).
+    for it in col.foods:
+        it["kind"] = "insect"
+    monkeypatch.setitem(C.FOOD_KINDS, "seed", (1, 0.0, "seed"))
+    monkeypatch.setitem(C.FOOD_KINDS, "honeydew", (8, 0.0, "crop"))
 
     def check(w, col):
         for ev in col.events.items:

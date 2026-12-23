@@ -13,26 +13,25 @@ from test_opening import fast, opened_colony
 def open_colony(food, reserve=0.5, nurses=1):
     q = types.SimpleNamespace(phase="colony", reserve=reserve, laid=0, eaten=0,
                               next_lay=0.0, sealed_t=0.0, x=0, y=0)
-    workers = [types.SimpleNamespace(role="nurse") for _ in range(nurses)]
+    workers = [types.SimpleNamespace(role="nurse", task="feed", crop=1.0)
+               for _ in range(nurses)]
     return types.SimpleNamespace(brood=[], brood_acc=0.0, queen=q, workers=workers,
-                                 food=food, rng=random.Random(1), nest=None)
+                                 food=food, rng=random.Random(1), nest=None,
+                                 food_used=0.0, nurse_food=0.0)
 
 
-def test_no_refill_at_or_below_spare():
-    for food in (0.0, C.FOOD_SPARE / 2, C.FOOD_SPARE):
+def test_store_does_not_refill_the_queen():
+    for food in (0.0, C.FOOD_SPARE, 1.0):
         col = open_colony(food)
-        B.feed_open(col, 100.0, 1)
+        B.feed_open(col, C.LIFE_DAY_S)
         assert col.queen.reserve == 0.5 and col.food == pytest.approx(food)
 
 
-def test_refill_above_spare_keeps_the_spare():
-    col = open_colony(C.FOOD_SPARE + 0.001)
-    B.feed_open(col, C.LIFE_DAY_S, 1)
-    assert col.queen.reserve == pytest.approx(0.501)
-    assert col.food == pytest.approx(C.FOOD_SPARE)
-    col = open_colony(1.0)
-    B.feed_open(col, C.LIFE_DAY_S, 1)
-    assert col.queen.reserve == pytest.approx(0.5 + C.QUEEN_FEED_D)
+def test_larvae_fed_from_the_crop():
+    col = open_colony(0.0)
+    col.brood = [{"stage": "larva", "age": 1.0, "fed": 0.0, "pile": 0, "hunger": 0.0}]
+    B.feed_open(col, C.LIFE_DAY_S)
+    assert col.brood[0]["fed"] > 0 and col.workers[0].crop < 1.0 and col.food == 0.0
 
 
 def test_no_food_queen_stops_laying(monkeypatch):
@@ -94,11 +93,31 @@ def test_full_store_stall_case_lays_through_headroom():
     assert not B.food_ok(60, C.FOOD_MAX, use, use)
 
 
-def test_brood_cap_edge():
+def test_brood_cap_edge(monkeypatch):
+    monkeypatch.setattr(C, "RAMP_MIN", 0.5)
     workers = 10
-    cap = int(C.BROOD_PER_WORKER * workers + C.BROOD_BASE)
+    cap = int((C.BROOD_PER_WORKER * workers + C.BROOD_BASE) * B.ramp(workers))
     nurses = 1000                                  # the nurse rule must not bind
     assert B.brood_ok([{}] * cap, nurses, workers)
     assert not B.brood_ok([{}] * (cap + 1), nurses, workers)
-    assert B.brood_ok([{}] * C.BROOD_BASE, nurses, 0)
-    assert not B.brood_ok([{}] * (C.BROOD_BASE + 1), nurses, 0)
+    base = int(C.BROOD_BASE * C.RAMP_MIN)
+    assert B.brood_ok([{}] * base, nurses, 0)
+    assert not B.brood_ok([{}] * (base + 1), nurses, 0)
+
+
+def test_ramp_off_by_default():
+    assert C.RAMP_MIN == 1.0
+    for w in (0, 6, 40):
+        assert B.ramp(w) == 1.0
+    cap = int((C.BROOD_PER_WORKER * 10 + C.BROOD_BASE) * B.ramp(10))
+    assert cap == int(C.BROOD_PER_WORKER * 10 + C.BROOD_BASE)
+
+
+def test_ramp(monkeypatch):
+    monkeypatch.setattr(C, "RAMP_MIN", 0.5)
+    assert B.ramp(0) == C.RAMP_MIN
+    assert B.ramp(C.RAMP_N) == 1.0
+    assert B.ramp(10 * C.RAMP_N) == 1.0
+    assert C.RAMP_MIN < B.ramp(6) < 1.0
+    old = C.BROOD_PER_WORKER * 6 + C.BROOD_BASE
+    assert old * B.ramp(6) < old

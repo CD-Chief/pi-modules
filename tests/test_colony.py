@@ -51,12 +51,12 @@ def test_stats():
     w = W.World(3)
     col = Colony(w, random.Random(3), test_workers=2)
     s = col.stats()
-    assert set(s) == {"ants", "walking", "queen", "items", "dug", "spoil", "grains",
+    assert set(s) == {"warm", "home", "home_moves", "brood_carried", "brood_up", "ants", "walking", "queen", "items", "dug", "spoil", "grains",
                       "nav_builds", "nav_ms", "eggs", "larvae", "pupae", "nanitics",
                       "reserve", "laid", "eaten", "nurses", "diggers", "foragers", "idle",
                       "food", "finds", "opened", "deaths_age", "deaths_hunger", "cleaners",
                       "refuse_in", "midden", "hunger", "rooms", "room_cells", "room_need",
-                      "room_work", "room_fails", "pupae_moved", "colony_n", "queen_age_d",
+                      "room_work", "room_fails", "pupae_moved", "crowd", "room_grow", "pantry", "pantry_cells", "exits", "exit_fails", "spurs", "backfills", "keen_dig", "colony_n", "queen_age_d",
                       "queen_life_d", "peak", "ended", "dead_eggs", "dead_larvae",
                       "dead_pupae", "food_back", "larva_hunger", "food_items", "food_loads",
                       "food_spawned", "food_expired", "born", "workers", "washed", "slid", "laying_ok",
@@ -65,5 +65,7 @@ def test_stats():
                       "plugged", "plugs", "shelter", "shelters", "trail_cells",
                       "trail_follows", "trail_ignores", "trail_max", "trail_ms",
                       "rest_stack", "forage_range", "pose_flips", "relaxed",
-                      "scouts", "reach_max", "forage_far"}
+                      "scouts", "climbs", "milks", "climbing", "aphid_dew", "creatures", "creature", "caught", "chased", "avoids", "far_loads", "reach_max", "forage_far", "out_n",
+            "shares", "share_food", "share_others", "asks", "crop_food", "sharing",
+            "nurse_feeds", "queen_feeds", "nurse_food", "feed_cover", "prey_fed", "prey_food", "queen_walks", "court_n"}
     assert s["ants"] == 3 and s["queen"] == "flying" and s["items"] == 0

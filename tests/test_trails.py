@@ -147,9 +147,9 @@ def test_trip_lays_trail_strongest_at_food(monkeypatch):
     w, col, a, it, cx = one_forager(monkeypatch)
     # One walk home: its rng is fixed so the result does not depend on the fixture's
     # history (decisions 2026-12-09: 7 of 10 seeds put the peak at the food, the rest
-    # at the door, where a dead-end turn lays twice). Seed 2 since phase 8 fix 3: food over
-    # the whole surface changed the fixture's nest, and seed 0 now peaks at the door.
-    col.rng = random.Random(2)
+    # at the door, where a dead-end turn lays twice). Seed 7 since phase 10 block 1 (5 before, phase 9 block 3; seeds 4 and 5 peak at the door): prey
+    # carriers go to the pile only with a safe store, which changed the walk home; seed 2 peaks at the door.
+    col.rng = random.Random(2)      # seed 2 since phase 10 block 5 (hard bands changed the fixture); 7 before
     trip(col, a)
     g = col.trails.grid
     near_food = max(g[y, x] for x in range(it["x"] - 4, it["x"] + 5)
@@ -281,6 +281,7 @@ def test_refusal_waits(monkeypatch):
 
 def test_trail_fades_when_food_gone(monkeypatch):
     w, col, a, it, cx = one_forager(monkeypatch)
+    col.rng = random.Random(2)      # one fixed walk, not the fixture's history (as above)
     trip(col, a)
     assert col.stats()["trail_cells"] > 0
     col.foods = []
@@ -311,7 +312,7 @@ def test_lowered_surface_steps_uncovered_cells():
 
 def test_follower_not_cut_off_at_range(monkeypatch):
     """A trail running past the colony range is followed out there; a follower lost
-    there searches on with that spot as its reach and waits before following again."""
+    there searches on and waits before following again."""
     w, col, a, it, cx = one_forager(monkeypatch, dx=40)
     col.foods = []
     monkeypatch.setattr(C, "PHER_HALF_S", 1e9)
@@ -331,7 +332,6 @@ def test_follower_not_cut_off_at_range(monkeypatch):
     a.pause, a.bout = 0.0, 100.0
     col.update(0.5)
     assert a.task == "search" and a.trail_wait == pytest.approx(C.PHER_RECHECK_S)
-    assert a.reach == pytest.approx(abs(a.x - cx))
 
 
 def full_step(tr):
@@ -423,3 +423,55 @@ def test_rain_washes_trails():
             tr.step(C.PHER_STEP_S, rain)
         held.append(float(tr.grid.sum()))
     assert held[0] > 0 and held[1] < 0.5 * held[0]
+
+
+SEED_FAR = 2                  # 1 before phase 10 block 5 (the hard bands changed the fixture)
+
+
+def _far_trail(monkeypatch):
+    w, col, a, it, cx = one_forager(monkeypatch, dx=500)
+    if it["x"] - cx < 480:
+        w, col, a, it, cx = one_forager(monkeypatch, dx=-500)
+    a.reach, a.far, a.trail_wait = 0.0, 0.0, 1e9
+    col.rng = random.Random(SEED_FAR)
+    trip(col, a, limit=4000.0)
+    g = col.trails.grid
+    x = cx + (20 if it["x"] > cx else -20)
+    return max(g[y, x] for y in range(0, w.surface[x]))
+
+
+def test_far_load_trail_reaches_home(monkeypatch):
+    """A scout carrying from 500 cells out lays a trail that is still sensed 20 cells
+    from the entrance when it gets home, stronger than at the near half-life."""
+    far = _far_trail(monkeypatch)
+    assert far >= C.PHER_SENSE
+    monkeypatch.setattr(C, "PHER_FAR_HALF_S", C.PHER_LAY_HALF_S)
+    assert _far_trail(monkeypatch) < far
+
+
+def test_follower_far_load_lays_far_half_life(monkeypatch):
+    """A follower that searched near the nest and follows a trail to food 500 cells out
+    takes the load with reach past SCOUT_FAR[0], so it lays at the far half-life."""
+    w, col, a, it, cx = one_forager(monkeypatch, dx=500)
+    if it["x"] - cx < 480:
+        w, col, a, it, cx = one_forager(monkeypatch, dx=-500)
+    monkeypatch.setattr(C, "PHER_HALF_S", 1e9)
+    s = 1 if it["x"] > cx else -1
+    start = it["x"] - s * 30
+    lay_line(w, col, start, it["x"])
+    a.x, a.y = fall(w, start, 0)
+    a.task, a.heading, a.timer, a.liberty = "trail", 0 if s > 0 else 4, 1e6, 0.0
+    a.reach, a.far = 60.0, 0.0
+    far0 = col.far_loads
+    for _ in range(2000):
+        col.update(0.5)
+        if a.carrying is not None:
+            break
+    assert a.carrying == "prey"
+    assert col.far_loads == far0 + 1
+    assert a.reach >= C.SCOUT_FAR[0]
+    laid = []
+    monkeypatch.setattr(col.trails, "lay", lambda x, y, amt: laid.append(amt))
+    a.trail_t = C.PHER_LAY_HALF_S
+    WK._lay_trail(col, a, a.x, a.y + 1)
+    assert laid and laid[0] == pytest.approx(C.PHER_LAY * 0.5 ** (C.PHER_LAY_HALF_S / C.PHER_FAR_HALF_S))

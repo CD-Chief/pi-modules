@@ -17,13 +17,16 @@ on:
         description: "Branch to soak"
         default: dev
       job:
-        description: "soak or lifecycle"
+        description: "soak, lifecycle or nests"
         default: soak
         type: choice
-        options: [soak, lifecycle]
+        options: [soak, lifecycle, nests]
       ticks:
         description: "Ticks for the lifecycle run"
         default: "6000000"
+      until_workers:
+        description: "Workers the nests job grows each world to"
+        default: "60"
 
 env:
   SDL_VIDEODRIVER: dummy
@@ -31,11 +34,18 @@ env:
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
+  # The full suite in 4 parallel jobs (owner, 2026-12-23: faster reviews): job N runs every 4th test
+  # file, starting at file N in name order. Lint runs in job 0. --durations shows the slow tests for
+  # rebalancing.
   tests:
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04-arm
     container: debian:bookworm
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - name: Install system packages
         run: |
@@ -43,14 +53,18 @@ jobs:
           apt-get install -y -qq --no-install-recommends git ca-certificates python3 python3-pygame python3-numpy python3-pytest python3-pyflakes > /dev/null
       - uses: actions/checkout@v4
       - name: Lint
+        if: matrix.shard == 0
         run: python3 -m pyflakes main.py runner modules tools tests
-      - name: Full test suite
-        run: python3 -m pytest -q
+      - name: Test suite, part ${{ matrix.shard }} of 4
+        run: |
+          files=$(ls tests/test_*.py | sort | awk -v n=${{ matrix.shard }} '(NR - 1) % 4 == n')
+          echo "$files" | wc -l
+          python3 -m pytest -q --durations=10 $files
 
   soak:
     if: >-
       github.event_name == 'schedule' ||
-      (github.event_name == 'workflow_dispatch' && inputs.job != 'lifecycle') ||
+      (github.event_name == 'workflow_dispatch' && inputs.job == 'soak') ||
       (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-24.04-arm
     container: debian:bookworm
@@ -102,3 +116,57 @@ jobs:
           name: lifecycle-stats-${{ github.run_number }}
           path: life-data/antfarm/stats*.jsonl
           retention-days: 14
+
+  nests:
+    if: github.event_name == 'workflow_dispatch' && inputs.job == 'nests'
+    runs-on: ubuntu-24.04-arm
+    container: debian:bookworm
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2, 3]
+    steps:
+      - name: Install system packages
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends git ca-certificates python3 python3-pygame python3-numpy > /dev/null
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Grow the world to the worker count
+        run: python3 main.py --seed ${{ matrix.seed }} --new-world --persist --ticks ${{ inputs.ticks }} --until-workers ${{ inputs.until_workers }} --speed 1000 --data-dir nest-data
+      - name: Map and metrics
+        run: python3 tools/nests.py measure nest-data --out nest-out
+      - name: Zoom 1 shot of the entrance
+        run: python3 main.py --seed ${{ matrix.seed }} --persist --ticks 1 --data-dir nest-data --camera "$(python3 tools/nests.py camera nest-data)" --screenshot nest-out/shot.png
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nests-${{ matrix.seed }}-${{ github.run_number }}
+          path: |
+            nest-out
+            nest-data/antfarm/stats*.jsonl
+          retention-days: 14
+
+  nests-judge:
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.job == 'nests'
+    needs: nests
+    runs-on: ubuntu-24.04-arm
+    container: debian:bookworm
+    timeout-minutes: 10
+    steps:
+      - name: Install system packages
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends git ca-certificates python3 > /dev/null
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: nests-*
+          path: judged
+      - name: Judge the three worlds
+        run: python3 tools/nests.py judge judged/nests-*/nest-out

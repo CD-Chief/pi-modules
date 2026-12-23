@@ -577,6 +577,12 @@ def pellet_pos(w, h, left, top, dir):
             top + h // 2 + DY[dir] * (h // 2 + 2) - 1)
 
 
+def drop_pos(w, h, left, top, dir):
+    """Top left of the 2x2 share drop (one cell), just in front of the head."""
+    return (left + w // 2 + DX[dir] * (w // 2 + 1) - 1,
+            top + h // 2 + DY[dir] * (h // 2 + 1) - 1)
+
+
 def carry_pos(w, h, left, top, bw, bh, dir):
     """Top left of a carried body (bw x bh) held ahead of the head and 4 pixels up, for a
     carrier sprite box w x h at (left, top) facing dir; mirrored for W, along N or S on walls."""
@@ -604,6 +610,56 @@ def place_fine(w, h, x, y, normal):
     elif normal == (-1, 0):
         left = 2 * x + 2 - w
     return left, top
+
+
+# Creature grids (phase 11 block 3), facing east, from the approved sheet.
+CREATURE_TEXT = {
+    "springtail": """
+. . . . a a .
+. . a a a a a
+a a a a a a .
+. l . l . l .
+""",
+    "woodlouse": """
+. . . . . g h g h g h g h g . . . . .
+. . . g h g h g h g h g h g h g . . .
+. . g h g h g h g h g h g h g h g a .
+. g g g g g g g g g g g g g g g g g a
+. . l . l . l . l . l . l . l . l . .
+""",
+    "ladybird": """
+. . . . r r r r r . . .
+. . r r k r r r k r . .
+. r r r r r k r r r w .
+. r k r r r r r r k k k
+. . r r r r r r r k k .
+. . . l . l . . l . . .
+""",
+    "beetle": """
+. . . . . . . b b b b b b b b b . . . . . . . .
+. . . . . b s s b b b b b b b b b b . . . . . .
+. . . b b b b s s b b b b b b b b b b . t t . .
+. . b b b b b b b b b b b b b b b b b t t t t a
+. . . b b b b b b b b b b b b b b b b . t t . .
+. . . . l . . l . . . l . . . l . . l . . . . .
+. . . l . . . l . . . . l . . . l . . l . . . .
+""",
+}
+
+
+def creature_sprite(kind, light=1.0, left=False, up=False):
+    """A creature scaled once to CREATURE_WIDTHS (nearest neighbour); cached by the bank."""
+    g = parse(CREATURE_TEXT[kind])
+    if left:
+        g = flip_x(g)
+    if up:
+        g = rot_ccw(g)
+    cols = {k: dim(v, light) for k, v in palette.CREATURE[kind].items()}
+    s = to_surface(g, cols)
+    w = C.CREATURE_WIDTHS[kind]
+    if up:      # the length runs up the page
+        return pygame.transform.scale(s, (max(1, round(s.get_width() * w / s.get_height())), w))
+    return pygame.transform.scale(s, (w, max(1, round(s.get_height() * w / s.get_width()))))
 
 
 class SpriteBank:
@@ -687,12 +743,16 @@ class SpriteBank:
             fgrids[("honeydew", i)] = parse(HONEYDEW_FINE_TEXT[i])
         self.food = []
         self.seed_pellet = []
+        self.share_drop = []        # 1 cell (2x2 px) of honeydew between two mouths (phase 9)
         for lv in range(C.LIGHT_LEVELS + 1):
             lfc = {k: dim(v, lv / C.LIGHT_LEVELS) for k, v in fc.items()}
             self.food.append({k: to_surface(g, lfc) for k, g in fgrids.items()})
             p = pygame.Surface((3, 2))
             p.fill(lfc["S"])
             self.seed_pellet.append(p)
+            p = pygame.Surface((2, 2))
+            p.fill(lfc["H"])
+            self.share_drop.append(p)
 
         # Refuse: fresh bodies in the ant colours (not dimmed, like ants), E and W, worker and
         # nanitic; dried bodies, cases and husks per light level like the brood.
@@ -741,8 +801,10 @@ class SpriteBank:
         return self.food[lv][(k, 0 if k == "seed" else food_size(item))]
 
     def store_sprite(self, kind, light=1.0):
-        """A store heap pellet: kind "S" the seed, "H" the honeydew drop."""
+        """A store heap pellet: kind "S" the seed, "H" the honeydew drop, "P" the prey bit."""
         lv = max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))
+        if kind == "P":
+            return self.prey[lv]
         return self.food[lv][("seed", 0) if kind == "S" else ("drop", 0)]
 
     @staticmethod
@@ -761,7 +823,7 @@ class SpriteBank:
         """The 3x3 pellet an ant carries, or None: an int is a spoil shade, "prey" the
         prey bit, "seed" a 3x2 seed pellet, "crop" (food in the crop) nothing."""
         c = ant.carrying
-        if c is None or c == "crop" or c in ("body", "body_s", "pupa"):
+        if c is None or c == "crop" or c in ("body", "body_s", "pupa", "brood"):
             return None
         if c == "prey":
             return self.prey_sprite(light)
@@ -770,6 +832,26 @@ class SpriteBank:
         if c in ("case", "husk"):
             return self.refuse_sprite({"kind": c}, light)
         return self.pellet[c]
+
+    def creature(self, kind, light=1.0, left=False, up=False):
+        key = (kind, round(light * C.LIGHT_LEVELS), left, up)
+        cache = self.__dict__.setdefault("_creature", {})
+        if key not in cache:
+            cache[key] = creature_sprite(kind, key[1] / C.LIGHT_LEVELS, left, up)
+        return cache[key]
+
+    def climb_sprite(self, ant, up):
+        """A climber on the left of its stem: the wall sprite with the solid on its right,
+        facing N going up (or milking) and S coming down."""
+        side = self.nanitic_side[callow_level(ant.age)] if getattr(ant, "small", False) \
+            else self.worker_side
+        return side[ant.frame % len(side)][((1, 0), 6 if up else 2)]
+
+    def drop(self, ant, light=1.0):
+        """The honeydew drop at the mouth of an ant in a food share, or None."""
+        if ant.share_t <= 0 or not ant.share_food:
+            return None
+        return self.share_drop[max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))]
 
     def carried_body(self, ant):
         """A fresh body (ant colours) facing the carrier's way, or None."""
@@ -780,9 +862,11 @@ class SpriteBank:
 
     def carried_pupa(self, ant, light=1.0):
         """The cocoon at the light level when the ant carries a pupa, or None."""
-        if ant.carrying != "pupa":
-            return None
-        return self.brood_sprite({"stage": "pupa"}, light)
+        if ant.carrying == "pupa":
+            return self.brood_sprite({"stage": "pupa"}, light)
+        if ant.carrying == "brood" and ant.held is not None:
+            return self.brood_sprite(ant.held, light)
+        return None
 
     def facing(self, ant):
         """Direction the drawn sprite faces: E or W on floors and ceilings, N or S on walls,

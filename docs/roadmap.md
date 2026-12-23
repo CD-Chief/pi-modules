@@ -131,7 +131,15 @@ Goal: food passes from mouth to mouth (trophallaxis), as in a real colony, inste
 - A forager coming home with food in its crop feeds nestmates it meets on the way and in the chambers, hungriest first, before the rest goes to the store.
 - Hungry ants inside ask nestmates for food (touch and wait); a fed ant passes some on. Nurses feed the larvae from their crops.
 - Seen up close: two ants face to face, still for a moment; the director can cut to it now and then.
+- Blocks (owner, 2026-12-10): block 1 crops, sharing between workers, begging, the director cut; block 2 nurses fill their crops at the store and feed larvae and the queen from them, prey to larvae, a tuning run.
+- Fix 1, before block 2 (owner, 2026-12-11): foragers explore widely. The live farm on fix 5 showed most ants idle near the entrance: the store sits near full, so the forage stimulus is near 0, and the range is only 2 cells per worker (100 at 50 workers). Real foragers keep exploring when food is plentiful. Plan: `docs/plans/phase-9-fix-1.md`.
+- Block 3 (owner, 2026-12-11, block 2 split): prey fed to larvae, and brood kept in piles sorted by stage (eggs, larvae, pupae apart), and the queen walking in her chamber with a few workers tending her. Less crowding in the chambers comes with phase 10.
+- Block 2 tuning run: a slower growth ramp (owner, 2026-12-11, option 1 of 2). The live colony boomed from 6 workers at day 60 to 58 at day 172 (about one real day), then levelled at 46 to 55 as deaths of age caught up. Keep the founding pace; while the colony is small, the queen lays less often and the brood allowed per worker is lower, aiming at roughly 20 to 30 workers by day 170, the same 50 to 70 later. Judge it with the lifecycle run on CI. Check first-year sizes of Lasius niger colonies at a source.
 - Keeps: the food numbers of phase 5 (store, food gate, brood cap) add up the same; CPU within today's numbers (contacts only between ants within a cell or two).
+
+- Owner decisions, 2026-12-22 (for the unattended run to the end of phase 11):
+  - Fix 4, first: revert try A of fix 3 (`FEED_BOOST` 3.0, `NURSE_LARVAE` 4; mean 46.1 passed, only the halves rule failed at 32 percent), then retune early growth so the halves match, judged on the full CI lifecycle run (not the headless check), recording workers at queen day 170. If the judge still fails after its tries: record the result as known and go on to block 3; do not change the judge.
+  - Block 3 brood: eggs and larvae stay with the queen; pupae are carried to a separate chamber (dig a small one if the young nest has none). Queen: rests most of the time, takes a few slow steps around her chamber every few minutes; 2 to 4 workers stay around her, facing her, grooming and feeding. Looks approved (owner, 2026-12-22, `docs/design/phase-9-block-3.png`): A, tenders in a ring close round the queen facing her, eggs by her head, larvae beside, a nurse holding a prey bit to a larva; D, cocoons heaped two or three high against the end wall of their own chamber.
 
 Done when: food reaches hungry ants that never went out; sharing shows on screen; the lifecycle and soak checks still pass.
 
@@ -145,9 +153,20 @@ The live colony showed the problem: 69 ants in 669 dug cells and 4 chambers, cro
 - Room by crowding: diggers start when ants per open cell nearby pass a level, so space follows colony size (replaces or retunes `ROOM_ANT`, `ROOM_FILL`).
 - Emergent chamber shapes: a planned chamber is a seed and a rough size; diggers pick the next face by a stimulus (recent digging near it, crowding, distance from the seed, softness), so outlines come out lobed and lopsided, seeded per world.
 - Variety by chance and depth: wide flat chambers near the top, smaller and further apart deeper; side galleries and dead ends; soil layers, stones and (phase 11) roots bend tunnels.
-- Queen and brood (owner, 2026-12-09): the queen and her egg and larva pile move deeper as the nest grows, and she moves around a bit; brood is sorted by stage (eggs, larvae, pupae apart) and may move with temperature (check at a source first).
+- Queen and brood (owner, 2026-12-09): the queen and her egg and larva pile move deeper as the nest grows (sorting by stage and the queen walking come in phase 9 block 2).
+- Brood moved with temperature (owner, 2026-12-11): workers carry brood up to warm chambers near the surface by day and down at night or in the cold (check at a source first); needs chambers at several depths.
+- A bigger nest with less crowding (owner, 2026-12-11): the colony has 50 to 70 ants, so it needs more and larger chambers, room for ants to spread out, and space to see larvae fed and brood carried.
+- Passages that are not used much (owner, 2026-12-11): real nests have extra galleries, side branches and old tunnels; some stay quiet.
 - More entrances as the nest grows, where a gallery comes near the surface.
+- Pantry chamber (owner, 2026-12-10): a food store chamber dug as the colony grows, and the store heap moves there from the founding chamber. The owner chose this knowing that Lasius niger keeps its food mostly in crops and has no pantry; seed granaries belong to harvester ants (check at a source when planning).
 - Fix on the way: a new room may overlap a room already dug (`rooms.valid` counts the overlap as its own cells); the live nest's rooms 3 and 4 are one chamber.
+- Owner decisions, 2026-12-22:
+  - Chambers mixed: long flat galleries near the top (about one to two ants high, lobed, uneven), one or two larger rounded brood halls deeper; grown by the digging rules of the research, not stamped.
+  - Brood moved by the live outdoor temperature (Open-Meteo) and the sun, simulated when offline: warm sunny days bring pupae and larvae up, nights and cold days down.
+  - Entrances: up to 3, a new one opens where a gallery comes near the surface once the colony has about 40 workers; each gets its own small spoil mound.
+  - Pantry: a heap of food bits (seeds, prey bits, honeydew drops in the approved food colours) on the chamber floor that grows and shrinks with the store.
+  - Looks approved (owner, 2026-12-22, `docs/design/phase-10.png`, generator `docs/design/phases-9-11-sheets.py`, whose `grow_chamber` is a working prototype of the growth rule): B lobed, uneven outlines; P1 the pantry as one heap mid-floor whose size follows the store; E1 a small cone of spoil on both sides of each extra entrance; F1 a backfilled tunnel shows as packed spoil a shade off the soil.
+  - Old tunnels: galleries unused for a long time are slowly backfilled with spoil now and then, so the nest keeps changing (never a path the colony uses, never the queen's or brood chambers).
 - Keeps: saves load (rooms already dug stay), navigation rebuilds and CPU within today's numbers.
 
 Done when: three seeded worlds grown to 60 workers show clearly different nests with irregular chambers; the dug area grows with the colony; lifecycle and soak pass.
@@ -161,9 +180,22 @@ Goal: trees, aphids, creatures and wind on the wide surface of phase 8.
   - Climbing (in block 2): stems, blades, trunks and branches are walkable for an ant that chooses to climb (a searching forager, an ant going to aphids), with sprites facing up and down. An ant can stand on a blade or a branch and come back down. Climbing is rare, mostly exploring foragers; whatever is up a blade or tree is found by an ant that climbs and meets it (owner, 2026-12-09).
   - Climbing joins aphids (owner, 2026-12-09): with nothing up the grass to find yet, climbing on its own shows little. Climbing comes with the aphids block, kept rare; a climb camera shot only if climbs are rare enough.
 - Passing creatures (block 3): now and then a beetle, springtail, ladybird or woodlouse crosses the surface; some can become prey. Threats stay in phase 12.
+- Built (blocks 1 to 4), phase check block 5; personality blocks 6 and 7 (owner, 2026-12-23); merge waits for the owner.
 - Wind (block 4): grass and leaves sway with the weather's wind (phase 7), and leaves and seeds blow across the surface.
 - Load: the farm is already above the 10 percent CPU target in rain (16 to 18 percent measured 2026-12-09). Every block measures CPU, draw and tick time, and RSS on a headless run against today's numbers, and the phase must not make the farm heavier. Moving things (sway, leaves, creatures) use cached frames and update only near the camera.
 
+- Owner decisions, 2026-12-22:
+  - Looks approved (owner, 2026-12-22, `docs/design/phase-11.png`): shrubs a seeded mix of the three kinds S1 low round bush, S2 sapling, S3 spreading twigs, with roots; aphids A1 pale green and round, clustered on a stem, a honeydew drop when stroked; ants climb facing up and down as drawn; creatures as drawn but a bit bigger (about 1.3x: springtail about 9 px, ladybird 16, woodlouse 25, ground beetle 32 at zoom 1, a worker being 14); leaves green, yellow and brown and white seed fluff as drawn.
+  - Shrubs, not trees: several low bushes or saplings that fit on screen when zoomed out, stems and branches on the back layer, roots into the soil. Block 1 becomes shrubs with roots.
+  - Aphids: green clusters on grass stems and shrub shoots; ants stroke them, a honeydew drop shows, carried home in the crop.
+  - Creatures, one at a time, about 2 to 4 crossings per real hour, the director cuts to some: springtails (hop; can be caught as prey), woodlouse (slow, ignored), ladybird (walks up stems near aphids, ants chase it off, no fight), ground beetle (quick, ants avoid it).
+  - Wind: grass and shrubs sway with the live wind (cached frames); in wind a few leaves and seed fluff drift across and settle; settled leaves fade.
+  - Load: up to 10 percent more CPU or draw time than before the phase is allowed; record it. Past that, cut the feature back.
+- World personality (blocks 6 and 7, owner, 2026-12-23): every world should differ in many ways; randomness is the point of the farm. Each world rolls its own traits once, at creation, from its seed, within ranges the lifecycle check passes, and saves them (new additive key `traits`). A save without traits (the live farm) rolls them once on load from its seed and keeps them, so the owner's farm gets a personality too, without a restart of the world. Rooms, tunnels and ants already there stay; new traits only steer what happens next.
+  - Block 6, nest and surface traits: extra entrances (0 to 3 per world, each opening at its own rolled colony size, at a random suitable room rather than always the shallowest; limits loosened so the live nest can get one, 46/22 worked for `EXIT_DEPTH` / `EXIT_GAP`); climbing (a rolled climb chance, and trail followers climb with a chance, not always); pantry heap size; chamber shape (gallery and hall weights, `GROW_EXP` within the range the nests judge accepts). The nests judge then checks traits make nests differ; try `JACCARD_MAX` back at 0.5.
+  - Block 7, colony traits (balance: live-save check and CI lifecycle): growth pace (queen laying rate within safe bounds), forage boldness (scout share, trip length), dig eagerness. The lifecycle judge's levels rule loosened (owner): halves may differ up to 30 percent; mean, peak, hunger deaths and dead larvae rules stay.
+  - Traits shown nowhere on screen; printed in `farm.log` at start and by a small `tools/traits.py <save>`.
+  - Owner answers, 2026-12-23: wind load accepted as it is (CPU 11.3 to 12.7 percent of one core; the 10 percent rule was relative); climbing kept (16 percent of trips is fine); lifecycle levels rule loosened as above.
 Done when: trees stand on the surface with roots; ants climb to aphids and milk them; creatures and blowing leaves show up now and then; the lifecycle and soak checks still pass; CPU and memory no higher than before.
 
 ## Phase 12: Threats, alarm and defence
@@ -189,6 +221,7 @@ Done when: pinch and the director reach 0.5; CPU, draw time and RSS at 0.5 stay 
 
 ## Later and parked
 
+- Seasons in colony time, and weather by season (owner, 2026-12-11; parked, the alternative to the growth ramp in phase 9 block 2): a colony year (365 colony days, about 3.7 real days) has seasons; in winter the queen stops laying, foragers stay in, and the brood rests, so growth comes in yearly waves. Weather keeps following the real local weather, but its look depends on the colony season, as in Animal Crossing: real rain shows as snow in colony winter, plus season-only touches (frost, autumn leaves with the phase 11 trees). To decide when planned: seasons on the colony clock (fast, every few real days) or on the real calendar (matches outside, but a winter of three real months with no brood). Check *Lasius niger* overwintering (diapause, brood held over as larvae) at a source.
 - Owner's camera ideas (phase 3 block 5 planning; the action camera is now phase 4; the wider world is now phase 8): a wider world with sideways scrolling, maybe up for trees; an action camera that follows something interesting or goes where an event is about to happen; moving the camera with a finger.
 - Species switch (for example a species with real majors, such as Camponotus or Pheidole).
 - Module switcher: more modules and a way to switch between them.

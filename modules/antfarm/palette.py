@@ -30,6 +30,11 @@ WORLD = {
     "blade": _rgbs("#3f7a2e", "#4f8f3a", "#5fa046", "#6fb052"),
     "clover": _rgb("#4c8a3c"), "clover_hi": _rgb("#6aa857"),
     "stalk": _rgb("#5b8c3a"), "moss": _rgb("#3d6b2c"),
+    # Shrubs and their roots (phase 11 block 1).
+    "shrub_bark": _rgb("#6b4a30"), "shrub_stem": _rgb("#5d7432"),
+    "shrub_leaf": _rgbs("#3f7f2f", "#55993c", "#6fb04f"),
+    "aphid": _rgbs("#a8d67a", "#c4e59a"),     # aphids on a stem: body, highlight (phase 11 block 2)
+    "root": _rgbs("#7a5634", "#8f6a45"),
 }
 
 # On-screen text: the end card (phase 3 block 5, layout A).
@@ -39,6 +44,14 @@ UI = {
     "dim": _rgb("#969ca8"),
     "accent": _rgb("#b3916a"),
     "trail": (120, 255, 120),     # the --trails check overlay
+}
+
+# Wind (phase 11 block 4, from docs/design/phases-9-11-sheets.py)
+WIND = {
+    "leaf": _rgbs("#8a9a3a", "#b08a3a", "#5fa046"),
+    "settled": _rgb("#7a7a3a"),
+    "fluff": (226, 226, 218),
+    "fluff_hi": (250, 250, 244),
 }
 
 SKY = {
@@ -83,6 +96,17 @@ SPECIES = {
             "meconium": _rgb("#5b4330"),
         },
     },
+}
+
+# Passing creatures (phase 11 block 3), from docs/design/phases-9-11-sheets.py.
+CREATURE = {
+    "springtail": {"a": _rgb("#8f8a7a"), "l": _rgb("#6e6a5e")},
+    "woodlouse": {"g": _rgb("#5f6266"), "h": _rgb("#787c82"), "a": _rgb("#4a4c50"),
+                  "l": _rgb("#3c3d40")},
+    "ladybird": {"r": _rgb("#c8321e"), "k": _rgb("#141010"), "w": _rgb("#f0ece0"),
+                 "l": _rgb("#1a1414")},
+    "beetle": {"b": _rgb("#15161a"), "s": _rgb("#3a3f52"), "t": _rgb("#202126"),
+               "a": _rgb("#2a2b30"), "l": _rgb("#26272c")},
 }
 
 ACTIVE_SPECIES = "lasius_niger"

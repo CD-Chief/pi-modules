@@ -79,7 +79,7 @@ def test_stats_keys(tmp_path, screen):
     for k in ("grains", "nav_cache", "saves", "save_ms", "save_kb", "nurses", "diggers",
               "foragers", "idle", "food", "finds", "opened", "deaths_age",
               "deaths_hunger", "cleaners", "refuse_in", "midden", "hunger", "rooms",
-              "room_cells", "room_need", "room_work", "room_fails", "pupae_moved", "colony_n",
+              "room_cells", "room_need", "room_work", "room_fails", "pupae_moved", "crowd", "room_grow", "colony_n",
               "queen_age_d", "queen_life_d", "peak", "ended", "end_left", "dead_eggs",
               "dead_larvae", "dead_pupae", "food_back", "larva_hunger", "food_items",
               "food_loads", "food_spawned", "food_expired"):

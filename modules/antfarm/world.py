@@ -35,7 +35,44 @@ class World:
         self.shade = self._make_shade(rng)
         self.version = 0
         self.surface_rev = 0
+        self._make_hard()
         self._derive()
+
+    def _make_hard(self):
+        """Hard bands over rows and a column wobble, from their own stream of the seed
+        (the terrain draws stay as they are). Not saved."""
+        from .rooms import clay_row
+        rng = random.Random(self.seed * 7919 + 17)
+        h = C.GRID_H
+        rows = [0.0] * h
+        top = C.TOPSOIL_DEPTH + max(self.surface) + 2
+        lo, hi = top, max(top + 2, clay_row())
+        for _ in range(rng.randint(*C.HARD_BANDS)):
+            th = rng.randint(*C.HARD_BAND_H)
+            y0 = rng.randint(lo, max(lo, hi - th))
+            lvl = rng.uniform(*C.HARD_LEVEL)
+            for y in range(y0 - 1, y0 + th + 1):
+                if 0 <= y < h:
+                    k = 0.5 if y < y0 or y >= y0 + th else 1.0
+                    rows[y] = max(rows[y], lvl * k)
+        p1, p2 = rng.random() * 6, rng.random() * 6
+        o = self.origin
+        self.hard_rows = rows
+        self.hard_wob = [int(round(C.HARD_WAVE * (0.6 * math.sin((x - o) / C.GROUND_W * 9 + p1)
+                                                  + 0.4 * math.sin((x - o) / C.GROUND_W * 23 + p2))))
+                         for x in range(C.GRID_W)]
+
+    def hard(self, x, y):
+        """Soil hardness 0.0 to 1.0 at a cell (asked for soil only)."""
+        y += self.hard_wob[x]
+        rows = self.hard_rows
+        return rows[0 if y < 0 else len(rows) - 1 if y >= len(rows) else y]
+
+    def dig_mult(self, x, y):
+        """Dig time factor of the cell: 1 for spoil and air, more in hard soil."""
+        if self.cells[y, x] == SPOIL:
+            return 1.0
+        return 1.0 + C.HARD_DIG * self.hard(x, y)
 
     def _derive(self):
         """Build open and walk from cells."""
@@ -78,6 +115,8 @@ class World:
         w.shade = unpack(d["shade"])
         w.version = d["version"]
         w.surface_rev = 0
+        w.origin = 0
+        w._make_hard()
         w._derive()
         return w
 
@@ -260,6 +299,23 @@ class World:
                              or self._solid_at(xx + 1, yy) or self._solid_at(xx, yy - 1)))) else 0
         self.dirty.add((x, y))
         self.version += 1
+
+    def fill_shade(self, x, y):
+        """Spoil shade for packing cell (x, y): that of the commonest natural soil among
+        its 8 neighbours (ties to the deeper layer), DIRT's when there is none."""
+        cnt = {TOPSOIL: 0, DIRT: 0, CLAY: 0}
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if (dx or dy) and self.in_bounds(x + dx, y + dy):
+                    m = int(self.cells[y + dy, x + dx])
+                    if m in cnt:
+                        cnt[m] += 1
+        best = max(cnt.values())
+        if best == 0:
+            return SPOIL_SHADE[DIRT]
+        for m in (CLAY, DIRT, TOPSOIL):
+            if cnt[m] == best:
+                return SPOIL_SHADE[m]
 
     def _solid_at(self, x, y):
         return 0 <= x < C.GRID_W and 0 <= y < C.GRID_H and not self.open[y * C.GRID_W + x]

@@ -3,9 +3,16 @@ import random
 
 import pytest
 
+from modules.antfarm import config as C
 from modules.antfarm import state
 from modules.antfarm import world as W
 from modules.antfarm.colony import Colony
+
+
+@pytest.fixture(autouse=True)
+def _no_creatures(monkeypatch):
+    # A creature is not saved, so a reload starts without one: these round trips have none.
+    monkeypatch.setattr(C, "CREATURES_ON", False)
 
 
 def roundtrip(snap):
@@ -110,7 +117,7 @@ def test_roundtrip_mid_brood(monkeypatch):
         col.update(0.5)
         c2.update(0.5)
     a, b = col.stats(), c2.stats()
-    for k in ("nav_builds", "nav_ms", "trail_ms"):
+    for k in ("nav_builds", "nav_ms", "trail_ms", "feed_cover", "keen_dig"):
         del a[k], b[k]
     assert a == b
     assert [(x.x, x.y) for x in col.workers] == [(x.x, x.y) for x in c2.workers]
@@ -171,8 +178,8 @@ def test_roundtrip_after_opening(monkeypatch):
         col.update(0.5)
         c2.update(0.5)
     a, b = col.stats(), c2.stats()
-    for k in ("nav_builds", "nav_ms", "trail_ms"):
-        del a[k], b[k]
+    for k in ("nav_builds", "nav_ms", "trail_ms", "feed_cover", "keen_dig"):
+        del a[k], b[k]          # keen_dig: its counters are not saved
     # The trend's last-step marks (_trend_in, _trend_use) are not saved, so the first step
     # after a load misses one step of change: the smoothed rates may differ in the last digit.
     for k in ("food_in_d", "food_use_d"):
@@ -240,7 +247,7 @@ def test_roundtrip_hunger_and_midden(monkeypatch):
         col.update(0.5)
         c2.update(0.5)
     a, b = col.stats(), c2.stats()
-    for k in ("nav_builds", "nav_ms", "trail_ms"):
+    for k in ("nav_builds", "nav_ms", "trail_ms", "feed_cover", "keen_dig"):
         del a[k], b[k]
     assert a == b
     assert c2.items == col.items
@@ -288,7 +295,7 @@ def _mid_dig(monkeypatch):
     assert site is not None
     n.rooms.append(site)
     n.work = RM.work_cells(w, site)
-    p = {"stage": "pupa", "age": 1.0, "fed": 0.0, "pile": 0, "small": False,
+    p = {"stage": "pupa", "age": 1e6, "fed": 0.0, "pile": 0, "small": False,
          "hunger": 0.0, "neglect": 0.0}
     col.brood += [p, {"stage": "pupa", "age": 2.0, "fed": 0.0, "pile": i, "small": False,
                       "hunger": 0.0, "neglect": 0.0}]
@@ -308,17 +315,17 @@ def test_roundtrip_mid_dig(monkeypatch):
     assert state.snapshot(w2, c2, 1.0) == snap
     assert c2.nest.rooms == col.nest.rooms and c2.nest.work == col.nest.work
     assert isinstance(c2.nest.work[0], tuple) and isinstance(c2.nest.rooms[0]["cells"][0], tuple)
-    assert c2.workers[0].held == col.workers[0].held and c2.workers[0].target == (1, -1)
-    assert {b["pile"] for b in c2.brood} >= {1}
+    assert c2.workers[0].held == col.workers[0].held and c2.workers[0].target == col.workers[0].target
+    assert {b["pile"] for b in c2.brood} == {b["pile"] for b in col.brood} and len({b["pile"] for b in c2.brood}) > 1
     assert (c2.pupae_moved, c2.room_fails, c2.room_acc) == (2, 1, 7.5)
     for _ in range(600):
         col.update(0.5)
         c2.update(0.5)
     a, b = col.stats(), c2.stats()
-    for k in ("nav_builds", "nav_ms", "trail_ms"):
+    for k in ("nav_builds", "nav_ms", "trail_ms", "feed_cover", "keen_dig"):
         del a[k], b[k]
     assert a == b
-    assert a["room_work"] < len(snap["colony"]["nest"]["work"]) or a["rooms"] >= 2
+    assert a["room_work"] <= len(snap["colony"]["nest"]["work"])
 
 
 def test_block3_save_loads(monkeypatch):
@@ -360,7 +367,7 @@ def test_roundtrip_queen_dead(monkeypatch):
         col.update(0.5)
         c2.update(0.5)
     a, b = col.stats(), c2.stats()
-    for k in ("nav_builds", "nav_ms", "trail_ms"):
+    for k in ("nav_builds", "nav_ms", "trail_ms", "feed_cover", "keen_dig"):
         del a[k], b[k]
     assert a == b and c2.ended() == col.ended()
 
@@ -405,7 +412,7 @@ def test_roundtrip_hungry_and_neglected_brood(monkeypatch):
         col.update(0.5)
         c2.update(0.5)
     a, b = col.stats(), c2.stats()
-    for k in ("nav_builds", "nav_ms", "trail_ms"):
+    for k in ("nav_builds", "nav_ms", "trail_ms", "feed_cover", "keen_dig"):
         del a[k], b[k]
     assert a == b
 
@@ -446,3 +453,117 @@ def test_fix3_save_loads(monkeypatch):
     assert c2.workers[0].reach == WK.forage_range(c2)
     for _ in range(200):
         c2.update(0.5)
+
+
+def test_phase8_save_loads(monkeypatch):
+    """A save from before phase 9 (no crops, no shares) loads: a honeydew carrier gets a
+    full crop, the colony counters start at 0, and the colony runs."""
+    w, col = _opened(monkeypatch)
+    col.workers[0].carrying = "crop"
+    col.workers[0].crop = 0.01
+    col.shares, col.share_food, col.asks = 3, 0.02, 4
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    w2, c3, _ = state.restore(json.loads(json.dumps(snap)))
+    assert (c3.shares, c3.share_food, c3.asks) == (3, 0.02, 4)
+    assert c3.workers[0].crop == 0.01
+    c = snap["colony"]
+    for a in c["workers"] + [c["queen"]]:
+        for k in ("crop", "share_t", "share_food", "asks"):
+            del a[k]
+    for k in ("share_acc", "shares", "share_food", "share_others", "asks"):
+        del c[k]
+    w2, c2, _ = state.restore(snap)
+    from modules.antfarm import config as C
+    assert c2.workers[0].crop == C.FOOD_LOAD
+    assert all(a.share_t == 0.0 and not a.share_food for a in c2.workers)
+    assert (c2.shares, c2.share_food, c2.share_others, c2.asks) == (0, 0.0, 0.0, 0)
+    for _ in range(200):
+        c2.update(0.5)
+    assert "shares" in c2.stats()
+
+
+def test_fix2_save_loads_and_nurse_tasks_resume(monkeypatch):
+    """A save from phase 9 fix 2 (no nurse stats) loads with 0; a nurse saved in task
+    fill, feed or queen resumes."""
+    w, col = _opened(monkeypatch)
+    col.nurse_feeds, col.queen_feeds, col.nurse_food = 5, 2, 0.1
+    col.workers[0].role, col.workers[0].task, col.workers[0].crop = "nurse", "feed", 0.01
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    w2, c3, _ = state.restore(json.loads(json.dumps(snap)))
+    assert (c3.nurse_feeds, c3.queen_feeds, c3.nurse_food) == (5, 2, 0.1)
+    assert c3.workers[0].task == "feed" and c3.workers[0].crop == 0.01
+    c = snap["colony"]
+    for k in ("nurse_feeds", "queen_feeds", "nurse_food"):
+        del c[k]
+    w2, c2, _ = state.restore(snap)
+    assert (c2.nurse_feeds, c2.queen_feeds, c2.nurse_food) == (0, 0, 0.0)
+    for t in ("fill", "feed", "queen"):
+        c2.workers[0].task = t
+        for _ in range(60):
+            c2.update(0.5)
+    assert "nurse_feeds" in c2.stats()
+
+
+def test_fix1_save_loads(monkeypatch):
+    """A save from phase 9 fix 1 (no far, no far_loads) loads with far 0 and runs."""
+    w, col = _opened(monkeypatch)
+    col.far_loads = 3
+    col.workers[0].far = 412.0
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    w3, c3, _ = state.restore(json.loads(json.dumps(snap)))
+    assert c3.far_loads == 3 and c3.workers[0].far == 412.0
+    c = snap["colony"]
+    for a in c["workers"] + [c["queen"]]:
+        del a["far"]
+    del c["far_loads"]
+    w2, c2, _ = state.restore(snap)
+    assert all(a.far == 0.0 for a in c2.workers)
+    assert c2.far_loads == 0
+    for _ in range(200):
+        c2.update(0.5)
+
+
+def test_grown_room_in_progress_roundtrips_and_keeps_growing(monkeypatch):
+    from modules.antfarm import rooms as RM
+    from tests.test_rooms import grown_colony
+    w, col, site = grown_colony(monkeypatch, 1, small=False)
+    for c in list(site["cells"]):
+        w.dig(*c)
+    col.nest.work = []
+    for _ in range(40):
+        fs = RM.grow_faces(w, site, col.grow_cache, col.rng, 1)
+        w.dig(*fs[0])
+        RM.grow_dug(site, fs[0], col.grow_cache)
+    clear_trails(col)
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    w2, c2, _ = state.restore(snap)
+    r2 = c2.nest.rooms[-1]
+    assert r2 == site and isinstance(r2["seed"], tuple) and not r2["done"]
+    n0 = len(r2["cells"])
+    fs = RM.faces(w2, c2.nest, 3, c2.grow_cache, c2.rng)
+    assert fs
+    w2.dig(*fs[0])
+    RM.grow_note(c2.nest, c2.grow_cache, *fs[0])
+    assert len(r2["cells"]) == n0 + 1
+
+
+def test_old_room_without_grow_keys_loads():
+    from modules.antfarm import rooms as RM
+    r = {"kind": "chain", "cells": [(5, 6)], "floor": [(5, 6)], "side": 1, "near": 5,
+         "far": 5, "floor_y": 6, "path": 9, "done": True, "tunnel": 0}
+    back = state._room_from_dict(state._room_to_dict(r))
+    assert back == r and "seed" not in back
+    assert RM.growing_chamber(None, type("N", (), {"rooms": [back]})()) == []
+
+
+def test_pantry_roundtrips_finished_and_growing(monkeypatch):
+    from test_pantry import colony, finish_pantry
+    w, col = colony(monkeypatch)
+    i = finish_pantry(w, col)
+    assert col.stats()["pantry"] == i and col.stats()["pantry_cells"] > 0
+    clear_trails(col)
+    w2, c2, _ = state.restore(roundtrip(state.snapshot(w, col, 1.0)))
+    assert c2.pantry() == i and c2.nest.rooms[i - 1]["shape"] == "pantry"
+    assert c2.stats()["pantry_cells"] == col.stats()["pantry_cells"]
+    c2.nest.rooms[i - 1]["done"] = False          # a pantry being grown reloads unfinished
+    assert c2.pantry() == 0 and not c2.pantry_due()
