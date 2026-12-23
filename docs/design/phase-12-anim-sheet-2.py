@@ -61,7 +61,7 @@ LARVA = [["."] * 7] + S.parse(S.LARVA_FINE_TEXT[2])
 L_UP = edit(LARVA, shift=(range(1, 5), range(4, 7), -1, 0))
 L_SIDE = edit(LARVA, shift=(range(1, 5), range(5, 7), -1, 0))
 WRIGGLE = seq((LARVA, 20), (L_UP, 3), (L_SIDE, 3), (L_UP, 3), (LARVA, 6), (L_UP, 3), (LARVA, 22))
-COC = S.parse(S.COCOON_FINE_TEXT)
+COC = S.parse(S.COCOON_FINE_TEXT0)
 TWITCH = [0] * 40 + [1, 1, 0, 0, -1, 0] + [0] * 14     # x offset per frame
 
 

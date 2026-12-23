@@ -145,8 +145,8 @@ def test_place_fine():
     assert S.place_fine(14, 7, 10, 20, (0, 0)) == (14, 38)
 
 
-def test_brood_and_nanitic_grids():
-    for t in (S.EGG_FINE_TEXT, S.COCOON_FINE_TEXT) + S.LARVA_FINE_TEXT \
+    for t in (S.EGG_FINE_TEXT,) + S.COCOON_FINE_TEXT + S.LARVA_UP_FINE_TEXT + S.LARVA_FINE_TEXT \
+    for t in (S.EGG_FINE_TEXT, S.COCOON_FINE_TEXT0,) + S.COCOON_FINE_TEXT[1:] + S.LARVA_UP_FINE_TEXT) + S.LARVA_FINE_TEXT \
             + S.NANITIC_SIDE_FINE_TEXT + S.NANITIC_E_FINE_TEXT + S.NANITIC_NE_FINE_TEXT:
         assert len({len(r) for r in S.parse(t)}) == 1
     nw = dims(S.parse(S.NANITIC_SIDE_FINE_TEXT[0]))[0]
