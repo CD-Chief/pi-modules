@@ -203,7 +203,7 @@ def test_nurse_feeds_at_larva_pile(monkeypatch):
     w, col, idx = nursing(monkeypatch, 3)
     b = mkbrood("larva", 2.0, idx[0])
     b["fed"] = 0.2
-    col.brood.append(b)
+    col.brood = [b]                 # the fixture's own larvae would come first in the order
     a = col.workers[0]
     a.crop = C.NURSE_CROP
     assert WK.feed_pile(a, col) == idx[0]

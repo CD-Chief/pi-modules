@@ -12,7 +12,7 @@ DAY = C.LIFE_DAY_S
 
 
 def ant(days=0.0, role="idle"):
-    return types.SimpleNamespace(age=days * DAY, role=role)
+    return types.SimpleNamespace(age=days * DAY, role=role, keen=False)
 
 
 def colony(phase="sealed", workers=(), brood=(), opened=False, food=0.0, solid=1.0, items=()):

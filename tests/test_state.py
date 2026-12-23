@@ -110,7 +110,7 @@ def test_roundtrip_mid_brood(monkeypatch):
         col.update(0.5)
         c2.update(0.5)
     a, b = col.stats(), c2.stats()
-    for k in ("nav_builds", "nav_ms", "trail_ms", "feed_cover"):
+    for k in ("nav_builds", "nav_ms", "trail_ms", "feed_cover", "keen_dig"):
         del a[k], b[k]
     assert a == b
     assert [(x.x, x.y) for x in col.workers] == [(x.x, x.y) for x in c2.workers]
@@ -171,8 +171,8 @@ def test_roundtrip_after_opening(monkeypatch):
         col.update(0.5)
         c2.update(0.5)
     a, b = col.stats(), c2.stats()
-    for k in ("nav_builds", "nav_ms", "trail_ms", "feed_cover"):
-        del a[k], b[k]
+    for k in ("nav_builds", "nav_ms", "trail_ms", "feed_cover", "keen_dig"):
+        del a[k], b[k]          # keen_dig: its counters are not saved
     # The trend's last-step marks (_trend_in, _trend_use) are not saved, so the first step
     # after a load misses one step of change: the smoothed rates may differ in the last digit.
     for k in ("food_in_d", "food_use_d"):
@@ -240,7 +240,7 @@ def test_roundtrip_hunger_and_midden(monkeypatch):
         col.update(0.5)
         c2.update(0.5)
     a, b = col.stats(), c2.stats()
-    for k in ("nav_builds", "nav_ms", "trail_ms", "feed_cover"):
+    for k in ("nav_builds", "nav_ms", "trail_ms", "feed_cover", "keen_dig"):
         del a[k], b[k]
     assert a == b
     assert c2.items == col.items
@@ -315,7 +315,7 @@ def test_roundtrip_mid_dig(monkeypatch):
         col.update(0.5)
         c2.update(0.5)
     a, b = col.stats(), c2.stats()
-    for k in ("nav_builds", "nav_ms", "trail_ms", "feed_cover"):
+    for k in ("nav_builds", "nav_ms", "trail_ms", "feed_cover", "keen_dig"):
         del a[k], b[k]
     assert a == b
     assert a["room_work"] <= len(snap["colony"]["nest"]["work"])
@@ -360,7 +360,7 @@ def test_roundtrip_queen_dead(monkeypatch):
         col.update(0.5)
         c2.update(0.5)
     a, b = col.stats(), c2.stats()
-    for k in ("nav_builds", "nav_ms", "trail_ms", "feed_cover"):
+    for k in ("nav_builds", "nav_ms", "trail_ms", "feed_cover", "keen_dig"):
         del a[k], b[k]
     assert a == b and c2.ended() == col.ended()
 
@@ -405,7 +405,7 @@ def test_roundtrip_hungry_and_neglected_brood(monkeypatch):
         col.update(0.5)
         c2.update(0.5)
     a, b = col.stats(), c2.stats()
-    for k in ("nav_builds", "nav_ms", "trail_ms", "feed_cover"):
+    for k in ("nav_builds", "nav_ms", "trail_ms", "feed_cover", "keen_dig"):
         del a[k], b[k]
     assert a == b
 
