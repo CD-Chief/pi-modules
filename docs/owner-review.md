@@ -856,3 +856,12 @@ Logs: `.run-block/logs/overnight-20261223-2008` (git-ignored). Full suite: CI on
 - Files that depend on it: `modules/antfarm/ants.py`, `state.py`, `colony.py`, `workers.py` (the hold), `config.py` (phase 12 block 2 group, `CAM_PREEMPT`), `poses.py`, `render.py`, `sprites.py`.
 - Work to change later: numbers in config, minutes; dropping the hold is one line in `workers.update` plus the renderer test; the saved `emerge` key can stay.
 - Demo: `docs/design/phase-12-block-2.gif` (approved look); the build's screenshot `.screenshots/phase-12-block-2/queen.png`.
+
+## Plan phase 12 block 3, docs/plans/phase-12-block-3.md, 2026-12-23
+
+- Question: how the approved surface look (`docs/design/phase-12-block-3.gif`) runs in the game: how aphids can move at all, what drives the creature leg frames, and the rates.
+- Options seen: (a) aphids drawn as small blits instead of painted into the flora layer, so one can shift and a drop can show; (b) repaint the flora layer on each shift (the most expensive draw path, and 8 sway frames); (c) an overlay on top of the painted aphid (the old pixels stay and smear). Legs: (a) real-clock frames at the sheet's pace while walking; (b) frames by distance travelled (the slow woodlouse would barely move its legs).
+- Chosen: (a) and (a), provisional (overnight). One shifted aphid per cluster at a time, about every 8 s, 1 to 2 s each; a honeydew drop under the aphid nearest a stroking ant in the second half of its stroke; springtail crouch in the last 0.4 s of a rest, antenna twitch otherwise; ladybird wing cases lift now and then while it waits and open fully in the last 0.5 s and in flight; woodlouse and beetle antennae loop while they walk. Why: draw only, no sim or save change, numbers in config.
+- Files that depend on it: `modules/antfarm/sprites.py`, `palette.py` (ladybird wing colour), `poses.py`, `config.py` (phase 12 block 3 group), `render.py`.
+- Work to change later: numbers in config, minutes; putting aphids back into the flora layer is a revert of step 3.
+- Demo: `docs/design/phase-12-block-3.gif` (approved look); the build's screenshot `.screenshots/phase-12-block-3/surface.png`.

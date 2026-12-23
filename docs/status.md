@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-23 (phase 12 block 2 built).
+Updated 2026-12-23 (phase 12 block 3 planned).
 
 ## Where we are
 
@@ -19,10 +19,12 @@ Shrubs, aphids, creatures, wind, traits, brood look; perf and CI runs in decisio
 1. Phase 11 blocks 1 to 8 reviewed (last CI push run 51440146868 green). Open minor: a founding chamber with a full store leaves about 10 px for brood.
 2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Threats are now phase 13.
 3. Phase 12 (small animations) block 1, worker poses (draw only): built on `dev`, `docs/plans/phase-12-block-1.md`. Perf in decisions.md; review round 2: no blocking findings, block done.
-4. Phase 12 block 2, queen and brood (laying pulse, cleaning, tenders, a callow coming out with a 6 s hold, hatch cut with a cooldown): built on `dev`, `docs/plans/phase-12-block-2.md`, review round 1: one blocking finding (two seeded tests re-pinned), fixed in fix 1 (hatch hold off in their fixtures, old values restored); review round 2: no blocking findings (CI run 51457471869 green); block done, one minor left (keen test passes on the timeout, pre-existing). Perf (one run, against block 1): tick 1.098 (0.912), draw1 3.947 (3.481), draw2 4.603 (3.587), CPU 13.63 (11.87): over the 10 percent rule, noise likely (tick moved 20 percent with one early return), recorded in decisions.md. Screenshot strip `.screenshots/phase-12-block-2/queen.png` (the save's queen is dead, so her poses were forced; the farm is crowded, the cocoon and case show). CI push run 51455294488 green after one fix round (first run 51453327472: `emerge` unclassified in state, keen and far-trail fixtures moved by the rng shift; see decisions.md). Light checks only on the Pi; `tests/test_director.py` first test now uses a `dig` event. Block 3 (surface) follows.
+4. Phase 12 block 2, queen and brood (laying pulse, cleaning, tenders, callow with a 6 s hold, hatch cut with a cooldown): `docs/plans/phase-12-block-2.md`, review round 2: no blocking findings (CI run 51457471869 green); block done, one minor left (keen test passes on the timeout, pre-existing). Perf against block 1: tick 1.098 (0.912), draw1 3.947 (3.481), draw2 4.603 (3.587), CPU 13.63 (11.87), noise likely, see decisions.md.
+5. Phase 12 block 3, surface (creature legs and idle moves, aphids shifting as blits, honeydew drop; draw only): planned, `docs/plans/phase-12-block-3.md`. Build next. The last block of phase 12.
 
 ## Open owner decisions
 
+- Phase 12 block 3 plan (provisional, overnight): aphids as blits out of the flora layer, real-clock leg frames, aphid shift and drop rates, springtail crouch and ladybird open times; see `docs/owner-review.md`.
 - Phase 12 block 2 plan (provisional, overnight): 6 s callow hold (saved key `emerge`), hatch cut every 900 sim s at most and preempting, queen cleaning rate, tender and nurse rules; see `docs/owner-review.md`.
 - Phase 12 block 1 plan (provisional, overnight): pose rates and caps (4 animated, 6 low at once), born workers only; see `docs/owner-review.md`.
 - Phase 11 block 8 plan (provisional, overnight): brood heap within 14 cells of the pile anchor (nurses unchanged), eggs wall side; wriggle frames and rates drawn by the builder; see `docs/owner-review.md`.
