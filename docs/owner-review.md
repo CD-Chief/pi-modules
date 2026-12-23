@@ -838,3 +838,12 @@ Commits:
 - 45d25f1 Review phase 11 block 6 round 1: no blocking findings
 
 Logs: `.run-block/logs/overnight-20261223-2008` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
+
+## Plan phase 12 block 1, docs/plans/phase-12-block-1.md, 2026-12-23
+
+- Question: how often and on which ants the approved worker poses show (the look itself is approved: `docs/design/phase-12-block-1.gif`).
+- Options seen: (a) draw-only poses picked by the renderer on a few standing ants in view, capped; (b) poses as sim tasks (clean, groom) that take time from work; (c) every resting ant always low.
+- Chosen: (a), provisional (overnight). At most 4 animated at once (`POSE_MAX`), each standing born worker starts one about every 30 s (`POSE_RATE`, idle 3 to cleaning 2), resting floor ants go low with chance 0.15 per half second check, at most 6 low, 8 to 30 s each; grooming between two resting ants on one floor row 6 to 9 columns apart (`GROOM_P` 0.05). Test workers, nanitics, the queen (block 2) and the back wall get none. Jaws while digging or sharing left out (not in the demo). Why: no balance change, no save change, the cheapest to tune (config numbers only).
+- Files that depend on it: `modules/antfarm/poses.py`, `modules/antfarm/config.py` (phase 12 block 1 group), `modules/antfarm/render.py`.
+- Work to change later: numbers in config, a few minutes; making poses sim tasks would be a new block with a live-save check.
+- Demo: `docs/design/phase-12-block-1.gif` (approved look); the build's screenshot `.screenshots/phase-12-block-1/poses.png`.
