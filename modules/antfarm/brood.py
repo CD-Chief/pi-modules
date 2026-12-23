@@ -571,3 +571,54 @@ def pile_layout(brood, nest):
     for i in sorted(piles):
         out.extend(_layout_one(piles[i], nest, i, pantry))
     return out
+
+
+def anim_on(entry, now):
+    """True while an animation entry (until, kind, start) shows its second frame."""
+    return now < entry[0] and int((now - entry[2]) / C.ANIM_SWAP_S) % 2 == 0
+
+
+def anim_pick(state, items, near, now, rng, gone=()):
+    """Which brood items move: state is a dict kept by the caller, items the pile layout
+    [(item, left, top)] in view, near the worker cells [(x, y)], gone the (left, top) of
+    items taken out of the piles since the last call. Every BROOD_ANIM_CHECK_S a larva may
+    start a wriggle (more when hungry) and a pupa a twitch (on its own, once when a worker
+    comes within TWITCH_NEAR cells, always when an item near it was taken). At most
+    BROOD_ANIM_MAX at a time. Returns {id(item): (until, kind, start)}; rng is not the
+    colony's."""
+    act = state.setdefault("act", {})
+    alive = {id(b) for b, _, _ in items}
+    for k in [k for k, v in act.items() if v[0] <= now or k not in alive]:
+        del act[k]
+    if now < state.get("next", 0.0):
+        return act
+    state["next"] = now + C.BROOD_ANIM_CHECK_S
+    was = state.get("near", set())
+    here = set()
+    for b, left, top in items:
+        k = id(b)
+        st = b["stage"]
+        start = None
+        if st == "larva":
+            p = C.WRIGGLE_RATE * C.BROOD_ANIM_CHECK_S
+            if b.get("hunger", 0.0) >= C.LARVA_DANGER / 2:
+                p *= C.WRIGGLE_HUNGRY
+            if k not in act and rng.random() < p:
+                start = ("wriggle", C.WRIGGLE_S)
+        elif st == "pupa":
+            w, h = sprite_size(b)
+            px, py = (left + w // 2) // 2, (top + h - 1) // 2
+            close = any(abs(wx - px) <= C.TWITCH_NEAR and abs(wy - py) <= C.TWITCH_NEAR
+                        for wx, wy in near)
+            if close:
+                here.add(k)
+            if k in act:
+                continue
+            if any(abs(gx - left) <= 10 and abs(gy - top) <= 10 for gx, gy in gone) \
+                    or (close and k not in was and rng.random() < C.TWITCH_NEAR_P) \
+                    or rng.random() < C.TWITCH_RATE * C.BROOD_ANIM_CHECK_S:
+                start = ("twitch", C.TWITCH_S)
+        if start is not None and len(act) < C.BROOD_ANIM_MAX:
+            act[k] = (now + start[1], start[0], now)
+    state["near"] = here
+    return act

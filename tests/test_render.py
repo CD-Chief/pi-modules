@@ -780,3 +780,29 @@ def test_share_drop_drawn(screen):
     col.version += 1
     r.draw(screen)
     assert len(r.blit_list) == n
+
+
+def test_brood_wriggle_changes_a_frame_only_at_a_swap(screen, monkeypatch):
+    w, col = _sealed_with_brood()
+    col.brood = [{"stage": "larva", "age": 0.0, "fed": 0.0, "pile": 0, "hunger": 0.0}]
+    col.version += 1
+    r = make(w, colony=col)
+    t = [0.0]
+    r.mono = lambda: t[0]
+    monkeypatch.setattr(C, "WRIGGLE_RATE", 1e9)       # a wriggle starts at the first check
+    assert r.draw(screen)                              # builds the pile
+    t[0] = 1.0
+    assert r.draw(screen)                              # a wriggle starts: the up frame
+    assert r.anim_sig
+    b, left, top = r.pile_pos[0]
+    drawn = [pos for s, pos in r.blit_list if s is r.bank.brood_sprite(b, r.light, up=True)]
+    assert drawn == [(left, top - 1)]
+    t[0] = 1.1
+    assert not r.draw(screen)                          # no swap yet: nothing redrawn
+    t[0] = 1.35
+    assert r.draw(screen)                              # back to frame 0
+    monkeypatch.setattr(C, "WRIGGLE_RATE", 0.0)
+    t[0] = 5.0
+    r.draw(screen)
+    t[0] = 6.0
+    assert not r.draw(screen) and not r.anim_sig

@@ -196,6 +196,11 @@ class Renderer:
         self.store_blits = []
         self.drawn_store = None
         self.pile_blits = []
+        self.pile_pos = []           # the pile layout [(item, left, top)] behind pile_blits
+        self.pile_idx = {}           # id(item) -> index in pile_blits
+        self.anim = {}               # brood animation state (brood.anim_pick)
+        self.anim_rng = random.Random((getattr(world, "seed", 0) or 0) + 31)
+        self.anim_sig = ()
         self.scene = None            # the sky layer: gradient and clouds, one cell per pixel
         self.sky_big = None          # the covered part of it scaled 2x, reused
         self.scene_builds = 0
@@ -629,6 +634,8 @@ class Renderer:
             changed = True
         col = self.colony
         ants_changed = col is not None and col.version != self.drawn_version
+        if col is not None and self._anim_update(rect):
+            ants_changed = True
         if col is not None and col.nest is not None and store_view(col) != self.drawn_store:
             ants_changed = True
         if self.show_trails and self._trail_key() != self.trail_key:
@@ -840,6 +847,32 @@ class Renderer:
         out.append((s, (round(fx) - s.get_width() // 2,
                         2 * cr.y + 2 - s.get_height() - round(cr.lift))))
 
+    def _anim_update(self, rect):
+        """Pick the brood items that wriggle or twitch (a few, in view). True when one
+        changed frame since the last call."""
+        col = self.colony
+        act = self.anim.get("act")
+        if not self.pile_pos or not col.brood:
+            if act:
+                act.clear()
+            changed = bool(self.anim_sig)
+            self.anim_sig = ()
+            return changed
+        now = self.mono()
+        if now >= self.anim.get("next", 0.0):
+            vx, vw = rect[0], rect[2]
+            items = [(b, l, t) for b, l, t in self.pile_pos if l < vx + vw and l + 10 > vx]
+            near = [(int(a.x), int(a.y)) for a in col.workers
+                    if a.role != "test" and 2 * a.x < vx + vw + 12 and 2 * a.x + 12 > vx]
+            gone = self.anim.pop("gone", [])
+            BR.anim_pick(self.anim, items, near, now, self.anim_rng, gone)
+            act = self.anim["act"]
+        sig = tuple(sorted((k, BR.anim_on(e, now)) for k, e in (act or {}).items() if BR.anim_on(e, now)))
+        if sig != self.anim_sig:
+            self.anim_sig = sig
+            return True
+        return False
+
     def _build_blits(self):
         """Sprites at screen pixels (the world is drawn 2x)."""
         col, bank = self.colony, self.bank
@@ -871,10 +904,25 @@ class Renderer:
             self.pile_key = key
             if col.brood:
                 BR.dress(col.brood, col.look_rng)
+            pos = pile_layout(col.brood, col.nest) if col.brood and col.nest is not None else []
+            old = {id(b): (left, top) for b, left, top in self.pile_pos}
+            new = {id(b) for b, _, _ in pos}
+            self.anim.setdefault("gone", []).extend(v for k, v in old.items() if k not in new)
+            self.pile_pos = pos
+            self.pile_idx = {id(b): j for j, (b, _, _) in enumerate(pos)}
             self.pile_blits = [(bank.brood_sprite(b, self.light), (left, top))
-                               for b, left, top in pile_layout(col.brood, col.nest)] \
-                if col.brood and col.nest is not None else []
+                               for b, left, top in pos]
+        base = len(out)
         out.extend(self.pile_blits)
+        act = self.anim.get("act")
+        if act:
+            now = self.mono()
+            for k, e in act.items():
+                j = self.pile_idx.get(k)
+                if j is not None and BR.anim_on(e, now):
+                    b, left, top = self.pile_pos[j]
+                    out[base + j] = (bank.brood_sprite(b, self.light, up=b["stage"] == "larva"),
+                                     (left, top - 1))
         ants = col.workers if col.queen.phase == "dead" else col.workers + [col.queen]
         sf = self.world.surface
         for a in ants:

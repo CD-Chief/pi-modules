@@ -290,3 +290,90 @@ def test_stage_groups_and_heap_near_anchor():
     lar = mean(lambda b: b["stage"] == "larva" and not b["stray"])
     assert egg > pup > lar                       # the wall is at the right for side 1
     assert (2 * ax + 1 - pup) / 2 <= C.HEAP_NEAR + 1
+
+
+# ---- step 4: a little life ----
+
+class FakeRng:
+    def __init__(self, v):
+        self.v = v
+
+    def random(self):
+        return self.v
+
+
+def _lay(items, step=20):
+    return [(b, 100 + step * i, 100) for i, b in enumerate(items)]
+
+
+def _larvae(n, hunger=0.0):
+    return [{"stage": "larva", "age": 0.0, "hunger": hunger} for _ in range(n)]
+
+
+def test_never_more_than_three_animated():
+    items = _lay(_larvae(20) + [{"stage": "pupa", "age": 0.0}] * 5)
+    st = {}
+    act = B.anim_pick(st, items, [], 0.0, FakeRng(0.0))
+    assert len(act) == C.BROOD_ANIM_MAX == 3
+    for i in range(1, 40):
+        act = B.anim_pick(st, items, [], i * 0.5, FakeRng(0.0))
+        assert len(act) <= 3
+
+
+def test_twitch_starts_when_a_worker_is_near_only():
+    p = {"stage": "pupa", "age": 0.0, "shape": 0}
+    items = _lay([p])
+    left, top = items[0][1:]
+    cell = ((left + 4) // 2, (top + 3) // 2)
+    rng = FakeRng(0.2)       # under TWITCH_NEAR_P, over the spontaneous rate
+    assert B.anim_pick({}, items, [], 0.0, rng) == {}
+    assert B.anim_pick({}, items, [(cell[0] + 9, cell[1])], 0.0, rng) == {}
+    act = B.anim_pick({}, items, [(cell[0] + 3, cell[1] - 3)], 0.0, rng)
+    assert [e[1] for e in act.values()] == ["twitch"]
+    # once per visit: a worker that stays does not twitch it again
+    st = {}
+    B.anim_pick(st, items, [cell], 0.0, rng)
+    assert B.anim_pick(st, items, [cell], 5.0, rng) == {}
+
+
+def test_twitch_when_a_neighbour_was_taken():
+    items = _lay([{"stage": "pupa", "age": 0.0}])
+    left, top = items[0][1:]
+    assert B.anim_pick({}, items, [], 0.0, FakeRng(0.9), gone=[(left + 6, top - 3)])
+    assert not B.anim_pick({}, items, [], 0.0, FakeRng(0.9), gone=[(left + 30, top)])
+
+
+def test_hungry_larvae_wriggle_more():
+    def starts(hunger, seed):
+        rng, st, n, prev = random.Random(seed), {}, 0, set()
+        items = _lay(_larvae(1, hunger))
+        for i in range(1000):
+            act = B.anim_pick(st, items, [], i * 0.5, rng)
+            cur = set(act)
+            n += len(cur - prev)
+            prev = cur
+        return n
+    fed = starts(0.0, 1)
+    hungry = starts(C.LARVA_DANGER, 1)
+    assert hungry > fed * 1.5 and fed > 0
+
+
+def test_frames_swap_every_swap_s_and_return():
+    st = {}
+    items = _lay(_larvae(1))
+    act = B.anim_pick(st, items, [], 10.0, FakeRng(0.0))
+    e = next(iter(act.values()))
+    assert e[1] == "wriggle" and e[0] == pytest.approx(10.0 + C.WRIGGLE_S)
+    seen = [B.anim_on(e, 10.0 + k * 0.1 + 0.01) for k in range(14)]
+    assert seen[:3] == [True] * 3 and seen[3:6] == [False] * 3 and seen[6:9] == [True] * 3
+    assert not B.anim_on(e, 10.0 + C.WRIGGLE_S + 0.01)
+    assert not B.anim_pick(st, items, [], 12.0, FakeRng(0.9))      # expired and dropped
+
+
+def test_removed_item_drops_out():
+    items = _lay(_larvae(2))
+    st = {}
+    B.anim_pick(st, items, [], 0.0, FakeRng(0.0))
+    assert len(st["act"]) == 2
+    B.anim_pick(st, items[:1], [], 0.1, FakeRng(0.9))
+    assert list(st["act"]) == [id(items[0][0])]
