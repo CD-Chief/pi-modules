@@ -44,6 +44,11 @@ def room_field(col, i):
         (x, y, 0) for x, y in floor if world.walk[y * C.GRID_W + x]])
 
 
+def store_field(col):
+    """Nav field to the store: the pantry floor once it is finished, else the founding chamber."""
+    return room_field(col, col.pantry())
+
+
 def hunger_step(a, dt):
     """Hunger rises over STARVE_D base days: --brood-speed does not make workers hungrier."""
     a.hunger = min(1.0, a.hunger + dt / (C.STARVE_D * C.LIFE_DAY_BASE))
@@ -336,9 +341,9 @@ def _start_nurse(a, col):
 
 
 def _fill(a, dt, col):
-    """At the store (the founding chamber) take a crop of NURSE_CROP from colony.food. A
+    """At the store (the pantry once finished, else the founding chamber) take a crop of NURSE_CROP from colony.food. A
     crop for the queen alone leaves FOOD_SPARE behind for the larvae."""
-    f = chamber_field(col)
+    f = store_field(col)
     if not arrived(col.world, f.dist, a.x, a.y):
         a.seek(dt, col.world, col.rng, f.dist, a.speed)
         return
@@ -869,7 +874,7 @@ def _run_forage(a, dt, col):
         _run_prey(a, dt, col)
     else:
         if a.task == "home" and a.carrying is not None:
-            f = chamber_field(col)
+            f = store_field(col)
             if arrived(world, f.dist, a.x, a.y):
                 if a.carrying == "prey" and a.prey_left <= 0 \
                         and col.food >= C.FOOD_MAX * 0.25 and hungry_larvae(col):
@@ -895,7 +900,7 @@ def _run_forage(a, dt, col):
                 if a.hunger >= C.EAT_AT and can_eat(col):
                     eat(a, col)
             else:
-                # Food goes to the founding chamber first, then the ant walks on to its room.
+                # Food goes to the store first, then the ant walks on to its room.
                 # On the way it lays trail on the cells above ground it steps on.
                 lay = a.carrying in FOOD_CARRIES
                 if lay:
