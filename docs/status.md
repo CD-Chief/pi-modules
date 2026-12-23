@@ -17,7 +17,7 @@ Open minors: draw2 noise in block 1, beetle turns same-way ants, no in-world cre
 
 ## Next
 
-1. Phase 11 block 7 (colony traits: `lay_pace`, `scout_p`, `trip_len`, `keen_share`; lifecycle levels rule 30 percent) is built: `docs/plans/phase-11-block-7.md`, next `/review-block`. Every block of phase 11 is built. CI push run 51429255853 green; lifecycle run dispatched, id 51430336857 (the review judges it). Live-save run: born 101, `food_in_d` 1.58, hunger deaths 0, `dead_larvae` 1 (decisions).
+1. Phase 11 block 7 (colony traits: `lay_pace`, `scout_p`, `trip_len`, `keen_share`; lifecycle levels rule 30 percent) is built and reviewed (round 1, no blocking findings): `docs/plans/phase-11-block-7.md`. Every block of phase 11 is done. CI push run 51430396204 green; lifecycle run 51430336857 passed all rules (halves differ 25 percent, need under 30). One minor: stale lifecycle lines in this page. Live-save run: born 101, `food_in_d` 1.58, hunger deaths 0, `dead_larvae` 1 (decisions).
 2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Phase 12 (small animations, owner 2026-12-23) only when the owner asks; threats are now phase 13.
 
 ## Open owner decisions

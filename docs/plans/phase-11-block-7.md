@@ -104,12 +104,13 @@ None: block 7 is the last block of phase 11. After its review, phase 11 is done;
 
 ## Next steps
 
+Review round 1: no blocking findings (`docs/plans/phase-11-block-7-review.md`). Phase 11 is done. The merges of phases 10 and 11 to `main` wait for the owner; device checks are in `docs/owner-todo.md`.
+
+When the owner is ready (phase 10 first, then phase 11; check `gh run list --branch dev --limit 3` is green):
+
 ```
-/clear
+git checkout main && git merge --no-ff dev -m "Merge dev into main"
 ```
 ```
-/model opus
-```
-```
-/review-block docs/plans/phase-11-block-7.md
+git checkout dev
 ```
