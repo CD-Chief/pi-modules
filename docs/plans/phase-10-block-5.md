@@ -126,14 +126,8 @@ Yes (step 6): keen diggers change who digs and so who forages and nurses; hardne
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-10-block-5.md
-```
-```
-pwsh scripts/run-block.ps1 docs/plans/phase-10-block-5.md -OpusEffort medium
-```
-```
-setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-10-block-5.md -NoQuestions -OpusEffort medium > .run-block/phase-10-block-5.log 2>&1 &
+/review-block docs/plans/phase-10-block-5.md
 ```

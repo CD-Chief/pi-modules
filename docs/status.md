@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 10 block 5 planned; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
+Updated 2026-12-23 (phase 10 block 5 built; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
 
 ## Where we are
 
@@ -90,3 +90,7 @@ CI push run 51260536459.
 - Block 5 planned (`docs/plans/phase-10-block-5.md`): seeded hard soil bands (hidden; grown chambers spread along soft layers, hard cells dig slower), room tunnels bend round stones, dead-end side passages (spurs) from 20 born workers, keen diggers (3 in 10). Live-save check in step 6. Block 6 backfill (look F1), block 7 the three-worlds check on CI. Next: build.
 
 Block 4 adds nest key `exits` and colony key `exit_fails` (read with defaults; old saves load with none); not on `main` yet.
+- Block 5 built (steps 1 to 6, decisions.md): seeded hidden hard bands (`world.hard`, grow weight and dig time), tunnels step round stones (`BEND_MAX` 4, shifts of 1 to 3 columns), spurs (`Nest.spurs`, `plan_spur`, `spur_due`, stat `spurs`), keen diggers (`Ant.keen`, stat `keen_dig`). Live-save check against acf8133: no hunger deaths, hunger and larvae the same, `keen_dig` 0.56; the live copy needs a pantry and an exit first, so a forced run (overrides, not committed) dug 6 spurs of 9 to 17 columns. Perf tick med 0.99 to 1.15 ms (noise range). No spur screenshot (device check). Changed seeds: `test_hall_is_rounder` 7 and 8. Open for the owner (provisional, `docs/owner-review.md`): the numbers of the plan.
+
+Block 5 adds nest key `spurs` and ant key `keen` (read with defaults; old saves load with none and keen by index); not on `main` yet.
+

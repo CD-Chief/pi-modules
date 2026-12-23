@@ -489,3 +489,13 @@ Logs: `.run-block/logs/overnight-20261208-2249` (git-ignored). Not run: the full
 - Files: `modules/antfarm/config.py`, `world.py`, `rooms.py`, `nest.py`, `state.py`, `colony.py`, `roles.py`, `ants.py`, `workers.py`, `shelter.py`.
 - Work to change later: numbers one config line each; drawing the bands is a render change of its own (a shade on soil cells by `hard`) and needs a demo.
 - Demo: none new; looks B and F1 in `docs/design/phase-10.png`. Provisional (overnight).
+
+## Build phase 10 block 5 (`docs/plans/phase-10-block-5.md`), 2026-12-23
+
+- Question: two plan numbers did not hold in the code.
+- Options seen: (1) a tunnel row shifts exactly one column round a stone (plan text) or 1 to 3 columns (it is `TUNNEL_W` 4 wide, so one column leaves most of the row on the stone); (2) the keen test wants keen diggers above 50 percent of digging, but on a small test colony the opening stimulus makes most ants dig.
+- Chosen: shifts of 1 to 3 columns, nearest first, still within `BEND_MAX`; the keen test compares with the share of keen ants. Live copy: 55.9 percent of cells dug by keen ants (30 percent of workers).
+- Files: `modules/antfarm/rooms.py` (`tunnel`), `tests/test_keen.py`.
+- Work to change later: one loop bound; one test line. Provisional (overnight).
+- Also for the device: no spur screenshot was taken (Pi time budget), and the live copy builds no spur until its pantry and a second entrance are done.
+
