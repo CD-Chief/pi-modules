@@ -798,6 +798,11 @@ class Colony:
             self.events.emit("exit", e["x0"], min(y for _, y in e["cells"]))
             self.version += 1
             changed = True
+        sp = self.spur_digging()
+        if sp is not None and not n.work:
+            sp["done"] = True
+            self.version += 1
+            changed = True
         if n.work or RM.growing(n) is not None:
             return changed
         pantry = self.pantry_due()
@@ -812,14 +817,14 @@ class Colony:
                 return True
             self.exit_fails += 1
         if len(n.rooms) >= C.ROOM_MAX and not pantry:
-            return changed
+            return self.spur_check() or changed
         small = False
         if not pantry and RM.crowd(self) <= C.ROOM_FILL:
             # A young nest has no finished room yet: its pupae get a small one of their own.
             if self.finished() or not any(
                     b["stage"] == "pupa" or (b["stage"] == "larva" and b["fed"] >= 1.0)
                     for b in self.brood):
-                return changed
+                return self.spur_check() or changed
             small = True
         site = RM.plan_room(w, n, self.rng, small, pantry)
         if site is None:
@@ -831,6 +836,45 @@ class Colony:
         if not n.work:
             site["done"] = True
         return True
+
+    def spur_check(self):
+        """A short dead-end side passage, with chance SPUR_P per check once the colony has
+        room enough (the caller returns before planning a room). True when one is planned."""
+        n = self.nest
+        if not self.spur_due() or self.rng.random() >= C.SPUR_P:
+            return False
+        sp = RM.plan_spur(self)
+        if sp is None:
+            return False
+        n.spurs.append(sp)
+        n.work = [c for c in sp["cells"] if diggable(self.world, *c)]
+        if not n.work:
+            sp["done"] = True
+        self.version += 1
+        return True
+
+    def spur_due(self):
+        """Open nest, nothing being dug, born workers enough, room for another spur, and no
+        room needed now."""
+        n = self.nest
+        if n is None or not n.opened or n.work or len(n.spurs) >= C.SPUR_MAX \
+                or self.spur_digging() is not None or self.exit_digging() is not None \
+                or RM.growing(n) is not None or any(not r["done"] for r in n.rooms):
+            return False
+        if self.pantry_due() or self.exit_due():
+            return False
+        if len(n.rooms) < C.ROOM_MAX and RM.crowd(self) > C.ROOM_FILL:
+            return False
+        born = sum(1 for a in self.workers if a.role != "test")
+        return born >= C.SPUR_AT
+
+    def spur_digging(self):
+        """The spur being dug, or None."""
+        if self.nest is not None:
+            for sp in self.nest.spurs:
+                if not sp["done"]:
+                    return sp
+        return None
 
     def exit_due(self):
         """Open nest, room for another exit, none being dug, enough born workers."""
@@ -1377,14 +1421,15 @@ class Colony:
                     "room_work": 0, "room_fails": self.room_fails,
                     "pupae_moved": self.pupae_moved, "crowd": 0.0, "room_grow": 0,
                     "pantry": 0, "pantry_cells": 0, "exits": 0,
-                    "exit_fails": self.exit_fails}
+                    "exit_fails": self.exit_fails, "spurs": 0}
         return {"rooms": sum(1 for r in n.rooms if r["done"]),
                 "room_cells": RM.room_cells(n, self.world), "room_need": RM.room_need(self),
                 "room_work": len(n.work), "room_fails": self.room_fails,
                 "pupae_moved": self.pupae_moved, "crowd": round(RM.crowd(self), 2),
                 "room_grow": len(RM.growing_chamber(self.world, n)),
                 "pantry": self.pantry(), "pantry_cells": self.pantry_cells(),
-                "exits": len(n.open_exits()), "exit_fails": self.exit_fails}
+                "exits": len(n.open_exits()), "exit_fails": self.exit_fails,
+                "spurs": sum(1 for sp in n.spurs if sp["done"])}
 
     def refuse_stats(self):
         born = [a for a in self.workers if a.role != "test"]
