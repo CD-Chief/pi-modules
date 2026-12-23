@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 10 block 5 built; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
+Updated 2026-12-23 (phase 10 block 6 planned; block 5 done; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
 
 ## Where we are
 
@@ -71,7 +71,7 @@ Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by i
 
 ## Open owner decisions
 
-All in `docs/owner-review.md`. Provisional (overnight): phase 9 fix 4, two tries at most and the nurse stimulus as the lever; try 1 failed the halves (29 percent) and the safety limit (121). Phase 9 block 3: the carrier feeds prey itself, tender counts, queen walk timing, early pupa room, heap rows. Phase 10 block 1: chamber sizes, gallery depth, crowding levels, `ROOM_ANT` 16, `ROOM_MAX` 10, `ROOM_PATH_MAX` 220, `GROW_EXP` 4. Phase 10 block 2: queen move at 20 workers to a hall 15 rows deeper, warm at 20 degrees and sun 0.5 (cool under 15 or sun 0.15), warm gallery within 45 rows, 12 items, offline temperature model. Phase 10 block 3: pantry at 15 workers, 12 by 3 half size, shortest path, one over `ROOM_MAX`, no resting in it, 28-pellet heap; the block split. Phase 10 block 5: bands hidden, band and bend numbers, spurs (20 workers, at most 6, 15 percent a check), keen diggers 3 in 10, the split into blocks 5 to 7. Phase 10 block 4: exits at 40 and 55 workers, from any finished room, 30 rows deep and 30 columns apart at most and least, 2-cell shaft, cones up to 3 rows, plugged in storms, forage measured from the founding entrance.
+All in `docs/owner-review.md`. Provisional (overnight): phase 9 fix 4, two tries at most and the nurse stimulus as the lever; try 1 failed the halves (29 percent) and the safety limit (121). Phase 9 block 3: the carrier feeds prey itself, tender counts, queen walk timing, early pupa room, heap rows. Phase 10 block 1: chamber sizes, gallery depth, crowding levels, `ROOM_ANT` 16, `ROOM_MAX` 10, `ROOM_PATH_MAX` 220, `GROW_EXP` 4. Phase 10 block 2: queen move at 20 workers to a hall 15 rows deeper, warm at 20 degrees and sun 0.5 (cool under 15 or sun 0.15), warm gallery within 45 rows, 12 items, offline temperature model. Phase 10 block 3: pantry at 15 workers, 12 by 3 half size, shortest path, one over `ROOM_MAX`, no resting in it, 28-pellet heap; the block split. Phase 10 block 5: bands hidden, band and bend numbers, spurs (20 workers, at most 6, 15 percent a check), keen diggers 3 in 10, the split into blocks 5 to 7. Phase 10 block 6: spurs only backfilled, idle 5 colony days, 5 percent a check, one cell per 45 s, abstract spoil, filled spurs leave the list. Phase 10 block 4: exits at 40 and 55 workers, from any finished room, 30 rows deep and 30 columns apart at most and least, 2-cell shaft, cones up to 3 rows, plugged in storms, forage measured from the founding entrance.
 
 Phase 10 block 1 adds room keys `seed`, `shape`, `half`, `target`, `near_y`, `far_y` (read by absence; old rooms have none); not on `main` yet.
 
@@ -95,4 +95,4 @@ Block 4 adds nest key `exits` and colony key `exit_fails` (read with defaults; o
 CI push run 51273292925 green (first push run 51270530360 failed 9 tests, fixed in 23c0e41). Review round 1 (`docs/plans/phase-10-block-5-review.md`, 2026-12-23): no blocking findings, 3 minor (hardness origin lost on reload of a carried world, no spur screenshot, used spur starts not filtered); block done.
 
 Block 5 adds nest key `spurs` and ant key `keen` (read with defaults; old saves load with none and keen by index); not on `main` yet.
-
+- Block 6 planned (`docs/plans/phase-10-block-6.md`, look F1): spurs idle for 5 colony days are now and then packed with spoil by diggers, one cell per 45 sim s from the tip inward, never a cell with an ant at or past it, never a keep, shaft, room or exit cell; a filled spur leaves `nest.spurs`; stat `backfills`. No live-save check (no balance change). Next: build. Block 7 (phase check on CI) after it.

@@ -499,3 +499,12 @@ Logs: `.run-block/logs/overnight-20261208-2249` (git-ignored). Not run: the full
 - Work to change later: one loop bound; one test line. Provisional (overnight).
 - Also for the device: no spur screenshot was taken (Pi time budget), and the live copy builds no spur until its pantry and a second entrance are done.
 
+
+## Plan phase 10 block 6 (`docs/plans/phase-10-block-6.md`), 2026-12-23
+
+- Question: what "galleries unused for a long time are slowly backfilled now and then" (roadmap, phase 10) covers, and its numbers.
+- Options seen: fill spurs only (dead ends, nothing points at them) or also unused rooms (removing a room shifts the home, exit, spur and pile indexes, a larger change); the fill material abstract like the storm plug, carried grains from the mound, or the spoil of fresh digging dropped in the spur (no fill once digging stops); idle times from 2 to 5 colony days; filled spurs kept in the list (it grows for good) or removed (a new spur can be cut).
+- Chosen: spurs only; idle 5 colony days (4320 sim s) with no ant, queen or item on them; a 5 percent chance per 30 s room check; one cell every 45 sim s packed by a digger (stimulus 0.3), tip first, upper before floor, never a cell with an ant at or past it; abstract spoil in the shade of the soil round it (look F1); a filled spur leaves the list, so spurs come and go. Why: the safest form of the rule (a dead end filled from its tip never cuts a path), the plug's pattern, every number one config line.
+- Files: `modules/antfarm/config.py`, `colony.py`, `state.py`, `world.py`, `roles.py`, `workers.py`.
+- Work to change later: numbers one config line each; backfilling rooms is a block of its own (index remapping).
+- Demo: none new; look F1 in `docs/design/phase-10.png`. Provisional (overnight).
