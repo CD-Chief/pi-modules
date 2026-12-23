@@ -62,6 +62,9 @@ def hunger_step(a, dt):
 
 def update(a, dt, col):
     """Run one worker's task. True when anything drawn changed."""
+    if a.emerge > 0:
+        a.emerge = max(0.0, a.emerge - dt)      # a new worker stands still while it comes out
+        return False
     before = _snap(a)
     a.role_t -= dt
     if a.held is not None:

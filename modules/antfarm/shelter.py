@@ -102,7 +102,7 @@ def _recruit(col, task):
     if n <= 0:
         return
     ex, ey = _place(col)
-    free = [a for a in born if a.carrying is None and a.held is None
+    free = [a for a in born if a.carrying is None and a.held is None and a.emerge <= 0
             and a.task not in ("eat", "plug", "unplug")]
     free.sort(key=lambda a: max(abs(a.x - ex), abs(a.y - ey)))
     for a in free[:n]:

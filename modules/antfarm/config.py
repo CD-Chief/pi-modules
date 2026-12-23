@@ -398,7 +398,7 @@ CAM_EVENTS = {
 }
 CAM_EVENTS_MAX = 24
 CAM_MERGE_CELLS = 24     # same kind this close in cells, on both axes, is one event
-CAM_PREEMPT = ("end", "arrive", "drop", "storm")   # cut in without waiting for the hold
+CAM_PREEMPT = ("end", "arrive", "drop", "storm", "hatch")   # cut in without waiting for the hold
 
 # The auto director (sim s unless noted)
 CAM_HOLD_S = 20.0        # a shot lasts at least this
@@ -594,3 +594,9 @@ POSE_LOW_S = (8.0, 30.0)  # s a low rest lasts
 GROOM_CELLS = 9           # farthest columns apart for a groom pair
 GROOM_P = 0.05            # per check, a resting floor ant with a partner starts grooming
 POSE_MARGIN_PX = 16       # frame px around the view where poses may start
+
+# phase 12 block 2, queen and brood (provisional overnight)
+EMERGE_S = 6.0            # sim s a new worker stands still while it comes out of its cocoon
+HATCH_CAM_S = 900.0       # sim s between hatch events for the director
+QPOSE_RATE = 1 / 40       # per s, a resting queen starts cleaning her antenna
+NURSE_CELLS = 6           # farthest columns ahead of a callow for a nurse that tears the silk

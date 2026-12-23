@@ -435,6 +435,7 @@ class Colony:
         self.wash_acc = 0.0
         self.brood = []
         self.born = 0
+        self.hatch_cam_t = float("-inf")     # sim s of the last hatch cut (runtime only)
         self.brood_acc = 0.0
         self.brood_rev = 0        # bumped on every drawn brood change (not saved)
         self.food = 0.0
@@ -652,9 +653,12 @@ class Colony:
             a.liberty = (self.born * 0.618034) % 1.0 * C.PHER_LIBERTY_MAX
             a.side = 1 if self.born % 2 == 0 else -1
             a.keen = (self.born * C.KEEN_STEP + 0.5) % 1 < self.traits["keen_share"]
+            a.emerge = C.EMERGE_S
             self.workers.append(a)
             self.born += 1
-            self.events.emit("hatch", x, y)
+            if self.events.t - self.hatch_cam_t >= C.HATCH_CAM_S:
+                self.hatch_cam_t = self.events.t
+                self.events.emit("hatch", x, y, a)
             self.add_refuse("case", x, y, False)
 
     # Death and refuse

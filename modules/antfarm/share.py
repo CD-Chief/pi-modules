@@ -60,7 +60,7 @@ def step(col, dt):
         return False
     surf = col.world.surface
     ants = [a for a in col.workers
-            if a.role != "test" and a.share_t <= 0 and a.held is None
+            if a.role != "test" and a.share_t <= 0 and a.held is None and a.emerge <= 0
             and a.task not in ("plug", "unplug") and a.y >= surf[a.x]]
     if len(ants) < 2:
         return False

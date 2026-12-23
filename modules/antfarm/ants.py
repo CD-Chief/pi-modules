@@ -88,7 +88,7 @@ class Ant:
                  "task", "timer", "target", "carrying", "role", "role_t",
                  "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait", "prev_n",
                  "reach", "side", "crop", "share_t", "share_food", "asks", "far", "prey_left", "keen",
-                 "climb", "perch", "climb_to", "climb_t")
+                 "climb", "perch", "climb_to", "climb_t", "emerge")
 
     def __init__(self, kind, x, y, heading, base_speed, rng, world=None):
         self.kind = kind
@@ -125,6 +125,7 @@ class Ant:
         self.far = 0.0          # scout: cells out before it takes food; 0 means not a scout (phase 9 fix 2)
         self.side = 0           # +1 or -1: the side of the entrance it forages (0 unset)
         self.crop = 0.0         # food units of honeydew in its crop (phase 9)
+        self.emerge = 0.0       # sim s left standing still after hatching
         self.share_t = 0.0      # sim s left standing still in a share or an ask
         self.share_food = False  # the share passes food (False: an empty ask)
         self.asks = 0           # nestmates it may still ask on this trip to eat
