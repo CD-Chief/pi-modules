@@ -99,6 +99,32 @@ def test_settled_cap_and_fluff_never_settles(screen):
     assert all(it[2] != "settled" or it[5] >= 100.0 + 5 * 0.01 for it in d.items)
 
 
+def _leaf_x_after(secs, hz, monkeypatch, step):
+    monkeypatch.setattr(C, "DRIFT_STEP_S", step)
+    w = W.World(42)
+    d, clk = make_drift(w)
+    leaf = [900.0, 300.0, "leaf", 0, 0.0, 0.0]
+    d.items.append(leaf)
+    d.step(w, 1.0, VIEW)
+    n = 0
+    for _ in range(int(secs * hz)):
+        clk.t += 1.0 / hz
+        n += bool(d.step(w, 1.0, VIEW))
+    return leaf[0], n
+
+
+def test_drift_moves_five_times_a_second(screen, monkeypatch):
+    _, n = _leaf_x_after(1.0, 30, monkeypatch, C.DRIFT_STEP_S)
+    assert 4 <= n <= 6
+
+
+def test_drift_distance_per_second_unchanged(screen, monkeypatch):
+    x0 = 900.0
+    a, _ = _leaf_x_after(4.0, 30, monkeypatch, 0.2)
+    b, _ = _leaf_x_after(4.0, 30, monkeypatch, 0.0)
+    assert abs((a - x0) - (b - x0)) <= 0.05 * (b - x0)
+
+
 def test_stream_apart_from_random_module(screen):
     w = W.World(42)
     random.seed(11)

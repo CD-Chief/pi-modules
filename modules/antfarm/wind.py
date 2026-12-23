@@ -125,8 +125,10 @@ class Drift:
         changed in the view, so the frame must be drawn."""
         vx, vy, vw, vh = view
         now = self.mono()
-        dt = 0.0 if self.last is None else max(0.0, min(0.2, now - self.last))
-        self.last = now
+        move = self.last is None or now - self.last >= C.DRIFT_STEP_S - 1e-6
+        dt = 0.0 if self.last is None else max(0.0, min(0.4, now - self.last))
+        if move:
+            self.last = now
         surf = world.surface
         S = C.SCALE
         edge = len(surf) * S
@@ -144,13 +146,16 @@ class Drift:
                         redraw = True
                 keep.append(it)
                 continue
+            if not move:
+                keep.append(it)
+                continue
             if vx - 8 <= it[0] <= vx + vw and vy - 8 <= it[1] <= vy + vh:
                 redraw = True                  # it was on screen: its old pixels need clearing
             ex, dn = C.LEAF_PX_S if kind == "leaf" else C.FLUFF_PX_S
             it[0] += ex * max(wind, 0.2) * dt
             it[1] += dn * dt
             it[4] += dt * 2.0
-            it[1] += math.sin(it[4]) * 0.4
+            it[1] += math.sin(it[4]) * 0.4 * min(dt, 0.2) / 0.2
             if it[0] >= edge or it[0] > vx + vw + camera.SCREEN_W:
                 continue
             if kind == "leaf":
