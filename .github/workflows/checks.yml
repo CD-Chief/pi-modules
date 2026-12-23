@@ -64,7 +64,7 @@ jobs:
   soak:
     if: >-
       github.event_name == 'schedule' ||
-      (github.event_name == 'workflow_dispatch' && inputs.job != 'lifecycle') ||
+      (github.event_name == 'workflow_dispatch' && inputs.job == 'soak') ||
       (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-24.04-arm
     container: debian:bookworm

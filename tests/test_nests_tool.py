@@ -127,3 +127,27 @@ def test_judge_exit_codes(tmp_path):
         dirs.append(str(d))
     assert nests.judge(dirs) == 0
     assert nests.main(["x", "judge", dirs[0]]) == 2
+
+
+def test_same_signature_but_low_overlap_passes():
+    # same shapes and heights, jaccard 0 (under JACCARD_LOW): different worlds
+    assert names([good(1), good(2, 500), good(3, 900)])["different"]
+
+
+def test_overlap_between_low_and_max_needs_a_new_signature():
+    a, b = good(1), good(2, 40)          # jaccard 60/140 = 0.43: same signature fails
+    assert not names([a, b])["different"]
+    b = good(2, 40, heights=(6, 7))
+    assert names([a, b])["different"]
+
+
+def test_camera_is_one_line_in_frame_pixels(monkeypatch, capsys, world):
+    import main
+    nest = SimpleNamespace(x0=299, x1=301)
+    monkeypatch.setattr(nests, "load", lambda d: (world, nest, []))
+    assert nests.main(["nests.py", "camera", "x"]) == 0
+    out = capsys.readouterr().out
+    assert len(out.strip().splitlines()) == 1
+    z, x, y = (int(v) for v in out.strip().split(","))
+    assert z == 1 and x == 300 * C.SCALE + C.SCALE // 2
+    assert main.parse_args(["--camera", out.strip()]).camera

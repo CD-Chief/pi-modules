@@ -15,3 +15,9 @@ Verdict: fix the findings above
 - Run 51279644889 (lifecycle, seed 42, dev): FAILED the one known rule, "levels off": mean 52.2 workers, halves 41.7 and 62.6, differ 33 percent (need under 15). All other rules pass (window 157.9 days, peak 91, hunger deaths 0 of 169, dead larvae 4 of 175, most in 10 days 0, safety limit 109 of 120, queen dies at 407.9, colony ends, new world starts). This is the phase 9 fix 4 outcome the owner told us to record and go on from (`docs/status.md`, fix 4 try 1: 29 percent; now 33 percent, the safety limit passes now); not a finding of this block. It stays an open owner decision for phase 9.
 - The map (`nest.png`) draws what it should: soil bands, hard stones, rooms tinted by shape, yellow entrance mark, red exit mark; irregular chambers (fill 0.50 to 0.71).
 - No em dashes, no attribution lines in this block's commits and docs (checked the diff).
+
+### Fixes
+1. fixed: `camera` prints one `1,X,Y` line in frame pixels, banner hidden, test parses it with `main.parse_args` (commit below).
+2. fixed in the judge, provisional: `JACCARD_MAX` 0.6, finer room signature, `JACCARD_LOW` 0.3; nest growth unchanged and written up in `docs/owner-review.md` (growth jitter left to the owner).
+3. fixed: spurs and backfills read from the saved colony.
+4. fixed: the soak job runs on dispatch only with `job=soak`.

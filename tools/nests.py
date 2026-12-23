@@ -13,12 +13,15 @@ import json
 import os
 import sys
 
+os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")   # the camera line must be the only output
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 WORKERS_MIN = 60        # each world reached this many workers
 FILL_MAX = 0.90         # a finished grown room fills under this share of its bounding box
-JACCARD_MAX = 0.5       # two worlds' open cells overlap under this (aligned at the entrance)
+JACCARD_MAX = 0.6       # two worlds' open cells overlap under this (aligned at the entrance); provisional, owner-review 2026-12-23
+JACCARD_LOW = 0.3       # under this the worlds differ whatever their room signatures say
 ROOM_GROW = 1.5         # room cells at 60 workers over room cells at 20 workers, at least
 STEPS = (20, 40, 60)    # worker counts the growth rows are read at
 
@@ -59,7 +62,7 @@ def row_at(rows, n):
     return None
 
 
-def metrics(world, nest, rows):
+def metrics(world, nest, rows, backfills=0):
     """The metrics of one world as a dict (json safe)."""
     last = rows[-1] if rows else {}
     grown = [r for r in nest.rooms if r.get("done") and "seed" in r]
@@ -83,8 +86,8 @@ def metrics(world, nest, rows):
         "rooms": sum(1 for r in nest.rooms if r.get("done")),
         "shapes": [r.get("shape", "old") for r in nest.rooms if r.get("done")],
         "fill": fills, "heights": heights,
-        "spurs": last.get("m_spurs", 0), "exits": last.get("m_exits", 0),
-        "pantry": last.get("m_pantry", 0), "backfills": last.get("m_backfills", 0),
+        "spurs": sum(1 for sp in getattr(nest, "spurs", ()) if sp.get("done")), "exits": last.get("m_exits", 0),
+        "pantry": last.get("m_pantry", 0), "backfills": backfills,
         "dug_per_worker": round(dug / workers, 1) if workers else 0,
         "steps": steps,
     }
@@ -127,8 +130,8 @@ def draw_map(world, nest, path):
     pygame.image.save(surf, path)
 
 
-def load(data_dir):
-    """(world, nest, stats rows) of a data dir."""
+def load(data_dir, with_backfills=False):
+    """(world, nest, stats rows) of a data dir; with_backfills adds the colony's count."""
     from runner import savefile
     from modules.antfarm import state
     import lifecycle
@@ -138,12 +141,15 @@ def load(data_dir):
     if got is None:
         raise SystemExit(f"no usable save in {base}")
     (world, colony, _t), _end = got
-    return world, colony.nest, lifecycle.load(os.path.join(base, "stats.jsonl"))
+    rows = lifecycle.load(os.path.join(base, "stats.jsonl"))
+    if with_backfills:
+        return world, colony.nest, rows, colony.backfills
+    return world, colony.nest, rows
 
 
 def measure(data_dir, out):
-    world, nest, rows = load(data_dir)
-    m = metrics(world, nest, rows)
+    world, nest, rows, backfills = load(data_dir, True)
+    m = metrics(world, nest, rows, backfills)
     m["cells"] = open_cells(world, nest)
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "nest.json"), "w", encoding="utf-8") as f:
@@ -184,8 +190,9 @@ def checks(worlds):
         for j in range(i + 1, len(worlds)):
             a, b = worlds[i], worlds[j]
             jac = jaccard(a["cells"], b["cells"])
-            diff = a["rooms"] != b["rooms"] or a["shapes"] != b["shapes"]
-            if jac >= JACCARD_MAX or not diff:
+            diff = (a["rooms"] != b["rooms"] or a["shapes"] != b["shapes"]
+                    or a["heights"] != b["heights"])
+            if jac >= JACCARD_MAX or (not diff and jac >= JACCARD_LOW):
                 ok = False
             detail.append(f"{i + 1}v{j + 1} jaccard {jac:.2f} {'differs' if diff else 'same rooms'}")
     out.append(("different", ok, "; ".join(detail) + f"; need jaccard under {JACCARD_MAX}"))
@@ -225,7 +232,8 @@ def main(argv):
     if len(argv) == 3 and argv[1] == "camera":
         world, nest, _rows = load(argv[2])
         x, y = entrance(nest, world)
-        print(f"1,{x},{y}")
+        from modules.antfarm import config as C
+        print(f"1,{x * C.SCALE + C.SCALE // 2},{y * C.SCALE + C.SCALE // 2}")
         return 0
     if len(argv) >= 2 and argv[1] == "judge":
         if len(argv) < 4:

@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 10 block 7 planned; block 6 done; block 5 done; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
+Updated 2026-12-23 (phase 10 block 7 review round 1 fixed, needs round 2 and a `job=nests` re-dispatch; phase 10 block 7 planned; block 6 done; block 5 done; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
 
 ## Where we are
 
@@ -70,6 +70,8 @@ World 1200x360 drawn by view, true-scale grass, food across the surface with a g
 Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by it is 1200x360, and a 400x240 save is migrated on load (an older build cannot read the new size). Every field added in phases 3 to 7 is additive and read with a default, so older saves load (the live farm resumed this way). Fields by block are in `docs/decisions.md`. Fix 4 adds `pose_flips` (colony) and `prev_n` (each ant); fix 5 adds `reach` and `side` (each ant; side filled on load) and `scouts`, `reach_now`, `reach_last`, `reach_t` (colony); all read with defaults; not on `main` yet. Phase 9 block 1 adds `crop`, `share_t`, `share_food`, `asks` (each ant) and `share_acc`, `shares`, `share_food`, `share_others`, `asks` (colony); a carrier of `"crop"` loaded with crop 0 gets `FOOD_LOAD`. Phase 9 fix 1 adds no keys; ant `reach` now means the trip's farthest point. Phase 9 fix 2 adds `far` (each ant, default 0.0) and `far_loads` (colony, default 0); block 2 adds `nurse_feeds`, `queen_feeds`, `nurse_food` (colony, defaults 0); not on `main` yet.
 
 ## Open owner decisions
+
+- Phase 10 block 7 fix 1 (provisional, overnight): nests judge `JACCARD_MAX` 0.6 and a finer signature instead of more nest variety; see `docs/owner-review.md`.
 
 All in `docs/owner-review.md`. Provisional (overnight): phase 9 fix 4, two tries at most and the nurse stimulus as the lever; try 1 failed the halves (29 percent) and the safety limit (121). Phase 9 block 3: the carrier feeds prey itself, tender counts, queen walk timing, early pupa room, heap rows. Phase 10 block 1: chamber sizes, gallery depth, crowding levels, `ROOM_ANT` 16, `ROOM_MAX` 10, `ROOM_PATH_MAX` 220, `GROW_EXP` 4. Phase 10 block 2: queen move at 20 workers to a hall 15 rows deeper, warm at 20 degrees and sun 0.5 (cool under 15 or sun 0.15), warm gallery within 45 rows, 12 items, offline temperature model. Phase 10 block 3: pantry at 15 workers, 12 by 3 half size, shortest path, one over `ROOM_MAX`, no resting in it, 28-pellet heap; the block split. Phase 10 block 5: bands hidden, band and bend numbers, spurs (20 workers, at most 6, 15 percent a check), keen diggers 3 in 10, the split into blocks 5 to 7. Phase 10 block 6: spurs only backfilled, idle 5 colony days, 5 percent a check, one cell per 45 s, abstract spoil, filled spurs leave the list. Phase 10 block 7: judge numbers (60 workers, fill 0.90, Jaccard 0.5, room cells x1.5), seeds 1 to 3, 4.5 M tick cap, map as the main artifact. Phase 10 block 4: exits at 40 and 55 workers, from any finished room, 30 rows deep and 30 columns apart at most and least, 2-cell shaft, cones up to 3 rows, plugged in storms, forage measured from the founding entrance.
 
