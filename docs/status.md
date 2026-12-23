@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 10 block 1 planned; phase 9 block 3 done at the review limit, three rounds).
+Updated 2026-12-23 (phase 10 block 1 built; phase 9 block 3 done at the review limit, three rounds).
 
 ## Where we are
 
@@ -48,7 +48,8 @@ World 1200x360 drawn by view, true-scale grass, food across the surface with a g
 
 ## Phase 10 (nest digging)
 
-- Block 1 planned (`docs/plans/phase-10-block-1.md`, look B from `docs/design/phase-10.png`): overlap fix in `rooms.valid`, chambers grown from a seed by weighted wall picks with fading dig marks (galleries near the top, halls deeper), room planned and stopped by crowding with the growing room counted, `ROOM_ANT` 16. Live-save check in step 6. Next: build. Blocks 2 to 4 named in the plan.
+- Block 1 planned (`docs/plans/phase-10-block-1.md`, look B from `docs/design/phase-10.png`): overlap fix in `rooms.valid`, chambers grown from a seed by weighted wall picks with fading dig marks (galleries near the top, halls deeper), room planned and stopped by crowding with the growing room counted, `ROOM_ANT` 16. Live-save check in step 6. Blocks 2 to 4 named in the plan.
+- Block 1 built (steps 1 to 5, decisions.md): overlap fix, grown chambers (`grow_faces`, `grow_dug`, `grow_finish`, `GROW_EXP` 4), diggers grow the room, crowd with the room being dug counted, `ROOM_ANT` 16, `ROOM_MAX` 10, `ROOM_PATH_MAX` 220, stats `crowd`, `room_grow`, room save keys. Live-save check against 9d10295: no hunger deaths, hunger 0.0826 / 0.0828, larvae the same, a 433-cell hall dug (room cells 730 to 1040), tick mean 3.3 to 8.8 ms over the run (nav rebuilds per dig, about 12 ms while the room is dug); perf flat. Not run: the three new-world screenshot runs (too long for the Pi). Pushed to `dev`; CI run id below if the push worked. Next: review.
 
 ## Next
 
@@ -62,7 +63,9 @@ Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by i
 
 ## Open owner decisions
 
-All in `docs/owner-review.md`. Provisional (overnight): phase 9 fix 4, two tries at most and the nurse stimulus as the lever; try 1 failed the halves (29 percent) and the safety limit (121). Phase 9 block 3: the carrier feeds prey itself, tender counts, queen walk timing, early pupa room, heap rows. Phase 10 block 1: chamber sizes, gallery depth, crowding levels, `ROOM_ANT` 16, `ROOM_MAX` 10, `ROOM_PATH_MAX` 220.
+All in `docs/owner-review.md`. Provisional (overnight): phase 9 fix 4, two tries at most and the nurse stimulus as the lever; try 1 failed the halves (29 percent) and the safety limit (121). Phase 9 block 3: the carrier feeds prey itself, tender counts, queen walk timing, early pupa room, heap rows. Phase 10 block 1: chamber sizes, gallery depth, crowding levels, `ROOM_ANT` 16, `ROOM_MAX` 10, `ROOM_PATH_MAX` 220, `GROW_EXP` 4.
+
+Phase 10 block 1 adds room keys `seed`, `shape`, `half`, `target`, `near_y`, `far_y` (read by absence; old rooms have none); not on `main` yet.
 
 Block 3 adds `prey_left` (each ant), `walk_at` (queen), `prey_fed`, `prey_food`, `queen_walks` (colony), all read with defaults; not on `main` yet.
 

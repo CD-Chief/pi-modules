@@ -414,3 +414,13 @@ Logs: `.run-block/logs/overnight-20261208-2249` (git-ignored). Not run: the full
 - Files: `modules/antfarm/rooms.py`, `colony.py`, `workers.py`, `config.py`, `state.py`.
 - Work to change later: small; every number is one config line. Switching to per-chamber crowding is about one step.
 - Demo: `docs/design/phase-10.png` (look B, approved 2026-12-22). Provisional (overnight).
+
+## Build phase 10 block 1 (`docs/plans/phase-10-block-1.md`), 2026-12-23
+
+- Question: the sheet's weight `1 / (1 + d^3)` gives galleries only about 3 times as wide as high, below the plan's "at least 3 times".
+- Options seen: keep exponent 3 and loosen the rule; exponent 4 (galleries 3.3 to 4 to 1, halls 1.3 to 1.6 to 1); exponent 6 (flatter, rounder lobes lost).
+- Chosen: exponent 4, `GROW_EXP` in `config.py`. Why: meets the plan's numbers and keeps the lobes; one config line.
+- Files: `modules/antfarm/config.py`, `rooms.py`, `tests/test_room_grow.py`.
+- Work to change later: one value.
+- Demo: `docs/design/phase-10.png` (look B). Live nest shot: `.screenshots/phase-10-block-1/live-zoom2.png`. Provisional (overnight).
+- Also provisional: the three new-world screenshot runs of step 6 were not run (long runs on the Pi); the live-save check and one live screenshot stand in. To see the seeds on the device or on CI-free time: `SDL_VIDEODRIVER=dummy python3 main.py --seed 1 --new-world --persist --ticks 1000000 --speed 1000 --test-workers 50 --data-dir <scratch dir>` then `--screenshot`.
