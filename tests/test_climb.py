@@ -189,7 +189,7 @@ def shown_cluster(r):
     raise AssertionError("no shown cluster")
 
 
-def test_aphids_painted_in_flora_layer(screen):
+def test_aphids_are_blits_not_in_flora_layer(screen):
     w = W.World(42)
     col = Colony(w, random.Random(42))
     r = make_renderer(col)
@@ -199,7 +199,7 @@ def test_aphids_painted_in_flora_layer(screen):
     fy = 2 * int(w.surface[st["x"]]) + 1 - r.flora_y0
     dx, dy = cl["aphids"][0]
     want = {tuple(r._tone(c))[:3] for c in palette.WORLD["aphid"]}
-    assert tuple(r.flora.get_at((fx + dx, fy + dy)))[:3] in want
+    assert tuple(r.flora.get_at((fx + dx, fy + dy)))[:3] not in want
 
 
 def climber(col, r, i, climb, up=True, task="climb"):
@@ -232,7 +232,7 @@ def test_climber_drawn_at_stem_point(screen):
     r._build_blits()
     assert any(b[0] is dn_spr for b in r.blit_list)
     n = len(r.blit_list)
-    a.task, a.climb_to = "milk", 40.0
+    a.task, a.climb_to, a.climb_t = "milk", 40.0, C.MILK_S      # first half: no aphid drop
     r._build_blits()
     assert len(r.blit_list) == n + 1                    # the honeydew drop
     assert any(b[0] is up_spr for b in r.blit_list)

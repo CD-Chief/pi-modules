@@ -205,6 +205,11 @@ class Renderer:
         self.poses = {}              # worker poses (poses.pick), draw only
         self.pose_rng = random.Random((getattr(world, "seed", 0) or 0) + 47)
         self.pose_sig = ()
+        self.cr_ref = None           # the creature cr_t0 belongs to
+        self.cr_t0 = 0.0             # its clock offset for the pose frames
+        self.aphid_key = None        # (light, wet) the aphid sprites were toned for
+        self.aphid_spr = None        # (aphid 3 x 3, honeydew drop 2 x 2)
+        self.cl_pos = None           # [(cluster, aphids, frame px x)]
         self.queen_pose_f = None     # the queen's pose frame (poses.queen_frame)
         self.emerge_parts = {}       # (id(sprite), px) -> the front px of a callow sprite
         self.scene = None            # the sky layer: gradient and clouds, one cell per pixel
@@ -510,23 +515,6 @@ class Renderer:
             for dx, dy, r, shade in sh["leaves"]:
                 pygame.draw.circle(fl, leaf[shade], (round(bx + sx(dx, dy)), by + dy), r)
         self.shrubs_shown = ns
-        aph = [self._tone(c) for c in pal["aphid"]]
-        for cl in self.clusters:
-            st = self.stems[cl["stem"]]
-            if not AP.shown(w, st):
-                continue
-            fx = 2 * st["x"] + st["bx"]
-            if fx + 80 < span[0] or fx - 80 > span[1]:
-                continue
-            fy = 2 * int(sf[st["x"]]) + 1 - y0
-            fx -= ox
-            for dx, dy in cl["aphids"]:
-                cx, cy = fx + dx, fy + dy
-                if ws:
-                    cx += round(WD.stem_dx(st, -dy, ws, k))
-                fl.fill(aph[0], (cx - 1, cy, 3, 1))
-                fl.fill(aph[0], (cx, cy - 1, 1, 3))
-                fl.set_at((cx, cy - 1), aph[1])
         if k is not None:
             self.sway_builds += 1
             self.sway_ms += (time.perf_counter() - t0) * 1000
@@ -578,7 +566,36 @@ class Renderer:
         cr = col.creature
         if cr is not None and cr.kind == "ladybird" and cr.state in ("climb", "wait", "fly"):
             return True
-        return any(a.climb > 0 for a in col.workers)
+        if any(a.climb > 0 for a in col.workers):
+            return True
+        lo, hi = self.food_span
+        return any(lo <= x < hi for _, _, x in self._cl_pos())
+
+    def _cl_pos(self):
+        """The aphid clusters with their frame px x, built once."""
+        if self.cl_pos is None:
+            self.cl_pos = [(i, len(cl["aphids"]), 2 * self.stems[cl["stem"]]["x"]
+                            + self.stems[cl["stem"]]["bx"]) for i, cl in enumerate(self.clusters)]
+        return self.cl_pos
+
+    def _aphid_sprites(self):
+        key = (self.light, self.wet)
+        if key != self.aphid_key:
+            body, hi = (self._tone(c) for c in self.palette["aphid"])
+            a = pygame.Surface((3, 3), pygame.SRCALPHA)
+            a.fill(body, (0, 1, 3, 1))
+            a.fill(body, (1, 0, 1, 3))
+            a.set_at((1, 0), hi)
+            d = pygame.Surface((2, 2), pygame.SRCALPHA)
+            d.fill(self._tone(self.palette["honeydew"]))
+            self.aphid_key, self.aphid_spr = key, (a, d)
+        return self.aphid_spr
+
+    def _creature_frame(self, cr):
+        if cr is not self.cr_ref:
+            self.cr_ref = cr
+            self.cr_t0 = self.pose_rng.uniform(0, 4.0)
+        return poses.creature_frame(cr, self.mono(), self.cr_t0)
 
     def _stem_x(self, st, py):
         """Sideways sway offset (frame px) of the point at stem height -py in the frame shown."""
@@ -845,13 +862,15 @@ class Renderer:
             fy -= max(0.0, cr.lift - st["len"])      # in flight it rises past the tip
             if not lo <= fx < hi:
                 return
-            s = bank.creature("ladybird", self.light, False, True)
-            out.append((s, (round(fx) + 1, round(fy) - s.get_height() // 2)))
+            f = self._creature_frame(cr)
+            s = bank.creature("ladybird", self.light, False, True, f)
+            pad = round(2 * s.get_width() / 8) if f else 0     # the pose grid's empty top rows
+            out.append((s, (round(fx) + 1 - pad, round(fy) - s.get_height() // 2)))
             return
         fx = 2 * cr.fx
         if not lo <= fx < hi:
             return
-        s = bank.creature(cr.kind, self.light, left)
+        s = bank.creature(cr.kind, self.light, left, False, self._creature_frame(cr))
         out.append((s, (round(fx) - s.get_width() // 2,
                         2 * cr.y + 2 - s.get_height() - round(cr.lift))))
 
@@ -892,8 +911,19 @@ class Renderer:
                     if a.emerge > 0 and a.role != "test" and lo <= 2 * a.x <= hi]
         poses.nurse_pick(self.poses, emerging, col.workers, now)
         self.queen_pose_f = poses.queen_frame(col.queen, now, self.poses, self.pose_rng)
+        cr = col.creature
+        cf = None
+        if cr is not None and lo <= 2 * cr.fx <= hi:
+            cf = self._creature_frame(cr)
+        act = poses.aphid_shift(self.poses, self._cl_pos(), now, self.pose_rng, (lo, hi))
+        milkers = [a for a in col.workers if a.task == "milk"]
+        drops = tuple(sorted(
+            (i, d) for i, cl, x in ((i, self.clusters[i], x) for i, _, x in self._cl_pos())
+            if milkers and lo <= x <= hi
+            for d in [poses.aphid_drop(cl, cl["stem"], milkers)] if d is not None))
         sig = (poses.sig(self.poses, now), self.queen_pose_f,
-               tuple((id(a), poses.emerge_frame(a)[:3]) for a in emerging))
+               tuple((id(a), poses.emerge_frame(a)[:3]) for a in emerging),
+               cf, tuple(sorted((ci, e[0], e[2], e[3]) for ci, e in act.items())), drops)
         if sig != self.pose_sig:
             self.pose_sig = sig
             return True
@@ -927,6 +957,30 @@ class Renderer:
             out.append((part, (left if east else left + w - px, top)))
         elif stage == "free":
             out.append((s, (left, top)))
+
+    def _aphid_blits(self, out, lo, hi, col):
+        """The aphids of the clusters in view, with the sway, a shifted one and the drop."""
+        spr, drop = self._aphid_sprites()
+        sf = self.world.surface
+        shift = self.poses.get("aph") or {}
+        milkers = [a for a in col.workers if a.task == "milk"]
+        for ci, _, fx in self._cl_pos():
+            if not lo - 80 <= fx < hi + 80:
+                continue
+            cl = self.clusters[ci]
+            st = self.stems[cl["stem"]]
+            if not AP.shown(self.world, st):
+                continue
+            fy = 2 * int(sf[st["x"]]) + 1
+            e = shift.get(ci)
+            dr = poses.aphid_drop(cl, cl["stem"], milkers) if milkers else None
+            for j, (dx, dy) in enumerate(cl["aphids"]):
+                cx, cy = fx + dx + round(self._stem_x(st, dy)), fy + dy
+                if e is not None and e[0] == j:
+                    cx, cy = cx + e[2], cy + e[3]
+                out.append((spr, (cx - 1, cy - 1)))
+                if dr == j:
+                    out.append((drop, (cx - 1, cy + 2)))
 
     def _build_blits(self):
         """Sprites at screen pixels (the world is drawn 2x)."""
@@ -982,6 +1036,8 @@ class Renderer:
                     b, left, top = self.pile_pos[j]
                     out[base + j] = (bank.brood_sprite(b, self.light, up=b["stage"] == "larva"),
                                      (left, top - 1))
+        if self.clusters:
+            self._aphid_blits(out, lo, hi, col)
         ants = col.workers if col.queen.phase == "dead" else col.workers + [col.queen]
         pose_act = self.poses.get("act") or {}
         pose_now = self.mono() if pose_act else 0.0

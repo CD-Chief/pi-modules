@@ -107,3 +107,106 @@ def test_aphid_drop():
     w.climb_t = 2.0
     assert P.aphid_drop(cl, 3, [w]) == 1
     assert P.aphid_drop(cl, 4, [w]) is None
+
+
+# Step 3: the renderer.
+import random as _random  # noqa: E402
+from datetime import datetime, timezone  # noqa: E402
+
+import pygame  # noqa: E402
+import pytest  # noqa: E402
+
+from modules.antfarm import aphids as AP  # noqa: E402
+from modules.antfarm import palette  # noqa: E402
+from modules.antfarm import world as W  # noqa: E402
+from modules.antfarm.colony import Colony  # noqa: E402
+from modules.antfarm.render import Renderer  # noqa: E402
+from modules.antfarm.sky import Sky  # noqa: E402
+from runner.sun import SkyClock  # noqa: E402
+
+
+@pytest.fixture
+def screen():
+    pygame.init()
+    s = pygame.display.set_mode((800, 480))
+    yield s
+    pygame.quit()
+
+
+def _renderer(clock):
+    col = Colony(W.World(42), _random.Random(42))
+    sky = Sky(1, (51.48, 0.0), SkyClock(at=datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc),
+                                        speed=1e-9), mono=lambda: 0.0)
+    sky.set_weather(0)
+    return col, Renderer(col.world, palette.WORLD, sky, col, mono=clock)
+
+
+def _shown(r):
+    for i, cl in enumerate(r.clusters):
+        if AP.shown(r.world, r.stems[cl["stem"]]):
+            return i, cl
+    raise AssertionError("no shown cluster")
+
+
+def _aphid_blits(r, ci):
+    r.cur_view = (0, 0, 10 ** 5, 10 ** 5)
+    r._build_blits()
+    spr = r.aphid_spr[0]
+    return [pos for s, pos in r.blit_list if s is spr]
+
+
+def test_aphid_blits_and_shift_and_drop(screen):
+    t = [0.0]
+    col, r = _renderer(lambda: t[0])
+    ci, cl = _shown(r)
+    st = r.stems[cl["stem"]]
+    n_all = len(AP.clusters(42, r.stems)[0])
+    base = _aphid_blits(r, ci)
+    fx = 2 * st["x"] + st["bx"]
+    fy = 2 * int(col.world.surface[st["x"]]) + 1
+    for dx, dy in cl["aphids"]:
+        assert (fx + dx - 1, fy + dy - 1) in base
+    assert len(base) >= len(cl["aphids"]) and n_all >= 1
+    r.poses["aph"] = {ci: (0, 1e9, 1, 0)}
+    moved = _aphid_blits(r, ci)
+    x0, y0 = fx + cl["aphids"][0][0] - 1, fy + cl["aphids"][0][1] - 1
+    assert (x0 + 1, y0) in moved and (x0, y0) not in moved
+    r.poses["aph"] = {}
+    from test_death import born
+    a = born(col, st["x"], col.world.surface[st["x"]] - 1)
+    a.role, a.task, a.perch, a.climb, a.climb_t = "forage", "milk", cl["stem"], 20.0, 2.0
+    col.version += 1
+    n = len(r.blit_list)
+    _aphid_blits(r, ci)
+    drops = [1 for s, _ in r.blit_list if s is r.aphid_spr[1]]
+    assert len(drops) == 1 and r.aphid_spr[1].get_size() == (2, 2)
+    assert n >= 0
+
+
+def test_creature_frames_blit(screen):
+    t = [0.0]
+    col, r = _renderer(lambda: t[0])
+    c = _cr("beetle", "walk")
+    c.fx = 100.0
+    c.y = int(col.world.surface[100]) - 1
+    col.creature = c
+    r.cur_view = (0, 0, 10 ** 5, 10 ** 5)
+    r._build_blits()
+    r._creature_frame(c)
+    r.cr_t0 = 0.0
+    bank = r.bank
+    t[0] = 0.0
+    r._build_blits()
+    s0 = r.blit_list[-1][0]
+    t[0] = 0.14
+    r._build_blits()
+    s1 = r.blit_list[-1][0]
+    assert s0 is bank.creature("beetle", r.light, False, False, "base")
+    assert s1 is bank.creature("beetle", r.light, False, False, "walk")
+
+
+def test_still_scene_no_redraw(screen):
+    col, r = _renderer(lambda: 0.0)
+    view = (0, 0, 800, 480, 1)
+    assert r.draw(screen, view) is not False
+    assert r.draw(screen, view) is False
