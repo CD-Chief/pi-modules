@@ -120,6 +120,8 @@ None saved; save format unchanged.
 
 ## Next steps
 
+Review round 1: no blocking findings (`docs/plans/phase-11-block-3-review.md`). Next block: 4 (wind).
+
 ```
 /clear
 ```
@@ -127,7 +129,7 @@ None saved; save format unchanged.
 /model opus
 ```
 ```
-/review-block docs/plans/phase-11-block-3.md
+/plan-next phase 11
 ```
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 11" -MaxBlocks 1 -OpusEffort medium
