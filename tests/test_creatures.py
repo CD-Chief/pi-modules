@@ -165,6 +165,68 @@ def test_catch(col, monkeypatch):
     assert b.carrying == "prey" and col.caught == 1 and col.creature is None
 
 
+def test_caught_prey_unloads_once(monkeypatch):
+    from modules.antfarm import workers as WK
+    from test_death import born
+    from test_opening import fast, opened_colony
+    from test_share import floor_cells
+    fast(monkeypatch)
+    w, col = opened_colony(1)
+    col.workers[:] = []
+    col.brood[:] = []
+    col.food = C.FOOD_MAX * 0.5
+    (x, y), = floor_cells(w, col, 1)
+    a = born(col, x, y)
+    a.role, a.task, a.timer, a.hunger = "forage", "search", 1e9, 0.0
+    col.creature_wait = 0.0
+    s = force(col, "springtail")
+    s.state, s.timer = "rest", 100.0
+    a.x, a.y = s.x, s.y
+    monkeypatch.setattr(C, "SPRINGTAIL_CATCH_P", 1.0)
+    assert CR.catch(a, col) and a.carrying == "prey"
+    a.x, a.y, a.task = x, y, "home"
+    f0, in0 = col.food, col.food_in
+    for _ in range(4000):
+        WK.update(a, 0.25, col)
+        if a.carrying is None:
+            break
+    assert a.carrying is None
+    assert abs(col.food - (f0 + C.FOOD_LOAD)) < 1e-6
+    assert abs(col.food_in - in0 - C.FOOD_LOAD) < 1e-6
+
+
+def test_director_drops_gone_creature(col):
+    from modules.antfarm.director import Director
+    c = force(col, "woodlouse")
+    d = Director()
+    alive = lambda a: a is col.queen or a in col.workers or a is col.creature  # noqa: E731
+    t = 0.0
+    d.step(t, col.events, alive, col)
+    while d.ant is not c and t < 200:
+        t += C.CAM_DIRECT_S
+        d.step(t, col.events, alive, col)
+    assert d.ant is c and alive(c)
+    CR._end(col)
+    assert not alive(c)
+    d.step(t + C.CAM_DIRECT_S, col.events, alive, col)
+    assert d.ant is None
+
+
+def test_climbing_worker_chases_ladybird(col):
+    c = ladybird(col)
+    for _ in range(200):
+        CR.step(col, 1.0)
+        if c.state == "wait":
+            break
+    assert c.state == "wait"
+    a = col.workers[0]
+    a.y = col.world.surface[a.x] + 20          # not on the column itself
+    a.task, a.perch = "climb", c.stem
+    CR.step(col, 0.1)
+    assert c.state == "fly" and col.chased == 1
+    assert sum(e["kind"] == "chase" for e in col.events.items) == 1
+
+
 def test_hopping_not_caught(col):
     s = force(col, "springtail")
     s.state = "hop"
