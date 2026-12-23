@@ -472,7 +472,8 @@ def test_queen_body_draws(screen):
     r.draw(screen)
     it = [i for i in col.items if i.get("queen")][0]
     assert any(s is r.bank.queen_body_fresh[it["dir"]] for s, _ in r.blit_list)
-    assert len(r.blit_list) == len(col.items)       # the dead queen is not drawn as an ant
+    aph = r._aphid_sprites()
+    assert len([b for b in r.blit_list if b[0] not in aph]) == len(col.items)   # the dead queen is not drawn as an ant
     col.refuse_step(C.DRY_D * C.LIFE_DAY_S)
     col.version += 1
     r.draw(screen)
