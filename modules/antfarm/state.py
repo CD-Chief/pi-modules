@@ -9,6 +9,7 @@ from . import food as FD
 from . import workers as WK
 from .nav import Nav
 from .nest import Nest
+from .rooms import new_cache as new_grow_cache
 from .trails import Trails
 from .world import World
 
@@ -90,6 +91,10 @@ def _room_to_dict(r):
     d = dict(r)
     d["cells"] = [list(c) for c in r["cells"]]
     d["floor"] = [list(c) for c in r["floor"]]
+    if "seed" in r:
+        d["seed"] = list(r["seed"])
+    if "half" in r:
+        d["half"] = list(r["half"])
     return d
 
 
@@ -97,6 +102,8 @@ def _room_from_dict(d):
     r = dict(d)
     r["cells"] = [tuple(c) for c in d["cells"]]
     r["floor"] = [tuple(c) for c in d["floor"]]
+    if "seed" in d:
+        r["seed"] = tuple(d["seed"])
     return r
 
 
@@ -240,6 +247,7 @@ def colony_from_dict(d, world):
     c.room_fails = d.get("room_fails", 0)
     c.pupae_moved = d.get("pupae_moved", 0)
     c.room_acc = d.get("room_acc", 0.0)
+    c.grow_cache = new_grow_cache()       # rebuilt from the cells, marks start empty
     c.number = d.get("number", 1)
     c.peak = d.get("peak", sum(1 for a in c.workers if a.role != "test"))
     c.start_t = d.get("start_t", 0.0)
@@ -286,14 +294,14 @@ SHIFT_Y = {
     "ant": ("y",),
     "queen": ("y", "fy", "sy", "ly"),
     "nest": ("base", "ctop", "plug_below"),
-    "room": ("floor_y",),
+    "room": ("floor_y", "near_y", "far_y"),
     "item": ("y",), "food": ("y",),
 }
 SHIFT_PAIRS = {
     "ant": (),                      # target is task dependent, see _shift_target
     "queen": ("site", "shed_at", "target"),
     "nest": ("shaft", "chamber", "plug", "floor", "todo", "work"),
-    "room": ("cells", "floor"),
+    "room": ("cells", "floor", "seed"),
 }
 SPECIAL = {                         # moved by code in migrate()
     "ant": ("target",),
@@ -309,7 +317,7 @@ NOT_COORD = {
               "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause",
               "walk_at"),
     "nest": ("side", "shift", "dug", "opened", "rooms"),
-    "room": ("kind", "side", "path", "done", "tunnel"),
+    "room": ("kind", "side", "path", "done", "tunnel", "shape", "half", "target"),
     "item": ("kind", "t", "dumped", "dir", "small", "queen"),
     "food": ("kind", "left", "t", "dropped"),
     "brood": ("stage", "age", "fed", "pile", "small", "hunger", "neglect"),

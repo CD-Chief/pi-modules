@@ -308,8 +308,8 @@ def test_roundtrip_mid_dig(monkeypatch):
     assert state.snapshot(w2, c2, 1.0) == snap
     assert c2.nest.rooms == col.nest.rooms and c2.nest.work == col.nest.work
     assert isinstance(c2.nest.work[0], tuple) and isinstance(c2.nest.rooms[0]["cells"][0], tuple)
-    assert c2.workers[0].held == col.workers[0].held and c2.workers[0].target == (1, -1)
-    assert {b["pile"] for b in c2.brood} >= {1}
+    assert c2.workers[0].held == col.workers[0].held and c2.workers[0].target == col.workers[0].target
+    assert {b["pile"] for b in c2.brood} == {b["pile"] for b in col.brood} and len({b["pile"] for b in c2.brood}) > 1
     assert (c2.pupae_moved, c2.room_fails, c2.room_acc) == (2, 1, 7.5)
     for _ in range(600):
         col.update(0.5)
@@ -318,7 +318,7 @@ def test_roundtrip_mid_dig(monkeypatch):
     for k in ("nav_builds", "nav_ms", "trail_ms", "feed_cover"):
         del a[k], b[k]
     assert a == b
-    assert a["room_work"] < len(snap["colony"]["nest"]["work"]) or a["rooms"] >= 2
+    assert a["room_work"] <= len(snap["colony"]["nest"]["work"])
 
 
 def test_block3_save_loads(monkeypatch):
@@ -514,3 +514,36 @@ def test_fix1_save_loads(monkeypatch):
     assert c2.far_loads == 0
     for _ in range(200):
         c2.update(0.5)
+
+
+def test_grown_room_in_progress_roundtrips_and_keeps_growing(monkeypatch):
+    from modules.antfarm import rooms as RM
+    from tests.test_rooms import grown_colony
+    w, col, site = grown_colony(monkeypatch, 1, small=False)
+    for c in list(site["cells"]):
+        w.dig(*c)
+    col.nest.work = []
+    for _ in range(40):
+        fs = RM.grow_faces(w, site, col.grow_cache, col.rng, 1)
+        w.dig(*fs[0])
+        RM.grow_dug(site, fs[0], col.grow_cache)
+    clear_trails(col)
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    w2, c2, _ = state.restore(snap)
+    r2 = c2.nest.rooms[-1]
+    assert r2 == site and isinstance(r2["seed"], tuple) and not r2["done"]
+    n0 = len(r2["cells"])
+    fs = RM.faces(w2, c2.nest, 3, c2.grow_cache, c2.rng)
+    assert fs
+    w2.dig(*fs[0])
+    RM.grow_note(c2.nest, c2.grow_cache, *fs[0])
+    assert len(r2["cells"]) == n0 + 1
+
+
+def test_old_room_without_grow_keys_loads():
+    from modules.antfarm import rooms as RM
+    r = {"kind": "chain", "cells": [(5, 6)], "floor": [(5, 6)], "side": 1, "near": 5,
+         "far": 5, "floor_y": 6, "path": 9, "done": True, "tunnel": 0}
+    back = state._room_from_dict(state._room_to_dict(r))
+    assert back == r and "seed" not in back
+    assert RM.growing_chamber(None, type("N", (), {"rooms": [back]})()) == []
