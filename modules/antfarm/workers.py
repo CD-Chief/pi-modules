@@ -306,7 +306,11 @@ def _run_dig(a, dt, col):
             nest.dug += 1
             grow_note(nest, col.grow_cache, x, y)
             a.carrying = W.spoil_shade(old)
-            a.target = (col.drop_x(nest), -1)
+            e = col.exit_digging()
+            if e is not None and (x, y) in e["cells"]:
+                a.target = (col.exit_drop_x(e), -1)
+            else:
+                a.target = (col.drop_x(nest), -1)
             a.task = "carry"
     elif a.task == "carry":
         f = col.drop_field(a.target[0])

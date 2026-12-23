@@ -213,3 +213,118 @@ def test_plan_exit_keeps_away_from_other_exits():
         RM.plan_exit(col)["keep"][0] - o[1] >= C.EXIT_GAP
         or o[0] - RM.plan_exit(col)["keep"][1] >= C.EXIT_GAP
         for o in [col.nest.keep, e["keep"]])
+
+
+# ---- step 3: digging it, with its cone
+
+import pytest
+
+from test_opening import fast, opened_colony
+from test_brood_rooms import add_room
+from test_pantry import born
+
+
+def exit_colony(monkeypatch, seed=1, workers=C.EXIT_AT[0], pantry=False):
+    fast(monkeypatch)
+    w, col = opened_colony(seed)
+    col.nest.rooms[:] = []
+    col.nest.work = []
+    col.brood = []
+    col.room_acc = C.ROOM_CHECK_S
+    monkeypatch.setattr(RM, "room_need", lambda c: 0.0)
+    if not pantry:
+        monkeypatch.setattr(col, "pantry_due", lambda: False)
+    born(col, workers)
+    add_room(w, col, seed)
+    return w, col
+
+
+def test_exit_due_rules(monkeypatch):
+    w, col = exit_colony(monkeypatch, workers=C.EXIT_AT[0] - 1)
+    assert not col.exit_due()
+    born(col, C.EXIT_AT[0])
+    assert col.exit_due()
+    col.nest.exits.append({"done": False, "cells": [], "keep": (0, 0)})
+    assert not col.exit_due()                       # one is being dug
+    col.nest.exits[0]["done"] = True
+    assert not col.exit_due()                       # the second needs EXIT_AT[1]
+    born(col, C.EXIT_AT[1])
+    assert col.exit_due()
+    col.nest.exits.append({"done": True, "cells": [], "keep": (0, 0)})
+    assert not col.exit_due()                       # EXIT_MAX
+
+
+def test_pantry_before_exit(monkeypatch):
+    w, col = exit_colony(monkeypatch, pantry=True)
+    assert col.pantry_due() and col.exit_due()
+    col.room_check(C.ROOM_CHECK_S)
+    assert col.nest.exits == []
+    assert col.nest.rooms[-1].get("shape") == "pantry"
+
+
+def test_below_threshold_no_exit(monkeypatch):
+    w, col = exit_colony(monkeypatch, workers=C.EXIT_AT[0] - 1)
+    col.room_check(C.ROOM_CHECK_S)
+    assert col.nest.exits == [] and col.exit_fails == 0
+
+
+@pytest.mark.parametrize("seed", [1, 2])
+def test_diggers_open_the_exit(monkeypatch, seed):
+    from modules.antfarm import roles as R
+    w, col = exit_colony(monkeypatch, seed)
+    n = col.nest
+    monkeypatch.setattr(R, "pick_role", lambda a, stim, rng: "dig")
+    for a in col.workers:
+        a.role, a.task, a.life_d = "dig", "", 1e9
+    t = 0.0
+    planned = None
+    while t < 6000.0:
+        col.food = C.FOOD_MAX
+        col.update(0.5)
+        t += 0.5
+        if n.exits and planned is None:
+            planned = n.exits[0]
+        if planned is not None and planned["done"]:
+            break
+    assert planned is not None, col.exit_fails
+    assert planned["done"]
+    assert all(w.is_open(*c) for c in planned["cells"])
+    assert len(n.exits) == 1
+    assert col.exit_digging() is None
+    k0, k1 = planned["keep"]
+    for g in col.grains:
+        assert not n.in_keep(g[0])
+    # grains fell on the exit's own mound, not the founding one
+    def spoil_cols(lo, hi):
+        return [x for x in range(lo, hi) for y in range(C.GRID_H)
+                if w.material(x, y) == W.SPOIL]
+    near = spoil_cols(k0 - 6, k1 + 7)
+    assert near
+    assert any(x < k0 for x in near) or any(x > k1 for x in near)
+    # nav home field reaches a worker standing above the exit's top
+    fx = planned["x0"]
+    y = w.surface[fx] - 1
+    from modules.antfarm import nav as NV
+    d = NV.bfs(w, [(fx, y, 0)], C.NAV_MAX_DIST)
+    tx, ty = planned["cells"][0]
+    assert d[ty * C.GRID_W + tx] >= 0
+
+
+def test_exit_drop_x_rules(monkeypatch):
+    w, col = exit_colony(monkeypatch)
+    e = RM.plan_exit(col)
+    assert e is not None
+    col.nest.exits.append(e)
+    xs = set()
+    for _ in range(80):
+        x = col.exit_drop_x(e)
+        assert not col.nest.in_keep(x)
+        xs.add(x)
+    assert any(x < e["keep"][0] for x in xs) and any(x > e["keep"][1] for x in xs)
+    assert all(e["keep"][0] - 3 <= x <= e["keep"][1] + 3 for x in xs)
+    # a tall cone walks the drop outward
+    x = e["keep"][1] + 1
+    col.nest.ground[x] = w.surface[x] + C.EXIT_MOUND_H
+    monkeypatch.setattr(col.rng, "choice", lambda seq: 1)
+    monkeypatch.setattr(col.rng, "randint", lambda a, b: 1)
+    assert col.exit_drop_x(e) == e["keep"][1] + 2

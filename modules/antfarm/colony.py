@@ -15,7 +15,7 @@ from .ants import Ant, POSE_FLIPS, quantise, surface_normal
 from .nav import arrived, Nav
 from .trails import Trails
 from .roles import on_midden, refuse_inside
-from .nest import fall, next_cell, plan_nest, plug_open_column, stand_cells
+from .nest import diggable, fall, next_cell, plan_nest, plug_open_column, stand_cells
 
 
 def good_site(world, x, y):
@@ -446,6 +446,7 @@ class Colony:
         self.refuse_rev = 0       # bumped on every refuse change (not saved)
         self.refuse_acc = 0.0
         self.room_fails = 0
+        self.exit_fails = 0       # exit plans that found no shaft
         self.pupae_moved = 0
         self.room_acc = 0.0
         self.grow_cache = RM.new_cache()   # wall and dig marks of the growing room (not saved)
@@ -791,9 +792,25 @@ class Colony:
         elif not n.work and n.rooms and not n.rooms[-1]["done"]:
             n.rooms[-1]["done"] = True
             changed = True
+        e = self.exit_digging()
+        if e is not None and not n.work:
+            e["done"] = True
+            self.events.emit("exit", e["x0"], min(y for _, y in e["cells"]))
+            self.version += 1
+            changed = True
         if n.work or RM.growing(n) is not None:
             return changed
         pantry = self.pantry_due()
+        if not pantry and self.exit_due():
+            site = RM.plan_exit(self)
+            if site is not None:
+                n.exits.append(site)
+                n.work = [c for c in site["cells"] if diggable(w, *c)]
+                if not n.work:
+                    site["done"] = True
+                self.version += 1
+                return True
+            self.exit_fails += 1
         if len(n.rooms) >= C.ROOM_MAX and not pantry:
             return changed
         small = False
@@ -814,6 +831,35 @@ class Colony:
         if not n.work:
             site["done"] = True
         return True
+
+    def exit_due(self):
+        """Open nest, room for another exit, none being dug, enough born workers."""
+        n = self.nest
+        if n is None or not n.opened or len(n.exits) >= C.EXIT_MAX \
+                or self.exit_digging() is not None:
+            return False
+        born = sum(1 for a in self.workers if a.role != "test")
+        return born >= C.EXIT_AT[len(n.exits)]
+
+    def exit_digging(self):
+        """The extra entrance being dug, or None."""
+        if self.nest is not None:
+            for e in self.nest.exits:
+                if not e["done"]:
+                    return e
+        return None
+
+    def exit_drop_x(self, e):
+        """Where spoil of exit e goes: EXIT_MOUND_DIST columns past its keep on a random
+        side, walking outward while the cone there is EXIT_MOUND_H above the old ground."""
+        w, nest = self.world, self.nest
+        s = self.rng.choice((-1, 1))
+        d = self.rng.randint(*C.EXIT_MOUND_DIST)
+        x = e["keep"][0] - d if s < 0 else e["keep"][1] + d
+        while 1 < x < C.GRID_W - 2 and (nest.in_keep(x) or
+                                        nest.ground[x] - w.surface[x] >= C.EXIT_MOUND_H):
+            x += s
+        return max(1, min(C.GRID_W - 2, x))
 
     def brood_up(self):
         """Brood items lying on the warm room now."""
