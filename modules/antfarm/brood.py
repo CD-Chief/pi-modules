@@ -381,13 +381,6 @@ def first_nanitic_s():
 # Pile layout (screen pixels), ported from the approved demo, layout A.
 SIZES = {"egg": (2, 2), ("larva", 0): (3, 2), ("larva", 1): (5, 3), ("larva", 2): (7, 4),
          "pupa": (9, 4)}
-STEP = {"egg": (2, 1), "larva": (-2, -2), "pupa": (-2, -2)}   # x step and row step
-EGG_W = 6          # width of the egg clump
-EGG_IN = 3         # egg clump starts this many pixels in from the far edge
-ROW_SHIFT = 2      # odd rows shift in by this much
-WIDEN = 4          # a pile too tall for its chamber widens by this much at a time
-
-
 # (w, h) of each cocoon shape (the grids in sprites.COCOON_FINE_TEXT)
 COCOON_SIZES = ((9, 4), (8, 5), (10, 4), (8, 4), (9, 5), (9, 5))
 
@@ -402,33 +395,6 @@ def sprite_size(item):
 def size_key(item):
     st = item["stage"]
     return ("larva", larva_size(item)) if st == "larva" else st
-
-
-def _pack(items, right, width, bottom):
-    out = []
-    x, row, row_top, y = right, 0, bottom, bottom
-    for b in items:
-        w, h = SIZES[size_key(b)]
-        sx, sy = STEP[b["stage"]]
-        egg = b["stage"] == "egg"
-        dx = sx if egg else w + sx
-        if x != right and right - (x - w) > width:
-            row += 1
-            y = y - sy if egg else row_top + h + sy - 1
-            x = right - (row % 2) * ROW_SHIFT
-        top = y - h
-        out.append((b, x - w + 1, top))
-        row_top = min(row_top, top)
-        x -= dx
-    return out
-
-
-def _top_at(pos, x0, x1, floor):
-    t = floor
-    for _, x, y in pos:
-        if x <= x1 and x + 4 >= x0:
-            t = min(t, y + 1)
-    return t
 
 
 def pile_floor(nest, i=0):
@@ -462,83 +428,146 @@ def chamber_top(nest, i=0):
     return nest.ctop
 
 
-def _fit(pupae, larvae, eggs, bottom, limit, max_w):
-    """Pack the pile from PILE_W wide and the egg clump from EGG_W, widening in WIDEN px
-    steps until every top is at or below limit (pixels) or the floor's width is used."""
-    w = C.PILE_W
-    while True:
-        pile = _pack(pupae + larvae, 0, w, bottom)
-        ew = EGG_W
-        while True:
-            egg_pos = _pack(eggs, -EGG_IN, ew,
-                            _top_at(pile, -EGG_IN - ew, -EGG_IN, bottom))
-            if all(t >= limit for _, _, t in egg_pos) or ew + EGG_IN + WIDEN > max_w:
-                break
-            ew += WIDEN
-        ok = all(t >= limit for _, _, t in pile + egg_pos)
-        if ok or w + WIDEN > max_w:
-            return pile, egg_pos
-        w += WIDEN
+def _mid_rest(surf, x, w):
+    """Where a w wide item at x comes to rest: on the highest point under its middle half,
+    so its centre always sits on something and only its ends may hang over."""
+    a = x + w // 4
+    b = max(a + 1, x + w - w // 4)
+    return min(surf[c] for c in range(a, b))
 
 
-PUPA_STEP = 7      # px between cocoons in a heap (a 9 px cocoon overlaps its neighbour by 2)
-HEAP_ROW = 3       # px a heap row rises above the one below
-HEAP_ROWS = 3      # rows of the heap proper; leftovers go on one more row
+def _drop(surf, fl, lo, hi, x, w, h):
+    """Slide an item dropped at x downhill like sand (a tie rolls towards the entry, the
+    lower c), then give (x, top). A soft top: 1 px sink where it rests on brood."""
+    x = max(lo, min(hi - w + 1, x))
+    for _ in range(16):
+        here = _mid_rest(surf, x, w)
+        left = _mid_rest(surf, x - 1, w) if x - 1 >= lo else -1
+        right = _mid_rest(surf, x + 1, w) if x + w <= hi else -1
+        if max(left, right) >= here + 2:
+            x += -1 if left >= right else 1
+        else:
+            break
+    a = x + w // 4
+    cols = range(a, max(a + 1, x + w - w // 4))
+    c0 = min(cols, key=lambda c: surf[c])
+    rest = surf[c0]
+    soft = 1 if rest < fl[c0] else 0
+    return x, rest - h + soft, fl[x + w // 2]
 
 
-def _heap(pupae, bottom, max_w):
-    """Cocoons heaped against the wall: the bottom row starts at the wall (x 0) with base
-    cocoons, each row above holds one fewer and shifts half a step away from the wall. The
-    pupae beyond the three rows go on a fourth row."""
-    base = max(1, min(5, max_w // PUPA_STEP))
-    w, h = SIZES["pupa"]
-    out, k, r = [], 0, 0
-    while k < len(pupae):
-        cap = max(1, base - r) if r < HEAP_ROWS else len(pupae) - k
-        shift = (r * PUPA_STEP) // 2
-        top = bottom - h - r * HEAP_ROW
-        for j, b in enumerate(pupae[k:k + cap]):
-            x = -(shift + j * PUPA_STEP)
-            out.append((b, x - w + 1, top))
-        k += cap
-        r += 1
-    return out
+def _flat_centre(cells, ax, side, near, lo_c):
+    """Canonical c of the middle of the longest run of one floor row among the cells
+    1 to near cells in from the anchor and not under the store (c at or above lo_c);
+    ties: the run nearest sum(PILE_STAND) / 2 cells in. None without a cell."""
+    by_d = {}
+    for x, y in cells:
+        d = (ax - x) * side
+        if 1 <= d <= near and -2 * d - 1 >= lo_c:
+            by_d[d] = max(by_d.get(d, -1), y)
+    best, run = None, []
+    want = sum(C.PILE_STAND) / 2
+
+    def close(r):
+        nonlocal best
+        k = (len(r), -abs((r[0] + r[-1]) / 2 - want))
+        if best is None or k > best[0]:
+            best = (k, r[0], r[-1])
+    for d in sorted(by_d):
+        if run and d == run[-1] + 1 and by_d[d] == by_d[run[0]]:
+            run.append(d)
+            continue
+        if run:
+            close(run)
+        run = [d]
+    if run:
+        close(run)
+    if best is None:
+        return None
+    return (-2 * best[2] - 1 - 2 * best[1]) // 2
 
 
-def _layout_one(brood, nest, i):
+def _layout_one(brood, nest, i, pantry):
     floor, side = pile_floor(nest, i)
     ax, ay = pile_anchor(nest, i)
-    bottom = 2 * ay + 2
-    xs = [c[0] for c in floor]
-    max_w = 2 * (max(xs) - min(xs) + 1)
+    cells = {}
+    for x, y in floor:
+        cells[x] = max(cells.get(x, -1), y)
+    surf, fl = {}, {}
+    for x, y in cells.items():
+        for p in (2 * x, 2 * x + 1):
+            c = p - (2 * ax + 1) if side > 0 else 2 * ax - p
+            surf[c] = fl[c] = 2 * y + 2
+    cmin = min(surf)
+    lo_c = cmin
+    if i == 0 and not pantry:       # the store heap lies at the near end of the founding chamber
+        span = C.STORE_IN + C.STORE_ROWS[0] * C.STORE_STEP + 2
+        if len(surf) - span >= 16:
+            lo_c = cmin + span
+            for c in [c for c in surf if c < lo_c]:
+                del surf[c], fl[c]
+    lo, hi = min(surf), max(surf)
     limit = 2 * (chamber_top(nest, i) + 1)
-    pupae = [b for b in brood if b["stage"] == "pupa"]
-    larvae = sorted((b for b in brood if b["stage"] == "larva"), key=lambda b: -b["age"])
-    eggs = [b for b in brood if b["stage"] == "egg"]
-    if i > 0 and pupae and not larvae and not eggs:
-        pile, egg_pos = _heap(pupae, bottom, max_w), []
-    else:
-        pile, egg_pos = _fit(pupae, larvae, eggs, bottom, limit, max_w)
+    cc = _flat_centre(floor, ax, side, C.HEAP_NEAR, lo_c)
+    if cc is None:
+        cc = (lo + hi) // 2
+    cc = max(lo, min(hi, cc))
+    only_pupae = i > 0 and all(b["stage"] == "pupa" for b in brood)
+    pupa_sp = C.HEAP_SPREAD["pupa"] * (1.5 if only_pupae else 1.0)
+    egg_c = min(hi - 2, cc + int(2 * pupa_sp) + 4 + C.EGG_OFF)
+    order = sorted(range(len(brood)), key=lambda k: (brood[k].get("order", k), k))
     out = []
-    for b, left, top in pile + egg_pos:
-        w = SIZES[size_key(b)][0]
-        if side > 0:
-            out.append((b, 2 * ax + 1 + left, top))
+    for k in order:
+        b = brood[k]
+        w, h = sprite_size(b)
+        spot = b.get("spot", 0.0)
+        st = b["stage"]
+        if st == "pupa":
+            centre, spread = cc, pupa_sp
+        elif st == "egg":
+            centre, spread = egg_c, C.HEAP_SPREAD["egg"]
+        elif b.get("stray"):
+            centre, spread = lo + b.get("stray_at", 0.5) * (hi - lo), 2.0
         else:
-            out.append((b, 2 * ax - (left + w - 1), top))
+            centre, spread = cc - C.LARVA_OFF, C.HEAP_SPREAD["larva"]
+        x0 = int(round(centre + spot * spread)) - w // 2
+        best = None
+        tries = [x0]
+        for m in range(1, (hi - lo) // max(1, w) + 2):
+            tries += [x0 + m * w, x0 - m * w]
+        for xt in tries:
+            if not lo - w < xt <= hi:
+                continue
+            x, t, floor_y = _drop(surf, fl, lo, hi, xt, w, h)
+            if best is None or t > best[1]:
+                best = (x, t)
+            if floor_y - t <= C.BROOD_REACH and t >= limit:
+                best = (x, t)
+                break
+        x, t = best
+        t = max(t, limit)
+        for c in range(x, x + w):
+            surf[c] = min(surf[c], t + (1 if c in (x, x + w - 1) else 0))
+        if side > 0:
+            out.append((b, 2 * ax + 1 + x, t))
+        else:
+            out.append((b, 2 * ax - (x + w - 1), t))
     return out
 
 
 def pile_layout(brood, nest):
-    """[(item, left, top)] in screen pixels, in drawing order, pile by pile: each pile of
-    pupae and larvae (oldest first) packed from the far end of its floor, the egg clump on
-    top near the end."""
+    """[(item, left, top)] in screen pixels, in drawing order (the order dropped, later on
+    top), pile by pile: a low loose heap on the flat floor near the pile anchor, pupae in the
+    middle, larvae beside towards the entry, eggs towards the wall, some larvae alone. Each
+    item drops where its look keys say and comes to rest like sand, within BROOD_REACH."""
     if not brood:
         return []
+    rooms = getattr(nest, "rooms", [])
+    pantry = any(r.get("done") and r.get("shape") == "pantry" for r in rooms)
     piles = {}
     for b in brood:
         piles.setdefault(pile_of(b, nest), []).append(b)
     out = []
     for i in sorted(piles):
-        out.extend(_layout_one(piles[i], nest, i))
+        out.extend(_layout_one(piles[i], nest, i, pantry))
     return out
