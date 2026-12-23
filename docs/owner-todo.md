@@ -163,3 +163,8 @@ Things the owner does by hand.
 - Aphids on blades and shrub stems at zoom 2 and 3, an ant climbing up and down, the honeydew drop at a milking ant, the aphids camera shot (`aphids` event, zoom 3). Are the aphids too pale on the light blades (colour `aphid` in `palette.py`)?
 - Climbs per trip: 16 percent in the live-save check against a limit of 1 in 10, mostly trail followers going to aphids. If the owner wants fewer, lower `CLIMB_P` (now 0.04) or `APHID_DEW_MAX`.
 - Files: `modules/antfarm/aphids.py`, `workers.py`, `render.py`, `config.py`, `tests/test_aphids.py`, `tests/test_climb.py`.
+
+## Phase 11 block 3: device checks (not run overnight)
+
+- A creature crossing now and then: springtail hopping and caught, woodlouse, ladybird up a stem near aphids chased off, beetle with ants turning away; the director's creature shots. Do the sizes read right against a worker (9, 16, 25, 32 px)?
+- Files: `modules/antfarm/creatures.py`, `sprites.py`, `render.py`, `workers.py`, `tests/test_creatures.py`.

@@ -124,10 +124,10 @@ None saved; save format unchanged.
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-11-block-3.md
+/review-block docs/plans/phase-11-block-3.md
 ```
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 11" -MaxBlocks 1 -OpusEffort medium
