@@ -271,6 +271,16 @@ ROOM_TOP = 12               # chamber top rows below the surface, at least
 ROOM_CLAY = 2               # rows kept above the clay start
 ROOM_PATH_MAX = 140         # estimated walk from the entrance to a far end
 DIG_ROOM_STIM = 0.6
+# Grown chambers (phase 10 block 1): a seed blob, then diggers pick wall cells by weight.
+GROW_SEED = (5, 3)          # seed blob width and height
+GROW_LOBE = 1.0             # how much recent digging next to a cell raises its weight
+GROW_EXP = 4                # steepness of the pull toward the planned ellipse (3 in the sheet: galleries only 3:1)
+GROW_DECAY = 0.985          # dig marks fade by this per dig
+GALLERY_DEPTH = 45          # a seed above this many rows below the surface grows a gallery
+GALLERY_HALF = ((36, 50), (3.0, 4.0))   # half width and half height ranges, long and flat
+HALL_HALF = ((14, 19), (8.0, 10.0))     # rounder brood hall, deeper
+SMALL_HALF = (8, 3.5)       # half size of the small pupa room
+PUPA_ROOM_CELLS = 90        # target cells of the small room for pupae in a young nest
 DIG_FACES = 3
 PILE_CAP = 12               # brood items per pile before nurses use the next chamber
 

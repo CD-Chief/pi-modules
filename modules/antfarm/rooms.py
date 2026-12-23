@@ -3,6 +3,8 @@
 A site is {"kind", "cells", "floor", "side", "near", "far", "floor_y", "path", "done"}:
 cells are the tunnel (from its start outward) then the chamber, as (x, y) tuples.
 """
+import math
+
 from . import config as C
 from . import world as W
 from .nest import diggable
@@ -73,50 +75,84 @@ def _site(kind, tun, cells, side, near, wdt, yf, path):
             "floor_y": yf, "path": path, "done": False, "tunnel": len(tun)}
 
 
-def candidate(parent, kind, rng, w=None):
-    wdt, h = rng.randint(*(w or C.ROOM_W)), rng.randint(*C.ROOM_H)
+def _seed_blob(edge, yl, s):
+    """The seed cavity: GROW_SEED wide and high, floor row yl, running s-ward from edge."""
+    sw, sh = C.GROW_SEED
+    return [(edge + s * i, yl - j) for j in range(sh) for i in range(sw)]
+
+
+def _grown(world, kind, tun, edge, s, yl, rng, parent_path, tunnel_path, small):
+    """A site whose chamber is only the seed blob; diggers grow the rest (grow_faces)."""
+    blob = _seed_blob(edge, yl, s)
+    site = _site(kind, tun, blob, s, edge, C.GROW_SEED[0], yl, 0)
+    sx = edge + s * (C.GROW_SEED[0] // 2)
+    sy = yl - C.GROW_SEED[1] // 2
+    gallery = sy - world.surface[min(max(sx, 0), C.GRID_W - 1)] < C.GALLERY_DEPTH
+    if small:
+        hw, hh = C.SMALL_HALF
+        target = C.PUPA_ROOM_CELLS
+    else:
+        (wlo, whi), (hlo, hhi) = C.GALLERY_HALF if gallery else C.HALL_HALF
+        hw, hh = rng.uniform(wlo, whi), rng.uniform(hlo, hhi)
+        target = int(0.9 * math.pi * hw * hh)
+    site.update({"seed": (sx, sy), "shape": "gallery" if gallery else "hall",
+                 "half": [hw, hh], "target": target,
+                 "path": parent_path + tunnel_path + int(hw)})
+    return site
+
+
+def candidate(parent, kind, rng, small=False, world=None):
+    """A planned tunnel and seed blob. world gives the surface for gallery or hall."""
+    if world is None:
+        world = _FLAT
     tw = C.TUNNEL_W
-    fy = parent["floor_y"]
+    fy = parent.get("far_y", parent["floor_y"])
     if kind == "chain":          # down from the far end, the chamber runs back
         d = parent["side"]
         rows, slant = rng.randint(*C.ROOM_DROP), rng.randint(*C.ROOM_SLANT)
         t = tunnel(parent["far"] - d * (tw - 1), fy - 1, d, rows, slant)
         ex = (max if d > 0 else min)(c[0] for c in t)
-        yf = fy + rows
-        return _site(kind, t, chamber(ex, yf, -d, wdt, h), -d, ex, wdt, yf,
-                     parent["path"] + rows + wdt)
+        yl = max(c[1] for c in t)
+        return _grown(world, kind, t, ex, -d, yl, rng, parent["path"], rows, small)
     if kind == "branch":         # down from the near end, the chamber runs either way
         d = -parent["side"]
+        ny = parent.get("near_y", parent["floor_y"])
         rows, slant = rng.randint(*C.ROOM_DROP), rng.randint(*C.ROOM_SLANT)
-        t = tunnel(parent["near"], fy - 1, d, rows, slant)
+        t = tunnel(parent["near"], ny - 1, d, rows, slant)
         ex = (max if d > 0 else min)(c[0] for c in t)
-        yf = fy + rows
+        yl = max(c[1] for c in t)
         s2 = rng.choice((1, -1))
         edge = ex if s2 == d else ex - d * (tw - 1)
-        return _site(kind, t, chamber(edge, yf, s2, wdt, h), s2, edge, wdt, yf,
-                     parent["path"] - (parent["far"] - parent["near"]) * parent["side"]
-                     + rows + wdt)
+        base = parent["path"] - abs(parent["far"] - parent["near"])
+        return _grown(world, kind, t, edge, s2, yl, rng, base, rows, small)
     d = parent["side"]            # beside: a level tunnel out of the far end
     ln = rng.randint(*C.ROOM_BESIDE)
     yf = fy + rng.randint(*C.ROOM_BESIDE_DROP)
     t = [(parent["far"] + d * i, fy - j) for i in range(1, ln) for j in range(tw)]
     ex = parent["far"] + d * ln
     t += [(ex, y) for y in range(min(fy, yf) - tw + 1, max(fy, yf) + 1)]
-    return _site(kind, t, chamber(ex, yf, d, wdt, h), d, ex, wdt, yf, parent["path"] + ln + wdt)
+    return _grown(world, kind, t, ex, d, max(c[1] for c in t), rng, parent["path"], ln, small)
+
+
+class _Flat:
+    surface = [0] * C.GRID_W
+
+
+_FLAT = _Flat()
 
 
 def parents(nest):
     return [founding(nest)] + [r for r in nest.rooms if r["done"]]
 
 
-def candidates(world, nest, rng, w=None):
+def candidates(world, nest, rng, small=False):
     ps = parents(nest)
     weights = [C.ROOM_KINDS[k] for k in KINDS]
     out = []
     for _ in range(C.ROOM_TRIES):
         p = rng.choice(ps)
         kind = rng.choices(KINDS, weights)[0]
-        out.append(candidate(p, kind, rng, w))
+        out.append(candidate(p, kind, rng, small, world))
     return out
 
 
@@ -180,9 +216,9 @@ def valid(world, nest, site):
     return True
 
 
-def plan_room(world, nest, rng, w=None):
-    """A random valid candidate (width range w, default ROOM_W), or None."""
-    ok = [s for s in candidates(world, nest, rng, w) if valid(world, nest, s)]
+def plan_room(world, nest, rng, small=False):
+    """A random valid candidate (small: the pupa room), or None."""
+    ok = [s for s in candidates(world, nest, rng, small) if valid(world, nest, s)]
     return rng.choice(ok) if ok else None
 
 
@@ -216,3 +252,134 @@ def faces(world, nest, k=C.DIG_FACES):
             if len(out) >= k:
                 break
     return out
+
+
+# Grown chambers: the wall of the room kept in a cache {"wall", "marks", "own", "n"}.
+
+N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+
+def grow_ok(world, site, x, y, own=None):
+    """May a chamber cell be dug at (x, y)? Own cells are the site's."""
+    if not (C.ROOM_EDGE <= x < C.GRID_W - C.ROOM_EDGE):
+        return False
+    if y < world.surface[x] + C.ROOM_TOP or y >= clay_row():
+        return False
+    if not diggable(world, x, y) or world.material(x, y) == W.STONE:
+        return False
+    if own is None:
+        own = set(site["cells"])
+    g = C.ROOM_GAP
+    op = world.open
+    for yy in range(max(0, y - g), min(C.GRID_H - 1, y + g) + 1):
+        row = yy * C.GRID_W
+        for xx in range(max(0, x - g), min(C.GRID_W - 1, x + g) + 1):
+            if op[row + xx] and (xx, yy) not in own:
+                return False
+    return True
+
+
+def grow_weight(site, x, y, own, marks):
+    """Pick weight of a wall cell: near the seed, near recent digging, next to own cells."""
+    sx, sy = site["seed"]
+    hw, hh = site["half"]
+    d = (((x - sx) / hw) ** 2 + ((y - sy) / hh) ** 2) ** 0.5
+    m = 0.0
+    nb = 0
+    for j in (-1, 0, 1):
+        for i in (-1, 0, 1):
+            c = (x + i, y + j)
+            m += marks.get(c, 0.0)
+            if c in own:
+                nb += 1
+    return (1.0 + C.GROW_LOBE * m * m) * nb / (1.0 + d ** C.GROW_EXP)
+
+
+def new_cache():
+    return {"wall": set(), "marks": {}, "own": set(), "n": -1}
+
+
+def _rebuild(world, site, cache):
+    own = set(site["cells"])
+    wall = set()
+    n, sy = site.get("tunnel", 0), site["seed"][1]
+    for i, (x, y) in enumerate(site["cells"]):
+        if not world.is_open(x, y) or (i < n and y < sy - 1):
+            continue                # the tunnel above the seed does not grow
+        for dx, dy in N4:
+            c = (x + dx, y + dy)
+            if c not in own and not world.is_open(*c):
+                wall.add(c)
+    cache["wall"], cache["own"], cache["n"] = wall, own, len(site["cells"])
+
+
+def grow_faces(world, site, cache, rng, k):
+    """Up to k distinct wall cells to dig next, drawn by weight; [] when none is valid."""
+    if cache.get("n") != len(site["cells"]) or "wall" not in cache:
+        cache.setdefault("marks", {})
+        _rebuild(world, site, cache)
+    wall, own, marks = cache["wall"], cache["own"], cache["marks"]
+    items = sorted(wall)
+    ws = [grow_weight(site, x, y, own, marks) for x, y in items]
+    out = []
+    while items and len(out) < k:
+        i = rng.choices(range(len(items)), ws)[0]
+        c = items.pop(i)
+        ws.pop(i)
+        if grow_ok(world, site, c[0], c[1], own):
+            out.append(c)
+        else:
+            wall.discard(c)
+    return out
+
+
+def grow_dug(site, cell, cache):
+    """A chamber cell was dug: it joins the site, the wall and the marks follow."""
+    ok = "wall" in cache and cache.get("n") == len(site["cells"])
+    site["cells"].append(cell)
+    if not ok:
+        return                      # the cache is rebuilt on the next grow_faces
+    own, wall, marks = cache["own"], cache["wall"], cache["marks"]
+    own.add(cell)
+    wall.discard(cell)
+    for dx, dy in N4:
+        c = (cell[0] + dx, cell[1] + dy)
+        if c not in own:
+            wall.add(c)
+    for c in list(marks):
+        v = marks[c] * C.GROW_DECAY
+        if v < 0.05:
+            del marks[c]
+        else:
+            marks[c] = v
+    marks[cell] = marks.get(cell, 0.0) + 1.0
+    cache["n"] = len(site["cells"])
+
+
+def grow_finish(world, site):
+    """A grown room is done: floor, near and far ends (3 cells in), path, done."""
+    n = site.get("tunnel", 0)
+    sy = site["seed"][1]
+    cells = site["cells"]
+    chamber = [c for i, c in enumerate(cells)
+               if world.is_open(*c) and (i >= n or c[1] >= sy - 1)]
+    floor = [c for c in chamber if not world.is_open(c[0], c[1] + 1)]
+    if not floor:
+        floor = [max(chamber, key=lambda c: c[1])] if chamber else [cells[-1]]
+    xs = sorted({x for x, _ in floor})
+    end_x = cells[n - 1][0] if n else cells[0][0]
+    mean = sum(x for x, _ in chamber) / max(1, len(chamber))
+    s = 1 if mean > end_x else -1 if mean < end_x else site["side"]
+    lo, hi = xs[0], xs[-1]
+    t_near, t_far = (lo + 3, hi - 3) if s > 0 else (hi - 3, lo + 3)
+
+    def pick(t):
+        x = min(xs, key=lambda v: (abs(v - t), v))
+        return x, max(y for fx, y in floor if fx == x)
+
+    near, near_y = pick(t_near)
+    far, far_y = pick(t_far)
+    tunnel_path = site["path"] - int(site["half"][0])
+    site.update({"floor": floor, "side": s, "near": near, "far": far, "near_y": near_y,
+                 "far_y": far_y, "floor_y": far_y, "done": True,
+                 "path": tunnel_path + abs(far - near)})
