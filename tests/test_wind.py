@@ -107,3 +107,154 @@ def test_stream_apart_from_random_module(screen):
     d, clk = make_drift(w)
     run(d, clk, w, 1.0, 20)
     assert random.random() == want
+
+
+# ---- the renderer's sway frames ----
+
+from modules.antfarm import aphids as AP  # noqa: E402
+from modules.antfarm import palette  # noqa: E402
+from modules.antfarm.render import Renderer  # noqa: E402
+from modules.antfarm.sky import Sky  # noqa: E402
+from runner.sun import SkyClock  # noqa: E402
+
+
+class FakeWeather:
+    def __init__(self, wind=0.0):
+        self.wind = wind
+        self.cover = self.gloom = self.rain = self.wet = 0.0
+
+    def update(self, when):
+        pass
+
+
+def make(world, wind, colony=None):
+    from datetime import datetime, timezone
+    clock = SkyClock(at=datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc), speed=1e-9)
+    wx = FakeWeather(wind)
+    sky = Sky(1, (51.48, 0.0), clock, mono=lambda: 0.0, weather=wx)
+    clk = Clock()
+    r = Renderer(world, palette.WORLD, sky, colony, mono=clk)
+    return r, wx, clk
+
+
+def view_of(r):
+    from modules.antfarm.camera import view_size
+    w, h = view_size(1)
+    x = r.world.surface.__len__() * 2 // 2 - w // 2
+    return (x, 200, w, h, 1)
+
+
+def test_calm_wind_draws_as_today(screen):
+    r, wx, clk = make(W.World(42), 0.2)
+    v = view_of(r)
+    assert r.draw(screen, v) is True
+    assert r.draw(screen, v) is False
+    assert all(f is None for f in r.sway) and r.sway_builds == 0
+    clk.t += 5
+    assert r.draw(screen, v) is False
+
+
+def test_sway_frames_follow_the_clock(screen):
+    r, wx, clk = make(W.World(42), 1.0)
+    v = view_of(r)
+    assert r.draw(screen, v) is True
+    assert sum(f is not None for f in r.sway) == 1 and r.sway_builds == 1
+    assert r.draw(screen, v) is False
+    for i in range(3):
+        clk.t += C.SWAY_STEP_S
+        before = r.sway_builds
+        assert r.draw(screen, v) is True
+        assert r.sway_builds == before + 1
+    assert all(f is not None for f in r.sway)
+    clk.t += C.SWAY_STEP_S
+    before = r.sway_builds
+    assert r.draw(screen, v) is True and r.sway_builds == before
+    wx.wind = 0.2
+    r.sky._next = None
+    assert r.draw(screen, v) is True
+    assert all(f is None for f in r.sway) and r.sway_shown is None
+
+
+def test_frames_differ_at_the_top_and_match_at_the_ground(screen):
+    r, wx, clk = make(W.World(42), 1.0)
+    v = view_of(r)
+    for _ in range(C.SWAY_FRAMES):
+        r.draw(screen, v)
+        clk.t += C.SWAY_STEP_S
+    a, b = (pygame.surfarray.array3d(f).astype(int) for f in r.sway[:2])
+    diff = (a != b).any(axis=2)
+    assert diff.any()
+    h = diff.shape[1]
+    assert not diff[:, h - 3:].any()          # on the ground row the blades stand still
+    assert diff[:, :h // 2].any()
+
+
+def test_tone_change_clears_the_frames(screen):
+    r, wx, clk = make(W.World(42), 1.0)
+    v = view_of(r)
+    for _ in range(2):
+        r.draw(screen, v)
+        clk.t += C.SWAY_STEP_S
+    assert sum(f is not None for f in r.sway) == 2
+    r.sky.light = 0.5
+    r.draw(screen, v)
+    assert sum(f is not None for f in r.sway) == 1
+
+
+def test_stem_dx_matches_the_painted_tip(screen):
+    w = W.World(42)
+    r, wx, clk = make(w, 1.0)
+    v = view_of(r)
+    for st in r.stems:
+        assert WD.stem_dx(st, 0, 1.0, 1) == 0.0
+    # centre the view on each tested stem so it lies in the painted span
+    key = tuple(r.flora.get_colorkey())[:3]
+    for kind in ("clump", "shrub"):
+        st = next(s for s in r.stems if s["src"][0] == kind and AP.shown(w, s))
+        x0 = max(0, min(2400 - v[2], 2 * st["x"] - v[2] // 2))
+        v2 = (x0, v[1], v[2], v[3], 1)
+        clk.t = 0.0
+        r.draw(screen, v2)
+        for k in range(C.SWAY_FRAMES):
+            clk.t = k * C.SWAY_STEP_S + 0.01
+            r.draw(screen, v2)
+            fr = r.sway[k]
+            tip = st["pts"][-1]
+            fx = 2 * st["x"] + st["bx"] - r.flora_span[0] + round(tip[0] + WD.stem_dx(st, -tip[1], 1.0, k))
+            fy = 2 * int(w.surface[st["x"]]) + 1 - r.flora_y0 + round(tip[1])
+            hit = False
+            for dx in (-1, 0, 1):
+                for dy in (0, 1, 2):
+                    if tuple(fr.get_at((fx + dx, fy + dy)))[:3] != key:
+                        hit = True
+            assert hit, (kind, k)
+
+
+def test_climber_follows_its_stem(screen):
+    from test_climb import foot, searcher
+    from test_opening import fast, opened_colony
+    from _pytest.monkeypatch import MonkeyPatch
+    mp = MonkeyPatch()
+    try:
+        fast(mp)
+        w, col = opened_colony(1)
+        col.workers[:] = []
+        mp.setattr(AP, "shown", lambda world, st: True)
+        i, _ = foot(col)
+        a = searcher(col, i)
+        a.task, a.climb, a.perch, a.climb_to = "climb", 20.0, i, 40.0
+        col.workers.append(a)
+        r, wx, clk = make(w, 1.0, col)
+        spr = r.bank.climb_sprite(a, True)
+        pos = {}
+        for k in (0, 2):
+            r.sway_ws, r.sway_shown = 1.0, k
+            r._build_blits()
+            pos[k] = next(p for s, p in r.blit_list if s is spr)
+        st = col.stems[i]
+        px, py = AP.point(st, 20.0)
+        d = WD.stem_dx(st, -py, 1.0, 2) - WD.stem_dx(st, -py, 1.0, 0)
+        assert abs((pos[2][0] - pos[0][0]) - d) <= 1.0
+        assert pos[2][0] != pos[0][0] or abs(d) < 0.5
+    finally:
+        mp.undo()
