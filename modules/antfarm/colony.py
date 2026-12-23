@@ -381,6 +381,8 @@ class Queen(Ant):
 
 
 class Colony:
+    hatch_cam_t = float("-inf")     # sim s of the last hatch cut (runtime only, set on the instance)
+
     def __init__(self, world, rng, test_workers=0):
         self.world = world
         self.rng = rng
@@ -435,7 +437,6 @@ class Colony:
         self.wash_acc = 0.0
         self.brood = []
         self.born = 0
-        self.hatch_cam_t = float("-inf")     # sim s of the last hatch cut (runtime only)
         self.brood_acc = 0.0
         self.brood_rev = 0        # bumped on every drawn brood change (not saved)
         self.food = 0.0
