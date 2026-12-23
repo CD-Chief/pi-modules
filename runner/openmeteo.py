@@ -12,7 +12,8 @@ MAX_BYTES = 64 * 1024
 # WMO weather codes that mean rain: drizzle, rain, showers, thunder.
 RAIN_CODES = frozenset((51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99))
 
-Sample = collections.namedtuple("Sample", "t code cloud precip wind gust rain_at")
+Sample = collections.namedtuple("Sample", "t code cloud precip wind gust rain_at temp",
+                            defaults=(None,))
 
 
 def round_coord(v):
@@ -21,7 +22,8 @@ def round_coord(v):
 
 def url(lat, lon):
     return (f"{BASE}?latitude={round_coord(lat)}&longitude={round_coord(lon)}"
-            "&current=weather_code,cloud_cover,precipitation,wind_speed_10m,wind_gusts_10m"
+            "&current=weather_code,cloud_cover,precipitation,wind_speed_10m,wind_gusts_10m,"
+            "temperature_2m"
             "&hourly=weather_code,precipitation&forecast_hours=3&timeformat=unixtime"
             "&wind_speed_unit=kmh")
 
@@ -48,6 +50,9 @@ def parse(data):
     precip = _num(cur, "precipitation")
     wind = _num(cur, "wind_speed_10m")
     gust = _num(cur, "wind_gusts_10m")
+    temp = cur.get("temperature_2m")
+    if isinstance(temp, bool) or not isinstance(temp, (int, float)) or not -90 <= temp <= 60:
+        temp = None
     rain_at = None
     hourly = data.get("hourly")
     if isinstance(hourly, dict):
@@ -58,7 +63,7 @@ def parse(data):
                     rain_at = float(ht)
                     break
     return Sample(float(t), int(code), float(cloud), float(precip), float(wind),
-                  float(gust), rain_at)
+                  float(gust), rain_at, None if temp is None else float(temp))
 
 
 def _urlopen(u, timeout):

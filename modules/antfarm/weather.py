@@ -1,6 +1,7 @@
 """Simulated weather: a day plan of states drawn from the seed and the local date, eased into
 cover, gloom, rain, wind and soil wetness on the sky clock. Not saved."""
 import datetime
+import math
 import random
 
 from runner.openmeteo import RAIN_CODES
@@ -59,6 +60,30 @@ def segment_at(seed, when):
     return plan[i], day_plan(seed, day + datetime.timedelta(days=1))[0]
 
 
+def sim_temp(seed, when, lat=None, rain=0.0):
+    """Simulated air temperature (C) at a local datetime: a month table (shifted half a year
+    south of the equator), a day curve (low 05:00, high 15:00), a seeded offset per day, and
+    a drop in rain. Deterministic."""
+    lat = C.TEMP_LAT if lat is None else lat
+    day = when.date()
+    m = C.TEMP_MONTH_C
+    pos = (day.month - 1) + (day.day - 1) / 30.0 - 0.5      # month centres at .5
+    if lat < 0:
+        pos += 6.0
+    i = int(pos // 1)
+    f = pos - i
+    base = m[i % 12] * (1 - f) + m[(i + 1) % 12] * f
+    h = when.hour + when.minute / 60 + when.second / 3600
+    if h < 5.0:
+        h += 24.0
+    if h <= 15.0:
+        curve = -math.cos(math.pi * (h - 5.0) / 10.0)
+    else:
+        curve = math.cos(math.pi * (h - 15.0) / 14.0)
+    jit = random.Random(f"{seed}:t:{day.isoformat()}").uniform(*C.TEMP_DAY_JITTER)
+    return base + C.TEMP_DAY_AMP * curve + jit - C.TEMP_RAIN_DROP * rain
+
+
 def _clamp(v, lo=0.0, hi=1.0):
     return max(lo, min(hi, v))
 
@@ -101,8 +126,11 @@ def _look(state, strength, rain_left):
 
 
 class Weather:
-    def __init__(self, seed, fixed=None, live=None):
+    def __init__(self, seed, fixed=None, live=None, lat=None):
         self.seed = seed
+        self.lat = lat
+        self.temp = None
+        self.temp_src = "sim"
         self.fixed = fixed
         self.live = live
         self.age = None          # s since the live sample at the last targets(), or None
@@ -146,6 +174,10 @@ class Weather:
                     + datetime.timedelta(hours=seg[2])
                 rain_left = (start - when).total_seconds()
             self.src = "sim"
+        if sample is not None and sample.temp is not None:
+            self.temp, self.temp_src = sample.temp, "live"
+        else:
+            self.temp, self.temp_src = sim_temp(self.seed, when, self.lat, self.rain), "sim"
         return (state, strength) + _look(state, strength, rain_left)
 
     def update(self, when):
@@ -175,6 +207,7 @@ class Weather:
         return {"weather": self.state, "weather_src": self.src, "rain": round(self.rain, 2),
                 "wind": round(self.wind, 2), "cover": round(self.cover, 2),
                 "wet": round(self.wet, 2),
+                "temp_c": round(self.temp, 1) if self.temp is not None else 0.0,
                 "wx_ok": getattr(self.live, "ok", 0) if self.live else 0,
                 "wx_fail": getattr(self.live, "fail", 0) if self.live else 0,
                 "wx_age": int(self.age) if (self.live and self.age is not None) else -1}

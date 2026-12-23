@@ -443,6 +443,7 @@ class Colony:
         self.plug_hold = 0.0      # sim s left before unplugging
         self.plugs = 0            # plug cells placed
         self.shelters = 0         # shelters started
+        self.warm = False         # warm sunny air: brood goes up (saved in step 5)
         self.weather_init()
 
     def weather_init(self):
@@ -452,10 +453,17 @@ class Colony:
         self.recruit_acc = 0.0
         self.unplug_said = False
 
-    def set_weather(self, state, strength, rain, wind):
-        """The weather seen this update; called by the module before every update."""
+    def set_weather(self, state, strength, rain, wind, temp=None, sun=None):
+        """The weather seen this update; called by the module before every update. temp (C)
+        and sun (0 to 1) drive `warm`: on at WARM_C with sun, off when cool or dark."""
         wx = self.wx
         wx["state"], wx["strength"], wx["rain"], wx["wind"] = state, strength, rain, wind
+        if temp is None or sun is None:
+            self.warm = False
+        elif temp >= C.WARM_C and sun >= C.WARM_SUN:
+            self.warm = True
+        elif temp < C.COOL_C or sun < C.NIGHT_SUN:
+            self.warm = False
 
     def decide(self):
         return R.decide(self)
@@ -1117,6 +1125,7 @@ class Colony:
             walking += 1
         return {"ants": 1 + len(self.workers), "walking": walking,
                 "queen": q.phase, "items": len(self.items),
+                "warm": 1 if self.warm else 0,
                 "dug": self.nest.dug if self.nest else 0, "spoil": self.spoil,
                 "grains": len(self.grains), "nav_builds": self.nav.builds,
                 "nav_ms": round(self.nav.ms, 1),

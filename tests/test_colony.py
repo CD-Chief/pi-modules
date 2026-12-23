@@ -51,7 +51,7 @@ def test_stats():
     w = W.World(3)
     col = Colony(w, random.Random(3), test_workers=2)
     s = col.stats()
-    assert set(s) == {"ants", "walking", "queen", "items", "dug", "spoil", "grains",
+    assert set(s) == {"warm", "ants", "walking", "queen", "items", "dug", "spoil", "grains",
                       "nav_builds", "nav_ms", "eggs", "larvae", "pupae", "nanitics",
                       "reserve", "laid", "eaten", "nurses", "diggers", "foragers", "idle",
                       "food", "finds", "opened", "deaths_age", "deaths_hunger", "cleaners",

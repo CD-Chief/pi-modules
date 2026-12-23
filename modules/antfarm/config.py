@@ -380,6 +380,16 @@ LIVE_SKEW_S = 900.0        # a sample up to this far in the future still counts 
 LIVE_CLOUDY_PCT = 60       # cloud cover percent that reads as cloudy
 LIVE_WIND_KMH = 30.0       # mean wind for the wind state
 LIVE_GUST_KMH = 45.0       # or gusts this strong
+# Warmth (phase 10 block 2): the air and the sun send brood up to a warm gallery and back
+WARM_C = 20.0              # warm turns on at this air temperature (C) with sun >= WARM_SUN
+COOL_C = 15.0              # and off below this
+WARM_SUN = 0.5             # sun strength (daylight x clear sky) that warms the nest
+NIGHT_SUN = 0.15           # warm turns off under this
+TEMP_MONTH_C = (2.0, 3.0, 6.0, 10.0, 14.0, 17.0, 19.0, 19.0, 16.0, 11.0, 6.0, 3.0)  # mid-latitude north, Jan to Dec
+TEMP_DAY_AMP = 5.0         # day swing: low near 05:00, high near 15:00
+TEMP_DAY_JITTER = (-3.0, 3.0)   # a seeded offset per day
+TEMP_RAIN_DROP = 3.0       # degrees off at full rain
+TEMP_LAT = 50.0            # latitude when none is known
 LIVE_THUNDER = (95, 96, 99)
 LIVE_DRIZZLE = (51, 53, 55, 56, 57)
 LIVE_CLOUDY_CODES = (2, 3, 45, 48, 71, 73, 75, 77, 85, 86)   # fog and snow show as cloudy

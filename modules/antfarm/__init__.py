@@ -18,7 +18,7 @@ from . import camera as camera_mod
 from .camera import Camera
 from .colony import Colony
 from .director import Director
-from .sky import Sky
+from .sky import Sky, daylight
 from .render import Renderer, build_badge
 from .weather import Weather
 from .world import World
@@ -77,7 +77,7 @@ class AntFarm(Module):
         if self.weather is None:      # a new world keeps the weather and the sky
             self.fetcher = self._live_source(loc, clock)
             self.weather = Weather(self.seed, self.settings.get("weather_fixed"),
-                                   live=self.fetcher)
+                                   live=self.fetcher, lat=location[0])
         self.sky = Sky(self.seed, location, clock, weather=self.weather)
         self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony,
                                      trails=self.settings.get("trails", False))
@@ -212,7 +212,10 @@ class AntFarm(Module):
         """The colony sees the weather (it moves only when the sky refreshes, on draw)."""
         w = self.weather
         if w is not None and self.colony is not None:
-            self.colony.set_weather(w.state, w.strength, w.rain, w.wind)
+            sun = None
+            if self.sky is not None:
+                sun = daylight(self.sky.elev) * (1 - w.cover)
+            self.colony.set_weather(w.state, w.strength, w.rain, w.wind, w.temp, sun)
         if w is not None and self.fetcher is not None and w.src != self.wx_src:
             log = logging.getLogger("farm")
             if w.src == "live":
@@ -431,7 +434,7 @@ class AntFarm(Module):
             "ended": 1 if self.summary is not None else 0,
             **(self.weather.stats() if self.weather else
                {"weather": "clear", "weather_src": "sim", "rain": 0.0, "wind": 0.0,
-                "cover": 0.0, "wet": 0.0, "wx_ok": 0, "wx_fail": 0, "wx_age": -1}),
+                "cover": 0.0, "wet": 0.0, "temp_c": 0.0, "wx_ok": 0, "wx_fail": 0, "wx_age": -1}),
             "end_left": round(self.end_left, 1),
             "saves": self.saves,
             "save_ms": self.save_ms,
