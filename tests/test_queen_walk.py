@@ -14,6 +14,7 @@ def opened(monkeypatch):
     col.workers[:] = []
     col.brood[:] = []
     col.queen.next_lay = 1e9
+    col.queen_walks = 0
     return w, col
 
 

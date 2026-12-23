@@ -191,6 +191,9 @@ def test_no_face_rests_keeps_role(monkeypatch):
     from modules.antfarm import workers as WK
     fast(monkeypatch)
     w, col = opened_colony(3)
+    for r in col.nest.rooms:
+        r["done"] = True
+    col.nest.work = []
     a = col.workers[0]
     a.role, a.task = "dig", ""
     WK.update(a, 0.5, col)
@@ -303,6 +306,8 @@ def test_full_nest_rooms_reachable(monkeypatch, seed):
     fast(monkeypatch)
     w, col = opened_colony(seed)
     n = col.nest
+    n.rooms[:] = [r for r in n.rooms if r.get("done")]
+    n.work = []
     while len(n.rooms) < C.ROOM_MAX:
         add_room(w, col, seed * 100 + len(n.rooms))
     ex = WK.entrance_x(n)

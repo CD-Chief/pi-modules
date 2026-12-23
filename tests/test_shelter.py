@@ -92,6 +92,8 @@ def test_recall(monkeypatch):
     s.role, s.task, s.carrying = "forage", "search", None
     c.role, c.task, c.carrying = "forage", "home", "seed"
     d.role, d.task, d.carrying = "clean", "dump", "husk"
+    for a in born[3:]:
+        a.carrying = None
     n_items = len(col.items)
     rain(col, 0.3)
     SH.step(col, 0.5)

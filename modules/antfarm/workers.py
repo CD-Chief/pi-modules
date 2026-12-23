@@ -441,12 +441,15 @@ def _run_feed(a, dt, col):
 
 
 def court_cap(col):
-    """Tenders the queen may have round her: 2 to 4 by the workers, none outside the
-    colony phase."""
+    """Tenders the queen may have round her: 2 to 4 by the workers, none below
+    COURT_PER workers or outside the colony phase."""
     if col.queen.phase != "colony":
         return 0
     lo, hi = C.COURT_N
-    return min(hi, max(lo, len(col.workers) // C.COURT_PER))
+    n = len(col.workers) // C.COURT_PER
+    if n < 1:
+        return 0            # a tiny colony keeps its nurses at the pile
+    return min(hi, max(lo, n))
 
 
 def _danger(col):
