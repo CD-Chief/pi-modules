@@ -180,7 +180,7 @@ Goal: trees, aphids, creatures and wind on the wide surface of phase 8.
   - Climbing (in block 2): stems, blades, trunks and branches are walkable for an ant that chooses to climb (a searching forager, an ant going to aphids), with sprites facing up and down. An ant can stand on a blade or a branch and come back down. Climbing is rare, mostly exploring foragers; whatever is up a blade or tree is found by an ant that climbs and meets it (owner, 2026-12-09).
   - Climbing joins aphids (owner, 2026-12-09): with nothing up the grass to find yet, climbing on its own shows little. Climbing comes with the aphids block, kept rare; a climb camera shot only if climbs are rare enough.
 - Passing creatures (block 3): now and then a beetle, springtail, ladybird or woodlouse crosses the surface; some can become prey. Threats stay in phase 12.
-- Built (blocks 1 to 4), phase check block 5; merge waits for the owner.
+- Built (blocks 1 to 4), phase check block 5; personality blocks 6 and 7 (owner, 2026-12-23); merge waits for the owner.
 - Wind (block 4): grass and leaves sway with the weather's wind (phase 7), and leaves and seeds blow across the surface.
 - Load: the farm is already above the 10 percent CPU target in rain (16 to 18 percent measured 2026-12-09). Every block measures CPU, draw and tick time, and RSS on a headless run against today's numbers, and the phase must not make the farm heavier. Moving things (sway, leaves, creatures) use cached frames and update only near the camera.
 
@@ -191,6 +191,11 @@ Goal: trees, aphids, creatures and wind on the wide surface of phase 8.
   - Creatures, one at a time, about 2 to 4 crossings per real hour, the director cuts to some: springtails (hop; can be caught as prey), woodlouse (slow, ignored), ladybird (walks up stems near aphids, ants chase it off, no fight), ground beetle (quick, ants avoid it).
   - Wind: grass and shrubs sway with the live wind (cached frames); in wind a few leaves and seed fluff drift across and settle; settled leaves fade.
   - Load: up to 10 percent more CPU or draw time than before the phase is allowed; record it. Past that, cut the feature back.
+- World personality (blocks 6 and 7, owner, 2026-12-23): every world should differ in many ways; randomness is the point of the farm. Each world rolls its own traits once, at creation, from its seed, within ranges the lifecycle check passes, and saves them (new additive key `traits`). A save without traits (the live farm) rolls them once on load from its seed and keeps them, so the owner's farm gets a personality too, without a restart of the world. Rooms, tunnels and ants already there stay; new traits only steer what happens next.
+  - Block 6, nest and surface traits: extra entrances (0 to 3 per world, each opening at its own rolled colony size, at a random suitable room rather than always the shallowest; limits loosened so the live nest can get one, 46/22 worked for `EXIT_DEPTH` / `EXIT_GAP`); climbing (a rolled climb chance, and trail followers climb with a chance, not always); pantry heap size; chamber shape (gallery and hall weights, `GROW_EXP` within the range the nests judge accepts). The nests judge then checks traits make nests differ; try `JACCARD_MAX` back at 0.5.
+  - Block 7, colony traits (balance: live-save check and CI lifecycle): growth pace (queen laying rate within safe bounds), forage boldness (scout share, trip length), dig eagerness. The lifecycle judge's levels rule loosened (owner): halves may differ up to 30 percent; mean, peak, hunger deaths and dead larvae rules stay.
+  - Traits shown nowhere on screen; printed in `farm.log` at start and by a small `tools/traits.py <save>`.
+  - Owner answers, 2026-12-23: wind load accepted as it is (CPU 11.3 to 12.7 percent of one core; the 10 percent rule was relative); climbing kept (16 percent of trips is fine); lifecycle levels rule loosened as above.
 Done when: trees stand on the surface with roots; ants climb to aphids and milk them; creatures and blowing leaves show up now and then; the lifecycle and soak checks still pass; CPU and memory no higher than before.
 
 ## Phase 12: Threats, alarm and defence

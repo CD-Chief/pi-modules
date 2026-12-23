@@ -17,11 +17,12 @@ Open minors: draw2 noise in block 1, climbs 16 percent of trips (limit 10), beet
 
 ## Next
 
-1. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`, decisions in `docs/owner-review.md`. Phase 12 only when the owner asks.
+1. Phase 11 blocks 6 and 7, world personality (owner, 2026-12-23, roadmap phase 11): plan block 6.
+2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Phase 12 only when the owner asks.
 
 ## Open owner decisions
 
-- Phase 11 block 5 (provisional, overnight): leaves move on a 0.3 s step (`DRIFT_STEP_S`), wind still over the load rule (draw2 +15 percent); accept or cut leaves or sway; see `docs/owner-review.md`.
+- Settled 2026-12-23: wind load accepted, climbing kept at 16 percent, lifecycle levels rule loosened to 30 percent (block 7).
 - Phase 11 block 4 (provisional, overnight): sway B (6 px at wind 1, shrubs half, 4 cached frames from wind 0.3), leaves at most 8 in the air and 12 settled from wind 0.5, wind blows east; demo `docs/design/phase-11-block-4.html`, see `docs/owner-review.md`.
 - Phase 11 block 3 (provisional, overnight): creature weights, gaps, catch and chase rules, not saved, no live-save check; see `docs/owner-review.md`.
 - Phase 11 block 2 (provisional, overnight): 6 aphid clusters, honeydew stock and refill, `CLIMB_P` 0.04 (climbs 16 percent of trips, limit 10), trail followers climb always, ground honeydew unchanged unless the check needs it; see `docs/owner-review.md`.

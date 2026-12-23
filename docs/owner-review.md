@@ -722,3 +722,10 @@ Commits:
 - beed684 Plan phase 9 fix 4: try A reverted, nurses for grown larvae, early growth for the halves rule
 
 Logs: `.run-block/logs/overnight-20261222-2243` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
+
+## Owner answers, 2026-12-23
+
+- Wind load (phase 11 block 5): accepted as it is.
+- Climbing (phase 11 block 2): kept, 16 percent of trips is fine.
+- Lifecycle levels rule: loosened to 30 percent, in phase 11 block 7.
+- Extra entrances, pantry heap, nest variety: become per-world traits in phase 11 blocks 6 and 7 (world personality).
