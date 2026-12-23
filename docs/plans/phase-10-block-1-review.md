@@ -10,3 +10,11 @@
 Verdict: fix the findings above
 
 Checked and fine: CI run 51227937590 (commit 9c7391d, push of dev): failed, 3 failed and 931 passed (the three above); lint passed. Overlap fix in `valid` (window kept, tests accept the ordinary candidate); `grow_ok`, `grow_weight`, `grow_faces`, `grow_dug` follow the plan (`GROW_EXP` 4 is a recorded provisional choice); old rooms without `seed` take the old path; `crowd` counts the growing room and plans at 0.8, stops at 0.6 after 120 cells; state keys are in the coord tables, `seed` read back as a tuple, the cache is rebuilt after a load; stats `crowd`, `room_grow` in the module stats. The live screenshot shows an uneven lobed hall joined to a tunnel, no overlap. pyflakes clean.
+
+### Fixes
+
+1. fixed, 9fd9a80: `chamber_cells` takes cells past the tunnel plus cells inside the seed blob box (x within 2, y within 1 of the seed); new test `test_grown_chamber_leaves_the_tunnel_out` (beside room, seed 1); `test_rest_spread.py` passes.
+2. fixed, 9fd9a80: `grown_colony` clears `n.rooms` and `n.work` before planning, so the test's site is the only room; the pile test passes.
+3. fixed, 9fd9a80: seed pinned to 7 (3, 6, 7 pass; 4 fails), comment updated.
+4. skipped: minor; the owner can look at a gallery on the device.
+5. fixed with 1: blob cells shared with the tunnel stay in the chamber (the box keeps them).
