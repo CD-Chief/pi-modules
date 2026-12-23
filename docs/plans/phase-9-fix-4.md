@@ -102,14 +102,11 @@ None. No new save keys; `wants_food` is a function. Config values only change as
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-9-fix-4.md
+/review-block docs/plans/phase-9-fix-4.md
 ```
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-9-fix-4.md -OpusEffort medium
-```
-```
-setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-9-fix-4.md -NoQuestions -OpusEffort medium > .run-block/phase-9-fix-4.log 2>&1 &
 ```
