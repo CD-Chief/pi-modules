@@ -2,6 +2,7 @@
 from . import aphids as AP
 from . import brood as B
 from . import config as C
+from . import creatures as CR
 from . import food as FD
 from . import trails as TR
 from . import world as W
@@ -998,6 +999,9 @@ def _run_forage(a, dt, col):
             col.version += 1
             if a.carrying == "prey":
                 col.events.emit("prey", a.x, a.y, a)
+            go_home(a, col)
+            return
+        if col.creature is not None and above_ground(world, a) and CR.catch(a, col):
             go_home(a, col)
             return
         if a.x in col.stem_at and above_ground(world, a) and _try_climb(a, col, False):

@@ -2,6 +2,7 @@
 import math
 
 from . import aphids as AP
+from . import creatures as CR
 from . import brood as B
 from . import config as C
 from . import food as FD
@@ -382,6 +383,7 @@ class Colony:
         self.pose_flips = 0
         self.scouts = 0             # scout trips started (phase 8 fix 5)
         AP.setup(self)
+        CR.init(self)
         self.aphid_dew = [float(C.APHID_DEW_MAX)] * len(self.clusters)
         self.climbs = 0             # climbs started (phase 11 block 2)
         self.milks = 0              # loads milked from aphids
@@ -1387,6 +1389,7 @@ class Colony:
         if FD.step(self, dt):
             changed = True
         AP.step(self, dt)
+        CR.step(self, dt)
         if self.fill_wait > 0.0:
             self.fill_wait = max(0.0, self.fill_wait - dt)
         if self.room_check(dt):
@@ -1449,7 +1452,11 @@ class Colony:
                 **self.level_stats(), "rest_stack": self.rest_stack(),
                 "pose_flips": self.pose_flips, "relaxed": self.relaxed,
                 "forage_range": WK.forage_range(self), **self.reach_stats(),
-                **self.share_stats(), **self.aphid_stats()}
+                **self.share_stats(), **self.aphid_stats(), **self.creature_stats()}
+
+    def creature_stats(self):
+        return {"creatures": self.creatures, "creature": self.creature.kind if self.creature else "",
+                "caught": self.caught, "chased": self.chased, "avoids": self.avoids}
 
     def aphid_stats(self):
         return {"climbs": self.climbs, "milks": self.milks,

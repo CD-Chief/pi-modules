@@ -6,6 +6,7 @@ from .ants import Ant
 from .colony import Colony, Queen
 from .events import Events
 from . import aphids as AP
+from . import creatures as CR
 from . import food as FD
 from . import workers as WK
 from .nav import Nav
@@ -219,6 +220,7 @@ def colony_from_dict(d, world):
     c.wash_acc = d.get("wash_acc", 0.0)
     c.pose_flips = d.get("pose_flips", 0)
     AP.setup(c)
+    CR.init(c)
     dew = d.get("aphid_dew")
     c.aphid_dew = [float(v) for v in dew] if dew is not None and len(dew) == len(c.clusters) \
         else [float(C.APHID_DEW_MAX)] * len(c.clusters)

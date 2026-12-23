@@ -612,6 +612,56 @@ def place_fine(w, h, x, y, normal):
     return left, top
 
 
+# Creature grids (phase 11 block 3), facing east, from the approved sheet.
+CREATURE_TEXT = {
+    "springtail": """
+. . . . a a .
+. . a a a a a
+a a a a a a .
+. l . l . l .
+""",
+    "woodlouse": """
+. . . . . g h g h g h g h g . . . . .
+. . . g h g h g h g h g h g h g . . .
+. . g h g h g h g h g h g h g h g a .
+. g g g g g g g g g g g g g g g g g a
+. . l . l . l . l . l . l . l . l . .
+""",
+    "ladybird": """
+. . . . r r r r r . . .
+. . r r k r r r k r . .
+. r r r r r k r r r w .
+. r k r r r r r r k k k
+. . r r r r r r r k k .
+. . . l . l . . l . . .
+""",
+    "beetle": """
+. . . . . . . b b b b b b b b b . . . . . . . .
+. . . . . b s s b b b b b b b b b b . . . . . .
+. . . b b b b s s b b b b b b b b b b . t t . .
+. . b b b b b b b b b b b b b b b b b t t t t a
+. . . b b b b b b b b b b b b b b b b . t t . .
+. . . . l . . l . . . l . . . l . . l . . . . .
+. . . l . . . l . . . . l . . . l . . l . . . .
+""",
+}
+
+
+def creature_sprite(kind, light=1.0, left=False, up=False):
+    """A creature scaled once to CREATURE_WIDTHS (nearest neighbour); cached by the bank."""
+    g = parse(CREATURE_TEXT[kind])
+    if left:
+        g = flip_x(g)
+    if up:
+        g = rot_ccw(g)
+    cols = {k: dim(v, light) for k, v in palette.CREATURE[kind].items()}
+    s = to_surface(g, cols)
+    w = C.CREATURE_WIDTHS[kind]
+    if up:      # the length runs up the page
+        return pygame.transform.scale(s, (max(1, round(s.get_width() * w / s.get_height())), w))
+    return pygame.transform.scale(s, (w, max(1, round(s.get_height() * w / s.get_width()))))
+
+
 class SpriteBank:
     """Fine sprites (screen pixels) for the farm. The old 2x grids stay for the preview's --compare."""
 
@@ -782,6 +832,13 @@ class SpriteBank:
         if c in ("case", "husk"):
             return self.refuse_sprite({"kind": c}, light)
         return self.pellet[c]
+
+    def creature(self, kind, light=1.0, left=False, up=False):
+        key = (kind, round(light * C.LIGHT_LEVELS), left, up)
+        cache = self.__dict__.setdefault("_creature", {})
+        if key not in cache:
+            cache[key] = creature_sprite(kind, key[1] / C.LIGHT_LEVELS, left, up)
+        return cache[key]
 
     def climb_sprite(self, ant, up):
         """A climber on the left of its stem: the wall sprite with the solid on its right,

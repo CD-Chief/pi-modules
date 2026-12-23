@@ -725,6 +725,31 @@ class Renderer:
             del px
         target.blit(self.trail_surf, (0, 0), rect)
 
+    def _creature_blit(self, out, cr):
+        """The passing creature: feet on the ground row, lifted by its hop or flight; a
+        ladybird on its stem is drawn up the stem, to the right of it."""
+        bank, lo, hi = self.bank, *self.food_span
+        left = cr.dir < 0
+        if cr.kind == "ladybird" and cr.state in ("climb", "wait", "fly"):
+            st = self.stems[cr.stem]
+            if not AP.shown(self.world, st):
+                return
+            px, py = AP.point(st, cr.lift)
+            fx = 2 * st["x"] + st["bx"] + px
+            fy = 2 * int(self.world.surface[st["x"]]) + 1 + py
+            fy -= max(0.0, cr.lift - st["len"])      # in flight it rises past the tip
+            if not lo <= fx < hi:
+                return
+            s = bank.creature("ladybird", self.light, False, True)
+            out.append((s, (round(fx) + 1, round(fy) - s.get_height() // 2)))
+            return
+        fx = 2 * cr.fx
+        if not lo <= fx < hi:
+            return
+        s = bank.creature(cr.kind, self.light, left)
+        out.append((s, (round(fx) - s.get_width() // 2,
+                        2 * cr.y + 2 - s.get_height() - round(cr.lift))))
+
     def _build_blits(self):
         """Sprites at screen pixels (the world is drawn 2x)."""
         col, bank = self.colony, self.bank
@@ -796,5 +821,8 @@ class Renderer:
             if p is not None:
                 out.append((p, pellet_pos(s.get_width(), s.get_height(), pos[0], pos[1],
                                           bank.facing(a))))
+        cr = col.creature
+        if cr is not None and cr.state != "gone":
+            self._creature_blit(out, cr)
         self.blit_list = out
         self.blits_light = self.light

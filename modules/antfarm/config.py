@@ -373,6 +373,8 @@ CAM_EVENTS = {
     "home": (3.0, 60.0, 2),
     "exit": (6.0, 90.0, 2),
     "aphids": (3.0, 60.0, 3),
+    "creature": (5.0, 90.0, 3),   # phase 11 block 3, provisional overnight
+    "chase": (5.0, 60.0, 3),
 }
 CAM_EVENTS_MAX = 24
 CAM_MERGE_CELLS = 24     # same kind this close in cells, on both axes, is one event
@@ -501,3 +503,26 @@ CLIMB_SPEED = 6.0             # frame px per sim s (half a walker's 12)
 CLIMB_TO = (0.3, 0.9)         # share of the stem length a climber on a bare stem goes up
 CLIMB_WAIT_S = (2.0, 6.0)     # sim s at the top before coming down
 MILK_S = 6.0                  # sim s to stroke the aphids for one load
+
+# Passing creatures (phase 11 block 3; numbers provisional overnight, owner-review.md).
+CREATURES_ON = True
+CREATURE_GAP_S = (900.0, 1800.0)    # sim s between two creatures (2 to 4 per real hour)
+CREATURE_FIRST_S = (300.0, 900.0)   # before the first after a start or load
+# kind: weight, speed (cells per sim s; ladybird: ground speed), walk distance in cells
+CREATURE_KINDS = {
+    "springtail": {"w": 0.35, "speed": 4.0, "dist": (40, 120)},
+    "woodlouse": {"w": 0.25, "speed": 0.8, "dist": (30, 80)},
+    "ladybird": {"w": 0.2, "speed": 1.0, "dist": (10, 30)},
+    "beetle": {"w": 0.2, "speed": 9.0, "dist": (150, 400)},
+}
+SPRINGTAIL_REST_S = (1.0, 4.0)
+SPRINGTAIL_HOP = (3, 8)             # cells per hop
+SPRINGTAIL_HOP_PX = 10              # frame px peak of a hop
+SPRINGTAIL_TOUCH = 2                # cells
+SPRINGTAIL_CATCH_P = 0.5
+LADYBIRD_STAY_S = (120.0, 300.0)
+LADYBIRD_FLY_S = 2.0
+LADYBIRD_CLIMB_PX = 4.0             # frame px per sim s up a stem
+LADYBIRD_FLY_PX = 20.0              # frame px per sim s in flight
+BEETLE_AVOID = 6                    # cells ahead of a beetle where a searcher turns
+CREATURE_WIDTHS = {"springtail": 9, "woodlouse": 25, "ladybird": 16, "beetle": 32}  # frame px
