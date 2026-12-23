@@ -33,6 +33,7 @@ WORLD = {
     # Shrubs and their roots (phase 11 block 1).
     "shrub_bark": _rgb("#6b4a30"), "shrub_stem": _rgb("#5d7432"),
     "shrub_leaf": _rgbs("#3f7f2f", "#55993c", "#6fb04f"),
+    "aphid": _rgbs("#a8d67a", "#c4e59a"),     # aphids on a stem: body, highlight (phase 11 block 2)
     "root": _rgbs("#7a5634", "#8f6a45"),
 }
 

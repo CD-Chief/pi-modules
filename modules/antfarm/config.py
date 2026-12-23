@@ -372,6 +372,7 @@ CAM_EVENTS = {
     "feed": (3.0, 60.0, 2),
     "home": (3.0, 60.0, 2),
     "exit": (6.0, 90.0, 2),
+    "aphids": (3.0, 60.0, 3),
 }
 CAM_EVENTS_MAX = 24
 CAM_MERGE_CELLS = 24     # same kind this close in cells, on both axes, is one event
@@ -488,3 +489,15 @@ SHRUB_TWIGS_H = (130, 190)
 SHRUB_ROOT_DEPTH = (50, 90)   # frame px down
 SHRUB_ROOT_SPREAD = (60, 100) # frame px half width
 SHRUB_ROOTS = (6, 10)         # main roots
+
+# Aphids and climbing (phase 11 block 2; provisional overnight, see docs/owner-review.md)
+APHID_CLUSTERS = 6            # per 1200 columns, on blades and shrub stems
+APHID_N = (5, 9)              # aphids in a cluster
+APHID_AT = (0.45, 0.8)        # cluster height as a share of the stem length
+APHID_DEW_MAX = 4             # honeydew loads a cluster holds
+APHID_DEW_S = 240.0           # sim s for one load to come back
+CLIMB_P = 0.1                 # chance per stem visit that a searcher climbs
+CLIMB_SPEED = 6.0             # frame px per sim s (half a walker's 12)
+CLIMB_TO = (0.3, 0.9)         # share of the stem length a climber on a bare stem goes up
+CLIMB_WAIT_S = (2.0, 6.0)     # sim s at the top before coming down
+MILK_S = 6.0                  # sim s to stroke the aphids for one load
