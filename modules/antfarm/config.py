@@ -97,6 +97,7 @@ HARD_BAND_H = (2, 5)        # rows thick
 HARD_LEVEL = (0.5, 1.0)
 HARD_WAVE = 3.0             # rows of column wobble
 HARD_GROW = 4.0             # grow weight divided by 1 + this * hardness
+BEND_MAX = 4               # columns a tunnel may step aside round stones
 HARD_DIG = 1.0              # dig time times 1 + this * hardness
 DROP_S = 0.5
 SEALED_REST_S = (5.0, 20.0)

@@ -82,11 +82,38 @@ def chamber(x_edge, y_floor, s, wdt, h):
     return out
 
 
-def tunnel(x, y, s, rows, slant):
-    """A TUNNEL_W wide tunnel down from row y, one step s-ward every slant rows."""
+def _stone(world, cx, yy, s):
+    """True when a tunnel row at column cx (TUNNEL_W wide, s-ward), row yy, or the cells
+    right below it touch stone."""
+    for i in range(C.TUNNEL_W):
+        c = cx + s * i
+        if not 0 <= c < C.GRID_W:
+            continue
+        for ry in (yy, yy + 1):
+            if 0 <= ry < C.GRID_H and world.cells[ry, c] == W.STONE:
+                return True
+    return False
+
+
+def tunnel(x, y, s, rows, slant, world=None):
+    """A TUNNEL_W wide tunnel down from row y, one step s-ward every slant rows. With a
+    world, a row touching stone shifts 1 to TUNNEL_W - 1 columns (the slant's way first, then
+    back), up to BEND_MAX columns in all from the line, and the shift stays for the rows below."""
     out = []
+    shift = 0
+    cells = getattr(world, "cells", None)
     for r in range(rows):
-        cx = x + s * (r // slant)
+        base = x + s * (r // slant)
+        if cells is not None and _stone(world, base + s * shift, y + r, s):
+            for k in range(1, C.TUNNEL_W):       # k < TUNNEL_W keeps the rows joined
+                for nxt in (shift + k, shift - k):
+                    if abs(nxt) <= C.BEND_MAX and not _stone(world, base + s * nxt, y + r, s):
+                        shift = nxt
+                        break
+                else:
+                    continue
+                break
+        cx = base + s * shift
         for i in range(C.TUNNEL_W):
             out.append((cx + s * i, y + r))
     return out
@@ -143,7 +170,7 @@ def candidate(parent, kind, rng, small=False, world=None, pantry=False):
     if kind == "chain":          # down from the far end, the chamber runs back
         d = parent["side"]
         rows, slant = rng.randint(*C.ROOM_DROP), rng.randint(*C.ROOM_SLANT)
-        t = tunnel(parent["far"] - d * (tw - 1), fy - 1, d, rows, slant)
+        t = tunnel(parent["far"] - d * (tw - 1), fy - 1, d, rows, slant, world)
         ex = (max if d > 0 else min)(c[0] for c in t)
         yl = max(c[1] for c in t)
         return _grown(world, kind, t, ex, -d, yl, rng, parent["path"], rows, small, pantry)
@@ -151,7 +178,7 @@ def candidate(parent, kind, rng, small=False, world=None, pantry=False):
         d = -parent["side"]
         ny = parent.get("near_y", parent["floor_y"])
         rows, slant = rng.randint(*C.ROOM_DROP), rng.randint(*C.ROOM_SLANT)
-        t = tunnel(parent["near"], ny - 1, d, rows, slant)
+        t = tunnel(parent["near"], ny - 1, d, rows, slant, world)
         ex = (max if d > 0 else min)(c[0] for c in t)
         yl = max(c[1] for c in t)
         s2 = rng.choice((1, -1))
