@@ -104,7 +104,7 @@ CREATURE = {
     "woodlouse": {"g": _rgb("#5f6266"), "h": _rgb("#787c82"), "a": _rgb("#4a4c50"),
                   "l": _rgb("#3c3d40")},
     "ladybird": {"r": _rgb("#c8321e"), "k": _rgb("#141010"), "w": _rgb("#f0ece0"),
-                 "l": _rgb("#1a1414")},
+                 "l": _rgb("#1a1414"), "v": _rgb("#ced2dc")},
     "beetle": {"b": _rgb("#15161a"), "s": _rgb("#3a3f52"), "t": _rgb("#202126"),
                "a": _rgb("#2a2b30"), "l": _rgb("#26272c")},
 }

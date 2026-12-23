@@ -786,9 +786,69 @@ a a a a a a .
 }
 
 
-def creature_sprite(kind, light=1.0, left=False, up=False):
-    """A creature scaled once to CREATURE_WIDTHS (nearest neighbour); cached by the bank."""
+def _creature_base(kind, pad_top):
     g = parse(CREATURE_TEXT[kind])
+    return [["."] * len(g[0]) for _ in range(pad_top)] + g
+
+
+def _legs(g, row_cells):
+    """g with the leg pixels ('l') of the given rows replaced by the given cells."""
+    rows = {r for r, _ in row_cells}
+    out = edit_grid(g, clear=[(r, c) for r in rows for c in range(len(g[0])) if g[r][c] == "l"])
+    return edit_grid(out, put=[(r, c, "l") for r, c in row_cells])
+
+
+# Creature pose grids (phase 12 block 3), from docs/design/phase-12-anim-sheet-3.py; padded
+# with empty top rows so every pose of a kind has the same size.
+_SP0 = _creature_base("springtail", 1)
+_WL0 = _creature_base("woodlouse", 1)
+_WL1 = _legs(_WL0, [(5, c) for c in range(3, 18, 2)])
+_WL_UP = ((3, 17), (4, 18)), ((2, 17, "a"), (3, 18, "a"))
+_LB0 = _creature_base("ladybird", 2)
+_LB_LIFT = edit_grid(_LB0, shift=(range(3, 7), range(1, 4), -1, 0))
+_LB_OPEN = edit_grid(_LB0, shift=(range(3, 7), range(1, 4), -2, 0))
+_BT0 = _creature_base("beetle", 1)
+_BT1 = _legs(_BT0, ((6, 5), (6, 8), (6, 12), (6, 16), (6, 19), (7, 4), (7, 8), (7, 11),
+                    (7, 15), (7, 18)))
+_BT_UP = ((4, 23),), ((3, 23, "a"), (2, 23, "a"))
+_BT_DN = ((4, 23),), ((5, 23, "a"),)
+
+CREATURE_POSE_GRIDS = {
+    "springtail": {
+        "base": _SP0,
+        "walk": _legs(_SP0, ((4, 2), (4, 4), (4, 6))),
+        "ant": edit_grid(_SP0, put=((0, 6, "a"),)),
+        "crouch": edit_grid(_SP0, clear=[(4, c) for c in range(7)],
+                            shift=(range(0, 4), range(0, 7), 1, 0)),
+    },
+    "woodlouse": {
+        "base": _WL0,
+        "walk": _WL1,
+        "up": edit_grid(_WL0, clear=_WL_UP[0], put=_WL_UP[1]),
+        "walk_up": edit_grid(_WL1, clear=_WL_UP[0], put=_WL_UP[1]),
+    },
+    "ladybird": {
+        "base": _LB0,
+        "walk": _legs(_LB0, ((7, 4), (7, 6), (7, 9))),
+        "lift": edit_grid(_LB_LIFT, put=((5, 0, "v"), (6, 0, "v"))),
+        "open": edit_grid(_LB_OPEN, put=((4, 0, "v"), (5, 0, "v"), (6, 0, "v"), (5, 1, "v"),
+                                         (6, 1, "v"))),
+    },
+    "beetle": {
+        "base": _BT0,
+        "walk": _BT1,
+        "up": edit_grid(_BT0, clear=_BT_UP[0], put=_BT_UP[1]),
+        "dn": edit_grid(_BT0, clear=_BT_DN[0], put=_BT_DN[1]),
+        "walk_up": edit_grid(_BT1, clear=_BT_UP[0], put=_BT_UP[1]),
+        "walk_dn": edit_grid(_BT1, clear=_BT_DN[0], put=_BT_DN[1]),
+    },
+}
+
+
+def creature_sprite(kind, light=1.0, left=False, up=False, frame=None):
+    """A creature scaled once to CREATURE_WIDTHS (nearest neighbour); cached by the bank.
+    frame names a pose grid (padded, same size for every pose of a kind); None is today's."""
+    g = CREATURE_POSE_GRIDS[kind][frame] if frame else parse(CREATURE_TEXT[kind])
     if left:
         g = flip_x(g)
     if up:
@@ -1012,11 +1072,13 @@ class SpriteBank:
             return self.refuse_sprite({"kind": c}, light)
         return self.pellet[c]
 
-    def creature(self, kind, light=1.0, left=False, up=False):
+    def creature(self, kind, light=1.0, left=False, up=False, frame=None):
         key = (kind, round(light * C.LIGHT_LEVELS), left, up)
+        if frame:
+            key += (frame,)
         cache = self.__dict__.setdefault("_creature", {})
         if key not in cache:
-            cache[key] = creature_sprite(kind, key[1] / C.LIGHT_LEVELS, left, up)
+            cache[key] = creature_sprite(kind, key[1] / C.LIGHT_LEVELS, left, up, frame)
         return cache[key]
 
     def climb_sprite(self, ant, up):
