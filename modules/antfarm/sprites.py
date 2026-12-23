@@ -1050,4 +1050,6 @@ class SpriteBank:
         if pose is not None and not queen and not getattr(ant, "small", False):
             f = override if (override is not None and nx == 0) else face
             return self.worker_pose[pose][((-nx, -ny), f)]
+        if override is not None and nx == 0:
+            face = override
         return side[ant.frame][((-nx, -ny), face)]

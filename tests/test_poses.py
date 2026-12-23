@@ -56,6 +56,16 @@ def test_sprite_for_pose(pg):
     assert bank.sprite_for(back, "up") is bank.worker_top[0][5]
 
 
+def test_face_kept_on_base_frame(pg):
+    bank = S.SpriteBank()
+    a = FakeAnt((0, -1), 0)
+    a.hface = 1
+    assert bank.sprite_for(a, None, 4) is bank.worker_side[0][((0, 1), 4)]
+    assert bank.sprite_for(a) is bank.worker_side[0][((0, 1), 0)]
+    w = FakeAnt((1, 0), 6)
+    assert bank.sprite_for(w, None, 4) is bank.worker_side[0][((-1, 0), 6)]
+
+
 # ---- picker (step 2) ----
 import random  # noqa: E402
 
