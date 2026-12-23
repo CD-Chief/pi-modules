@@ -8,3 +8,8 @@
 Checked and fine: caps and eligibility rules match the plan (`_still_ok`, `eligible`, groom pair 6 to `GROOM_CELLS` on one row, faces set towards each other, low ants may be groom partners with the counts adjusted); `sprite_for(ant)` unchanged for default args; queen, nanitics and back wall ignore the pose; pose grids copied into `sprites.py` as planned; renderer uses its own rng (`seed + 47`), not the colony's; `sig` ignores None frames so a still scene adds no redraws; no sim, rng or save change. Screenshot strip `.screenshots/phase-12-block-1/poses.png` and `perf.json` exist (tick 0.912, draw1 3.481, draw2 3.587 ms, better than block 8). CI: run 51446508261 on 953917d passed (5m41s).
 
 Verdict: fix the findings above
+
+### Fixes
+1. fixed, 120e9de (sprite_for honours face on floor or ceiling when pose is None; test_face_kept_on_base_frame).
+2. skipped, minor and bounded, no change needed.
+3. skipped, minor; the device check in owner-todo covers a busy farm.

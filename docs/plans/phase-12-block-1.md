@@ -106,8 +106,8 @@ None saved. Renderer-only state: `Renderer.poses` (`{"act": {id(ant): entry}, "n
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/fix docs/plans/phase-12-block-1-review.md
+/review-block docs/plans/phase-12-block-1.md
 ```
