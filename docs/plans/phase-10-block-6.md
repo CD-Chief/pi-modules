@@ -103,6 +103,8 @@ About 30 minutes. At most one headless run on the Pi (the optional screenshot, u
 
 ## Next steps
 
+No blocking findings (round 1; minor ones can wait). Next: block 7.
+
 ```
 /clear
 ```
@@ -110,7 +112,7 @@ About 30 minutes. At most one headless run on the Pi (the optional screenshot, u
 /model opus
 ```
 ```
-/review-block docs/plans/phase-10-block-6.md
+/plan-next phase 10
 ```
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 10" -MaxBlocks 1 -OpusEffort medium

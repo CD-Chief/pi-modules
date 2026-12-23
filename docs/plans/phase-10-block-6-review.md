@@ -1,0 +1,12 @@
+# Review: phase 10 block 6 (`docs/plans/phase-10-block-6.md`)
+
+## Round 1, 2026-12-23, against main...HEAD (e624bb9)
+1. [minor] modules/antfarm/colony.py:`fill_target`, an item left on an open spur cell is skipped but the cells inward of it are still packed, so the item ends in a sealed open pocket; that cell stays `is_open`, `left` stays True, the spur never leaves `nest.spurs` and its `fill` flag blocks every later backfill. Needs an item dropped on a filling spur (items on a spur reset `used`, so rare). Fix later: treat an item cell like an ant cell (guard) or give up on it after a while.
+2. [minor] modules/antfarm/colony.py:`fill_target`, an ant on an open protected cell farther along (for example a cell later claimed by a room) does not set `guard`, because protected cells are skipped before the ant check. Not reachable with today's layouts (spurs start from room floors and nothing else is cut into them).
+3. [minor] tests/test_backfill.py:`test_filled_cells_take_the_layer_shade`, asserts only that the shade is 0, 1 or 2, not the layer's shade the plan asks for; `fill_shade` itself is tested separately.
+4. [minor] Several diggers can be given the same cell while `fill_wait` is 0 (the stale-target check ends the extra jobs after a walk). Wasted trips only; the plan's stale target rule covers it.
+5. [minor] No spur screenshot (optional in the plan; the build noted it as a device check for look F1).
+
+Checked and fine: diff `c044938..HEAD` for modules and tests read in full. `fill_check` (used set when a spur is done, None set at the first check, one rng draw only with an idle spur and no filling spur, none in shelter or rain plug), `fill_target` (tip first, upper before floor, keep, chamber, shaft, plug, room, exit and other spur cells protected, ant at or past a cell blocks it, `fill_wait` blocks, solid spur removed and counted once), `fill_shade`, `roles.decide` (after `has_work`, rain plug still 0), `_start_dig` (pack only when no face), `_run_pack` (stale target ends the job, set_cell SPOIL with shade, `lift`, `fill_wait`, `version`), `fill_wait` countdown, saves (`backfills`, `fill_wait`; spur dict copied whole, `used`/`fill` read with `.get`) and the stat in both branches. `NOT_COORD` has no "colony" entry, so nothing to add there; "pack" targets only exist on saves that have spurs, which are never shifted. pyflakes clean. CI: push run 51277380766 (9c950f1, the last code commit) passed; the later runs are docs-only commits.
+
+Verdict: No blocking findings

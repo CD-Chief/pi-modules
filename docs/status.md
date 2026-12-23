@@ -100,3 +100,4 @@ Block 5 adds nest key `spurs` and ant key `keen` (read with defaults; old saves 
 - Block 6 built (steps 1 to 3, decisions.md): spurs idle 5 colony days are packed with spoil by diggers, one cell per 45 sim s from the tip inward (`fill_check`, `fill_target`, `World.fill_shade`, task "pack", stat `backfills`, colony `fill_wait`); filled spurs leave `nest.spurs`. Tests in `tests/test_backfill.py` (18 pass), stat key list in `test_colony.py`. No live-save check, no perf run, no screenshot (device check, look F1). Block 6 adds spur keys `used`, `fill` and colony keys `backfills`, `fill_wait` (read with defaults); not on `main` yet. Next: review, then block 7.
 
 CI push run 51277380766 green (block 6).
+- Block 6 review round 1 (`docs/plans/phase-10-block-6-review.md`): no blocking findings, five minor (item sealed in a spur pocket, ant on a protected cell, weak shade test, duplicate targets, no screenshot). Block done. Next: block 7.
