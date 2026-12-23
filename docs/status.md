@@ -19,7 +19,7 @@ Open minors: draw2 noise in block 1, beetle turns same-way ants, no in-world cre
 
 1. Phase 11 blocks 1 to 8 are built and reviewed (no blocking findings; last CI push run 51440146868 green). Open minor: a founding chamber with a full store leaves about 10 px for brood.
 2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Threats are now phase 13.
-3. Phase 12 (small animations) block 1, worker poses (draw only): built on `dev`, `docs/plans/phase-12-block-1.md`. Perf: tick 0.912, draw1 3.481, draw2 3.587 ms (better than block 8; only 16 workers in the sample). Zoom 4 strip `.screenshots/phase-12-block-1/poses.png` is cramped (ants bunched at the pile); a device check is in owner-todo. Next: review. Blocks 2 (queen and brood) and 3 (surface) follow.
+3. Phase 12 (small animations) block 1, worker poses (draw only): built on `dev`, `docs/plans/phase-12-block-1.md`. Perf: tick 0.912, draw1 3.481, draw2 3.587 ms (better than block 8; only 16 workers in the sample). Zoom 4 strip `.screenshots/phase-12-block-1/poses.png` is cramped (ants bunched at the pile); a device check is in owner-todo. Review round 1: one blocking finding (groomer loses its facing on base-sprite frames); next: /fix. Blocks 2 (queen and brood) and 3 (surface) follow.
 
 ## Open owner decisions
 
