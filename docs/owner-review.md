@@ -780,3 +780,21 @@ Logs: `.run-block/logs/overnight-20261223-1922` (git-ignored). Full suite: CI on
 - Files: `config.py` (`TRAIT_*`), `traits.py`, `colony.py`, `workers.py`, `state.py`.
 - Change later: small, edit the ranges (new worlds only; saved traits win). Demo: none.
 - Build choice beyond the plan: none.
+
+## Plan, docs/plans/phase-11-block-8.md, 2026-12-23
+
+- Question: where in the chamber does the brood heap sit? The approved sheet (option D) puts it on the flattest floor, but nurses stand 3 to 6 cells from the pile anchor.
+- Options seen: (a) heap on the flattest floor anywhere in the chamber, and move the anchor and nurses there (changes walks, a balance check); (b) heap on the flattest stretch within 14 cells of the anchor, nurses unchanged; eggs on a fixed wall side, larvae on the entry side.
+- Chosen: (b), provisional (overnight). Why: same look, no balance change, no live-save run, and the anchor stays where feeding already works.
+- Files: `modules/antfarm/brood.py` (layout), `config.py` (`HEAP_NEAR`, offsets).
+- Work to change later: small (a config number for the window; option (a) is a block with a live-save check).
+- Demo: `docs/design/brood-look.png` (D and pupa room panels).
+
+## Plan, docs/plans/phase-11-block-8.md, 2026-12-23 (life)
+
+- Question: how do the wriggle and twitch look and how often? The sheet is still; the roadmap asks for a few at a time, two-frame swaps.
+- Options seen: a drawn wriggle frame per larva size, or a 1 px offset for all; rates from rare to busy.
+- Chosen, provisional (overnight): larvae get a drawn second frame (head end 1 px up), cocoons a 1 px twitch; wriggle 1 per 40 s per larva (3x when hungry), twitch 1 per 900 s alone, 1 in 4 when a worker passes within 3 cells, always when a neighbour is picked up; at most 3 at a time.
+- Files: `modules/antfarm/sprites.py` (`LARVA_UP_FINE_TEXT`), `brood.py` (`anim_pick`), `render.py`, `config.py`.
+- Work to change later: small (config rates; redraw the frames in sprites.py).
+- Demo: none yet; the build's screenshot `.screenshots/phase-11-block-8/anim.png` shows the frames.
