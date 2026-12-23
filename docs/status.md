@@ -17,7 +17,7 @@ Open minors: draw2 noise in block 1, climbs 16 percent of trips (limit 10), beet
 
 ## Next
 
-1. Phase 11 block 6 (traits for exits, climbing, pantry, chambers) is built: `/review-block docs/plans/phase-11-block-6.md`. Nests run (dispatched, judge `JACCARD_MAX` 0.5): 51421272846. Feature run on a copy of the live save: traits rolled on load and kept, 2 exits already open (decisions.md). Then block 7 (colony traits, lifecycle rule).
+1. Phase 11 block 6 (traits for exits, climbing, pantry, chambers) is built and reviewed (round 1, no blocking findings; CI 51421764395 and nests run 51421272846 passed with `JACCARD_MAX` 0.5). Feature run on a copy of the live save: traits rolled on load and kept, 2 exits already open (decisions.md). Next: block 7 (colony traits, lifecycle rule), `/plan-next`.
 2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Phase 12 only when the owner asks.
 
 ## Open owner decisions

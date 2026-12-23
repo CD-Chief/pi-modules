@@ -120,6 +120,8 @@ All provisional (overnight, nobody to ask); recorded in `docs/owner-review.md`.
 
 ## Next steps
 
+Review round 1: no blocking findings (`docs/plans/phase-11-block-6-review.md`). Next block: phase 11 block 7.
+
 ```
 /clear
 ```
@@ -127,5 +129,8 @@ All provisional (overnight, nobody to ask); recorded in `docs/owner-review.md`.
 /model opus
 ```
 ```
-/review-block docs/plans/phase-11-block-6.md
+/plan-next 11
+```
+```
+pwsh scripts/run-block.ps1 -Phase 11 -OpusEffort medium
 ```
