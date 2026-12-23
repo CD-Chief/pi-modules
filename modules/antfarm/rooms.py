@@ -160,6 +160,9 @@ def valid(world, nest, site):
     fy0 = min(y for _, y in first) - r
     fy1 = max(y for _, y in first) + r
     own = set(cells)
+    for x, y in cells:       # an open cell of the candidate beyond the tunnel start: a clash
+        if world.is_open(x, y) and not (fx0 <= x <= fx1 and fy0 <= y <= fy1):
+            return False
     opened = set()
     op = world.open
     for y in range(y0, y1 + 1):

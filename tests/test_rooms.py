@@ -319,3 +319,25 @@ def test_full_nest_rooms_reachable(monkeypatch, seed):
             cells = [(x, y) for x, y in r["floor"] if w.walk[y * C.GRID_W + x]]
             assert cells, (name, k)
             assert all(dist[y * C.GRID_W + x] >= 0 for x, y in cells), (name, k)
+
+
+def test_candidate_into_an_open_room_is_rejected():
+    w, n = founded(3)
+    parent = RM.founding(n)
+    site = RM.candidate(parent, "chain", random.Random(1))
+    t = site["tunnel"]
+    ex, ey = site["cells"][t - 1]
+    # an open room just past the tunnel end; the candidate's chamber part covers all of it
+    room = [(x, y) for x in range(ex - 6, ex + 7) for y in range(ey + 4, ey + 8)]
+    for c in room:
+        w.dig(*c)
+    cover = [(x, y) for x in range(ex - 7, ex + 8) for y in range(ey + 3, ey + 9)]
+    bad = dict(site, cells=site["cells"][:t] + cover)
+    assert any(w.is_open(*c) for c in cover)
+    assert not RM.valid(w, n, bad)
+
+
+def test_ordinary_candidate_still_valid():
+    w, n = founded(4)
+    rng = random.Random(9)
+    assert RM.plan_room(w, n, rng) is not None
