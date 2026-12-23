@@ -471,3 +471,12 @@ Logs: `.run-block/logs/overnight-20261208-2249` (git-ignored). Not run: the full
 - Files: `modules/antfarm/config.py`, `nest.py`, `rooms.py`, `colony.py`, `workers.py`, `food.py`, `shelter.py`, `state.py`.
 - Work to change later: small for the numbers and the room filter (one line each); measuring forage from the nearest entrance is a step of its own.
 - Demo: none new; look E1 in `docs/design/phase-10.png`. Provisional (overnight).
+
+## Phase 10 block 4 build (docs/plans/phase-10-block-4.md), 2026-12-23
+
+- Question: with the planned limits (exit shaft at most 30 rows deep, keep 30 columns from every other entrance) the live nest gets no exit: its room tops that are 30 rows deep or less lie within 18 columns of the founding shaft (or in tunnels already open), and the other rooms are 29 to 50 rows deep. Which limits should the exits use?
+- Options seen: keep 30 / 30 (as built; no exit on this nest until a shallower, farther room is dug, then it works); `EXIT_DEPTH` 46 and `EXIT_GAP` 22 (an exit planned at 842 s and open at 1112 s in the live-save run, 37 rows, 26 columns away, no hunger deaths, food in and hunger within noise); a gap of 15 to 20 with the depth left at 30.
+- Chosen: leave 30 / 30 as built (the planned values, one config line each), recorded as provisional (overnight). Why: the plan fixed the numbers and the owner's rule says "where a gallery comes near the surface"; a deeper shaft looks less like look E1. The code works with the looser numbers.
+- Files: `modules/antfarm/config.py` (`EXIT_DEPTH`, `EXIT_GAP`, `EXIT_TRIES`), `modules/antfarm/rooms.py` (`plan_exit`).
+- Work to change later: one config line each; no code change.
+- Demo: none; screenshot of the looser run `.screenshots/phase-10-block-4/exit.png`.

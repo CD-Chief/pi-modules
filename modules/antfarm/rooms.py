@@ -542,7 +542,14 @@ def plan_exit(col):
     first."""
     world, nest, rng = col.world, col.nest, col.rng
     surf = world.surface
-    tops = [t for t in exit_tops(world, nest) if t[0] <= C.EXIT_DEPTH][:C.EXIT_TRIES]
+    keeps = [nest.keep] + [e["keep"] for e in nest.exits]
+
+    def far_enough(t):
+        # A cheap pre-test on the room top: the shaft slants at most depth // 2 + 1 columns.
+        reach = C.EXIT_GAP - t[0] // 2 - C.EXIT_W - 1
+        return all(t[1] < k0 - reach or t[1] > k1 + reach for k0, k1 in keeps)
+    tops = [t for t in exit_tops(world, nest) if t[0] <= C.EXIT_DEPTH and far_enough(t)]
+    tops = tops[:C.EXIT_TRIES]
     for depth, tx, ty, ri in tops:
         s = rng.choice((1, -1))
         slant = rng.randint(*C.EXIT_SLANT)

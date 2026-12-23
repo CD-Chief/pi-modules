@@ -119,10 +119,10 @@ Yes (step 6): foraging walks can change once ants use a second hole.
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-10-block-4.md
+/review-block docs/plans/phase-10-block-4.md
 ```
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 10" -MaxBlocks 1 -OpusEffort medium
