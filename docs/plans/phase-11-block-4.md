@@ -110,14 +110,8 @@ None saved. Runtime only: `Renderer.sway` (list of 4 surfaces or None), `sway_ke
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-11-block-4.md
-```
-```
-pwsh scripts/run-block.ps1 docs/plans/phase-11-block-4.md -OpusEffort medium
-```
-```
-setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-11-block-4.md -OpusEffort medium -NoQuestions > .run-block/phase-11-block-4.log 2>&1 &
+/review-block docs/plans/phase-11-block-4.md
 ```

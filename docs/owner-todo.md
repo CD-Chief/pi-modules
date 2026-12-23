@@ -168,3 +168,8 @@ Things the owner does by hand.
 
 - A creature crossing now and then: springtail hopping and caught, woodlouse, ladybird up a stem near aphids chased off, beetle with ants turning away; the director's creature shots. Do the sizes read right against a worker (9, 16, 25, 32 px)?
 - Files: `modules/antfarm/creatures.py`, `sprites.py`, `render.py`, `workers.py`, `tests/test_creatures.py`.
+
+## Phase 11 block 4: device checks (not run overnight)
+
+- A real wind spell: do grass and shrubs sway (4 frames, 0.4 s) without looking jumpy, do climbers and aphids stay on their stems, do leaves and fluff drift east and settle, fade after 40 s. CPU in wind on the device (headless: draw2 +27 percent, CPU +17 percent against the base; if too much, lower `DRIFT_MAX` or `DRIFT_GAP_S` in `config.py`).
+- Files: `modules/antfarm/wind.py`, `render.py`, `config.py`, `tests/test_wind.py`.
