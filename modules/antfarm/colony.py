@@ -1121,7 +1121,8 @@ class Colony:
                 "nurse_feeds": self.nurse_feeds, "queen_feeds": self.queen_feeds,
                 "nurse_food": round(self.nurse_food, 3),
                 "queen_walks": self.queen_walks,
-                "court_n": sum(1 for a in self.workers if a.task == "court"), "prey_fed": self.prey_fed, "prey_food": round(self.prey_food, 3),
+                "court_n": sum(1 for a in self.workers if a.task == "court"),
+                "prey_fed": self.prey_fed, "prey_food": round(self.prey_food, 3),
                 "feed_cover": round(self.feed_cover, 3)}
 
     def reach_stats(self):
