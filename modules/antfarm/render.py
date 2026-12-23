@@ -175,6 +175,7 @@ class Renderer:
         self.world = world
         self.rain = Rain(getattr(world, "seed", 0) or 0, mono)
         self.mono = mono
+        self.drift = WD.Drift(getattr(world, "seed", 0) or 0, mono)
         self.sway = [None] * C.SWAY_FRAMES   # span-sized flora frames while the wind sways
         self.sway_key = None
         self.sway_shown = None               # the sway frame last composed (None: the still layer)
@@ -636,6 +637,7 @@ class Renderer:
         raining = wx is not None and self.rain.step(w, wx.rain, wx.wind, rect)
         if raining:
             ants_changed = True
+        drifting = self.drift.step(w, wx.wind if wx is not None else 0.0, rect)
         if self.card_dirty:
             self.card_dirty = False
             changed = True
@@ -643,7 +645,7 @@ class Renderer:
             self.drawn_view = view
             self.drawn_badge = badge
             changed = True
-        if not changed and not ants_changed:
+        if not changed and not ants_changed and not drifting:
             return False
         if changed:
             self._compose_big(rect)
@@ -663,6 +665,8 @@ class Renderer:
         target.blit(self.big, (0, 0))
         if raining:
             self.rain.draw(target, mix(self.sky.low, SKY["drop"], 0.7))
+        if self.drift.items:
+            self.drift.draw(target, rect, self.light)
         if self.blit_list:
             ex, ey = vx + vw, vy + vh
             seen = [(sp, (x - vx, y - vy)) for sp, (x, y) in self.blit_list

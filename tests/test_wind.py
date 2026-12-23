@@ -258,3 +258,59 @@ def test_climber_follows_its_stem(screen):
         assert pos[2][0] != pos[0][0] or abs(d) < 0.5
     finally:
         mp.undo()
+
+
+# ---- leaves in the renderer ----
+
+def leaf_pixels(surf, light=1.0):
+    cols = {tuple(c) for c in palette.WIND["leaf"]} | {palette.WIND["fluff"]}
+    arr = pygame.surfarray.array3d(surf)
+    n = 0
+    for c in cols:
+        n += int((arr == np.array(c)).all(axis=2).sum())
+    return n
+
+
+import numpy as np  # noqa: E402
+
+
+def test_leaves_show_in_wind_and_not_in_calm(screen):
+    r, wx, clk = make(W.World(42), 1.0)
+    v = view_of(r)
+    r.draw(screen, v)
+    seen = 0
+    for _ in range(300):
+        clk.t += 0.1
+        r.draw(screen, v)
+        seen = max(seen, leaf_pixels(screen))
+    assert seen > 0
+    assert len(r.drift.items) > 0
+    r2, wx2, clk2 = make(W.World(42), 0.4)
+    r2.draw(screen, v)
+    for _ in range(300):
+        clk2.t += 0.1
+        r2.draw(screen, v)
+    assert r2.drift.items == []
+
+
+def test_still_frame_at_low_wind_returns_false(screen):
+    r, wx, clk = make(W.World(42), 0.2)
+    v = view_of(r)
+    r.draw(screen, v)
+    clk.t += 0.1
+    assert r.draw(screen, v) is False
+
+
+def test_settled_leaf_redraws_only_on_a_fade_step(screen):
+    r, wx, clk = make(W.World(42), 0.2)
+    v = view_of(r)
+    x = v[0] + 100
+    gy = 2 * int(r.world.surface[x // 2])
+    r.draw(screen, v)
+    r.draw(screen, v)
+    r.drift.items.append([float(x), gy - 1.0, "settled", 0, 0.0, clk.t])
+    r.draw(screen, v)                      # first sight of it
+    clk.t += 1.0
+    assert r.draw(screen, v) is False
+    clk.t += C.LEAF_STAY_S
+    assert r.draw(screen, v) is True       # the first fade step

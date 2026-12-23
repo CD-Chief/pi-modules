@@ -144,6 +144,8 @@ class Drift:
                         redraw = True
                 keep.append(it)
                 continue
+            if vx - 8 <= it[0] <= vx + vw and vy - 8 <= it[1] <= vy + vh:
+                redraw = True                  # it was on screen: its old pixels need clearing
             ex, dn = C.LEAF_PX_S if kind == "leaf" else C.FLUFF_PX_S
             it[0] += ex * max(wind, 0.2) * dt
             it[1] += dn * dt

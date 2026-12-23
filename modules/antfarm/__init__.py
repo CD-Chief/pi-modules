@@ -327,7 +327,7 @@ class AntFarm(Module):
         out.update({"plants": r.flora_shown, "flora_ms": round(r.flora_ms, 2),
                     "flora_builds": r.flora_builds, "shrubs": r.shrubs_shown,
                     "root_ms": round(r.root_ms, 2), "sway_ms": round(r.sway_ms, 2),
-                    "sway_builds": r.sway_builds, "leaves": 0})
+                    "sway_builds": r.sway_builds, "leaves": len(r.drift.items)})
         r.sway_ms = 0.0
         r.flora_ms = 0.0
         r.root_ms = 0.0
