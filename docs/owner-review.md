@@ -537,3 +537,12 @@ Build note, 2026-12-23 (phase 10 block 6): built as planned, no new choice. Pack
 - Files: `modules/antfarm/plants.py`, `config.py`, `palette.py`, `render.py`, `__init__.py`, `tests/test_shrubs.py`.
 - Work to change later: numbers one config line each; roots as cells would be a block of its own.
 - Demo: none new; looks S1, S2, S3 in `docs/design/phase-11.png`. Provisional (overnight).
+
+## Plan phase 11 block 2 (`docs/plans/phase-11-block-2.md`), 2026-12-23
+
+- Question: how many aphid clusters, how much honeydew they give, how often ants climb, and whether the ground honeydew is cut to keep food intake the same.
+- Options seen: 4 to 10 clusters; honeydew stock saved or refilled on load; climbing for any searcher at a stem foot with a small chance, or only for ants that smell aphids; trail followers climbing always or by chance; cutting ground honeydew up front (moves every pinned seed) or only if the live-save check shows intake more than 10 percent up; a climber as world cells or as a height on its cell.
+- Chosen: 6 clusters per world on grass blades and shrub stems; 4 loads each, one back per 240 sim s, stock saved (`aphid_dew`); `CLIMB_P` 0.1 per stem visit for searchers, trail followers to a stem with honeydew climb always; climbing at 6 frame px per sim s, milking 6 s for one load; the climber stays on its cell with a height in frame px (no grid or navigation change); a climber sent home drops at once; ground honeydew unchanged unless the check needs it; `aphids` camera event weight 3 at zoom 3. Why: rare climbing as the owner asked, intake judged by the live-save check, every number one config line, no sim grid change.
+- Files: `modules/antfarm/aphids.py` (new), `config.py`, `palette.py`, `colony.py`, `ants.py`, `state.py`, `workers.py`, `render.py`, `sprites.py`, `__init__.py`, `tests/test_aphids.py`, `tests/test_climb.py`.
+- Work to change later: numbers one config line each; a different climb rule is a few lines in `workers.py`.
+- Demo: none new; look A1 and the climbing pose in `docs/design/phase-11.png`. Provisional (overnight).

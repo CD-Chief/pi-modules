@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 11 block 1 built; phase 10 done (block 7 review round 2 clean), merge waits for the owner; block 6 done; block 5 done; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
+Updated 2026-12-23 (phase 11 block 2 planned; block 1 done; phase 10 done (block 7 review round 2 clean), merge waits for the owner; block 6 done; block 5 done; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
 
 ## Where we are
 
@@ -71,6 +71,7 @@ Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by i
 
 ## Open owner decisions
 
+- Phase 11 block 2 (provisional, overnight): 6 aphid clusters, honeydew stock and refill, `CLIMB_P` 0.1, trail followers climb always, ground honeydew unchanged unless the check needs it; see `docs/owner-review.md`.
 - Phase 11 block 1 (provisional, overnight): 4 shrubs, sizes, roots drawn over solid cells only, shown rule; see `docs/owner-review.md`.
 - Phase 10 block 7 fix 1 (provisional, overnight): nests judge `JACCARD_MAX` 0.6 and a finer signature instead of more nest variety; see `docs/owner-review.md`.
 
@@ -116,3 +117,4 @@ CI push run 51277380766 green (block 6).
 - Block 1 planned (`docs/plans/phase-11-block-1.md`, looks S1 to S3 from `docs/design/phase-11.png`): 4 seeded shrubs (bush, sapling, twigs) on the plant layer behind the grass, roots drawn into the soil over solid cells only (no sim change, no save keys), stats `shrubs`, `root_ms`, perf against the base commit (10 percent rule). Blocks 2 (aphids with climbing), 3 (creatures), 4 (wind), 5 (phase check) named in the plan. Next: build.
 - Block 1 built (`docs/plans/phase-11-block-1.md`, steps 1 to 4, decisions.md): `plants.shrubs`, shrubs on the flora layer, roots as masked sprites over solid cells, stats `shrubs` and `root_ms`; no save change, no sim change. Perf against fa8c6ba: tick flat, draw1 med 3.48 / 3.97 ms, draw2 4.41 / 3.91 ms (13 percent, noise range). Screenshots in `.screenshots/phase-11-block-1/`: the sapling crown hides behind tall grass at zoom 1 and 2. `test_render.py::test_size_and_blocks` also clears shrubs. CI push run 51288656558 green. Next: review.
 - Block 1 review round 1 (`docs/plans/phase-11-block-1-review.md`): no blocking findings. CI runs 51288656558 and 51289826920 passed. Block done; minor left: draw2 13 percent over in one noisy run (device check), root tone ignores the wet step, sapling crown sparse behind grass (device check).
+- Block 2 planned (`docs/plans/phase-11-block-2.md`, look A1 and the climbing pose from `docs/design/phase-11.png`): stems from the grass clumps and shrubs (`aphids.py`), 6 aphid clusters with a saved honeydew stock refilled slowly, searchers climb a stem foot by chance (`CLIMB_P` 0.1), trail followers to aphids always, milk 6 s for one crop load and carry it home; climber kept on its cell with a height in frame px. Live-save check and a CI lifecycle run (balance). Next: build.
