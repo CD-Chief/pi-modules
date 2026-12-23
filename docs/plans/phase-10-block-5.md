@@ -122,6 +122,8 @@ Yes (step 6): keen diggers change who digs and so who forages and nurses; hardne
 
 ## Next steps
 
+Review round 1: no blocking findings. Next block 6 (backfill, look F1).
+
 ```
 /clear
 ```
@@ -129,5 +131,8 @@ Yes (step 6): keen diggers change who digs and so who forages and nurses; hardne
 /model opus
 ```
 ```
-/review-block docs/plans/phase-10-block-5.md
+/plan-next phase 10
+```
+```
+pwsh scripts/run-block.ps1 -Phase 10 -OpusEffort medium
 ```
