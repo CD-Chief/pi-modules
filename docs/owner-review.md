@@ -396,3 +396,12 @@ Logs: `.run-block/logs/overnight-20261208-2249` (git-ignored). Not run: the full
 - Files: `modules/antfarm/roles.py`, `modules/antfarm/brood.py`, `modules/antfarm/config.py`, `tests/test_roles.py`.
 - Work to change later: small (one function and one or two config values); another try is one more fix round with a CI lifecycle run.
 - Demo: none. Provisional (overnight).
+
+## Plan phase 9 block 3 (`docs/plans/phase-9-block-3.md`), 2026-12-23
+
+- Question: the details your 2026-12-22 rules leave open: who feeds the prey to the larvae, how many tenders at which colony size, how often and how far the queen walks, when the small pupa chamber is dug, and the heap shape.
+- Options seen: prey (1) the forager feeds the larvae itself at the pile, (2) it drops the bit at the pile and a nurse picks it up and feeds it (look A shows a nurse); tenders fixed 3, or 2 to 4 by colony size; pupa room planned at the first pupa, or only by the usual room need.
+- Chosen: prey option 1 (the carrier stands at the pile with its bit, the same picture as A with less code and no new floor item); tenders 2 under 36 workers, 3 from 36, 4 from 48 (`COURT_PER` 12), slots on her row at 4 and 8 cells on both sides, staying 1 to 3 sim minutes; queen walk every 2 to 5 sim minutes, 3 to 8 cells, at half speed, colony phase only; pupa room 14 to 18 cells wide planned once a pupa or grown larva exists and no room is finished; heap rows 5, 4, 3 against the end wall (look D).
+- Files: `modules/antfarm/workers.py`, `brood.py`, `colony.py`, `rooms.py`, `state.py`, `config.py`.
+- Work to change later: config values are one line each; a nurse hand-over for prey is a small task of its own (a pick-up task and a prey item on the floor, about one step).
+- Demo: `docs/design/phase-9-block-3.png` (A and D, approved 2026-12-22). Provisional (overnight).

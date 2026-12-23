@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 9 fix 4 review round 1: no blocking findings).
+Updated 2026-12-23 (phase 9 block 3 planned).
 
 ## Where we are
 
@@ -40,7 +40,7 @@ World 1200x360 drawn by view, true-scale grass, food across the surface with a g
 - Block 2 review round 2 (`docs/plans/phase-9-block-2-review.md`): fix the findings. Blocking: CI push run 48887555224 green, but the lifecycle run 48887623566 on the fixed code fails on the levels (mean 27.9 against 45 to 75, peak 42, dead larvae 16 of 110); feeding delivers too little to the brood, raise `FEED_BOOST` or fix the flow, re-run the lifecycle job. Growth target and queen meal still open (minor).
 - Fix 4 planned (`docs/plans/phase-9-fix-4.md`, owner 2026-12-22): revert try A (`FEED_BOOST` 3.0, `NURSE_LARVAE` 4); the nurse stimulus counts every larva that wants food (grown larvae waiting to pupate drew no nurses, so few nurses capped the brood through `BROOD_PER_NURSE` and laying stalled; CI stats: store full, 0 to 4 nurses, many idle); `BROOD_PER_NURSE` up to 12 only if needed. Judged on the CI lifecycle run; at most two tries, then recorded as known.
 - Fix 4 built (try 1, `docs/plans/phase-9-fix-4.md`): try A reverted; `brood.wants_food` makes the nurse stimulus count grown hungry larvae like `feed_order` does. Young colony (headless): workers 14 / 21 / 29 at day 155 / 170 / 200 (before 9 / 17 / 22), 0 dead larvae; `BROOD_PER_NURSE` 12 gave no gain, left at 8. Old colony: no change in deaths or `dead_larvae`, nurses 8 to 17. Suite CI green (51198088199). Lifecycle CI run 51198166590 FAILS: halves 51.5 and 72.8 (29 percent, need 15), peak workers plus brood 121 against limit 120; everything else passes, workers at day 170 / 200 / 250 / 400: 21 / 29 / 42 / 81. Review round 1 (`docs/plans/phase-9-fix-4-review.md`): no blocking findings, try 2 not asked; the lifecycle failure is recorded as known. Numbers in decisions.md.
-- Block 3 after fix 4: prey to larvae, brood piles by stage, the queen walking with tenders (demo).
+- Block 3 planned (`docs/plans/phase-9-block-3.md`, looks A and D from `docs/design/phase-9-block-3.png`): prey carriers feed the larvae at the pile, a small pupa chamber for a young nest, pupae heaped against its end wall, the queen walks every 2 to 5 sim minutes, 2 to 4 tenders round her. Live-save check in step 6. Next: build.
 
 ## Next
 
@@ -54,4 +54,4 @@ Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by i
 
 ## Open owner decisions
 
-All in `docs/owner-review.md`. Provisional (overnight): phase 9 fix 4, two tries at most and the nurse stimulus as the lever; try 1 failed the halves (29 percent) and the safety limit (121).
+All in `docs/owner-review.md`. Provisional (overnight): phase 9 fix 4, two tries at most and the nurse stimulus as the lever; try 1 failed the halves (29 percent) and the safety limit (121). Phase 9 block 3: the carrier feeds prey itself, tender counts, queen walk timing, early pupa room, heap rows.
