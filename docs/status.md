@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 11 block 8 planned).
+Updated 2026-12-23 (phase 11 block 8 built).
 
 ## Where we are
 
@@ -18,7 +18,7 @@ Open minors: draw2 noise in block 1, beetle turns same-way ants, no in-world cre
 ## Next
 
 1. Phase 11 blocks 1 to 7 are built and reviewed; block 7 (colony traits) round 1 had no blocking findings, CI push run 51430396204 green, lifecycle run 51430336857 passed all rules.
-2. Phase 11 block 8 (brood look: low heaps, varied cocoons, wriggle and twitch; look approved, `docs/design/brood-look.png`) is planned: `docs/plans/phase-11-block-8.md`. Build next.
+2. Phase 11 block 8 (brood look) is built: `docs/plans/phase-11-block-8.md`. Light checks pass; perf within 10 percent (draw1 +9 percent vs block 5). Review next. Noted for the review: founding chamber with a full store leaves about 10 px for brood (stacks high); three test deviations in decisions.md.
 3. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Phase 12 (small animations, owner 2026-12-23) only when the owner asks; threats are now phase 13.
 
 ## Open owner decisions
@@ -33,6 +33,6 @@ Open minors: draw2 noise in block 1, beetle turns same-way ants, no in-world cre
 
 Older choices: `docs/owner-review.md`.
 
-Saved data: phase 11 blocks 6 and 7 add colony key `traits` (block 7: four more keys inside it) and room site key `exp`; block 8 (planned) adds brood item keys `shape`, `flip`, `tone`, `spot`, `order`, `stray`, `stray_at`.
+Saved data: phase 11 blocks 6 and 7 add colony key `traits` (block 7: four more keys inside it) and room site key `exp`; block 8 adds brood item keys `shape`, `flip`, `tone`, `spot`, `order`, `stray`, `stray_at`.
 
 Saved data: format 1, additive keys only, read with defaults; fields by block in `docs/decisions.md`; phase 9 to 11 keys are not on `main` yet.

@@ -798,3 +798,8 @@ Logs: `.run-block/logs/overnight-20261223-1922` (git-ignored). Full suite: CI on
 - Files: `modules/antfarm/sprites.py` (`LARVA_UP_FINE_TEXT`), `brood.py` (`anim_pick`), `render.py`, `config.py`.
 - Work to change later: small (config rates; redraw the frames in sprites.py).
 - Demo: none yet; the build's screenshot `.screenshots/phase-11-block-8/anim.png` shows the frames.
+
+## Phase 11 block 8 build (docs/plans/phase-11-block-8.md), 2026-12-23
+
+- Question: the founding chamber is 17 cells (34 px) and the full store leaves the brood about 10 px of floor. Options: (a) leave the store span out and stack the brood there (built); (b) let the brood share the floor with the store; (c) cap the store span by the pellets present. Chose (a): safest, nothing overlaps. Provisional (overnight). Files: `modules/antfarm/brood.py` `_layout_one`. Change later: small (one guard). Demo: `docs/design/brood-look.png`, screenshots `.screenshots/phase-11-block-8/heap.png`.
+- Question: test deviations (see decisions row): room pile test now uses the lowest floor; 12 items need 40 cells for two layers. Chose to change the tests, not the plan's geometry. Provisional (overnight).

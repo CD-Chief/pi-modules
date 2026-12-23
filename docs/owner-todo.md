@@ -183,3 +183,7 @@ Things the owner does by hand.
 ## Phase 11 block 7: device checks
 
 - Other worlds (`python3 main.py --seed 1 --new-world`, and so on) to see slow and fast layers, bold and shy foragers. Or a lifecycle dispatch with another seed if the input is added.
+
+## Phase 11 block 8: device checks
+
+- Brood heap and wriggle on the farm at zoom 3 or 4: heaps low and loose, cocoons in several shapes and tones, a larva lifting its head now and then, a cocoon twitching when a nurse passes. Look at the founding chamber when the store is full (little floor left for brood).

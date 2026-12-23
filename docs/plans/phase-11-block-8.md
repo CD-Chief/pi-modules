@@ -122,16 +122,8 @@ None: block 8 is the last block of phase 11. After its review, phase 11 is done;
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-11-block-8.md
-```
-Unattended, in the terminal:
-```
-pwsh scripts/run-block.ps1 docs/plans/phase-11-block-8.md -OpusEffort medium
-```
-Unattended, detached:
-```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-11-block-8.md -OpusEffort medium > .run-block/block.log 2>&1 &
+/review-block docs/plans/phase-11-block-8.md
 ```
