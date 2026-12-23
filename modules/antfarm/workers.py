@@ -813,7 +813,7 @@ def _start_climb(a, col, i):
 
 def _try_climb(a, col, following):
     """At the foot of a shown stem (a.x is a column with stems). A trail follower climbs
-    when the stem has a cluster with honeydew; a searcher rolls CLIMB_P once per visit to
+    when the stem has a cluster with honeydew; a searcher rolls the climb_p trait once per visit to
     the column. True when a climb started."""
     ids = [i for i in col.stem_at[a.x] if AP.shown(col.world, col.stems[i])]
     if not ids:
@@ -823,12 +823,19 @@ def _try_climb(a, col, following):
                and col.aphid_dew[col.stem_cluster[i]] >= 1.0]
         if not ids:
             return False
+        if a.perch == a.x:
+            return False                # rolled on this visit already
+        a.perch = a.x
+        fc = col.traits["follow_climb"]
+        if fc < 1.0 and (fc <= 0 or col.rng.random() >= fc):
+            return False
         _start_climb(a, col, ids[0])
         return True
     if a.perch == a.x:
         return False                    # rolled on this visit already
     a.perch = a.x
-    if C.CLIMB_P <= 0 or col.rng.random() >= C.CLIMB_P:
+    p = col.traits["climb_p"]
+    if p <= 0 or col.rng.random() >= p:
         return False
     with_c = [i for i in ids if i in col.stem_cluster]
     _start_climb(a, col, with_c[0] if with_c else col.rng.choice(ids))

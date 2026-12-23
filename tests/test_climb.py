@@ -44,7 +44,7 @@ def run(a, col, n, dt=0.5):
 def test_certain_roll_climbs(opened, monkeypatch):
     w, col = opened
     i, ci = foot(col)
-    monkeypatch.setattr(C, "CLIMB_P", 1.0)
+    col.traits["climb_p"] = 1.0
     a = searcher(col, i)
     run(a, col, 1)
     assert a.task == "climb" and a.perch == i and col.climbs == 1
@@ -56,7 +56,7 @@ def test_certain_roll_climbs(opened, monkeypatch):
 def test_zero_chance_never_climbs(opened, monkeypatch):
     w, col = opened
     i, _ = foot(col)
-    monkeypatch.setattr(C, "CLIMB_P", 0.0)
+    col.traits["climb_p"] = 0.0
     for _ in range(30):
         a = searcher(col, i)
         run(a, col, 3)
@@ -67,7 +67,7 @@ def test_zero_chance_never_climbs(opened, monkeypatch):
 def test_one_roll_per_visit(opened, monkeypatch):
     w, col = opened
     i, _ = foot(col)
-    monkeypatch.setattr(C, "CLIMB_P", 0.5)
+    col.traits["climb_p"] = 0.5
     rolls = []
     a = searcher(col, i)
     col.rng.random = lambda: rolls.append(1) or 0.99     # every roll misses
@@ -84,7 +84,7 @@ def test_one_roll_per_visit(opened, monkeypatch):
 def test_milk_fills_crop_and_comes_down(opened, monkeypatch):
     w, col = opened
     i, ci = foot(col)
-    monkeypatch.setattr(C, "CLIMB_P", 1.0)
+    col.traits["climb_p"] = 1.0
     col.aphid_dew[ci] = 3.0
     a = searcher(col, i)
     a.timer = 77.0
@@ -115,7 +115,7 @@ def test_milk_with_residual_crop_keeps_books(opened, monkeypatch):
 def test_empty_cluster_sends_it_down_empty(opened, monkeypatch):
     w, col = opened
     i, ci = foot(col)
-    monkeypatch.setattr(C, "CLIMB_P", 1.0)
+    col.traits["climb_p"] = 1.0
     col.aphid_dew[ci] = 0.4
     a = searcher(col, i)
     run(a, col, 200)
@@ -128,7 +128,7 @@ def test_trail_follower_climbs_to_dew(opened, monkeypatch):
     w, col = opened
     i, ci = foot(col)
     monkeypatch.setattr(WK.Ant, "follow", lambda self, dt, world, rng, grid: True)
-    monkeypatch.setattr(C, "CLIMB_P", 0.0)
+    col.traits["climb_p"] = 0.0
     a = searcher(col, i, task="trail")
     WK._run_trail(a, 0.5, col)
     assert a.task == "climb" and a.perch == i
@@ -236,3 +236,19 @@ def test_climber_drawn_at_stem_point(screen):
     r._build_blits()
     assert len(r.blit_list) == n + 1                    # the honeydew drop
     assert any(b[0] is up_spr for b in r.blit_list)
+
+
+def test_follower_climb_trait(opened, monkeypatch):
+    w, col = opened
+    i, ci = foot(col)
+    monkeypatch.setattr(WK.Ant, "follow", lambda self, dt, world, rng, grid: True)
+    col.traits["follow_climb"] = 0.0
+    a = searcher(col, i, task="trail")
+    WK._run_trail(a, 0.5, col)
+    WK._run_trail(a, 0.5, col)
+    assert a.task == "trail" and a.perch == a.x and col.climbs == 0   # one roll per visit
+    col.traits["follow_climb"] = 1.0
+    b = searcher(col, i, task="trail")
+    WK._run_trail(b, 0.5, col)
+    assert b.task == "climb"
+
