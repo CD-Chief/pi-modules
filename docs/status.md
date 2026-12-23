@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 10 block 6 built; block 5 done; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
+Updated 2026-12-23 (phase 10 block 7 planned; block 6 done; block 5 done; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
 
 ## Where we are
 
@@ -71,7 +71,7 @@ Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by i
 
 ## Open owner decisions
 
-All in `docs/owner-review.md`. Provisional (overnight): phase 9 fix 4, two tries at most and the nurse stimulus as the lever; try 1 failed the halves (29 percent) and the safety limit (121). Phase 9 block 3: the carrier feeds prey itself, tender counts, queen walk timing, early pupa room, heap rows. Phase 10 block 1: chamber sizes, gallery depth, crowding levels, `ROOM_ANT` 16, `ROOM_MAX` 10, `ROOM_PATH_MAX` 220, `GROW_EXP` 4. Phase 10 block 2: queen move at 20 workers to a hall 15 rows deeper, warm at 20 degrees and sun 0.5 (cool under 15 or sun 0.15), warm gallery within 45 rows, 12 items, offline temperature model. Phase 10 block 3: pantry at 15 workers, 12 by 3 half size, shortest path, one over `ROOM_MAX`, no resting in it, 28-pellet heap; the block split. Phase 10 block 5: bands hidden, band and bend numbers, spurs (20 workers, at most 6, 15 percent a check), keen diggers 3 in 10, the split into blocks 5 to 7. Phase 10 block 6: spurs only backfilled, idle 5 colony days, 5 percent a check, one cell per 45 s, abstract spoil, filled spurs leave the list. Phase 10 block 4: exits at 40 and 55 workers, from any finished room, 30 rows deep and 30 columns apart at most and least, 2-cell shaft, cones up to 3 rows, plugged in storms, forage measured from the founding entrance.
+All in `docs/owner-review.md`. Provisional (overnight): phase 9 fix 4, two tries at most and the nurse stimulus as the lever; try 1 failed the halves (29 percent) and the safety limit (121). Phase 9 block 3: the carrier feeds prey itself, tender counts, queen walk timing, early pupa room, heap rows. Phase 10 block 1: chamber sizes, gallery depth, crowding levels, `ROOM_ANT` 16, `ROOM_MAX` 10, `ROOM_PATH_MAX` 220, `GROW_EXP` 4. Phase 10 block 2: queen move at 20 workers to a hall 15 rows deeper, warm at 20 degrees and sun 0.5 (cool under 15 or sun 0.15), warm gallery within 45 rows, 12 items, offline temperature model. Phase 10 block 3: pantry at 15 workers, 12 by 3 half size, shortest path, one over `ROOM_MAX`, no resting in it, 28-pellet heap; the block split. Phase 10 block 5: bands hidden, band and bend numbers, spurs (20 workers, at most 6, 15 percent a check), keen diggers 3 in 10, the split into blocks 5 to 7. Phase 10 block 6: spurs only backfilled, idle 5 colony days, 5 percent a check, one cell per 45 s, abstract spoil, filled spurs leave the list. Phase 10 block 7: judge numbers (60 workers, fill 0.90, Jaccard 0.5, room cells x1.5), seeds 1 to 3, 4.5 M tick cap, map as the main artifact. Phase 10 block 4: exits at 40 and 55 workers, from any finished room, 30 rows deep and 30 columns apart at most and least, 2-cell shaft, cones up to 3 rows, plugged in storms, forage measured from the founding entrance.
 
 Phase 10 block 1 adds room keys `seed`, `shape`, `half`, `target`, `near_y`, `far_y` (read by absence; old rooms have none); not on `main` yet.
 
@@ -101,3 +101,4 @@ Block 5 adds nest key `spurs` and ant key `keen` (read with defaults; old saves 
 
 CI push run 51277380766 green (block 6).
 - Block 6 review round 1 (`docs/plans/phase-10-block-6-review.md`): no blocking findings, five minor (item sealed in a spur pocket, ant on a protected cell, weak shade test, duplicate targets, no screenshot). Block done. Next: block 7.
+- Block 7 planned (`docs/plans/phase-10-block-7.md`): the phase check on CI. `--until-workers N` stop flag, `tools/nests.py` (measure: nest map, metrics; judge: workers 60, chambers fill under 0.90 of their box, pair Jaccard under 0.5 aligned at the entrance, dug rising at 20 / 40 / 60 workers, room cells x1.5), manual CI job `nests` (seeds 1 to 3 in a matrix, then a judge job); the build starts nests, lifecycle and soak on `dev`, the review judges them. No live-save check, no grow run on the Pi. Judge numbers provisional (overnight). Next: build.

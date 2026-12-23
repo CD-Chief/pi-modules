@@ -510,3 +510,12 @@ Logs: `.run-block/logs/overnight-20261208-2249` (git-ignored). Not run: the full
 - Demo: none new; look F1 in `docs/design/phase-10.png`. Provisional (overnight).
 
 Build note, 2026-12-23 (phase 10 block 6): built as planned, no new choice. Packing is offered only when no dig face exists (faces first). The optional spur screenshot was skipped (Pi time budget): device check, look F1 in `docs/design/phase-10.png`.
+
+## Plan phase 10 block 7 (`docs/plans/phase-10-block-7.md`), 2026-12-23
+
+- Question: how the phase check ("three seeded worlds grown to 60 workers show clearly different nests with irregular chambers; the dug area grows with the colony") is measured, and with which numbers.
+- Options seen: screenshots from the director after the run (may show the sky) or a map drawn from the cells (whole nest every time); a judge by eye only or numeric rules; seeds 1 to 3 or other seeds; grow on push (about two hours each push) or on demand.
+- Chosen: a manual CI job `nests` (seeds 1, 2, 3, tick cap 4.5 M, stop at 60 workers), a nest map plus one zoom 1 shot per seed as artifacts, and a judge: 60 workers reached, every grown chamber fills under 0.90 of its box and heights vary, each pair of nests overlaps under Jaccard 0.5 aligned at the founding entrance and differs in rooms, dug rising at 20 / 40 / 60 workers and room cells at 60 at least 1.5 times those at 20. Why: numbers catch stamped rectangles and copies; the looks stay the owner's call on the maps.
+- Files: `main.py`, `tools/nests.py`, `.github/workflows/checks.yml`, `tests/test_nests_tool.py`, `tests/test_recorder.py`.
+- Work to change later: each number one constant in `tools/nests.py`; seeds one matrix line.
+- Demo: none (the CI artifacts are the maps). Provisional (overnight).
