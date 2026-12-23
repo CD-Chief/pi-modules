@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 WORKERS_MIN = 60        # each world reached this many workers
 FILL_MAX = 0.90         # a finished grown room fills under this share of its bounding box
-JACCARD_MAX = 0.6       # two worlds' open cells overlap under this (aligned at the entrance); provisional, owner-review 2026-12-23
+JACCARD_MAX = 0.5       # two worlds' open cells overlap under this (aligned at the entrance); back to the plan value with traits, phase 11 block 6
 JACCARD_LOW = 0.3       # under this the worlds differ whatever their room signatures say
 ROOM_GROW = 1.5         # room cells at 60 workers over room cells at 20 workers, at least
 STEPS = (20, 40, 60)    # worker counts the growth rows are read at
