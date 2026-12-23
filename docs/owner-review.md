@@ -480,3 +480,12 @@ Logs: `.run-block/logs/overnight-20261208-2249` (git-ignored). Not run: the full
 - Files: `modules/antfarm/config.py` (`EXIT_DEPTH`, `EXIT_GAP`, `EXIT_TRIES`), `modules/antfarm/rooms.py` (`plan_exit`).
 - Work to change later: one config line each; no code change.
 - Demo: none; screenshot of the looser run `.screenshots/phase-10-block-4/exit.png`.
+
+## Plan phase 10 block 5 (`docs/plans/phase-10-block-5.md`), 2026-12-23
+
+- Question: how the rest of phase 10 is split, and the numbers your rules (2026-12-11 and 2026-12-22: quiet passages, side branches and dead ends; soil layers and stones bend tunnels) leave open; plus keen diggers from the research.
+- Options seen: one block for everything left (too large for one session) or three (this block: soil bands, stones, spurs, keen diggers; block 6 backfill, look F1; block 7 the three-worlds check on CI); hard bands drawn as a darker shade or hidden (no band look was shown, look B is approved); spurs as small rooms or dead-end passages; keen chosen by an rng draw at hatch or by an index rule like `liberty`.
+- Chosen: the three-block split; bands hidden, felt only through shapes and dig time (3 to 5 bands of 2 to 5 rows, grow weight divided by up to 5, dig time up to doubled); room tunnels bend up to 4 columns round stones; spurs as dead-end passages 2 high and 8 to 18 columns long from 20 born workers, at most 6, a 15 percent chance per 30 s room check when no room is needed; 3 keen diggers in 10 (threshold 0.1, the rest 1.6 times theirs), by index rule (no rng draw). Why: the smallest change to the approved looks, every number one config line, no new art, no seed churn from a new draw.
+- Files: `modules/antfarm/config.py`, `world.py`, `rooms.py`, `nest.py`, `state.py`, `colony.py`, `roles.py`, `ants.py`, `workers.py`, `shelter.py`.
+- Work to change later: numbers one config line each; drawing the bands is a render change of its own (a shade on soil cells by `hard`) and needs a demo.
+- Demo: none new; looks B and F1 in `docs/design/phase-10.png`. Provisional (overnight).

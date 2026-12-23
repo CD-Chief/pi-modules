@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 10 block 4 built; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
+Updated 2026-12-23 (phase 10 block 5 planned; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
 
 ## Where we are
 
@@ -71,7 +71,7 @@ Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by i
 
 ## Open owner decisions
 
-All in `docs/owner-review.md`. Provisional (overnight): phase 9 fix 4, two tries at most and the nurse stimulus as the lever; try 1 failed the halves (29 percent) and the safety limit (121). Phase 9 block 3: the carrier feeds prey itself, tender counts, queen walk timing, early pupa room, heap rows. Phase 10 block 1: chamber sizes, gallery depth, crowding levels, `ROOM_ANT` 16, `ROOM_MAX` 10, `ROOM_PATH_MAX` 220, `GROW_EXP` 4. Phase 10 block 2: queen move at 20 workers to a hall 15 rows deeper, warm at 20 degrees and sun 0.5 (cool under 15 or sun 0.15), warm gallery within 45 rows, 12 items, offline temperature model. Phase 10 block 3: pantry at 15 workers, 12 by 3 half size, shortest path, one over `ROOM_MAX`, no resting in it, 28-pellet heap; the block split. Phase 10 block 4: exits at 40 and 55 workers, from any finished room, 30 rows deep and 30 columns apart at most and least, 2-cell shaft, cones up to 3 rows, plugged in storms, forage measured from the founding entrance.
+All in `docs/owner-review.md`. Provisional (overnight): phase 9 fix 4, two tries at most and the nurse stimulus as the lever; try 1 failed the halves (29 percent) and the safety limit (121). Phase 9 block 3: the carrier feeds prey itself, tender counts, queen walk timing, early pupa room, heap rows. Phase 10 block 1: chamber sizes, gallery depth, crowding levels, `ROOM_ANT` 16, `ROOM_MAX` 10, `ROOM_PATH_MAX` 220, `GROW_EXP` 4. Phase 10 block 2: queen move at 20 workers to a hall 15 rows deeper, warm at 20 degrees and sun 0.5 (cool under 15 or sun 0.15), warm gallery within 45 rows, 12 items, offline temperature model. Phase 10 block 3: pantry at 15 workers, 12 by 3 half size, shortest path, one over `ROOM_MAX`, no resting in it, 28-pellet heap; the block split. Phase 10 block 5: bands hidden, band and bend numbers, spurs (20 workers, at most 6, 15 percent a check), keen diggers 3 in 10, the split into blocks 5 to 7. Phase 10 block 4: exits at 40 and 55 workers, from any finished room, 30 rows deep and 30 columns apart at most and least, 2-cell shaft, cones up to 3 rows, plugged in storms, forage measured from the founding entrance.
 
 Phase 10 block 1 adds room keys `seed`, `shape`, `half`, `target`, `near_y`, `far_y` (read by absence; old rooms have none); not on `main` yet.
 
@@ -86,5 +86,7 @@ Phase 10 block 2 adds nest `home`, `home_to`; colony `warm`, `home_moves`, `broo
 - Block 4 built (steps 1 to 6, decisions.md): `nest.exits`, `nest.in_keep` for every entrance, `rooms.plan_exit`, `exit_due` / `exit_digging` / `exit_drop_x`, every open exit plugged and unplugged in storms, stats `exits`, `exit_fails`. Live-save check against 64735d9: no exit on the live nest with the planned limits (room tops 30 rows deep or less are within 18 columns of the founding shaft); no hunger deaths, hunger 0.0837 / 0.0846, nav ms +3 percent. With looser limits (run-time, not committed) an exit opened in 270 s with no harm to food or hunger. Perf flat. Pushed to `dev`. Open for the owner: the depth and gap limits (`docs/owner-review.md`). Review round 1 (`docs/plans/phase-10-block-4-review.md`, 2026-12-23): no blocking findings, CI run 51260562180 passed; block done.
 
 CI push run 51260536459.
+
+- Block 5 planned (`docs/plans/phase-10-block-5.md`): seeded hard soil bands (hidden; grown chambers spread along soft layers, hard cells dig slower), room tunnels bend round stones, dead-end side passages (spurs) from 20 born workers, keen diggers (3 in 10). Live-save check in step 6. Block 6 backfill (look F1), block 7 the three-worlds check on CI. Next: build.
 
 Block 4 adds nest key `exits` and colony key `exit_fails` (read with defaults; old saves load with none); not on `main` yet.
