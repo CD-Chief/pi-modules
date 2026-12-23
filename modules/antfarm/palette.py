@@ -30,6 +30,10 @@ WORLD = {
     "blade": _rgbs("#3f7a2e", "#4f8f3a", "#5fa046", "#6fb052"),
     "clover": _rgb("#4c8a3c"), "clover_hi": _rgb("#6aa857"),
     "stalk": _rgb("#5b8c3a"), "moss": _rgb("#3d6b2c"),
+    # Shrubs and their roots (phase 11 block 1).
+    "shrub_bark": _rgb("#6b4a30"), "shrub_stem": _rgb("#5d7432"),
+    "shrub_leaf": _rgbs("#3f7f2f", "#55993c", "#6fb04f"),
+    "root": _rgbs("#7a5634", "#8f6a45"),
 }
 
 # On-screen text: the end card (phase 3 block 5, layout A).

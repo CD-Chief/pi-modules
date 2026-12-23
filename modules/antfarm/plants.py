@@ -3,12 +3,16 @@ rosettes. They come from the world seed and are never saved; whether one shows d
 the world's cells (it needs grass as the top cell under every root column). No pygame here.
 Sizes are frame pixels, 2 per cell; a blade's `dx` is from the left edge of the plant's root
 column `x` (so its base centre is at frame px 2 * x + dx)."""
+import math
 import random
 
 from . import config as C
 from . import world as W
 
 SEED_MIX = 0x9A57
+SHRUB_MIX = 0x5B3D   # shrubs use their own stream, so the grass of a seed stays the same
+SHRUB_TRIES = 40
+SHRUB_FORMS = ("bush", "sapling", "twigs")
 EDGE_STEPS = 8      # points on each quadratic edge
 
 
@@ -116,3 +120,166 @@ def shown(world, p):
         if int(cells[surface[x], x]) != W.GRASS:
             return False
     return True
+
+
+def _shade(rng):
+    return rng.randint(0, 2)
+
+
+def _blob_leaves(rng, n, rx, cy, ry, rmin, rmax, h, reach):
+    """n leaves packed in an ellipse (centre height cy up, semi-axes rx, ry), the first at the
+    apex so the shrub's top is h. Every leaf stays inside +-reach and up to h."""
+    out = [(0, -(h - rmax), rmax, _shade(rng))]
+    while len(out) < n:
+        r = rng.randint(rmin, rmax)
+        a = rng.random() * 6.2832
+        d = rng.random() ** 0.5
+        dx = int(d * (rx - r) * math.cos(a))
+        dy = -int(cy + d * (ry - r) * math.sin(a))
+        if abs(dx) + r > reach or -dy + r > h or dy + r > 0:
+            continue
+        out.append((dx, dy, r, _shade(rng)))
+    return out
+
+
+def _bush(rng, x):
+    h = rng.randint(*C.SHRUB_BUSH_H)
+    reach = int(h * (0.6 + rng.random() * 0.15))
+    stems = []
+    n = rng.randint(8, 12)
+    for i in range(n):
+        t = (i + 0.5) / n * 2 - 1                # -1 .. 1 across the fan
+        tx, ty = int(t * reach * 0.7), -int(h * (0.55 + 0.2 * (1 - abs(t))))
+        stems.append({"pts": [(0, 0), (int(tx * 0.4), int(ty * 0.5)), (tx, ty)], "w": 2})
+    leaves = _blob_leaves(rng, rng.randint(70, 110), reach, h * 0.62, h * 0.38, 4, 6, h, reach)
+    return {"form": "bush", "h": h, "reach": reach, "stems": stems, "leaves": leaves}
+
+
+def _sapling(rng, x):
+    h = rng.randint(*C.SHRUB_SAPLING_H)
+    reach = int(h * (0.4 + rng.random() * 0.1))
+    bend = rng.randint(-8, 8)
+    top = h - 12
+    trunk = [(0, 0), (bend // 2, -top // 3), (bend, -2 * top // 3), (bend // 2, -top)]
+    stems = [{"pts": trunk, "w": rng.randint(4, 6)}]
+    leaves = _blob_leaves(rng, rng.randint(25, 40), reach * 0.6, h - 0.2 * h, 0.2 * h, 4, 6, h,
+                          reach)
+    for side in (-1, 1, rng.choice((-1, 1))):
+        k = rng.randint(2, 3)                     # trunk point the branch leaves from
+        bx, by = trunk[k]
+        ex = side * int(reach * (0.6 + 0.3 * rng.random()))
+        ey = by - rng.randint(20, 40)
+        ey = max(ey, -(h - 10))
+        stems.append({"pts": [(bx, by), ((bx + ex) // 2, by - 8), (ex, ey)], "w": 2})
+        for _ in range(rng.randint(25, 40)):
+            r = rng.randint(4, 6)
+            dx = ex + rng.randint(-18, 18)
+            dy = ey + rng.randint(-14, 8)
+            if abs(dx) + r > reach or -dy + r > h or dy + r > 0:
+                continue
+            leaves.append((dx, dy, r, _shade(rng)))
+    return {"form": "sapling", "h": h, "reach": reach, "stems": stems, "leaves": leaves}
+
+
+def _twigs(rng, x):
+    h = rng.randint(*C.SHRUB_TWIGS_H)
+    reach = int(h * (0.75 + rng.random() * 0.15))
+    stems, leaves = [], []
+    n = rng.randint(14, 20)
+    for i in range(n):
+        t = (i + 0.5) / n * 2 - 1
+        ang = t * 1.2                              # lean from vertical, radians
+        ln = int(h * (0.7 + 0.3 * rng.random()))
+        tx = int(math.sin(ang) * ln * 1.1)
+        ty = -int(math.cos(ang) * ln)
+        tx = max(-reach + 5, min(reach - 5, tx))
+        stems.append({"pts": [(0, 0), (tx // 2 + rng.randint(-4, 4), ty // 2), (tx, ty)],
+                      "w": rng.randint(1, 2)})
+        for _ in range(rng.randint(4, 7)):
+            f = 0.35 + 0.65 * rng.random()
+            r = rng.randint(3, 4)
+            leaves.append((int(tx * f) + rng.randint(-3, 3), int(ty * f) + rng.randint(-3, 3),
+                           r, _shade(rng)))
+    leaves.append((0, -(h - 4), 4, _shade(rng)))      # the apex sets h
+    leaves = [(dx, max(dy, -(h - 4)), r, s) for dx, dy, r, s in leaves]
+    leaves = [(max(-reach + r, min(reach - r, dx)), dy, r, s) for dx, dy, r, s in leaves]
+    return {"form": "twigs", "h": h, "reach": reach, "stems": stems, "leaves": leaves}
+
+
+def _root_lines(rng):
+    depth = rng.randint(*C.SHRUB_ROOT_DEPTH)
+    spread = rng.randint(*C.SHRUB_ROOT_SPREAD)
+    n = rng.randint(*C.SHRUB_ROOTS)
+    lines = []
+    for i in range(n):
+        t = (i + 0.5) / n * 2 - 1
+        pts_n = rng.randint(4, 6)
+        tx = int(t * spread)
+        ty = depth if i == n // 2 else int(depth * (1 - 0.5 * abs(t)) * (0.8 + 0.2 * rng.random()))
+        pts = [(int(tx * k / (pts_n - 1) * (0.7 + 0.3 * k / (pts_n - 1))) + rng.randint(-3, 3) * (k > 0),
+                int(ty * (k / (pts_n - 1)) ** 0.8)) for k in range(pts_n)]
+        pts[0] = (0, 0)
+        ws = [max(1, 3 - (3 * k) // (pts_n - 1)) for k in range(pts_n - 1)]
+        lines.append({"pts": pts, "w": ws})
+        if rng.random() < 0.5:
+            k = rng.randint(1, pts_n - 2)
+            bx, by = pts[k]
+            sx = bx + (1 if t >= 0 else -1) * rng.randint(10, 25)
+            sy = min(depth, by + rng.randint(8, 20))
+            sx = max(-spread, min(spread, sx))
+            lines.append({"pts": [(bx, by), (sx, sy)], "w": [1]})
+    return lines
+
+
+def _root_box(lines):
+    xs = [p[0] for ln in lines for p in ln["pts"]]
+    ys = [p[1] for ln in lines for p in ln["pts"]]
+    return (min(xs) - 2, 0, max(xs) + 2, max(ys) + 2)
+
+
+def _shrub_cols(rng, count):
+    """count base columns at least SHRUB_GAP apart and clear of the sides; fewer if the
+    tries run out (never loops forever)."""
+    lo, hi = C.PLANT_EDGE + 40, C.GRID_W - C.PLANT_EDGE - 40
+    xs = []
+    for _ in range(SHRUB_TRIES):
+        xs = []
+        slots = _slots_in(rng, count, lo, hi)
+        for x in slots:
+            if all(abs(x - o) >= C.SHRUB_GAP for o in xs):
+                xs.append(x)
+        if len(xs) == count:
+            return xs
+    return xs
+
+
+def _slots_in(rng, count, lo, hi):
+    width = (hi - lo) / count
+    return [int(lo + (i + rng.random()) * width) for i in range(count)]
+
+
+def shrubs(seed):
+    """The shrubs of a world, the same for the same seed; their own random stream."""
+    rng = random.Random(seed ^ SHRUB_MIX)
+    count = _count(C.SHRUBS_PER_400)
+    xs = _shrub_cols(rng, count)
+    forms = []
+    while len(forms) < len(xs):
+        order = list(SHRUB_FORMS)
+        rng.shuffle(order)
+        forms += order
+    gen = {"bush": _bush, "sapling": _sapling, "twigs": _twigs}
+    out = []
+    for x, f in zip(xs, forms):
+        d = gen[f](rng, x)
+        lines = _root_lines(rng)
+        d.update({"kind": "shrub", "x": x, "roots": (x - 1, x + 1), "root_lines": lines,
+                  "root_box": _root_box(lines)})
+        out.append(d)
+    return out
+
+
+def shrub_shown(world, s):
+    """True while the top cell of the shrub's base column is solid ground."""
+    x = s["x"]
+    return int(world.cells[world.surface[x], x]) in (W.GRASS, W.TOPSOIL, W.DIRT, W.CLAY, W.SPOIL)

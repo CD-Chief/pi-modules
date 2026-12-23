@@ -479,3 +479,12 @@ PLANT_TUFTS_PER_400 = 22      # short thin tufts
 PLANT_TUFT_H = (4, 12)        # tuft blade height
 PLANT_LOW_PER_400 = 3         # clover patches and dandelion leaf rosettes
 PLANT_EDGE = 6                # no roots this close to the world's sides
+# Shrubs (phase 11 block 1; values provisional overnight, see docs/owner-review.md).
+SHRUBS_PER_400 = 1.25         # 4 on 1200 columns
+SHRUB_GAP = 160               # columns between shrub bases
+SHRUB_BUSH_H = (150, 210)     # frame px, base to top leaf
+SHRUB_SAPLING_H = (240, 320)
+SHRUB_TWIGS_H = (130, 190)
+SHRUB_ROOT_DEPTH = (50, 90)   # frame px down
+SHRUB_ROOT_SPREAD = (60, 100) # frame px half width
+SHRUB_ROOTS = (6, 10)         # main roots
