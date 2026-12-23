@@ -87,7 +87,7 @@ class Ant:
                  "acc", "pause", "bout", "hist", "hface", "vface", "age", "small",
                  "task", "timer", "target", "carrying", "role", "role_t",
                  "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait", "prev_n",
-                 "reach", "side", "crop", "share_t", "share_food", "asks", "far", "prey_left")
+                 "reach", "side", "crop", "share_t", "share_food", "asks", "far", "prey_left", "keen")
 
     def __init__(self, kind, x, y, heading, base_speed, rng, world=None):
         self.kind = kind
@@ -127,6 +127,7 @@ class Ant:
         self.share_t = 0.0      # sim s left standing still in a share or an ask
         self.share_food = False  # the share passes food (False: an empty ask)
         self.asks = 0           # nestmates it may still ask on this trip to eat
+        self.keen = False       # a keen digger: takes up digging far more readily (phase 10 block 5)
         self.prey_left = 0.0    # food left in a carried prey bit while it is fed to larvae (phase 9 block 3)
 
     @property

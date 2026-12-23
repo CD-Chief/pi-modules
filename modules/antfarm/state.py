@@ -24,7 +24,7 @@ ANT_DEFAULTS = {"age": 0.0, "small": False, "reserve": 1.0, "laid": 0, "eaten": 
                 "liberty": 0.0, "trail_t": 0.0, "trail_wait": 0.0,
                 "prev_n": None, "reach": 0.0, "side": 0,
                 "crop": 0.0, "share_t": 0.0, "share_food": False, "asks": 0,
-                "far": 0.0, "prey_left": 0.0, "walk_at": 0.0}
+                "far": 0.0, "prey_left": 0.0, "walk_at": 0.0, "keen": False}
 
 
 def _slots(cls):
@@ -187,6 +187,11 @@ def colony_to_dict(c):
             "rng": [s[0], list(s[1]), s[2]]}
 
 
+def keen_by(i):
+    """Keen digger by hatch order (no random draw): KEEN_SHARE of workers, spread evenly."""
+    return (i * C.KEEN_STEP + 0.5) % 1 < C.KEEN_SHARE
+
+
 def colony_from_dict(d, world):
     c = Colony.__new__(Colony)
     c.world = world
@@ -196,6 +201,8 @@ def colony_from_dict(d, world):
     for i, a in enumerate(c.workers):
         if a.side == 0 and a.role != "test":       # a save from before phase 8 fix 5
             a.side = 1 if i % 2 == 0 else -1
+        if "keen" not in d["workers"][i] and a.role != "test":    # a save from before keen diggers
+            a.keen = keen_by(i)
         if a.carrying == "crop" and a.crop <= 0:   # a save from before phase 9
             a.crop = C.FOOD_LOAD
     c.items = [dict(i) for i in d["items"]]
@@ -210,6 +217,7 @@ def colony_from_dict(d, world):
     c.pose_flips = d.get("pose_flips", 0)
     c.scouts = d.get("scouts", 0)
     c.far_loads = d.get("far_loads", 0)
+    c.dug_keen = c.dug_by = 0
     c.reach_now = d.get("reach_now", 0)
     c.reach_last = d.get("reach_last", 0)
     c.reach_t = d.get("reach_t", 0.0)
@@ -341,7 +349,7 @@ NOT_COORD = {
     "ant": ("kind", "heading", "dir", "frame", "normal", "speed", "acc", "pause", "bout",
             "hist", "hface", "vface", "age", "small", "task", "timer", "carrying", "role",
             "role_t", "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait",
-            "reach", "side", "prev_n", "crop", "share_t", "share_food", "asks", "far", "prey_left"),
+            "reach", "side", "keen", "prev_n", "crop", "share_t", "share_food", "asks", "far", "prey_left"),
     "queen": ("phase", "side", "winged", "wing_frame", "extra", "delay", "t", "task_speed",
               "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause",
               "walk_at"),

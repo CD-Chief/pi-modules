@@ -380,6 +380,8 @@ class Colony:
         self.events = Events()
         self.pose_flips = 0
         self.scouts = 0             # scout trips started (phase 8 fix 5)
+        self.dug_keen = 0           # cells dug by keen born workers (not saved)
+        self.dug_by = 0             # cells dug by born workers (not saved)
         self.far_loads = 0          # loads taken past SCOUT_FAR[0] cells out (phase 9 fix 2)
         self.share_acc = 0.0        # food passed mouth to mouth (phase 9 block 1)
         self.shares = 0             # shares that passed food
@@ -633,6 +635,7 @@ class Colony:
             a.role_t = 0.0
             a.liberty = (self.born * 0.618034) % 1.0 * C.PHER_LIBERTY_MAX
             a.side = 1 if self.born % 2 == 0 else -1
+            a.keen = (self.born * C.KEEN_STEP + 0.5) % 1 < C.KEEN_SHARE
             self.workers.append(a)
             self.born += 1
             self.events.emit("hatch", x, y)
@@ -1421,7 +1424,7 @@ class Colony:
                     "room_work": 0, "room_fails": self.room_fails,
                     "pupae_moved": self.pupae_moved, "crowd": 0.0, "room_grow": 0,
                     "pantry": 0, "pantry_cells": 0, "exits": 0,
-                    "exit_fails": self.exit_fails, "spurs": 0}
+                    "exit_fails": self.exit_fails, "spurs": 0, "keen_dig": 0.0}
         return {"rooms": sum(1 for r in n.rooms if r["done"]),
                 "room_cells": RM.room_cells(n, self.world), "room_need": RM.room_need(self),
                 "room_work": len(n.work), "room_fails": self.room_fails,
@@ -1429,7 +1432,8 @@ class Colony:
                 "room_grow": len(RM.growing_chamber(self.world, n)),
                 "pantry": self.pantry(), "pantry_cells": self.pantry_cells(),
                 "exits": len(n.open_exits()), "exit_fails": self.exit_fails,
-                "spurs": sum(1 for sp in n.spurs if sp["done"])}
+                "spurs": sum(1 for sp in n.spurs if sp["done"]),
+                "keen_dig": round(self.dug_keen / self.dug_by, 3) if self.dug_by else 0.0}
 
     def refuse_stats(self):
         born = [a for a in self.workers if a.role != "test"]

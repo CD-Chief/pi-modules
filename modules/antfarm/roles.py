@@ -79,6 +79,8 @@ def engage(s, theta):
 def pick_role(ant, stim, rng):
     for i, task in enumerate(prefs(age_days(ant))):
         theta = C.THETA_PREF if i == 0 else C.THETA_OTHER
+        if task == "dig":
+            theta = C.THETA_KEEN if ant.keen else theta * C.KEEN_SLACK
         if rng.random() < engage(stim.get(task, 0.0), theta):
             return task
     return "idle"

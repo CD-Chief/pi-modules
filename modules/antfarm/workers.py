@@ -304,6 +304,9 @@ def _run_dig(a, dt, col):
                 return
             col.events.emit("dig", x, y)
             nest.dug += 1
+            if a.role != "test":
+                col.dug_by += 1
+                col.dug_keen += a.keen
             grow_note(nest, col.grow_cache, x, y)
             a.carrying = W.spoil_shade(old)
             e = col.exit_digging()
