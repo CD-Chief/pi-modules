@@ -59,7 +59,7 @@ def test_never_grows(tmp_path):
 
 
 def test_keeps_growing(tmp_path):
-    res = fails_only(run_rows(grow=lambda d: 20 + d // 8), tmp_path, "levels off")
+    res = fails_only(run_rows(grow=lambda d: 20 + d // 3), tmp_path, "levels off")
     assert res["grows"]
 
 
@@ -102,3 +102,12 @@ def test_rotated_parts_are_read_oldest_first(tmp_path):
         (tmp_path / name).write_text("".join(json.dumps(r) + "\n" for r in chunk))
     assert L.load(str(tmp_path / "stats.jsonl")) == rows
     assert L.main(["lifecycle.py", str(tmp_path / "stats.jsonl")]) == 0
+
+
+def test_levels_rule_is_30_percent(tmp_path):
+    def rows(first):          # first half of the window, second half 80
+        return run_rows(grow=lambda d: first if d < 335 else 80)
+    code, res = result(rows(60), tmp_path)      # 25 percent apart
+    assert res["levels off"]
+    code, res = result(rows(52), tmp_path)      # 35 percent apart
+    assert not res["levels off"]
