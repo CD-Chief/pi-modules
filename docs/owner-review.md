@@ -592,3 +592,133 @@ Build note, 2026-12-23 (phase 10 block 6): built as planned, no new choice. Pack
 - Files: `modules/antfarm/config.py`, `wind.py`, `tests/test_wind.py`. Numbers: `docs/decisions.md`.
 - Work to change later: one config line each.
 - Demo: none; check on the device that 0.3 s leaves do not look jerky. Provisional (overnight).
+
+## Overnight run summary, 2026-12-22 22:43 to 11:57 (795 min)
+
+Phases up to 11 done (the -EndPhase limit); later phases not started. This run: docs/plans/phase-9-fix-4.md (review round 1 clean); docs/plans/phase-9-block-3.md (3 review round(s) used (limit); the last fixes were not reviewed, see docs/owner-review.md); phase 9 done (run the long tests, then merge dev into main); docs/plans/phase-10-block-1.md (review round 2 clean); docs/plans/phase-10-block-2.md (review round 1 clean); docs/plans/phase-10-block-3.md (review round 1 clean); docs/plans/phase-10-block-4.md (review round 1 clean); docs/plans/phase-10-block-5.md (review round 1 clean); docs/plans/phase-10-block-6.md (review round 1 clean); docs/plans/phase-10-block-7.md (review round 2 clean); phase 10 done (run the long tests, then merge dev into main); docs/plans/phase-11-block-1.md (review round 1 clean); docs/plans/phase-11-block-2.md (review round 1 clean); docs/plans/phase-11-block-3.md (review round 1 clean); docs/plans/phase-11-block-4.md (review round 1 clean); docs/plans/phase-11-block-5.md (review round 1 clean); phase 11 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- 3ba40a4 Review round 1 of phase 11 block 5: no blocking findings
+- ed7eaa2 Phase 11 block 5: perf numbers, status, device checks, owner review
+- bdaa6f4 Wind: leaf step 0.3 s (closer to the load rule than 0.2)
+- 2a2153d Creatures: tests for prey unload, director drop, climbing chaser
+- 61aaf57 Wind: leaves move on a fixed 0.2 s step; wobble scaled by step, dt cap 0.4
+- 1d47a43 Plan phase 11 block 5: the phase check
+- 03cca3f Review round 1 of phase 11 block 4: no blocking findings
+- eb93b83 Status: CI run id for phase 11 block 4
+- d71ce8d Wind: perf numbers, status and device checks
+- afe5280 Wind: leaves and seed fluff in the renderer
+- 7f9ac4c Wind: sway frames in the renderer, stems and climbers follow
+- 816582d Wind: sway maths and leaf drift model
+- 41a8767 Plan phase 11 block 4: run-block commands in next steps
+- 08166a8 Plan phase 11 block 4: wind (sway frames, leaves and fluff)
+- 7f1b118 Review round 1 of phase 11 block 3: no blocking findings
+- 29ba21f Status: CI run ids for phase 11 block 3
+- d8ff45b Fix CI: state round trips run without creatures
+- 376df69 Phase 11 block 3: decisions, status, owner todo
+- a3927ec Phase 11 block 3: passing creatures (model, behaviour, ants, drawing)
+- 3e2fb1a Plan phase 11 block 3: passing creatures
+- 6bb07c7 Review round 1 of phase 11 block 2: no blocking findings
+- bcd3a1b Status: CI run ids for phase 11 block 2
+- 06f7950 Fix CI: classify climb slots, render test clears clusters, keen test has no climbing
+- 62af685 Phase 11 block 2: decisions, status, owner todo, CLIMB_P 0.04
+- 5a198ee Climb and milk: searchers and trail followers climb stems, aphids drawn on the flora layer
+- 7f1f709 Aphids: colony state, refill, save, go_home drops climbers
+- ecfa962 Aphids: stems and clusters from the world seed
+- c1291da Plan phase 11 block 2: aphids with climbing
+- fe93bd9 Plan next steps: run-block command
+- f139517 Review round 1 of phase 11 block 1: no blocking findings
+- 1a8f4b4 Status: CI run id for phase 11 block 1
+- 0c60af3 Phase 11 block 1: decisions, status, owner todo
+- 46b8211 Shrubs on the plant layer and roots in the soil, stats, tests
+- acc9cbe Shrub data: three forms, roots, own random stream
+- fa8c6ba Plan phase 11 block 1: shrubs with roots
+- 54ba866 Review round 2 of phase 10 block 7: no blocking findings
+- 67a73a7 Fix nests tool: camera line, judge signature and overlap limit, spurs from the colony, soak dispatch
+- 0c54e69 Review round 1 of phase 10 block 7: two blocking findings
+- 158c548 Status: CI run ids for phase 10 block 7
+- 88d6c39 CI jobs nests and nests-judge, docs for phase 10 block 7
+- f367097 Add tools/nests.py: nest map, metrics and the three-world judge
+- 613331e Add --until-workers: headless runs stop at the first flush with N workers
+- 477b25b Plan phase 10 block 7: the phase check on CI
+- f4f446d Review round 1 of phase 10 block 6: no blocking findings
+- e624bb9 Status: CI run for phase 10 block 6
+- 9c950f1 Docs for phase 10 block 6: decisions, status, owner review
+- 876cbbf Diggers pack the idle spur: pack task, dig stimulus, backfills stat
+- ebb5143 fill_target and fill_shade: the next spur cell to pack
+- a0af2bd Spur use tracking and the backfill choice: used, fill, fill_check, backfills, fill_wait
+- c044938 Plan phase 10 block 6: backfill of quiet spurs
+- 115d8c1 Next steps: real run-block command
+- 96745cb Review round 1 of phase 10 block 5: no blocking findings
+- 65260d0 Status: CI run for phase 10 block 5
+- 23c0e41 Fix tests after block 5: keen on role stand-ins, keen_dig not saved, larva fixture, trail seeds
+- 4e1283c Phase 10 block 5: docs, decisions, status, owner review
+- 3bc543d Time budget: one headless process per block, waited on once; no seed pinning in plans
+- b4e9a98 Keen diggers: keen flag by hatch order, lower dig threshold, keen_dig stat
+- ef8f8d2 Spurs: due rules, planned at room checks, dug by diggers, stat spurs
+- 2778ff8 Spurs: plan dead-end side passages off finished rooms, saved in the nest
+- 32a0f2e Spurs: plan dead-end side passages off finished rooms, saved in the nest
+- 3af2910 Builds and fixes test only their own file locally and fix CI failures before the review
+- 6f1f424 Room tunnels step round stones (BEND_MAX), valid again when the bent tunnel clears
+- 4303121 Soil hardness: seeded hard bands slow grown rooms and digging
+- d5e8776 Plan phase 10 block 5: soil bands, stones bend tunnels, spurs, keen diggers
+- acf8133 Review phase 10 block 4, round 1: no blocking findings
+- dbd25d5 Faster blocks: time budget for builds and fixes, no CI waits in builds, tests in 4 parallel CI jobs
+- 0031132 Status: CI push run id for phase 10 block 4
+- 0f768ce Exits: skip room tops too near an entrance, docs, decisions, status, owner review
+- 2145d44 Exit stats, exit_fails saved, mid-dig round trip
+- 1f67efb Plug every open entrance in a storm, unplug grains beside each
+- 4b9c808 Dig an exit with its own spoil cone
+- add58df Plan an exit: shaft from a finished room top to the surface
+- 0e9cfa2 Exits in the nest: one keep rule for every entrance, save round trip
+- 51e1ece Plan phase 10 block 4: extra entrances
+- 64735d9 Review phase 10 block 3, round 1: no blocking findings
+- 052abbe Phase 10 block 3: decisions, status, owner review, next steps
+- bf8d6c7 Pantry stats and save round-trip test
+- 2c25a31 Pantry heap: centred pyramid on the longest floor run, prey bits in the store, redraw on pantry change
+- 10a39c1 The store follows the pantry: unload and fill at its floor once finished
+- 02a5d03 Pantry planned and dug: small flat grown room from 15 born workers on the shortest path
+- a47df30 Plan phase 10 block 3: pantry chamber
+- db851f3 Review phase 10 block 2, round 1: no blocking findings
+- b2d0b39 Phase 10 block 2: decisions, status, owner review, next steps
+- dca804a Warm room is kept for warmth unless it is the only pupa room
+- 023a758 Save keys and stats for home, warm and carried brood; up tag keeps warmth moves apart from pupa rooms
+- 66df35a Brood goes up to a warm gallery on warm days and back; nurses feed at the larva's pile
+- d555e58 The queen moves to a deeper hall and nurses carry eggs and larvae after her
+- f3fa053 Warmth signal: temperature from Open-Meteo or a seeded simulation, colony warm switch with hysteresis
+- 7923654 Home pile: the queen's pile is nest.home, default 0, used by queen, nurses, eggs and pupa moves
+- b67ccc0 Plan phase 10 block 2: queen moves deeper, brood moved with temperature
+- d8b1a24 Review phase 10 block 1, round 2: no blocking findings
+- 40e8d18 Phase 10 block 1 fix round 1: fixes, decisions, status, next steps
+- 9fd9a80 Grown chamber counts only the seed blob box in the tunnel rows; fix room test fixture; repin trail test seed
+- c781b6b Review phase 10 block 1, round 1: three blocking findings
+- 9c7391d Status: CI run id for phase 10 block 1
+- 0a295fb Phase 10 block 1: decisions, status, owner review, next steps
+- a941c99 Save keys for grown rooms, grow cache rebuilt after a load, stats pass through
+- faa80ce Room by crowding with the growing room counted, roomier nest, crowd and room_grow stats
+- cab6084 Diggers grow the planned room; the colony finishes it
+- e9f133f Chambers as a seed blob grown by weighted wall picks (pure functions)
+- ade9578 Reject candidates that run into an open chamber
+- ea0d419 Plan phase 10 block 1: grown chambers, room by crowding, overlap fix
+- 9d10295 Phase 9 block 3 review round 3: pin trail test seed 5
+- de271cd Phase 9 block 3 review round 3: one CI failure in test_trails
+- a2c3971 Phase 9 block 3 review round 2: prey to larvae only with a safe store, store test clears crops
+- 55856f3 Phase 9 block 3 review round 2: two CI failures
+- 81a22ef Phase 9 block 3 review round 1: fixes, decisions, status
+- 7e72f1e Wrap the long stats line
+- 4608561 Phase 9 block 3 fix: tests independent of the cached colony, no court below 12 workers
+- 6818927 Phase 9 block 3 review round 1: fix the findings
+- 1363b32 Phase 9 block 3: live-save check, perf, decisions, status, next steps
+- 216d573 Phase 9 block 3 step 5: tenders round the queen
+- 5126d5e Phase 9 block 3 steps 2 to 4: small pupa room, pupa heap, queen walks
+- f7ae64c Phase 9 block 3 step 1: stat key set
+- 198aff9 Phase 9 block 3 step 1: prey carriers feed the larvae at the pile
+- 3b57544 Plan phase 9 block 3: prey to larvae, pupa chamber and heap, queen walking with tenders
+- b8cb99f Phase 9 fix 4 review round 1: no blocking findings
+- 3f8437f Phase 9 fix 4: lifecycle result, status, next steps
+- fcce08e Phase 9 fix 4: decisions row
+- f1880fa Revert try A (FEED_BOOST 3.0, NURSE_LARVAE 4); nurse stimulus counts every larva that wants food
+- beed684 Plan phase 9 fix 4: try A reverted, nurses for grown larvae, early growth for the halves rule
+
+Logs: `.run-block/logs/overnight-20261222-2243` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
