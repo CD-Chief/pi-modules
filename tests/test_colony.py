@@ -56,7 +56,7 @@ def test_stats():
                       "reserve", "laid", "eaten", "nurses", "diggers", "foragers", "idle",
                       "food", "finds", "opened", "deaths_age", "deaths_hunger", "cleaners",
                       "refuse_in", "midden", "hunger", "rooms", "room_cells", "room_need",
-                      "room_work", "room_fails", "pupae_moved", "crowd", "room_grow", "pantry", "pantry_cells", "exits", "exit_fails", "spurs", "keen_dig", "colony_n", "queen_age_d",
+                      "room_work", "room_fails", "pupae_moved", "crowd", "room_grow", "pantry", "pantry_cells", "exits", "exit_fails", "spurs", "backfills", "keen_dig", "colony_n", "queen_age_d",
                       "queen_life_d", "peak", "ended", "dead_eggs", "dead_larvae",
                       "dead_pupae", "food_back", "larva_hunger", "food_items", "food_loads",
                       "food_spawned", "food_expired", "born", "workers", "washed", "slid", "laying_ok",

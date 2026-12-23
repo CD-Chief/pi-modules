@@ -49,6 +49,8 @@ def decide(colony):
                 dig = share
         elif has_work(colony.world, n):
             dig = C.DIG_ROOM_STIM
+        elif n.spurs and colony.fill_target() is not None:
+            dig = C.BACKFILL_STIM
     hungry = sum(1 for b in colony.brood if wants_food(b))
     nurses = sum(1 for a in workers if a.role == "nurse")
     nurse = min(1.0, hungry / (C.NURSE_LARVAE * max(1, nurses)))

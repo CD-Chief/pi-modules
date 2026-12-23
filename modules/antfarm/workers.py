@@ -247,6 +247,13 @@ def _start_dig(a, col):
         a.task = "go"
         return
     fs = faces(col.world, col.nest, C.DIG_FACES, col.grow_cache, col.rng)
+    if not fs:
+        c = col.fill_target()
+        if c is not None:
+            a.target = c
+            a.task = "pack"
+            a.timer = -1.0
+            return
     if fs:
         a.target = col.rng.choice(fs)
         a.task = "face"
@@ -277,6 +284,36 @@ def _dig_at(a, dt, col, key, stands):
     return True, world.dig(x, y)
 
 
+def _run_pack(a, dt, col):
+    """Walk to a stand cell beside the offered spur cell, work on it, then pack it with spoil
+    if it is still the colony's fill target."""
+    world = col.world
+    x, y = a.target = tuple(a.target)
+    if world.is_solid(x, y):
+        a.task = ""
+        return
+    if a.timer < 0:
+        f = col.nav.field(("pack", x, y), lambda: stand_cells(world, x, y))
+        if not arrived(world, f.dist, a.x, a.y):
+            a.seek(dt, world, col.rng, f.dist, a.speed)
+            return
+        a.timer = col.rng.uniform(*C.DIG_CELL_S)
+        a.frame = 0
+        q = quantise(x - a.x, y - a.y)
+        if q is not None:
+            a.dir = q
+        return
+    a.timer -= dt
+    if a.timer > 0:
+        return
+    if col.fill_target() == (x, y):
+        world.set_cell(x, y, W.SPOIL, world.fill_shade(x, y))
+        col.lift()
+        col.fill_wait = C.BACKFILL_GAP_S
+        col.version += 1
+    done(a, col)
+
+
 def _run_dig(a, dt, col):
     world, nest = col.world, col.nest
     if a.task in ("go", "dig"):
@@ -292,6 +329,8 @@ def _run_dig(a, dt, col):
                 col.push_out(W.spoil_shade(old))
                 col.opened_check()
             done(a, col)
+    elif a.task == "pack":
+        _run_pack(a, dt, col)
     elif a.task in ("face", "cut"):
         x, y = a.target
         if not world.is_solid(x, y):

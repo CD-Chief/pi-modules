@@ -1502,7 +1502,7 @@ class Colony:
                     "room_work": 0, "room_fails": self.room_fails,
                     "pupae_moved": self.pupae_moved, "crowd": 0.0, "room_grow": 0,
                     "pantry": 0, "pantry_cells": 0, "exits": 0,
-                    "exit_fails": self.exit_fails, "spurs": 0, "keen_dig": 0.0}
+                    "exit_fails": self.exit_fails, "spurs": 0, "backfills": self.backfills, "keen_dig": 0.0}
         return {"rooms": sum(1 for r in n.rooms if r["done"]),
                 "room_cells": RM.room_cells(n, self.world), "room_need": RM.room_need(self),
                 "room_work": len(n.work), "room_fails": self.room_fails,
@@ -1511,6 +1511,7 @@ class Colony:
                 "pantry": self.pantry(), "pantry_cells": self.pantry_cells(),
                 "exits": len(n.open_exits()), "exit_fails": self.exit_fails,
                 "spurs": sum(1 for sp in n.spurs if sp["done"]),
+                "backfills": self.backfills,
                 "keen_dig": round(self.dug_keen / self.dug_by, 3) if self.dug_by else 0.0}
 
     def refuse_stats(self):

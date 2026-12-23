@@ -219,3 +219,72 @@ def test_fill_shade():
         for dx in (-1, 0, 1):
             w.set_cell(x + dx, y + dy, W.TUNNEL)
     assert w.fill_shade(x, y) == 1
+
+
+# Step 3: diggers pack the spur
+
+def reach_set(w, col):
+    n = col.nest
+    from collections import deque
+    sx, sy = n.x0, w.surface[n.x0] - 1
+    seen, q = {(sx, sy)}, deque([(sx, sy)])
+    while q:
+        x, y = q.popleft()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            c = (x + dx, y + dy)
+            if c not in seen and w.in_bounds(*c) and w.is_open(*c):
+                seen.add(c)
+                q.append(c)
+    return seen
+
+
+def pack_run(monkeypatch, p, seconds=3000.0):
+    from modules.antfarm import roles as R
+    w, col, sp = done_spur(monkeypatch)
+    col.nest.work = []
+    monkeypatch.setattr(col, "spur_due", lambda: False)
+    monkeypatch.setattr(C, "BACKFILL_P", p)
+    monkeypatch.setattr(C, "BACKFILL_GAP_S", 1.0)
+    monkeypatch.setattr(R, "pick_role", lambda a, stim, rng: "dig")
+    for a in col.workers:
+        a.role, a.task, a.life_d = "dig", "", 1e9
+    sp["used"] = -C.BACKFILL_IDLE_S
+    col.t = 0.0
+    before = reach_set(w, col)
+    cells = {tuple(c) for c in sp["cells"]}
+    t = 0.0
+    while t < seconds and sp in col.nest.spurs:
+        col.food = C.FOOD_MAX
+        col.update(0.5)
+        t += 0.5
+    return w, col, sp, cells, before
+
+
+def test_diggers_fill_the_spur(monkeypatch):
+    w, col, sp, cells, before = pack_run(monkeypatch, 1.0)
+    assert sp not in col.nest.spurs and col.backfills == 1
+    assert all(w.material(*c) == W.SPOIL for c in cells)
+    after = reach_set(w, col)
+    assert before - cells <= after
+    for a in [col.queen] + col.workers:
+        assert not w.is_solid(a.x, a.y)
+    for it in col.items:
+        assert not w.is_solid(it["x"], it["y"])
+
+
+def test_no_fill_with_zero_chance(monkeypatch):
+    w, col, sp, cells, before = pack_run(monkeypatch, 0.0, 1500.0)
+    assert sp in col.nest.spurs and not sp.get("fill")
+    assert all(w.is_open(*c) for c in cells)
+
+
+def test_filled_cells_take_the_layer_shade(monkeypatch):
+    w, col, sp, cells, before = pack_run(monkeypatch, 1.0)
+    for x, y in cells:
+        assert int(w.shade[y, x]) in (0, 1, 2)
+
+
+def test_later_spur_may_dig_filled_cells(monkeypatch):
+    w, col, sp, cells, before = pack_run(monkeypatch, 1.0)
+    from modules.antfarm.nest import diggable
+    assert all(diggable(w, *c) for c in cells)
