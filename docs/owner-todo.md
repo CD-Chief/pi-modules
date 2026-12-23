@@ -187,3 +187,7 @@ Things the owner does by hand.
 ## Phase 11 block 8: device checks
 
 - Brood heap and wriggle on the farm at zoom 3 or 4: heaps low and loose, cocoons in several shapes and tones, a larva lifting its head now and then, a cocoon twitching when a nurse passes. Look at the founding chamber when the store is full (little floor left for brood).
+
+## Phase 12 block 1: device checks
+
+- Worker poses on the farm at zoom 3 or 4: antenna up and tapping, cleaning, resting low, grooming; not too busy. Tune `POSE_MAX`, `POSE_RATE`, `POSE_LOW_P` in `config.py` if it is.

@@ -106,14 +106,8 @@ None saved. Renderer-only state: `Renderer.poses` (`{"act": {id(ant): entry}, "n
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-12-block-1.md
-```
-```
-pwsh scripts/run-block.ps1 docs/plans/phase-12-block-1.md
-```
-```
-setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-12-block-1.md -NoQuestions > .run-block/phase-12-block-1.log 2>&1 &
+/review-block docs/plans/phase-12-block-1.md
 ```

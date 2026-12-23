@@ -191,7 +191,10 @@ def test_starts_spread():
 
 
 # ---- renderer (step 3) ----
-from test_render import _sealed_with_brood, legacy_size, make, screen  # noqa: E402,F401,F811
+import test_render as TR  # noqa: E402
+
+_sealed_with_brood, make = TR._sealed_with_brood, TR.make
+legacy_size, screen = TR.legacy_size, TR.screen   # fixtures reused here
 
 
 def _born(col, x, task="rest"):
