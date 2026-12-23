@@ -92,5 +92,7 @@ CI push run 51260536459.
 Block 4 adds nest key `exits` and colony key `exit_fails` (read with defaults; old saves load with none); not on `main` yet.
 - Block 5 built (steps 1 to 6, decisions.md): seeded hidden hard bands (`world.hard`, grow weight and dig time), tunnels step round stones (`BEND_MAX` 4, shifts of 1 to 3 columns), spurs (`Nest.spurs`, `plan_spur`, `spur_due`, stat `spurs`), keen diggers (`Ant.keen`, stat `keen_dig`). Live-save check against acf8133: no hunger deaths, hunger and larvae the same, `keen_dig` 0.56; the live copy needs a pantry and an exit first, so a forced run (overrides, not committed) dug 6 spurs of 9 to 17 columns. Perf tick med 0.99 to 1.15 ms (noise range). No spur screenshot (device check). Changed seeds: `test_hall_is_rounder` 7 and 8. Open for the owner (provisional, `docs/owner-review.md`): the numbers of the plan.
 
+CI push run 51273292925 green (first push run 51270530360 failed 9 tests, fixed in 23c0e41).
+
 Block 5 adds nest key `spurs` and ant key `keen` (read with defaults; old saves load with none and keen by index); not on `main` yet.
 
