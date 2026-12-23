@@ -219,6 +219,18 @@ class Renderer:
         for p in self.plants:
             self.plant_cols[p["roots"][0]:p["roots"][1] + 1] = True
             self.plant_box.append((2 * p["roots"][0] - FLORA_REACH, 2 * p["roots"][1] + FLORA_REACH))
+        self.shrubs = PL.shrubs(getattr(world, "seed", 0) or 0)   # fixed per world, not saved
+        self.shrubs_shown = 0
+        self.shrub_box = []          # per shrub: frame x range its stems and leaves can reach
+        for sh in self.shrubs:
+            self.plant_cols[sh["roots"][0]:sh["roots"][1] + 1] = True
+            self.shrub_box.append((2 * sh["x"] + 1 - sh["reach"] - 4,
+                                   2 * sh["x"] + 1 + sh["reach"] + 4))
+        self.root_spr = [None] * len(self.shrubs)    # per shrub: (sprite, (frame x, frame y))
+        self.root_key = [None] * len(self.shrubs)
+        self.root_stale = [True] * len(self.shrubs)
+        self.root_builds = 0
+        self.root_ms = 0.0
         self.big = None              # the view's sky and ground, rebuilt only on change
         self.big_size = None
         self.card = None             # the end card surface while it shows
@@ -234,6 +246,7 @@ class Renderer:
         self.zoom_draws = 0
         self.full_redraw()
         self._paint_flora()
+        self._roots_update()
 
     def set_end(self, summary, left):
         """Show the end card for summary (None hides it); rebuilt when the minutes shown
@@ -363,6 +376,8 @@ class Renderer:
                 out.append(tuple(sf[(2 * p["x"] + b["dx"]) // 2] for b in p["blades"]))
             else:
                 out.append(sf[p["x"]])
+        for sh in self.shrubs:
+            out.append(int(sf[sh["x"]]) if PL.shrub_shown(w, sh) else None)
         return tuple(out)
 
     def _flora_band(self):
@@ -370,6 +385,8 @@ class Renderer:
         surface to just under the lowest."""
         sf = self.world.surface
         top = max(0, 2 * min(sf) - 2 * C.PLANT_BLADE_H[1] - 4)
+        for sh in self.shrubs:
+            top = min(top, max(0, 2 * int(sf[sh["x"]]) + 1 - sh["h"] - 4))
         bottom = min(C.GRID_H * C.SCALE, 2 * max(sf) + 2)
         return top, bottom - top
 
@@ -397,6 +414,23 @@ class Renderer:
         clover, hi = self._tone(pal["clover"]), self._tone(pal["clover_hi"])
         stalk = self._tone(pal["stalk"])
         sf = w.surface
+        bark, stem = self._tone(pal["shrub_bark"]), self._tone(pal["shrub_stem"])
+        leaf = [self._tone(c) for c in pal["shrub_leaf"]]
+        ns = 0
+        for sh, box in zip(self.shrubs, self.shrub_box):
+            if not PL.shrub_shown(w, sh):
+                continue
+            ns += 1
+            if box[1] < span[0] or box[0] > span[1]:
+                continue
+            bx, by = 2 * sh["x"] + 1, 2 * int(sf[sh["x"]]) + 1 - y0
+            for st in sh["stems"]:
+                col = bark if sh["form"] == "sapling" and st["w"] > 2 else stem
+                pygame.draw.lines(fl, col, False, [(bx + dx, by + dy) for dx, dy in st["pts"]],
+                                  st["w"])
+            for dx, dy, r, shade in sh["leaves"]:
+                pygame.draw.circle(fl, leaf[shade], (bx + dx, by + dy), r)
+        self.shrubs_shown = ns
         n = 0
         for p, box in zip(self.plants, self.plant_box):
             if not PL.shown(w, p):
@@ -471,7 +505,16 @@ class Renderer:
         if w.dirty:
             sf, cols = w.surface, self.plant_cols
             touched = any(cols[x] and abs(y - sf[x]) <= 1 for x, y in w.dirty)
+            for i, spr in enumerate(self.root_spr):
+                if spr is not None and not self.root_stale[i]:
+                    (sp, (fx, fy)) = spr
+                    bx0, by0 = fx // 2, fy // 2
+                    bx1, by1 = (fx + sp.get_width() - 1) // 2, (fy + sp.get_height() - 1) // 2
+                    if any(bx0 <= x <= bx1 and by0 <= y <= by1 for x, y in w.dirty):
+                        self.root_stale[i] = True
             self._redraw_tiles()
+            changed = True
+        if self._roots_update():
             changed = True
         if self._flora_check(touched):
             changed = True
@@ -582,7 +625,63 @@ class Renderer:
         if yb > ya:
             self.big.blit(fl, (0, ya - vy), (vx, ya - self.flora_y0, vw, yb - ya))
         self.big.blit(self.base, (0, 0), rect)
+        for spr in self.root_spr:
+            if spr is None:
+                continue
+            sf_, (fx, fy) = spr
+            if fx < vx + vw and fy < vy + vh and fx + sf_.get_width() > vx \
+                    and fy + sf_.get_height() > vy:
+                self.big.blit(sf_, (fx - vx, fy - vy))
         self.scene_builds += 1
+
+    def _roots_update(self):
+        """Rebuild the root sprites that are stale or whose base row or tone changed. True
+        when any was rebuilt."""
+        w = self.world
+        sf = w.surface
+        any_built = False
+        for i, sh in enumerate(self.shrubs):
+            shown = PL.shrub_shown(w, sh)
+            key = (self.light, int(sf[sh["x"]]), shown)
+            if not self.root_stale[i] and key == self.root_key[i]:
+                continue
+            t0 = time.perf_counter()
+            self.root_key[i] = key
+            self.root_stale[i] = False
+            self.root_spr[i] = self._build_roots(sh) if shown else None
+            self.root_builds += 1
+            any_built = True
+            self.root_ms += (time.perf_counter() - t0) * 1000
+        return any_built
+
+    def _build_roots(self, sh):
+        """(sprite, (frame x, frame y)): the shrub's root lines, kept only over solid cells."""
+        w = self.world
+        x0, y0, x1, y1 = sh["root_box"]
+        ox, oy = 2 * sh["x"] + 1 + x0, 2 * int(w.surface[sh["x"]]) + 1 + y0
+        sw, shh = x1 - x0 + 1, y1 - y0 + 1
+        spr = pygame.Surface((sw, shh))
+        spr.fill(COLORKEY)
+        spr.set_colorkey(COLORKEY)
+        cols = [self._tone(c) for c in self.palette["root"]]
+        for i, ln in enumerate(sh["root_lines"]):
+            pts = ln["pts"]
+            for k, wd in enumerate(ln["w"]):
+                a, b = pts[k], pts[k + 1]
+                pygame.draw.line(spr, cols[(i + k) % 2], (a[0] - x0, a[1] - y0),
+                                 (b[0] - x0, b[1] - y0), wd)
+        cx0, cy0 = ox // 2, oy // 2
+        cx1, cy1 = (ox + sw - 1) // 2, (oy + shh - 1) // 2
+        cells = w.cells[max(0, cy0):cy1 + 1, max(0, cx0):cx1 + 1]
+        opn = (cells == W.AIR) | (cells == W.TUNNEL)
+        big = np.repeat(np.repeat(opn, 2, axis=0), 2, axis=1)
+        offx, offy = ox - 2 * max(0, cx0), oy - 2 * max(0, cy0)
+        mask = big[offy:offy + shh, offx:offx + sw]
+        if mask.shape == (shh, sw) and mask.any():
+            px = pygame.surfarray.pixels2d(spr)
+            px[mask.T] = spr.map_rgb(COLORKEY)
+            del px
+        return spr, (ox, oy)
 
     def _trail_key(self):
         tr = self.colony.trails

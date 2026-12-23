@@ -55,6 +55,7 @@ def test_size_and_blocks(screen):
     w = W.World(1)
     r = make(w)
     r.plants = []                  # blades are not flat: this test is about the ground
+    r.shrubs = []
     r._paint_flora()
     r.draw(screen)
     assert screen.get_size() == (800, 480)
