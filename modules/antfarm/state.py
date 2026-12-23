@@ -369,7 +369,7 @@ NOT_COORD = {
             "hist", "hface", "vface", "age", "small", "task", "timer", "carrying", "role",
             "role_t", "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait",
             "reach", "side", "keen", "prev_n", "crop", "share_t", "share_food", "asks", "far", "prey_left",
-            "climb", "perch", "climb_to", "climb_t"),
+            "climb", "perch", "climb_to", "climb_t", "emerge"),
     "queen": ("phase", "side", "winged", "wing_frame", "extra", "delay", "t", "task_speed",
               "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause",
               "walk_at"),

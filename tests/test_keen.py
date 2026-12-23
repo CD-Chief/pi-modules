@@ -49,7 +49,7 @@ def test_pick_role_keen_digs_more():
 
 def test_keen_ants_dig_most(monkeypatch):
     w, col = spur_colony(monkeypatch, 1)
-    monkeypatch.setattr(C, "SPUR_MAX", 4)
+    monkeypatch.setattr(C, "SPUR_MAX", 3)      # 4 before phase 12 block 2: the layout now fits 3
     col.traits["climb_p"] = 0.0                  # this test's premise has no climbing
     n = col.nest
     col.workers[:] = [copy.copy(a) for a in col.workers]    # born() repeats one object
@@ -57,7 +57,7 @@ def test_keen_ants_dig_most(monkeypatch):
         a.keen = ST.keen_by(i)
         a.role, a.role_t, a.task = "idle", 0.0, ""
     t, seen = 0.0, False
-    while t < 4000.0 and not (len(n.spurs) >= 4 and n.spurs[3]["done"]):
+    while t < 4000.0 and not (len(n.spurs) >= 3 and n.spurs[2]["done"]):
         col.food = C.FOOD_MAX
         col.update(0.5)
         t += 0.5

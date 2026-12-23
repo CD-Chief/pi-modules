@@ -21,6 +21,7 @@ def foragers(monkeypatch, seed=1, every=20.0):
     for a in col.workers:
         a.role, a.role_t, a.task, a.carrying, a.crop = "forage", 1e9, "", None, 0.0
         a.life_d = 1e6
+        a.emerge = 0.0           # a fresh hatch would stand still for EMERGE_S
     return w, col
 
 
