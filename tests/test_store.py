@@ -51,6 +51,10 @@ def test_balance_and_never_negative(monkeypatch):
     col.brood.append({"stage": "larva", "age": 100.0, "fed": 0.0, "pile": 0,
                       "hunger": 0.0, "neglect": 0.0})
     f0 = col.food
+    for a in col.workers:           # no crop load carried over from the cached colony
+        a.crop = 0.0
+        if a.carrying == "crop":
+            a.carrying = None
     c0 = sum(a.crop for a in col.workers)
     in0, used0, over0 = col.food_in, col.food_used, col.food_over
     t = 0.0

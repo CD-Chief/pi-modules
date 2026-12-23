@@ -800,8 +800,10 @@ def _run_forage(a, dt, col):
         if a.task == "home" and a.carrying is not None:
             f = chamber_field(col)
             if arrived(world, f.dist, a.x, a.y):
-                if a.carrying == "prey" and a.prey_left <= 0 and hungry_larvae(col):
-                    # Prey home while a larva wants food: carry it to the pile and feed.
+                if a.carrying == "prey" and a.prey_left <= 0 \
+                        and col.food >= C.FOOD_MAX * 0.25 and hungry_larvae(col):
+                    # Prey home while a larva wants food and the store is safe: carry it to
+                    # the pile and feed. A low store takes the bit as a normal unload.
                     a.prey_left = C.FOOD_LOAD
                     a.task = "prey"
                     a.timer = C.PREY_MAX_S

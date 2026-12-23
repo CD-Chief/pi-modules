@@ -29,3 +29,7 @@ Verdict: fix the findings above
 Checked and fine: CI run 51212731930 (push of 81a22ef): lint passed, full suite 2 failed, 902 passed (the two above); the nine round 1 tests all pass now (`test_queen_walk`, `test_rooms`, `test_shelter`, `test_nursing`; the first, third and fourth also re-run locally). The soak and lifecycle jobs of that run were still going when this was written. `court_cap` change: 0 below `COURT_PER` workers, 2 to 4 above, as planned. Round 1 minors 5 and 6 skipped with reasons; not re-raised.
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed: `test_balance_and_never_negative` clears every worker's crop and `carrying == "crop"` before `c0`; tolerance unchanged.
+2. Fixed: the store was empty because prey bits went to the pile for larvae while 5 workers starved. A prey carrier now goes to the pile only when `col.food >= FOOD_MAX * 0.25`; with a lower store the bit is a normal unload. `test_food_keeps_workers_fed` passes on seeds 1 to 3; `test_prey_larvae.py` fixture sets a half-full store.

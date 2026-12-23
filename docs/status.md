@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 9 block 3 review round 1 fixed).
+Updated 2026-12-23 (phase 9 block 3 review round 2 fixed; round 3 next).
 
 ## Where we are
 
@@ -61,3 +61,5 @@ Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by i
 All in `docs/owner-review.md`. Provisional (overnight): phase 9 fix 4, two tries at most and the nurse stimulus as the lever; try 1 failed the halves (29 percent) and the safety limit (121). Phase 9 block 3: the carrier feeds prey itself, tender counts, queen walk timing, early pupa room, heap rows.
 
 Block 3 adds `prey_left` (each ant), `walk_at` (queen), `prey_fed`, `prey_food`, `queen_walks` (colony), all read with defaults; not on `main` yet.
+
+- Block 3 review round 2 fixed: prey feeds larvae only with a store at 25 percent of `FOOD_MAX` or more (hunger death in `test_food_keeps_workers_fed[1]`); store test clears crop loads. Needs review round 3 and a CI run.

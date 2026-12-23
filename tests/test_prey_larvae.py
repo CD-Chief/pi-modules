@@ -17,6 +17,7 @@ def opened(monkeypatch):
     w, col = opened_colony(1)
     col.workers[:] = []
     col.brood[:] = []
+    col.food = C.FOOD_MAX * 0.5      # a safe store: prey may go to the larvae
     return w, col
 
 
@@ -88,7 +89,7 @@ def test_timeout_carries_the_rest_to_the_store(opened):
     w, col = opened
     col.brood.append(larva())
     a = carrier(col, w)
-    col.food = 0.5
+    start = col.food = C.FOOD_MAX * 0.5
     WK.update(a, 0.25, col)
     for _ in range(200):
         run(a, col, 1)
@@ -103,7 +104,7 @@ def test_timeout_carries_the_rest_to_the_store(opened):
         if a.carrying is None:
             break
     assert a.carrying is None and a.prey_left == 0
-    assert col.food == pytest.approx(0.51)
+    assert col.food == pytest.approx(start + 0.01)
 
 
 def test_books_balance(opened):
