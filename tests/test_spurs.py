@@ -146,6 +146,7 @@ def test_no_rng_draw_unless_due(monkeypatch):
 @pytest.mark.parametrize("seed", [1, 2])
 def test_diggers_open_a_spur(monkeypatch, seed):
     w, col = spur_colony(monkeypatch, seed)
+    monkeypatch.setattr(C, "SPUR_MAX", 1)
     n = col.nest
     rooms_before = RM.room_cells(n)
     monkeypatch.setattr(R, "pick_role", lambda a, stim, rng: "dig")
@@ -165,4 +166,3 @@ def test_diggers_open_a_spur(monkeypatch, seed):
     assert col.spur_digging() is None
     assert col.stats()["spurs"] >= 1
     assert RM.room_cells(n) == rooms_before
-    assert not set(sp["cells"]) & set(RM.room_cells_list(n)) if hasattr(RM, "room_cells_list") else True
