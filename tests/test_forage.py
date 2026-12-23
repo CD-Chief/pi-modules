@@ -12,7 +12,7 @@ def foragers(monkeypatch, seed=1, every=20.0):
     # Long runs at 20 s days: no deaths of age, or the finds stop.
     monkeypatch.setattr(C, "WORKER_LIFE_D", (1e6, 1e6))
     monkeypatch.setattr(C, "FOOD_EVERY_S", every)
-    monkeypatch.setattr(C, "CLIMB_P", 0.0)          # these tests' premise has no aphids
+    col.traits["climb_p"] = 0.0                     # these tests' premise has no aphids
     monkeypatch.setattr(C, "APHID_DEW_S", 1e12)
     col.aphid_dew = [0.0] * len(col.aphid_dew)
     col.food = 0.0
