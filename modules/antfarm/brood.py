@@ -211,21 +211,32 @@ def feed_open(colony, dt):
     colony._cover_need = C.FEED_COST_D * days * sum(
         1 for b in colony.brood if wants_food(b))
     colony._cover_given = 0.0
-    feeders = [a for a in getattr(colony, "workers", ()) if a.task == "feed" and a.crop > 0]
+    feeders = [a for a in getattr(colony, "workers", ())
+               if (a.task == "feed" and a.crop > 0)
+               or (a.task == "prey" and a.share_food and a.prey_left > 0)]
     if not feeders:
         return 0
     order = feed_order(colony.brood)
     k = 0
     for a in feeders:
+        prey = a.task == "prey"
         for b in order[k:k + C.NURSE_LARVAE]:
-            if a.crop <= 0:
+            if (a.prey_left if prey else a.crop) <= 0:
                 break
             d = days * C.FEED_BOOST
             share = feed_one(b, d)
-            cost = min(a.crop, C.FEED_COST_D * d * share)
-            a.crop -= cost
+            if prey:
+                cost = min(a.prey_left, C.FEED_COST_D * d * share)
+                if cost > 0 and a.prey_left >= C.FOOD_LOAD:
+                    colony.prey_fed += 1
+                a.prey_left -= cost
+                colony.food_in += cost      # the bit never went through the store
+                colony.prey_food += cost
+            else:
+                cost = min(a.crop, C.FEED_COST_D * d * share)
+                a.crop -= cost
+                colony.nurse_food += cost
             colony.food_used += cost
-            colony.nurse_food += cost
             colony._cover_given += cost
         k += C.NURSE_LARVAE
     return len(feeders)

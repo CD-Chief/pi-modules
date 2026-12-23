@@ -343,6 +343,8 @@ class Colony:
         self.cover_need_d = 0.0
         self.cover_given_d = 0.0
         self.nurse_food = 0.0       # food passed from nurse crops to larvae and the queen
+        self.prey_fed = 0           # prey bits that fed larvae at the pile (phase 9 block 3)
+        self.prey_food = 0.0        # food the larvae took from prey bits
         self.reach_now = self.reach_last = 0   # farthest worker above ground, this and last minute
         self.reach_t = 0.0
         self.relax_cols, self.relax_acc, self.relaxed = set(), 0.0, 0   # not saved
@@ -1078,6 +1080,7 @@ class Colony:
                 "sharing": sum(1 for a in self.workers if a.share_t > 0),
                 "nurse_feeds": self.nurse_feeds, "queen_feeds": self.queen_feeds,
                 "nurse_food": round(self.nurse_food, 3),
+                "prey_fed": self.prey_fed, "prey_food": round(self.prey_food, 3),
                 "feed_cover": round(self.feed_cover, 3)}
 
     def reach_stats(self):

@@ -623,6 +623,39 @@ def _run_trail(a, dt, col):
         go_home(a, col)
 
 
+def _run_prey(a, dt, col):
+    """A prey carrier at the pile: stand facing it with the bit while brood.feed_open feeds
+    the larvae from prey_left (share_food marks that it stands there). Done when the bit is
+    eaten (the crumb goes to the store, a husk lies at the pile), the time is out, or no
+    larva wants food (the rest goes to the store as a normal unload)."""
+    f = col.pile_field(0)
+    if not a.share_food:
+        if arrived(col.world, f.dist, a.x, a.y):
+            _face(a, col.pile_anchor()[0])
+            a.share_food = True
+            col.events.emit("feed", a.x, a.y, a)
+        else:
+            a.seek(dt, col.world, col.rng, f.dist, a.speed)
+        return
+    a.frame = 0
+    a.timer -= dt
+    if a.prey_left < C.SHARE_MIN:
+        crumb = a.prey_left
+        room = max(0.0, C.FOOD_MAX - col.food)
+        col.food_in += min(room, crumb)
+        col.food_over += max(0.0, crumb - room)
+        col.food = min(C.FOOD_MAX, col.food + crumb)
+        col.finds += 1
+        col.add_husk()
+        a.carrying = None
+        a.prey_left = 0.0
+        a.share_food = False
+        go_home(a, col)
+    elif a.timer <= 0 or not hungry_larvae(col):
+        a.share_food = False
+        go_home(a, col)         # keeps carrying prey: the unload takes prey_left
+
+
 def _run_forage(a, dt, col):
     world, rng = col.world, col.rng
     if a.task == "out":
@@ -682,11 +715,21 @@ def _run_forage(a, dt, col):
             go_home(a, col)
     elif a.task == "trail":
         _run_trail(a, dt, col)
+    elif a.task == "prey":
+        _run_prey(a, dt, col)
     else:
         if a.task == "home" and a.carrying is not None:
             f = chamber_field(col)
             if arrived(world, f.dist, a.x, a.y):
-                load = C.FOOD_LOAD
+                if a.carrying == "prey" and a.prey_left <= 0 and hungry_larvae(col):
+                    # Prey home while a larva wants food: carry it to the pile and feed.
+                    a.prey_left = C.FOOD_LOAD
+                    a.task = "prey"
+                    a.timer = C.PREY_MAX_S
+                    a.share_food = False
+                    return
+                load = a.prey_left if a.prey_left > 0 else C.FOOD_LOAD
+                a.prey_left = 0.0
                 if a.carrying == "crop":
                     load, a.crop = a.crop, 0.0    # what is left after sharing on the way
                 room = max(0.0, C.FOOD_MAX - col.food)

@@ -137,6 +137,7 @@ THETA_PREF = 0.2
 THETA_OTHER = 0.6
 NURSE_LARVAE = 4
 FEED_BOOST = 3.0            # a nurse at the pile feeds this many times the plain rate (nurses are there part of the time)
+PREY_MAX_S = 60.0           # longest a forager stands at the pile feeding larvae from a prey bit
 FEED_MAX_S = 60.0           # longest a nurse feeds at the pile or waits at the queen in one go
 QUEEN_FEED_AT = 0.9         # reserve below which nurses feed the queen
 QUEEN_MEAL = 0.02           # most a nurse gives the queen in one meal
