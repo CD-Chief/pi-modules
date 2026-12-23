@@ -188,3 +188,45 @@ def test_starts_spread():
         for e in state["act"].values():
             starts.add((id(e[P.ANT]), e[P.START]))
     assert len({s for _, s in starts}) > 5
+
+
+# ---- renderer (step 3) ----
+from test_render import _sealed_with_brood, legacy_size, make, screen  # noqa: E402,F401,F811
+
+
+def _born(col, x, task="rest"):
+    a = Ant("worker", x, col.queen.y, 0, 1.0, random.Random(1))
+    a.role, a.task, a.normal, a.pause = "idle", task, (0, -1), 0.0
+    col.workers.append(a)
+    return a
+
+
+def test_renderer_draws_pose_and_redraws_only_on_a_frame_change(screen, monkeypatch):
+    w, col = _sealed_with_brood()
+    a = _born(col, col.queen.x + 3)
+    col.version += 1
+    r = make(w, colony=col)
+    t = [0.0]
+    r.mono = lambda: t[0]
+    monkeypatch.setattr(C, "POSE_RATE", 0.0)
+    monkeypatch.setattr(C, "POSE_LOW_P", 0.0)
+    monkeypatch.setattr(C, "GROOM_P", 0.0)
+    assert r.draw(screen)
+    base = r.bank.sprite_for(a)
+    assert any(s is base for s, _ in r.blit_list)
+    r.poses["act"] = {id(a): P._entry("clean", 0.0, P.LEN["clean"], a)}
+    t[0] = 0.1
+    assert r.draw(screen)
+    posed = r.bank.sprite_for(a, "c1", None)
+    assert any(s is posed for s, _ in r.blit_list)
+    assert not any(s is base for s, _ in r.blit_list)
+    t[0] = 0.15
+    assert not r.draw(screen)                  # same frame: nothing redrawn
+    t[0] = 0.25
+    assert r.draw(screen)                      # c2
+    assert any(s is r.bank.sprite_for(a, "c2", None) for s, _ in r.blit_list)
+    t[0] = P.LEN["clean"] + 1.0
+    assert r.draw(screen)                      # entry over: base sprite is back
+    assert not r.poses["act"]
+    assert any(s is base for s, _ in r.blit_list)
+    assert not r.draw(screen)

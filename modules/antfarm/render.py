@@ -19,6 +19,7 @@ from . import aphids as AP
 from . import wind as WD
 from .config import COLORKEY  # noqa: F401
 from . import brood as BR
+from . import poses
 from .brood import pile_layout
 from .food import store_layout, store_view
 from .sprites import SpriteBank, carry_pos, drop_pos, pellet_pos, place_fine
@@ -201,6 +202,9 @@ class Renderer:
         self.anim = {}               # brood animation state (brood.anim_pick)
         self.anim_rng = random.Random((getattr(world, "seed", 0) or 0) + 31)
         self.anim_sig = ()
+        self.poses = {}              # worker poses (poses.pick), draw only
+        self.pose_rng = random.Random((getattr(world, "seed", 0) or 0) + 47)
+        self.pose_sig = ()
         self.scene = None            # the sky layer: gradient and clouds, one cell per pixel
         self.sky_big = None          # the covered part of it scaled 2x, reused
         self.scene_builds = 0
@@ -636,6 +640,8 @@ class Renderer:
         ants_changed = col is not None and col.version != self.drawn_version
         if col is not None and self._anim_update(rect):
             ants_changed = True
+        if col is not None and self._pose_update(rect):
+            ants_changed = True
         if col is not None and col.nest is not None and store_view(col) != self.drawn_store:
             ants_changed = True
         if self.show_trails and self._trail_key() != self.trail_key:
@@ -873,6 +879,17 @@ class Renderer:
             return True
         return False
 
+    def _pose_update(self, rect):
+        """Pick the standing workers that show a pose. True when a shown frame changed."""
+        col = self.colony
+        now = self.mono()
+        poses.pick(self.poses, col.workers, now, self.pose_rng, rect)
+        sig = poses.sig(self.poses, now)
+        if sig != self.pose_sig:
+            self.pose_sig = sig
+            return True
+        return False
+
     def _build_blits(self):
         """Sprites at screen pixels (the world is drawn 2x)."""
         col, bank = self.colony, self.bank
@@ -924,6 +941,8 @@ class Renderer:
                     out[base + j] = (bank.brood_sprite(b, self.light, up=b["stage"] == "larva"),
                                      (left, top - 1))
         ants = col.workers if col.queen.phase == "dead" else col.workers + [col.queen]
+        pose_act = self.poses.get("act") or {}
+        pose_now = self.mono() if pose_act else 0.0
         sf = self.world.surface
         for a in ants:
             if a.climb > 0 and 0 <= a.perch < len(self.stems) and a.kind != "queen":
@@ -940,7 +959,11 @@ class Renderer:
                                                              round(self.light * C.LIGHT_LEVELS)))],
                                     (left + s.get_width() // 2 - 1, top - 3)))
                     continue
-            s = bank.sprite_for(a)
+            e = pose_act.get(id(a)) if pose_act else None
+            if e is not None:
+                s = bank.sprite_for(a, poses.frame(e, pose_now), e[poses.FACE])
+            else:
+                s = bank.sprite_for(a)
             normal = (0, -1) if a.kind == "queen" and a.winged else a.normal
             pos = place_fine(s.get_width(), s.get_height(), a.x, a.y, normal)
             out.append((s, pos))
