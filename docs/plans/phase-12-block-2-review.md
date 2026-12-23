@@ -14,6 +14,13 @@ Verdict: fix the findings above
 2. skipped: minor; the owner device check in owner-todo covers the look.
 3. skipped: minor; re-measure at the next perf run.
 
+## Round 2, 2026-12-23, against main...HEAD (99fc596)
+1. [minor] tests/test_keen.py:57, the fourth-spur wait never completes (the loop ends at 4000 s with 3 spurs, as the fix note says, also before block 2), so the test passes on the timeout and `SPUR_MAX = 4` is not exercised. Pre-existing; not caused by this block. Look at it when the keen code is next touched.
+
+Checked and fine: finding 1 of round 1 is fixed at the cause: `one_forager` (used by `_far_trail`) and the keen test set `EMERGE_S` to 0 before the colony hatches, `SEED_FAR = 2` and `SPUR_MAX = 4` with the fourth-spur wait are back as before the block; no other seed or spur value was moved (`git show 99cf2b8`). The keen share is read before the colony dies off, so the ZeroDivisionError is gone and the assertion is unchanged. Other tests that hatch (`test_forage`) free the ant with `a.emerge = 0.0`, which the plan allows. Minor 2 and 3 of round 1 stay skipped for the owner device check and the next perf run. CI: run 51457471869 on 99fc596 (includes fix 99cf2b8) passed.
+
+Verdict: No blocking findings
+
 ## Next steps
 
 ```

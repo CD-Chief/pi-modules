@@ -112,14 +112,16 @@ About 30 minutes. One headless run on the Pi: the step 5 `tools/perf.py` (about 
 
 ## Next steps
 
+Review done (round 2, no blocking findings). Next block: phase 12 block 3 (surface).
+
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/fix docs/plans/phase-12-block-2-review.md
+/plan-next 12
 ```
 ```
 pwsh scripts/run-block.ps1 -Phase 12 -OpusEffort medium -MaxBlocks 1
