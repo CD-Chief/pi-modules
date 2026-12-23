@@ -26,6 +26,8 @@ def parse_args(argv=None):
     p.add_argument("--seed", type=int, default=None)
     p.add_argument("--windowed", action="store_true")
     p.add_argument("--ticks", type=int, default=None)
+    p.add_argument("--until-workers", type=int, default=0,
+                   help="headless --ticks run: stop at the first stats flush with this many workers")
     p.add_argument("--screenshot", default=None)
     p.add_argument("--settings", default="settings.local.json")
     p.add_argument("--data-dir", default=None)
@@ -98,17 +100,22 @@ class Recorder:
     def add_flip(self):
         self.flips += 1
 
-    def run_ticks(self, n, dt):
+    def run_ticks(self, n, dt, until=None):
+        """Run n ticks; with until, stop after the first flush where until() is true."""
         for _ in range(n):
             t0 = time.perf_counter()
             self.module.update(dt)
             self.tick_s += time.perf_counter() - t0
             self.ticks += 1
             self.total_ticks += 1
+            stop = False
             if self.total_ticks % self.interval_ticks == 0:
                 self.flush()
+                stop = until is not None and until()
             if self.save_ticks and self.total_ticks % self.save_ticks == 0:
                 self.module.save()
+            if stop:
+                break
 
     def flush(self):
         now = time.monotonic()
@@ -284,7 +291,10 @@ def main(argv=None):
                        persist=persist)
         rec.live = args.ticks is None and not args.screenshot
         if args.ticks is not None:
-            rec.run_ticks(args.ticks, dt)
+            until = None
+            if args.until_workers > 0:
+                until = lambda: module.stats().get("workers", 0) >= args.until_workers
+            rec.run_ticks(args.ticks, dt, until=until)
         if args.screenshot:
             module.draw(screen)
             os.makedirs(os.path.dirname(os.path.abspath(args.screenshot)), exist_ok=True)

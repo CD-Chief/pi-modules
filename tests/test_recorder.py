@@ -90,3 +90,28 @@ def test_cpu_pct(tmp_path, monkeypatch):
     rec.run_ticks(1200, 0.1)
     rows = [json.loads(l) for l in p.read_text().splitlines()]
     assert [r["cpu_pct"] for r in rows] == [30.0, 10.0]
+
+
+class Growing(Stub):
+    def __init__(self):
+        self.n = 0
+
+    def update(self, dt):
+        self.n += 1
+
+    def stats(self):
+        return {"workers": self.n // 700}
+
+
+def test_until_stops_at_first_flush_past_n(tmp_path):
+    m = Growing()
+    rec = Recorder(m, str(tmp_path / "s.jsonl"), 1, 10)
+    rec.run_ticks(100000, 0.1, until=lambda: m.stats()["workers"] >= 3)
+    assert m.n == 2400        # workers reach 3 at tick 2100; flushes every 600 ticks
+
+
+def test_no_until_runs_every_tick(tmp_path):
+    m = Growing()
+    rec = Recorder(m, str(tmp_path / "s.jsonl"), 1, 10)
+    rec.run_ticks(3000, 0.1)
+    assert m.n == 3000
