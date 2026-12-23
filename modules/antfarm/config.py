@@ -146,6 +146,26 @@ LAY_MIN_RESERVE = 0.3
 FEED_MIN_RESERVE = 0.05
 PILE_STAND = (3, 6)         # cells in from the pile anchor where the queen stands
 PILE_W = 20                 # screen pixels
+
+# phase 11 block 8, brood look
+COCOON_TONES = (0.0, 0.4, 0.8)      # silk shade mixes (index kept in a brood item's "tone")
+COCOON_SHAPE_PICK = (0, 0, 1, 2, 3, 4, 5)   # shape 0 twice: today's cocoon stays common
+BROOD_REACH = 7             # px, a worker's height: the top of a heap above the floor
+HEAP_NEAR = 14              # cells in from the pile anchor that the pupa centre may use
+BROOD_STRAY_P = 1 / 7       # share of larvae that lie on their own
+HEAP_SPREAD = {"pupa": 6, "larva": 10, "egg": 3}   # px, gauss spread times an item's spot
+LARVA_OFF = 20              # px from the pupa centre towards the entry
+EGG_OFF = 8                 # px beyond the pupa heap's wall-side edge
+BROOD_ANIM_MAX = 3          # items moving at once
+BROOD_ANIM_CHECK_S = 0.5
+WRIGGLE_RATE = 1 / 40       # per s, a larva starts a wriggle
+WRIGGLE_HUNGRY = 3          # times the rate for a hungry larva
+WRIGGLE_S = 1.2
+ANIM_SWAP_S = 0.3
+TWITCH_RATE = 1 / 900       # per s, a pupa twitches on its own
+TWITCH_NEAR_P = 0.25        # chance per pass of a worker within TWITCH_NEAR cells
+TWITCH_NEAR = 3
+TWITCH_S = 0.6
 LAY_S = (6.0, 10.0)
 TEND_S = (8.0, 20.0)
 

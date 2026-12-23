@@ -306,12 +306,67 @@ G G k k G G g
 """,
 )
 
-COCOON_FINE_TEXT = """
+# Six cocoon shapes (phase 11 block 8): 0 today's, 1 plump, 2 long, 3 young (no dark tip),
+# 4 tilted up, 5 tilted down. h light silk.
+COCOON_FINE_TEXT = (
+    """
 . C C C C C C C .
 C C C C C C C C M
 c C C C C C C C M
 . c c c c c c c .
-"""
+""", """
+. . C C C C . .
+. C C h C C C .
+C C C C C C C M
+c C C C C C c M
+. c c c c c . .
+""", """
+. . C C C C C C . .
+. C h C C C C C C M
+c c C C C C C C c M
+. . c c c c c c . .
+""", """
+. C C C C C C .
+C C h C C C C C
+c C C C C C C c
+. c c c c c c .
+""", """
+. . . . . C C . .
+. . . C C C C C M
+. C C h C C C c M
+C C C C C c c . .
+. c c c . . . . .
+""", """
+. . C C C . . . .
+C C C C C C C . .
+c C C h C C C C .
+. c c C C C C C M
+. . . . c c c c M
+""",
+)
+COCOON_FINE_TEXT0 = COCOON_FINE_TEXT[0]
+
+# The wriggle frame of each larva: the head (left) end one pixel higher, same bottom row.
+LARVA_UP_FINE_TEXT = (
+    """
+G . .
+G G g
+g G G
+""",
+    """
+G . . . .
+G G G G .
+G G k G G
+. g G G g
+""",
+    """
+G . . . . . .
+G . G G G . .
+G G G k k G .
+G G k k G G g
+. g G G G g .
+""",
+)
 
 # Nanitic: the first, small workers, 10 pixels long against the worker's 14. Side view from the
 # demo; the top views are drafts from the worker's (refine with tools/sprite_preview.py).
@@ -712,14 +767,33 @@ class SpriteBank:
         br = sp["brood"]
         bc = {"E": br["egg"], "e": br["egg_shade"], "G": br["larva"], "g": br["larva_shade"],
               "k": br["gut"], "C": br["cocoon"], "c": br["cocoon_shade"], "M": br["meconium"]}
-        grids = {"egg": parse(EGG_FINE_TEXT), "pupa": parse(COCOON_FINE_TEXT)}
+        grids = {"egg": parse(EGG_FINE_TEXT)}
         for i, t in enumerate(LARVA_FINE_TEXT):
             grids[("larva", i)] = parse(t)
+            grids[("larva_up", i)] = parse(LARVA_UP_FINE_TEXT[i])
         self.brood_grids = grids
         self.brood = []
         for lv in range(C.LIGHT_LEVELS + 1):
-            lc = {k: dim(v, lv / C.LIGHT_LEVELS) for k, v in bc.items()}
-            self.brood.append({k: to_surface(g, lc) for k, g in grids.items()})
+            d = lv / C.LIGHT_LEVELS
+            lc = {k: dim(v, d) for k, v in bc.items()}
+            row = {k: to_surface(g, lc) for k, g in grids.items()}
+            for k, g in list(grids.items()):
+                if k != "egg":
+                    row[(k[0], k[1], True)] = to_surface(flip_x(g), lc)
+            for i in range(3):
+                row[("larva", i, False)] = row[("larva", i)]
+                row[("larva_up", i, False)] = row[("larva_up", i)]
+            for si, t in enumerate(COCOON_FINE_TEXT):
+                g = parse(t)
+                for fl in (False, True):
+                    gg = flip_x(g) if fl else g
+                    for ti, tone in enumerate(C.COCOON_TONES):
+                        base = mix(br["cocoon"], br["cocoon_shade"], tone)
+                        cc = {"C": base, "c": mix(br["cocoon_shade"], (120, 95, 65), tone * 0.5),
+                              "h": mix(base, (255, 250, 235), 0.35), "M": br["meconium"]}
+                        row[("pupa", si, fl, ti)] = to_surface(
+                            gg, {k: dim(v, d) for k, v in cc.items()})
+            self.brood.append(row)
         self.pellet = []
         for c in palette.WORLD["spoil"]:
             p = pygame.Surface((3, 3))
@@ -808,13 +882,20 @@ class SpriteBank:
         return self.food[lv][("seed", 0) if kind == "S" else ("drop", 0)]
 
     @staticmethod
-    def brood_key(item):
+    def brood_key(item, up=False):
+        """Cache key of an item's sprite: its stage, shape, side and tone (look keys missing
+        give today's sprite); up is the larva's wriggle frame."""
         st = item["stage"]
-        return ("larva", larva_size(item)) if st == "larva" else st
+        if st == "larva":
+            return ("larva_up" if up else "larva", larva_size(item), bool(item.get("flip", False)))
+        if st == "pupa":
+            return ("pupa", item.get("shape", 0), bool(item.get("flip", False)),
+                    item.get("tone", 0))
+        return st
 
-    def brood_sprite(self, item, light=1.0):
+    def brood_sprite(self, item, light=1.0, up=False):
         lv = max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))
-        return self.brood[lv][self.brood_key(item)]
+        return self.brood[lv][self.brood_key(item, up)]
 
     def prey_sprite(self, light=1.0):
         return self.prey[max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))]
@@ -863,7 +944,7 @@ class SpriteBank:
     def carried_pupa(self, ant, light=1.0):
         """The cocoon at the light level when the ant carries a pupa, or None."""
         if ant.carrying == "pupa":
-            return self.brood_sprite({"stage": "pupa"}, light)
+            return self.brood_sprite(ant.held if ant.held is not None else {"stage": "pupa"}, light)
         if ant.carrying == "brood" and ant.held is not None:
             return self.brood_sprite(ant.held, light)
         return None

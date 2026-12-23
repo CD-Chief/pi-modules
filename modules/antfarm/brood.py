@@ -355,6 +355,17 @@ ROW_SHIFT = 2      # odd rows shift in by this much
 WIDEN = 4          # a pile too tall for its chamber widens by this much at a time
 
 
+# (w, h) of each cocoon shape (the grids in sprites.COCOON_FINE_TEXT)
+COCOON_SIZES = ((9, 4), (8, 5), (10, 4), (8, 4), (9, 5), (9, 5))
+
+
+def sprite_size(item):
+    """(w, h) of the item's sprite: a cocoon by its shape, else as SIZES."""
+    if item["stage"] == "pupa":
+        return COCOON_SIZES[item.get("shape", 0)]
+    return SIZES[size_key(item)]
+
+
 def size_key(item):
     st = item["stage"]
     return ("larva", larva_size(item)) if st == "larva" else st

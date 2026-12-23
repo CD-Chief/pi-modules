@@ -169,7 +169,7 @@ def test_sizes_match_sprites():
         g = S.parse(t)
         return len(g[0]), len(g)
     assert B.SIZES["egg"] == size(S.EGG_FINE_TEXT)
-    assert B.SIZES["pupa"] == size(S.COCOON_FINE_TEXT)
+    assert B.SIZES["pupa"] == size(S.COCOON_FINE_TEXT[0])
     for i, t in enumerate(S.LARVA_FINE_TEXT):
         assert B.SIZES[("larva", i)] == size(t)
 
