@@ -102,6 +102,8 @@ None saved. Renderer-only state: `Renderer.poses` (`{"act": {id(ant): entry}, "n
 
 ## Next steps
 
+Review round 2: no blocking findings. Block 1 is done. Next: phase 12 block 2 (queen and brood).
+
 ```
 /clear
 ```
@@ -109,5 +111,8 @@ None saved. Renderer-only state: `Renderer.poses` (`{"act": {id(ant): entry}, "n
 /model opus
 ```
 ```
-/review-block docs/plans/phase-12-block-1.md
+/plan-next phase 12
+```
+```
+pwsh scripts/run-block.ps1 -Phase 12 -OpusEffort medium -MaxBlocks 1
 ```

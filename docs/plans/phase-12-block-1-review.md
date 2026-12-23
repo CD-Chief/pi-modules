@@ -13,3 +13,10 @@ Verdict: fix the findings above
 1. fixed, 120e9de (sprite_for honours face on floor or ceiling when pose is None; test_face_kept_on_base_frame).
 2. skipped, minor and bounded, no change needed.
 3. skipped, minor; the device check in owner-todo covers a busy farm.
+
+## Round 2, 2026-12-23, against main...HEAD (0b323ae)
+No findings.
+
+Checked and fine: round 1 finding 1 is fixed correctly. `sprite_for` now honours `face` on a floor or ceiling when `pose` is None (`sprites.py:1053-1054`), so the groomer keeps its facing on the `None` frames of `GROOMER` and when the renderer passes `e[poses.FACE]`; `sprite_for(a)` with default args is unchanged (`test_face_kept_on_base_frame` pins both, and the wall case). Findings 2 and 3 were minor and skipped with reasons; both stand. No other file changed in the fix. CI: run 51448059764 on 0b323ae passed (5m40s).
+
+Verdict: No blocking findings
