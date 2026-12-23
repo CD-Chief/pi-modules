@@ -783,6 +783,13 @@ class SpriteBank:
             return self.refuse_sprite({"kind": c}, light)
         return self.pellet[c]
 
+    def climb_sprite(self, ant, up):
+        """A climber on the left of its stem: the wall sprite with the solid on its right,
+        facing N going up (or milking) and S coming down."""
+        side = self.nanitic_side[callow_level(ant.age)] if getattr(ant, "small", False) \
+            else self.worker_side
+        return side[ant.frame % len(side)][((1, 0), 6 if up else 2)]
+
     def drop(self, ant, light=1.0):
         """The honeydew drop at the mouth of an ant in a food share, or None."""
         if ant.share_t <= 0 or not ant.share_food:

@@ -1,4 +1,5 @@
 """Born workers: tasks by role (no pygame). Test workers keep their random walk."""
+from . import aphids as AP
 from . import brood as B
 from . import config as C
 from . import food as FD
@@ -33,6 +34,7 @@ def go_home(a, col):
     a.climb = 0.0              # a climber drops back to the ground
     a.perch = -1
     a.climb_to = 0.0
+    a.climb_t = 0.0
     pick_room(a, col)
 
 
@@ -795,6 +797,100 @@ def fill_crop(a, col):
     a.crop += C.FOOD_LOAD
 
 
+def _start_climb(a, col, i):
+    """Start up stem i from its foot: to the cluster's height, else part way up."""
+    st = col.stems[i]
+    ci = col.stem_cluster.get(i)
+    a.task = "climb"
+    a.perch = i
+    a.climb = 0.0
+    a.climb_t = 0.0
+    a.climb_to = col.clusters[ci]["s"] if ci is not None \
+        else st["len"] * col.rng.uniform(*C.CLIMB_TO)
+    col.climbs += 1
+
+
+def _try_climb(a, col, following):
+    """At the foot of a shown stem (a.x is a column with stems). A trail follower climbs
+    when the stem has a cluster with honeydew; a searcher rolls CLIMB_P once per visit to
+    the column. True when a climb started."""
+    ids = [i for i in col.stem_at[a.x] if AP.shown(col.world, col.stems[i])]
+    if not ids:
+        return False
+    if following:
+        ids = [i for i in ids if col.stem_cluster.get(i) is not None
+               and col.aphid_dew[col.stem_cluster[i]] >= 1.0]
+        if not ids:
+            return False
+        _start_climb(a, col, ids[0])
+        return True
+    if a.perch == a.x:
+        return False                    # rolled on this visit already
+    a.perch = a.x
+    if col.rng.random() >= C.CLIMB_P:
+        return False
+    with_c = [i for i in ids if i in col.stem_cluster]
+    _start_climb(a, col, with_c[0] if with_c else col.rng.choice(ids))
+    return True
+
+
+def _run_climb(a, dt, col):
+    """A climber goes up its stem (the cell stays at the foot), milks the aphids when the
+    cluster has a load, waits a little at the top and comes down. The trip timer waits;
+    hunger does not."""
+    if a.perch < 0 or a.perch >= len(col.stems):
+        a.climb, a.perch, a.climb_to = 0.0, -1, 0.0
+        a.task = "search"
+        return
+    if a.carrying is None and _hungry_out(a, col):
+        go_home(a, col)
+        return
+    ci = col.stem_cluster.get(a.perch)
+    if a.task == "milk":
+        a.frame = 0
+        a.climb_t -= dt
+        if a.climb_t <= 0:
+            if col.aphid_dew[ci] >= 1.0:
+                col.aphid_dew[ci] -= 1.0
+                a.carrying = "crop"
+                fill_crop(a, col)
+                a.trail_t = 0.0
+                col.milks += 1
+                col.version += 1
+                cx, cy = a.x, a.y
+                col.events.emit("aphids", cx, cy)
+            a.task = "climb"
+            a.climb_to = 0.0
+        return
+    if a.climb_to > 0:
+        if a.climb < a.climb_to:
+            a.climb = min(a.climb_to, a.climb + C.CLIMB_SPEED * dt)
+            a.frame = int(a.climb // 3) % 2
+            if a.climb >= a.climb_to:
+                if ci is not None and a.carrying is None and col.aphid_dew[ci] >= 1.0 \
+                        and a.climb_to == col.clusters[ci]["s"]:
+                    a.task = "milk"
+                    a.climb_t = C.MILK_S
+                else:
+                    a.climb_t = col.rng.uniform(*C.CLIMB_WAIT_S)
+        else:
+            a.climb_t -= dt
+            if a.climb_t <= 0:
+                a.climb_to = 0.0
+        return
+    a.climb -= C.CLIMB_SPEED * dt
+    a.frame = int(a.climb // 3) % 2
+    if a.climb <= 0:
+        a.climb = 0.0
+        a.frame = 0
+        a.perch = -1
+        if a.carrying is not None:
+            go_home(a, col)
+        else:
+            a.task = "search"
+            a.perch = a.x               # still this visit: no second roll
+
+
 def _run_trail(a, dt, col):
     """Follow a trail up its strength, at the usual stop-start pace, until food is touched,
     the trail is lost, the ant drifts off or its time runs out."""
@@ -818,6 +914,8 @@ def _run_trail(a, dt, col):
         if a.carrying == "prey":
             col.events.emit("prey", a.x, a.y, a)
         go_home(a, col)
+        return
+    if a.x in col.stem_at and above_ground(world, a) and _try_climb(a, col, True):
         return
     if a.liberty > 0 and rng.random() < dt * a.liberty / C.PHER_LEAVE_S:
         _lost(a, col)
@@ -902,6 +1000,10 @@ def _run_forage(a, dt, col):
                 col.events.emit("prey", a.x, a.y, a)
             go_home(a, col)
             return
+        if a.x in col.stem_at and above_ground(world, a) and _try_climb(a, col, False):
+            return
+        if a.perch >= 0 and a.x not in col.stem_at:
+            a.perch = -1                # left the column: the next visit rolls again
         a.trail_wait -= dt
         if (a.role == "forage" and a.trail_wait <= 0 and above_ground(world, a)):
             c = col.trails.at(a.x, a.y)
@@ -919,6 +1021,8 @@ def _run_forage(a, dt, col):
             go_home(a, col)
     elif a.task == "trail":
         _run_trail(a, dt, col)
+    elif a.task in ("climb", "milk"):
+        _run_climb(a, dt, col)
     elif a.task == "prey":
         _run_prey(a, dt, col)
     else:

@@ -26,7 +26,7 @@ ANT_DEFAULTS = {"age": 0.0, "small": False, "reserve": 1.0, "laid": 0, "eaten": 
                 "prev_n": None, "reach": 0.0, "side": 0,
                 "crop": 0.0, "share_t": 0.0, "share_food": False, "asks": 0,
                 "far": 0.0, "prey_left": 0.0, "walk_at": 0.0, "keen": False,
-                "climb": 0.0, "perch": -1, "climb_to": 0.0}
+                "climb": 0.0, "perch": -1, "climb_to": 0.0, "climb_t": 0.0}
 
 
 def _slots(cls):

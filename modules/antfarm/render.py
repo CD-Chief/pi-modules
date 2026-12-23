@@ -15,6 +15,7 @@ from . import world as W
 from . import edges as E
 from . import blend as BL
 from . import plants as PL
+from . import aphids as AP
 from .config import COLORKEY  # noqa: F401
 from .brood import pile_layout
 from .food import store_layout, store_view
@@ -226,6 +227,8 @@ class Renderer:
             self.plant_cols[sh["roots"][0]:sh["roots"][1] + 1] = True
             self.shrub_box.append((2 * sh["x"] + 1 - sh["reach"] - 4,
                                    2 * sh["x"] + 1 + sh["reach"] + 4))
+        self.stems = AP.stems(getattr(world, "seed", 0) or 0)      # same tables as the colony
+        self.clusters, _ = AP.clusters(getattr(world, "seed", 0) or 0, self.stems)
         self.root_spr = [None] * len(self.shrubs)    # per shrub: (sprite, (frame x, frame y))
         self.root_key = [None] * len(self.shrubs)
         self.root_stale = [True] * len(self.shrubs)
@@ -465,6 +468,20 @@ class Renderer:
                            (bx + sd * ln, by - rise), (bx + sd * ln * 0.4, by - rise + 3)]
                     pygame.draw.polygon(fl, hi if i % 2 else clover,
                                         [(round(a), round(c)) for a, c in pts])
+        aph = [self._tone(c) for c in pal["aphid"]]
+        for cl in self.clusters:
+            st = self.stems[cl["stem"]]
+            if not AP.shown(w, st):
+                continue
+            fx = 2 * st["x"] + st["bx"]
+            if fx + 80 < span[0] or fx - 80 > span[1]:
+                continue
+            fy = 2 * int(sf[st["x"]]) + 1 - y0
+            for dx, dy in cl["aphids"]:
+                cx, cy = fx + dx, fy + dy
+                fl.fill(aph[0], (cx - 1, cy, 3, 1))
+                fl.fill(aph[0], (cx, cy - 1, 1, 3))
+                fl.set_at((cx, cy - 1), aph[1])
         self.flora_shown = n
         self.flora_key = self._flora_state()
         self.flora_rev = w.surface_rev
@@ -742,7 +759,22 @@ class Renderer:
                 if col.brood and col.nest is not None else []
         out.extend(self.pile_blits)
         ants = col.workers if col.queen.phase == "dead" else col.workers + [col.queen]
+        sf = self.world.surface
         for a in ants:
+            if a.climb > 0 and 0 <= a.perch < len(self.stems) and a.kind != "queen":
+                st = self.stems[a.perch]
+                if AP.shown(self.world, st):
+                    px, py = AP.point(st, a.climb)
+                    fx = 2 * st["x"] + st["bx"] + px
+                    fy = 2 * int(sf[st["x"]]) + 1 + py
+                    s = bank.climb_sprite(a, a.climb_to > 0 or a.task == "milk")
+                    left, top = round(fx) - 1 - s.get_width(), round(fy) - s.get_height() // 2
+                    out.append((s, (left, top)))
+                    if a.task == "milk":
+                        out.append((bank.share_drop[max(0, min(C.LIGHT_LEVELS,
+                                                             round(self.light * C.LIGHT_LEVELS)))],
+                                    (left + s.get_width() // 2 - 1, top - 3)))
+                    continue
             s = bank.sprite_for(a)
             normal = (0, -1) if a.kind == "queen" and a.winged else a.normal
             pos = place_fine(s.get_width(), s.get_height(), a.x, a.y, normal)
