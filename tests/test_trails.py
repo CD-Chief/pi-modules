@@ -114,6 +114,7 @@ from test_forage import foragers  # noqa: E402
 
 
 def one_forager(monkeypatch, dx=40, kind="insect"):
+    monkeypatch.setattr(C, "EMERGE_S", 0.0)       # not about the hatch hold
     w, col = foragers(monkeypatch, every=1e12)
     col.foods = []
     col.food_next = 1e12
@@ -425,7 +426,7 @@ def test_rain_washes_trails():
     assert held[0] > 0 and held[1] < 0.5 * held[0]
 
 
-SEED_FAR = 3                  # 1 before phase 10 block 5 (the hard bands changed the fixture), 2 before phase 12 block 2 (the 6 s hatch hold shifts the colony rng; seed 2 laid no trail by the door)
+SEED_FAR = 2                  # 1 before phase 10 block 5 (the hard bands changed the fixture)
 
 
 def _far_trail(monkeypatch):
