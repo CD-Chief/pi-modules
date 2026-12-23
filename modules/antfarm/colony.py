@@ -330,8 +330,11 @@ class Queen(Ant):
                 col.brood.append(B.new_egg(self.phase == "sealed", col.home()))
                 self.reserve = max(0.0, self.reserve - C.EGG_COST)
                 self.laid += 1
-                self.next_lay = B.day(self) + rng.uniform(
-                    *(C.LAY_OPEN_D if self.phase == "colony" else C.LAY_EVERY_D))
+                if self.phase == "colony":
+                    gap = rng.uniform(*C.LAY_OPEN_D) * col.traits["lay_pace"]
+                else:
+                    gap = rng.uniform(*C.LAY_EVERY_D)
+                self.next_lay = B.day(self) + gap
             elif task == "eat":
                 for i in range(len(col.brood) - 1, -1, -1):
                     if col.brood[i]["stage"] == "egg":
@@ -646,7 +649,7 @@ class Colony:
             a.role_t = 0.0
             a.liberty = (self.born * 0.618034) % 1.0 * C.PHER_LIBERTY_MAX
             a.side = 1 if self.born % 2 == 0 else -1
-            a.keen = (self.born * C.KEEN_STEP + 0.5) % 1 < C.KEEN_SHARE
+            a.keen = (self.born * C.KEEN_STEP + 0.5) % 1 < self.traits["keen_share"]
             self.workers.append(a)
             self.born += 1
             self.events.emit("hatch", x, y)

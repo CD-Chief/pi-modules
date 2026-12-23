@@ -557,3 +557,8 @@ TRAIT_PANTRY_BASE = (4, 7)          # pantry heap bottom row
 TRAIT_PANTRY_HW = (10, 14)          # pantry half width
 TRAIT_GALLERY_DEPTH = (30, 60)      # rows below the surface where halls turn to galleries
 TRAIT_GROW_EXP = (3.5, 5.0)         # steepness of the pull toward the planned ellipse
+# phase 11 block 7, provisional overnight
+TRAIT_LAY_PACE = (0.85, 1.2)        # times the open-colony laying interval
+TRAIT_SCOUT_P = (0.08, 0.18)        # chance a trip is a scout trip
+TRAIT_TRIP_LEN = (0.85, 1.2)        # times the search time of a trip
+TRAIT_KEEN_SHARE = (0.2, 0.4)       # share of hatched workers that are keen diggers

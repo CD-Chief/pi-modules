@@ -22,7 +22,8 @@ def on(monkeypatch):
 def test_base_is_today():
     b = TR.base()
     assert b == {"exit_at": [40, 55], "climb_p": 0.04, "follow_climb": 1.0, "pantry_base": 7,
-                 "pantry_hw": 12, "gallery_depth": 45, "grow_exp": 4.0}
+                 "pantry_hw": 12, "gallery_depth": 45, "grow_exp": 4.0,
+                 "lay_pace": 1.0, "scout_p": C.SCOUT_P, "trip_len": 1.0, "keen_share": C.KEEN_SHARE}
 
 
 def test_roll_deterministic_and_in_range():
@@ -39,6 +40,61 @@ def test_roll_deterministic_and_in_range():
         assert C.TRAIT_PANTRY_HW[0] <= t["pantry_hw"] <= C.TRAIT_PANTRY_HW[1]
         assert C.TRAIT_GALLERY_DEPTH[0] <= t["gallery_depth"] <= C.TRAIT_GALLERY_DEPTH[1]
         assert C.TRAIT_GROW_EXP[0] <= t["grow_exp"] <= C.TRAIT_GROW_EXP[1]
+        for k, rng in (("lay_pace", C.TRAIT_LAY_PACE), ("scout_p", C.TRAIT_SCOUT_P),
+                       ("trip_len", C.TRAIT_TRIP_LEN), ("keen_share", C.TRAIT_KEEN_SHARE)):
+            assert rng[0] <= t[k] <= rng[1]
+    for k in ("lay_pace", "scout_p", "trip_len", "keen_share"):
+        assert len({round(t[k], 6) for t in rolls}) >= 10
+
+
+def test_block6_values_unchanged_by_block7():
+    for s in (3, 21):
+        r = random.Random(s ^ 0x7A175)
+        n = r.choices(range(len(C.TRAIT_EXIT_WEIGHTS)), weights=C.TRAIT_EXIT_WEIGHTS)[0]
+        at = []
+        for k in range(n):
+            at.append(r.randint(*C.TRAIT_EXIT_FIRST) if k == 0 else at[-1] + r.randint(*C.TRAIT_EXIT_STEP))
+        old = {"exit_at": at, "climb_p": r.uniform(*C.TRAIT_CLIMB_P),
+               "follow_climb": r.uniform(*C.TRAIT_FOLLOW_CLIMB),
+               "pantry_base": r.randint(*C.TRAIT_PANTRY_BASE), "pantry_hw": r.randint(*C.TRAIT_PANTRY_HW),
+               "gallery_depth": r.randint(*C.TRAIT_GALLERY_DEPTH),
+               "grow_exp": r.uniform(*C.TRAIT_GROW_EXP)}
+        t = TR.roll(s)
+        assert {k: t[k] for k in old} == old
+        assert r.uniform(*C.TRAIT_LAY_PACE) == t["lay_pace"]
+
+
+def test_block6_save_gets_the_four_from_the_roll():
+    w = World(11)
+    c = Colony(w, random.Random(2))
+    d = state.colony_to_dict(c)
+    d["traits"] = {k: v for k, v in TR.roll(11).items()
+                   if k not in ("lay_pace", "scout_p", "trip_len", "keen_share")}
+    c2 = state.colony_from_dict(json.loads(json.dumps(d)), w)
+    for k in ("lay_pace", "scout_p", "trip_len", "keen_share"):
+        assert c2.traits[k] == TR.roll(11)[k]
+
+
+def _lay_gap(phase, pace):
+    from modules.antfarm import brood as B
+    w = World(1)
+    col = Colony(w, random.Random(1))
+    col.traits = dict(TR.base(), lay_pace=pace)
+    q = col.queen
+    q.phase = phase
+    q.task, q.timer = "lay", 0.0
+    q.reserve = 1.0
+    q.x, q.y = col.queen.x, col.queen.y
+    before = B.day(q)
+    q.update(0.1, w, random.Random(5), col)
+    return q.next_lay - before
+
+
+def test_lay_pace_scales_open_interval_only():
+    gap = _lay_gap("colony", 2.0)
+    assert 1.0 <= gap <= 2.0 + 0.01
+    sealed = _lay_gap("sealed", 2.0)
+    assert sealed <= C.LAY_EVERY_D[1] + 0.01
 
 
 def test_roll_leaves_global_random_alone():

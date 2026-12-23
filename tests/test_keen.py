@@ -70,3 +70,21 @@ def test_keen_ants_dig_most(monkeypatch):
     # stimulus is still high, so most ants dig and the share only stays at their share of ants
     share = sum(a.keen for a in col.workers) / len(col.workers)
     assert col.stats()["keen_dig"] >= share - 0.05
+
+
+def test_keen_share_zero_and_one(monkeypatch):
+    for share, want in ((0.0, False), (1.0, True)):
+        assert all(ST.keen_by(i, share) is want for i in range(50))
+
+
+def test_old_save_fills_by_colony_share(monkeypatch):
+    w, col = spur_colony(monkeypatch)
+    col.traits = dict(col.traits, keen_share=0.4)
+    d = ST.colony_to_dict(col)
+    for wd in d["workers"]:
+        del wd["keen"]
+    c2 = ST.colony_from_dict(d, w)
+    assert c2.traits["keen_share"] == 0.4
+    for i, a in enumerate(c2.workers):
+        if a.role != "test":
+            assert a.keen == ST.keen_by(i, 0.4)

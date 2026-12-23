@@ -193,9 +193,9 @@ def colony_to_dict(c):
             "rng": [s[0], list(s[1]), s[2]]}
 
 
-def keen_by(i):
+def keen_by(i, share=C.KEEN_SHARE):
     """Keen digger by hatch order (no random draw): KEEN_SHARE of workers, spread evenly."""
-    return (i * C.KEEN_STEP + 0.5) % 1 < C.KEEN_SHARE
+    return (i * C.KEEN_STEP + 0.5) % 1 < share
 
 
 def colony_from_dict(d, world):
@@ -210,7 +210,7 @@ def colony_from_dict(d, world):
         if a.side == 0 and a.role != "test":       # a save from before phase 8 fix 5
             a.side = 1 if i % 2 == 0 else -1
         if "keen" not in d["workers"][i] and a.role != "test":    # a save from before keen diggers
-            a.keen = keen_by(i)
+            a.keen = keen_by(i, c.traits["keen_share"])
         if a.carrying == "crop" and a.crop <= 0:   # a save from before phase 9
             a.crop = C.FOOD_LOAD
     c.items = [dict(i) for i in d["items"]]

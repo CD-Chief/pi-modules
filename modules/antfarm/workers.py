@@ -770,9 +770,9 @@ def new_trip(a, col):
         a.side = rng.choice((1, -1))
     elif rng.random() >= C.SIDE_KEEP:
         a.side = -a.side
-    a.timer = rng.uniform(*C.SEARCH_S)
+    a.timer = rng.uniform(*C.SEARCH_S) * col.traits["trip_len"]
     a.far = 0.0
-    if rng.random() < C.SCOUT_P:
+    if rng.random() < col.traits["scout_p"]:
         a.timer *= rng.uniform(*C.SCOUT_TIME)
         col.scouts += 1
         # A scout passes food by until it is this far out, capped by the room on its side.
