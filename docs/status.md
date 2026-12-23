@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 11 block 7 planned).
+Updated 2026-12-23 (phase 11 block 7 built).
 
 ## Where we are
 
@@ -17,7 +17,7 @@ Open minors: draw2 noise in block 1, beetle turns same-way ants, no in-world cre
 
 ## Next
 
-1. Phase 11 block 6 (traits for exits, climbing, pantry, chambers) is built and reviewed (round 1, no blocking findings; CI 51421764395 and nests run 51421272846 passed with `JACCARD_MAX` 0.5). Block 7 (colony traits: laying pace, scout share, trip length, keen share; lifecycle levels rule 30 percent) planned: `docs/plans/phase-11-block-7.md`, next `/build`. It is the last block of phase 11.
+1. Phase 11 block 7 (colony traits: `lay_pace`, `scout_p`, `trip_len`, `keen_share`; lifecycle levels rule 30 percent) is built: `docs/plans/phase-11-block-7.md`, next `/review-block`. Every block of phase 11 is built. CI push run 51429255853 green; lifecycle run dispatched, id 51430336857 (the review judges it). Live-save run: born 101, `food_in_d` 1.58, hunger deaths 0, `dead_larvae` 1 (decisions).
 2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Phase 12 (small animations, owner 2026-12-23) only when the owner asks; threats are now phase 13.
 
 ## Open owner decisions
@@ -31,6 +31,6 @@ Open minors: draw2 noise in block 1, beetle turns same-way ants, no in-world cre
 
 Older choices: `docs/owner-review.md`.
 
-Saved data: phase 11 blocks 6 and 7 add colony key `traits` and room site key `exp`.
+Saved data: phase 11 blocks 6 and 7 add colony key `traits` (block 7: four more keys inside it) and room site key `exp`.
 
 Saved data: format 1, additive keys only, read with defaults; fields by block in `docs/decisions.md`; phase 9 to 11 keys are not on `main` yet.
