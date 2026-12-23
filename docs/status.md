@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 11 block 1 planned; phase 10 done (block 7 review round 2 clean), merge waits for the owner; block 6 done; block 5 done; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
+Updated 2026-12-23 (phase 11 block 1 built; phase 10 done (block 7 review round 2 clean), merge waits for the owner; block 6 done; block 5 done; block 4 done; block 3 done; blocks 1 and 2 done; phase 9 block 3 done at the review limit, three rounds).
 
 ## Where we are
 
@@ -114,3 +114,4 @@ CI push run 51277380766 green (block 6).
 ## Phase 11 (living surface, part 2)
 
 - Block 1 planned (`docs/plans/phase-11-block-1.md`, looks S1 to S3 from `docs/design/phase-11.png`): 4 seeded shrubs (bush, sapling, twigs) on the plant layer behind the grass, roots drawn into the soil over solid cells only (no sim change, no save keys), stats `shrubs`, `root_ms`, perf against the base commit (10 percent rule). Blocks 2 (aphids with climbing), 3 (creatures), 4 (wind), 5 (phase check) named in the plan. Next: build.
+- Block 1 built (`docs/plans/phase-11-block-1.md`, steps 1 to 4, decisions.md): `plants.shrubs`, shrubs on the flora layer, roots as masked sprites over solid cells, stats `shrubs` and `root_ms`; no save change, no sim change. Perf against fa8c6ba: tick flat, draw1 med 3.48 / 3.97 ms, draw2 4.41 / 3.91 ms (13 percent, noise range). Screenshots in `.screenshots/phase-11-block-1/`: the sapling crown hides behind tall grass at zoom 1 and 2. `test_render.py::test_size_and_blocks` also clears shrubs. Next: review.

@@ -152,3 +152,8 @@ Things the owner does by hand.
 - Night: the grass is dim, not bright green. Rain: it is darker, with the ground.
 - Dusk and dawn: watch for a brief stall (a plant repaint is about 42 ms on the Pi) when the light steps.
 - CPU against the block 1 numbers: `python3 tools/health.py` (CPU median, rain and clear).
+
+## Phase 11 block 1: device checks (not run overnight)
+
+- Shrubs and roots at zoom 1 and 2, dusk tone, and a tunnel dug through a root (it should show as open tunnel). Is the sapling lost behind the grass? Tell the planner if shrubs should be taller or the grass shorter near them.
+- Draw time at zoom 2 (draw2 med 4.41 against 3.91 ms in one run on the Pi): `python3 tools/health.py`.

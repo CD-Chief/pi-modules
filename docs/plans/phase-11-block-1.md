@@ -135,8 +135,8 @@ The base centre is frame px (2 * x + 1, 2 * surface[x] + 1). Stats: `shrubs`, `r
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-11-block-1.md
+/review-block docs/plans/phase-11-block-1.md
 ```
