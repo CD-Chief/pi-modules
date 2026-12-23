@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 11 block 5 built: phase check, review next).
+Updated 2026-12-23 (phase 11 block 5 reviewed, round 1 clean: phase 11 done).
 
 ## Where we are
 
@@ -10,15 +10,14 @@ Updated 2026-12-23 (phase 11 block 5 built: phase check, review next).
 
 Live farm: on 8939346 (2026-12-11), see `docs/live-farm.md`.
 
-## Phase 11 (built, phase check in review)
+## Phase 11 (done, merge waits for the owner)
 
-Shrubs with roots (4 per world), aphid clusters that ants climb to and milk, passing creatures (springtail, woodlouse, ladybird, beetle) and wind (sway, leaves and fluff). Saved keys: block 2's ant and colony keys, read with defaults. Block 5: leaves move on a fixed step (`DRIFT_STEP_S` 0.3), three missing creature tests written. Perf against fa8c6ba (rain / wind): draw1 -2.6 / +7.9 percent, draw2 +10.1 / +15.1 (0.2 s step: +27.7), CPU +2.6 / +12.3 (0.2: +10.0); wind is still over the 10 percent rule, numbers in decisions.md. CI: push run 51319142162 green; lifecycle 51320180718 and soak 51320186558 dispatched, the review judges them (lifecycle levels already failed before the phase).
+Shrubs with roots (4 per world), aphid clusters that ants climb to and milk, passing creatures (springtail, woodlouse, ladybird, beetle) and wind (sway, leaves and fluff). Saved keys: block 2's ant and colony keys, read with defaults. Block 5: leaves move on a fixed step (`DRIFT_STEP_S` 0.3), three missing creature tests written. Perf against fa8c6ba (rain / wind): draw1 -2.6 / +7.9 percent, draw2 +10.1 / +15.1 (0.2 s step: +27.7), CPU +2.6 / +12.3 (0.2: +10.0); wind is still over the 10 percent rule, numbers in decisions.md. CI: push run 51319142162 green; soak 51320186558 green; lifecycle 51320180718 failed only the levels rule (halves differ 25 percent, 33 before the phase; known).
 Open minors: draw2 noise in block 1, climbs 16 percent of trips (limit 10), beetle turns same-way ants, wind perf over the rule, no in-world creature or climber screenshot. Device checks: `docs/owner-todo.md`. The merge to `main` waits for the owner, after phase 10's.
 
 ## Next
 
-1. `/review-block docs/plans/phase-11-block-5.md`.
-2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`, decisions in `docs/owner-review.md`. Phase 12 only when the owner asks.
+1. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`, decisions in `docs/owner-review.md`. Phase 12 only when the owner asks.
 
 ## Open owner decisions
 

@@ -113,12 +113,8 @@ Config only: `DRIFT_STEP_S = 0.2`. No save change, no stats change.
 
 ## Next steps
 
+No blocking findings. Phase 11 is done; the owner merges phases 10 and 11 (device checks in `docs/owner-todo.md`, decisions in `docs/owner-review.md`):
+
 ```
-/clear
-```
-```
-/model opus
-```
-```
-/review-block docs/plans/phase-11-block-5.md
+git checkout main && git merge --no-ff dev -m "Merge dev into main"
 ```
