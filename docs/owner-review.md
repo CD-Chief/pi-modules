@@ -462,3 +462,12 @@ Logs: `.run-block/logs/overnight-20261208-2249` (git-ignored). Not run: the full
 - Files: `modules/antfarm/food.py` (`_pantry_layout`), `config.py` (`PANTRY_ROWS`).
 - Work to change later: (b) is a few lines in `_pantry_layout`; (c) touches `grow_weight` and is a block of its own.
 - Demo: `.screenshots/phase-10-block-3/pantry.png` (zoom 3, small); check on the device.
+
+## Plan phase 10 block 4 (`docs/plans/phase-10-block-4.md`), 2026-12-23
+
+- Question: the numbers your entrance rule (2026-12-22: up to 3 entrances where a gallery nears the surface from about 40 workers, a small spoil cone each, look E1) leaves open.
+- Options seen: exits only from rooms marked "gallery" or from any finished room (the live nest's 4 rooms predate shapes); the second exit at 40, 55 or 70 workers; shaft 2 cells (as in E1) or 4 (the room tunnels); spoil to the old mound or beside each exit; exits left open in storms or plugged; forage range measured from the nearest entrance or the founding one.
+- Chosen: from any finished room's top, shallowest first, at most 30 rows deep and 30 columns from other entrances; first exit at 40 born workers, second at 55, at most 2 extra; a 2-cell slanted shaft dug bottom up; spoil 1 to 2 cells past a 1-column keep on both sides, cones up to 3 rows; exits planned after the pantry and before ordinary rooms; every open exit plugged in storms; forage range, reach and sides stay measured from the founding entrance (ants still use the nearer hole by the nav fields). Why: works on the live nest, matches look E1, every number one config line, the tuned forage rules untouched.
+- Files: `modules/antfarm/config.py`, `nest.py`, `rooms.py`, `colony.py`, `workers.py`, `food.py`, `shelter.py`, `state.py`.
+- Work to change later: small for the numbers and the room filter (one line each); measuring forage from the nearest entrance is a step of its own.
+- Demo: none new; look E1 in `docs/design/phase-10.png`. Provisional (overnight).
