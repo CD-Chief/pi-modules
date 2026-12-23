@@ -50,6 +50,7 @@ def test_pick_role_keen_digs_more():
 def test_keen_ants_dig_most(monkeypatch):
     w, col = spur_colony(monkeypatch, 1)
     monkeypatch.setattr(C, "SPUR_MAX", 4)
+    monkeypatch.setattr(C, "CLIMB_P", 0.0)       # this test's premise has no climbing
     n = col.nest
     col.workers[:] = [copy.copy(a) for a in col.workers]    # born() repeats one object
     for i, a in enumerate(col.workers):

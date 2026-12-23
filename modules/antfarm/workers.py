@@ -827,7 +827,7 @@ def _try_climb(a, col, following):
     if a.perch == a.x:
         return False                    # rolled on this visit already
     a.perch = a.x
-    if col.rng.random() >= C.CLIMB_P:
+    if C.CLIMB_P <= 0 or col.rng.random() >= C.CLIMB_P:
         return False
     with_c = [i for i in ids if i in col.stem_cluster]
     _start_climb(a, col, with_c[0] if with_c else col.rng.choice(ids))
