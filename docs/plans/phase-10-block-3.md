@@ -110,6 +110,8 @@ None saved new. A room dict may carry `shape` "pantry" (the key exists since blo
 
 ## Next steps
 
+No blocking findings (round 1, `docs/plans/phase-10-block-3-review.md`). Next block:
+
 ```
 /clear
 ```
@@ -117,5 +119,11 @@ None saved new. A room dict may carry `shape` "pantry" (the key exists since blo
 /model opus
 ```
 ```
-/review-block docs/plans/phase-10-block-3.md
+/plan-next phase 10
+```
+```
+pwsh scripts/run-block.ps1 -Phase "phase 10" -MaxBlocks 1 -OpusEffort medium
+```
+```
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 10" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-10.log 2>&1 &
 ```
