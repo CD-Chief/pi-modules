@@ -803,3 +803,38 @@ Logs: `.run-block/logs/overnight-20261223-1922` (git-ignored). Full suite: CI on
 
 - Question: the founding chamber is 17 cells (34 px) and the full store leaves the brood about 10 px of floor. Options: (a) leave the store span out and stack the brood there (built); (b) let the brood share the floor with the store; (c) cap the store span by the pellets present. Chose (a): safest, nothing overlaps. Provisional (overnight). Files: `modules/antfarm/brood.py` `_layout_one`. Change later: small (one guard). Demo: `docs/design/brood-look.png`, screenshots `.screenshots/phase-11-block-8/heap.png`.
 - Question: test deviations (see decisions row): room pile test now uses the lowest floor; 12 items need 40 cells for two layers. Chose to change the tests, not the plan's geometry. Provisional (overnight).
+
+## Overnight run summary, 2026-12-23 20:08 to 21:25 (76 min)
+
+Phases up to 11 done (the -EndPhase limit); later phases not started. This run: docs/plans/phase-11-block-6.md (review round 1 clean); docs/plans/phase-11-block-7.md (review round 1 clean); docs/plans/phase-11-block-8.md (review round 1 clean); phase 11 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- ca4570d Review phase 11 block 8 round 1: no blocking findings
+- ab7d386 Phase 11 block 8: decisions, status, owner notes
+- cb39b98 Brood look: wriggle and twitch, picked by anim_pick, swapped in the renderer
+- 75fb3c4 Brood look: low loose heap layout replaces packed rows and pupa pyramid
+- 358eb4d Brood look keys: dress, look rng, re-dress points, saved keys
+- aa1527c Brood look keys: dress, look rng, re-dress points, saved keys
+- ffd0c0d Fix sprite grid test (repair)
+- a15d2b4 Fix sprite grid test for the cocoon tuple
+- bfa4362 Brood look: six cocoon shapes, tones, flipped larvae, wriggle frames
+- bf66784 Plan phase 11 block 8: brood look (low heaps, varied cocoons, wriggle and twitch)
+- 28948c8 Review phase 11 block 7 round 1: no blocking findings
+- d67348b Phase 12 block 3 look: surface creatures and aphids demo (owner approved)
+- 37b1b8f Phase 12 block 2 look: queen and brood demo (owner approved)
+- 3766322 Phase 12 block 2 look sheet script (queen and brood demo, draft)
+- 78b5db8 Phase 12 block 1 look: worker animations demo (owner approved)
+- d76cc99 Status: phase 11 block 7 built
+- 4253207 Roadmap: brood look block, small animations phase (threats now phase 13)
+- cfc7301 Phase 11 block 7: decisions, owner review, todo
+- 58de99c Lifecycle levels rule: halves may differ 30 percent
+- d9702e0 Colony traits: laying pace, scout share, trip length, keen share
+- 5dcdef5 Status: under 500 words
+- 748c70e Status: shorter
+- 2fd98aa Status: phase 11 block 7 planned
+- 77c2da6 Phase 11 block 7 plan: colony traits and the lifecycle levels rule
+- 90e3a31 Phase 11 block 6 plan: next steps
+- 45d25f1 Review phase 11 block 6 round 1: no blocking findings
+
+Logs: `.run-block/logs/overnight-20261223-2008` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
