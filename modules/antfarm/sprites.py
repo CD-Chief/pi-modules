@@ -636,6 +636,35 @@ WORKER_POSE_GRIDS = {
 }
 
 
+# Queen pose grids (phase 12 block 2), from the queen side sprite by small pixel edits.
+_QBASE = parse(QUEEN_SIDE_FINE_TEXT[0])
+_Q_ANT = ((0, 20), (1, 19))
+_Q_TIP = edit_grid(_QBASE, shift=(range(1, 7), range(0, 4), 1, 0))
+_Q_SQZ = edit_grid(_QBASE, clear=((6, 2), (6, 5), (5, 1)), put=((2, 0, "Q"),))
+_Q_C1 = edit_grid(_QBASE, clear=_Q_ANT + ((6, 15), (7, 16)),
+                  put=((5, 15, "L"), (5, 16, "L"), (5, 17, "L"), (5, 18, "L"), (1, 20, "L"),
+                       (2, 19, "L")))
+_Q_C2 = edit_grid(_QBASE, clear=_Q_ANT + ((6, 15), (7, 16)),
+                  put=((5, 15, "L"), (5, 16, "L"), (4, 19, "L"), (0, 21, "L"), (1, 21, "L")))
+_Q_CDIP = edit_grid(_Q_C1, shift=(range(0, 5), range(16, 22), 1, 0))
+QUEEN_POSE_GRIDS = {"q_tip": _Q_TIP, "q_sqz": _Q_SQZ, "q_c1": _Q_C1, "q_c2": _Q_C2,
+                    "q_cdip": _Q_CDIP}
+
+# The callow coming out of its cocoon: worker side frames (kicking, standing, antenna up) and
+# the same for the small workers (nanitic grids).
+_NAN_BASE = parse(NANITIC_SIDE_FINE_TEXT[0])
+CALLOW_GRIDS = {
+    "base": parse(WORKER_SIDE_FINE_TEXT[0]),
+    "walk2": parse(WORKER_SIDE_FINE_TEXT[1]),
+    "up": WORKER_POSE_GRIDS["up"],
+}
+CALLOW_SMALL_GRIDS = {
+    "base": _NAN_BASE,
+    "walk2": parse(NANITIC_SIDE_FINE_TEXT[1]),
+    "up": edit_grid(_NAN_BASE, clear=((0, 9), (1, 8)), put=((0, 8, "L"), (1, 8, "L"))),
+}
+
+
 def winged(frame):
     g = parse(QUEEN_E_TEXT[0])
     w = len(g[0])
@@ -800,6 +829,14 @@ class SpriteBank:
         self.worker_fine, self.worker_side_fine = self.worker_top, self.worker_side
         self.worker_pose = {name: {k: to_surface(g, wc) for k, g in side_views(grid).items()}
                             for name, grid in WORKER_POSE_GRIDS.items()}
+        self.queen_pose = {name: {k: to_surface(g, qc) for k, g in side_views(grid).items()}
+                           for name, grid in QUEEN_POSE_GRIDS.items()}
+        cc = {"B": wk["callow"]["body"], "T": wk["callow"]["thorax"],
+              "s": wk["callow"]["sheen"], "L": wk["callow"]["leg"]}
+        self.callow_side = {name: {k: to_surface(g, cc) for k, g in side_views(grid).items()}
+                            for name, grid in CALLOW_GRIDS.items()}
+        self.callow_small = {name: {k: to_surface(g, cc) for k, g in side_views(grid).items()}
+                             for name, grid in CALLOW_SMALL_GRIDS.items()}
         self.winged = []
         for side in (0, 1):
             row = []
@@ -851,6 +888,9 @@ class SpriteBank:
                         row[("pupa", si, fl, ti)] = to_surface(
                             gg, {k: dim(v, d) for k, v in cc.items()})
             self.brood.append(row)
+        # The cocoon an emerging callow leaves, at full light (the case is refuse["case"]).
+        self.emerge_cocoon = to_surface(parse(COCOON_FINE_TEXT0), bc)
+        self.emerge_case = None          # set below, once the refuse sprites exist
         self.pellet = []
         for c in palette.WORLD["spoil"]:
             p = pygame.Surface((3, 3))
@@ -910,6 +950,7 @@ class SpriteBank:
             level["case"] = to_surface(parse(CASE_FINE_TEXT), lrc)
             level["husk"] = to_surface(parse(HUSK_FINE_TEXT), lrc)
             self.refuse.append(level)
+        self.emerge_case = self.refuse[C.LIGHT_LEVELS]["case"]
 
     def refuse_sprite(self, item, light=1.0):
         lv = max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))
@@ -1018,6 +1059,12 @@ class SpriteBank:
             return 0 if getattr(ant, "hface", 1) > 0 else 4
         return 2 if getattr(ant, "vface", -1) > 0 else 6
 
+    def callow_sprite(self, ant, name, face):
+        """The callow frame (base, walk2, up) of a worker coming out, on a floor."""
+        nx, ny = ant.normal
+        grids = self.callow_small if getattr(ant, "small", False) else self.callow_side
+        return grids[name][((-nx, -ny), face)]
+
     def sprite_for(self, ant, pose=None, face=None):
         """Side profile when touching a floor, wall or ceiling, top view on the back wall.
 
@@ -1047,7 +1094,12 @@ class SpriteBank:
             if v:
                 ant.vface = v
             face = 2 if getattr(ant, "vface", -1) > 0 else 6
-        if pose is not None and not queen and not getattr(ant, "small", False):
+        if pose is not None and queen:
+            grids = self.queen_pose.get(pose)
+            if grids is not None:
+                f = override if (override is not None and nx == 0) else face
+                return grids[((-nx, -ny), f)]
+        elif pose is not None and not getattr(ant, "small", False) and pose in self.worker_pose:
             f = override if (override is not None and nx == 0) else face
             return self.worker_pose[pose][((-nx, -ny), f)]
         if override is not None and nx == 0:
