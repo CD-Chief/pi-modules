@@ -1376,13 +1376,15 @@ class Colony:
             return {"rooms": 0, "room_cells": 0, "room_need": RM.room_need(self),
                     "room_work": 0, "room_fails": self.room_fails,
                     "pupae_moved": self.pupae_moved, "crowd": 0.0, "room_grow": 0,
-                    "pantry": 0, "pantry_cells": 0}
+                    "pantry": 0, "pantry_cells": 0, "exits": 0,
+                    "exit_fails": self.exit_fails}
         return {"rooms": sum(1 for r in n.rooms if r["done"]),
                 "room_cells": RM.room_cells(n, self.world), "room_need": RM.room_need(self),
                 "room_work": len(n.work), "room_fails": self.room_fails,
                 "pupae_moved": self.pupae_moved, "crowd": round(RM.crowd(self), 2),
                 "room_grow": len(RM.growing_chamber(self.world, n)),
-                "pantry": self.pantry(), "pantry_cells": self.pantry_cells()}
+                "pantry": self.pantry(), "pantry_cells": self.pantry_cells(),
+                "exits": len(n.open_exits()), "exit_fails": self.exit_fails}
 
     def refuse_stats(self):
         born = [a for a in self.workers if a.role != "test"]

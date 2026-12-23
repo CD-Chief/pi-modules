@@ -397,3 +397,40 @@ def test_push_out_beside_exit(monkeypatch):
     gx = col.grains[-1][0]
     assert gx in (n.keep[0] - 1, n.keep[1] + 1)
     assert col.push_out(0, n.x0) and col.grains[-1][0] == gx
+
+
+# ---- step 5: stats and save
+
+def test_stats_and_roundtrip_mid_dig(monkeypatch):
+    from modules.antfarm import roles as R
+    w, col = exit_colony(monkeypatch, 1)
+    n = col.nest
+    assert col.stats()["exits"] == 0 and col.stats()["exit_fails"] == 0
+    monkeypatch.setattr(R, "pick_role", lambda a, stim, rng: "dig")
+    for a in col.workers:
+        a.role, a.task, a.life_d = "dig", "", 1e9
+    t = 0.0
+    while t < 6000.0 and not (n.exits and any(w.is_open(*c) for c in n.exits[0]["cells"][:2])):
+        col.food = C.FOOD_MAX
+        col.update(0.5)
+        t += 0.5
+    assert n.exits and not n.exits[0]["done"]
+    col.exit_fails = 3
+    snap = roundtrip(state.snapshot(w, col, 1.0))
+    w2, c2, _ = state.restore(snap)
+    assert c2.exit_fails == 3
+    assert c2.nest.exits == n.exits
+    assert c2.exit_digging() is c2.nest.exits[0]
+    for a in c2.workers:
+        a.life_d = 1e9
+    for _ in range(12000):
+        c2.food = C.FOOD_MAX
+        c2.update(0.5)
+        if c2.nest.exits[0]["done"]:
+            break
+    assert c2.nest.exits[0]["done"] and c2.stats()["exits"] == 1
+    assert all(w2.is_open(*c) for c in c2.nest.exits[0]["cells"])
+    # an old colony dict without the key loads with 0
+    old = roundtrip(state.snapshot(w, col, 1.0))
+    del old["colony"]["exit_fails"]
+    assert state.restore(old)[1].exit_fails == 0
