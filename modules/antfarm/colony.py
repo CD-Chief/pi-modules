@@ -934,10 +934,18 @@ class Colony:
         return self.nav.field(("drop", dx), lambda: [
             (dx, y, 0) for y in range(w.surface[dx]) if w.walk[y * C.GRID_W + dx]])
 
-    def push_out(self, shade):
-        """A grain from the plug appears on the grass past the keep, on the mound side."""
+    def push_out(self, shade, x=None):
+        """A grain from the plug appears on the grass past the keep, on the mound side. With
+        x in an open exit's columns it goes just past that exit's keep, on the side with the
+        lower surface (right on a tie)."""
         nest, w = self.nest, self.world
-        x = nest.keep[0] - 1 if nest.side > 0 else nest.keep[1] + 1
+        e = next((e for e in nest.open_exits() if x is not None and e["x0"] <= x <= e["x1"]),
+                 None)
+        if e is not None:
+            lx, rx = max(0, e["keep"][0] - 1), min(C.GRID_W - 1, e["keep"][1] + 1)
+            x = lx if w.surface[lx] < w.surface[rx] else rx
+        else:
+            x = nest.keep[0] - 1 if nest.side > 0 else nest.keep[1] + 1
         x = max(0, min(C.GRID_W - 1, x))
         y = w.surface[x] - 1
         while y > 0 and w.material(x, y) != W.AIR:

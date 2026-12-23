@@ -328,3 +328,72 @@ def test_exit_drop_x_rules(monkeypatch):
     monkeypatch.setattr(col.rng, "choice", lambda seq: 1)
     monkeypatch.setattr(col.rng, "randint", lambda a, b: 1)
     assert col.exit_drop_x(e) == e["keep"][1] + 2
+
+
+# ---- step 4: every entrance plugged in a storm
+
+from modules.antfarm import shelter as SH
+from test_shelter import colony as shelter_colony, rain, run, all_inside, tops_solid
+
+
+def open_exit_colony(monkeypatch, seed=1):
+    w, col = shelter_colony(monkeypatch, seed)
+    n = col.nest
+    for k in range(6):
+        add_room(w, col, seed + k)
+        n.rooms[-1]["done"] = True
+        e = RM.plan_exit(col)
+        if e is not None:
+            break
+    assert e is not None
+    for c in e["cells"]:
+        w.dig(*c)
+    e["done"] = True
+    n.exits.append(e)
+    col.nav.invalidate() if hasattr(col.nav, "invalidate") else None
+    return w, col, e
+
+
+def test_storm_plugs_and_unplugs_every_entrance(monkeypatch):
+    w, col, e = open_exit_colony(monkeypatch)
+    tops = SH.plug_tops(col.nest)
+    assert {x for x, _ in tops} >= {e["x0"], e["x1"], col.nest.x0}
+    assert len(tops) == C.SHAFT_W + len({x for x, _ in e["plug"]})
+    all_inside(col)
+    rain(col, 0.9)
+    for _ in range(2400):
+        col.update(0.5)
+        s = tops_solid(col)
+        if all(s):
+            break
+    assert all(tops_solid(col)) and col.rain_plug
+    ex_tops = [(x, y) for x, y in tops if e["x0"] <= x <= e["x1"]]
+    assert all(w.is_solid(x, y) for x, y in ex_tops)
+    grains = len(col.grains) + col.spoil + col.lost
+    rain(col, 0.0, state="clear")
+    run(col, C.PLUG_HOLD_S + 5)
+    for _ in range(2400):
+        col.update(0.5)
+        if not col.rain_plug:
+            break
+    assert not col.rain_plug
+    assert not any(tops_solid(col))
+    assert len(col.grains) + col.spoil + col.lost >= grains + len(tops)
+    # grains beside each entrance
+    k0, k1 = e["keep"]
+    spoil_x = [x for x in range(C.GRID_W) for y in range(C.GRID_H)
+               if w.material(x, y) == W.SPOIL and w.surface[x] <= y]
+    assert any(k0 - 4 <= x <= k1 + 4 for x in spoil_x)
+
+
+def test_push_out_beside_exit(monkeypatch):
+    w, col, e = open_exit_colony(monkeypatch)
+    n = col.nest
+    lx, rx = e["keep"][0] - 1, e["keep"][1] + 1
+    want = lx if w.surface[lx] < w.surface[rx] else rx
+    assert col.push_out(0, e["x0"])
+    assert col.grains[-1][0] == want
+    assert col.push_out(0)
+    gx = col.grains[-1][0]
+    assert gx in (n.keep[0] - 1, n.keep[1] + 1)
+    assert col.push_out(0, n.x0) and col.grains[-1][0] == gx

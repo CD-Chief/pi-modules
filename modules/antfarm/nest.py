@@ -168,10 +168,11 @@ def stand_cells(world, x, y, min_y=-1):
     return out
 
 
-def next_plug(world, nest):
-    """The deepest still-solid plug cell with an open side, or None."""
+def next_plug(world, nest, cells=None):
+    """The deepest still-solid plug cell with an open side, or None. `cells` defaults to
+    the founding plug."""
     best = None
-    for x, y in nest.plug:
+    for x, y in (nest.plug if cells is None else cells):
         if not diggable(world, x, y):
             continue
         if not (world.is_open(x - 1, y) or world.is_open(x + 1, y)

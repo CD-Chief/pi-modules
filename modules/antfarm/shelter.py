@@ -19,6 +19,10 @@ def plug_tops(nest):
     for x, y in nest.plug:
         if nest.x0 <= x <= nest.x1 and (x not in tops or y < tops[x]):
             tops[x] = y
+    for e in nest.open_exits():         # every open exit: its topmost plug cell per column
+        for x, y in e["plug"]:
+            if e["x0"] <= x <= e["x1"] and (x not in tops or y < tops[x]):
+                tops[x] = y
     return sorted(tops.items())
 
 
@@ -248,7 +252,10 @@ def run_unplug(a, dt, col):
     if a.target is not None:
         a.target = tuple(a.target)
     if a.target is None or not w.is_solid(*a.target):
-        c = next_plug(w, nest)
+        cells = list(nest.plug)
+        for e in nest.open_exits():
+            cells.extend(e["plug"])
+        c = next_plug(w, nest, cells)
         if c is None:
             a.target = None
             WK.go_home(a, col)
@@ -261,7 +268,7 @@ def run_unplug(a, dt, col):
     old = w.dig(x, y)
     a.target = None
     if old is not None:
-        col.push_out(W.spoil_shade(old))
+        col.push_out(W.spoil_shade(old), x)
         col.version += 1
         if not col.unplug_said:
             col.unplug_said = True
