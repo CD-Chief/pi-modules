@@ -449,6 +449,8 @@ class Colony:
         self.refuse_acc = 0.0
         self.room_fails = 0
         self.exit_fails = 0       # exit plans that found no shaft
+        self.backfills = 0        # spurs packed solid
+        self.fill_wait = 0.0      # sim s until the next spur cell is offered
         self.pupae_moved = 0
         self.room_acc = 0.0
         self.grow_cache = RM.new_cache()   # wall and dig marks of the growing room (not saved)
@@ -804,8 +806,10 @@ class Colony:
         sp = self.spur_digging()
         if sp is not None and not n.work:
             sp["done"] = True
+            sp["used"] = self.t
             self.version += 1
             changed = True
+        self.fill_check()
         if n.work or RM.growing(n) is not None:
             return changed
         pantry = self.pantry_due()
@@ -839,6 +843,33 @@ class Colony:
         if not n.work:
             site["done"] = True
         return True
+
+    def fill_check(self):
+        """Note when each done spur was last used; now and then start packing the oldest
+        idle one (one at a time, never in a storm)."""
+        n = self.nest
+        if not n.spurs:
+            return
+        busy = set()
+        for a in [self.queen] + self.workers:
+            busy.add((a.x, a.y))
+        for it in self.items:
+            busy.add((it["x"], it["y"]))
+        idle = []
+        filling = False
+        for sp in n.spurs:
+            if not sp["done"]:
+                continue
+            if sp.get("fill"):
+                filling = True
+            if sp.get("used") is None or any(tuple(c) in busy for c in sp["cells"]):
+                sp["used"] = self.t
+            if self.t - sp["used"] >= C.BACKFILL_IDLE_S:
+                idle.append(sp)
+        if filling or not idle or self.shelter or self.rain_plug:
+            return
+        if self.rng.random() < C.BACKFILL_P:
+            min(idle, key=lambda sp: sp["used"])["fill"] = True
 
     def spur_check(self):
         """A short dead-end side passage, with chance SPUR_P per check once the colony has
@@ -1305,6 +1336,8 @@ class Colony:
             changed = True
         if FD.step(self, dt):
             changed = True
+        if self.fill_wait > 0.0:
+            self.fill_wait = max(0.0, self.fill_wait - dt)
         if self.room_check(dt):
             changed = True
         self.home_check(dt)

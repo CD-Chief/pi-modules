@@ -1,0 +1,119 @@
+import pytest
+
+from modules.antfarm import config as C
+from modules.antfarm import state as ST
+from modules.antfarm import world as W
+from tests.test_spurs import spur_colony
+
+
+def done_spur(monkeypatch, seed=1):
+    """A colony with one finished spur (cells open) and nothing else going on."""
+    w, col = spur_colony(monkeypatch, seed)
+    n = col.nest
+    col.room_acc = C.ROOM_CHECK_S
+    for _ in range(20):
+        col.room_check(C.ROOM_CHECK_S)
+        if n.spurs:
+            break
+    assert n.spurs
+    sp = n.spurs[0]
+    for c in sp["cells"]:
+        w.set_cell(c[0], c[1], W.TUNNEL)
+    sp["done"] = True
+    n.work = []
+    return w, col, sp
+
+
+def check(col):
+    col.room_acc = C.ROOM_CHECK_S
+    col.room_check(C.ROOM_CHECK_S)
+
+
+def test_used_follows_an_ant_on_a_spur_cell(monkeypatch):
+    w, col, sp = done_spur(monkeypatch)
+    col.t = 1000.0
+    a = col.workers[0]
+    a.x, a.y = sp["cells"][3]
+    check(col)
+    assert sp["used"] == 1000.0
+    col.t = 1500.0
+    a.x, a.y = 0, 0
+    check(col)
+    assert sp["used"] == 1000.0
+
+
+def test_none_used_is_set_at_first_check(monkeypatch):
+    w, col, sp = done_spur(monkeypatch)
+    sp.pop("used", None)
+    col.t = 777.0
+    check(col)
+    assert sp["used"] == 777.0 and not sp.get("fill")
+
+
+def test_no_draw_while_young(monkeypatch):
+    w, col, sp = done_spur(monkeypatch)
+    monkeypatch.setattr(C, "BACKFILL_P", 1.0)
+    for a in col.workers:
+        a.x, a.y = 0, 0
+    sp["used"] = col.t = 5000.0
+    calls = []
+    orig = col.rng.random
+    monkeypatch.setattr(col.rng, "random", lambda: calls.append(1) or orig())
+    col.t += C.BACKFILL_IDLE_S - 10
+    col.fill_check()
+    assert not calls and not sp.get("fill")
+
+
+def test_oldest_idle_fills_one_at_a_time(monkeypatch):
+    w, col, sp = done_spur(monkeypatch)
+    monkeypatch.setattr(C, "BACKFILL_P", 1.0)
+    for a in col.workers:
+        a.x, a.y = 0, 0
+    sp2 = dict(sp, cells=[(3, 3)], used=10.0, fill=False)
+    col.nest.spurs.append(sp2)
+    sp["used"] = 50.0
+    col.items = []
+    col.t = 50.0 + C.BACKFILL_IDLE_S + 100
+    col.fill_check()
+    assert sp2["fill"] and not sp.get("fill")
+    col.fill_check()
+    assert not sp.get("fill")
+
+
+def test_nothing_during_shelter(monkeypatch):
+    w, col, sp = done_spur(monkeypatch)
+    monkeypatch.setattr(C, "BACKFILL_P", 1.0)
+    for a in col.workers:
+        a.x, a.y = 0, 0
+    sp["used"] = 0.0
+    col.t = C.BACKFILL_IDLE_S + 10
+    col.shelter = True
+    col.fill_check()
+    assert not sp.get("fill")
+    col.shelter = False
+    col.fill_check()
+    assert sp["fill"]
+
+
+def test_round_trip(monkeypatch):
+    w, col, sp = done_spur(monkeypatch)
+    sp["used"], sp["fill"] = 12.5, True
+    col.backfills, col.fill_wait = 2, 7.5
+    snap = ST.snapshot(w, col, 1.0)
+    w2, c2, _ = ST.restore(snap)
+    assert c2.nest.spurs[0]["used"] == 12.5 and c2.nest.spurs[0]["fill"] is True
+    assert c2.backfills == 2 and c2.fill_wait == 7.5
+    d = ST.nest_to_dict(col.nest)
+    for s in d["spurs"]:
+        s.pop("used"), s.pop("fill")
+    n3 = ST.nest_from_dict(d)
+    assert n3.spurs[0].get("used") is None and not n3.spurs[0].get("fill")
+
+
+def test_fill_wait_counts_down(monkeypatch):
+    w, col, sp = done_spur(monkeypatch)
+    col.fill_wait = 1.0
+    col.update(0.5)
+    assert col.fill_wait == pytest.approx(0.5)
+    col.update(5.0)
+    assert col.fill_wait == 0.0
