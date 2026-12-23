@@ -444,3 +444,12 @@ Logs: `.run-block/logs/overnight-20261208-2249` (git-ignored). Not run: the full
 - Work to change later: small (one tag and one filter).
 - Also provisional: the live nest has no shaped rooms (old stamps), so the live-save check set shapes by hand on a copy; the zoom 2 screenshot of brood on the gallery floor was not taken (long run on the Pi). Look on the device once the farm runs this build and grows a gallery.
 - Demo: none (approved sprites).
+
+## Plan phase 10 block 3 (`docs/plans/phase-10-block-3.md`), 2026-12-23
+
+- Question: the numbers your pantry rule (2026-12-10 and 22, look P1) leaves open: when the pantry is dug, how big, where, and how big the heap gets; and whether the old block 3 (pantry plus entrances) is one block.
+- Options seen: pantry at 10, 15 or 25 workers, or when the store first fills; a new grown room or an existing room marked as the pantry; placed on the shortest path from the entrance or at random like other rooms; heap of 12 pellets (as today) or a bigger pyramid; entrances in the same block or the next.
+- Chosen: a new small flat room (half size 12 by 3 cells, about 100 cells) planned at 15 born workers on the valid site with the shortest path, allowed one room over `ROOM_MAX`; ants do not rest in it; it is never a brood room; the heap a centred pyramid of up to 28 pellets in 7 rows, about half seeds, a quarter honeydew drops, a quarter prey bits (existing sprites); the old heap is not carried, it appears in the pantry when the room is finished. Entrances move to block 4, the rest of the phase to block 5. Why: the pantry rule as asked with one new room shape, every number one config line, and a block size one session can build.
+- Files: `modules/antfarm/config.py`, `rooms.py`, `colony.py`, `workers.py`, `food.py`, `sprites.py`, `render.py`.
+- Work to change later: small; numbers are config lines, resting in the pantry is one filter.
+- Demo: none new; look P1 in `docs/design/phase-10.png`. Provisional (overnight).
