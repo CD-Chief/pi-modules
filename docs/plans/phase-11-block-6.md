@@ -131,6 +131,3 @@ Review round 1: no blocking findings (`docs/plans/phase-11-block-6-review.md`). 
 ```
 /plan-next 11
 ```
-```
-pwsh scripts/run-block.ps1 -Phase 11 -OpusEffort medium
-```
