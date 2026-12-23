@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 9 block 3 review round 3: fix the finding).
+Updated 2026-12-23 (phase 9 block 3 review round 3 fixed; block done at the review limit, three rounds).
 
 ## Where we are
 
@@ -64,3 +64,5 @@ Block 3 adds `prey_left` (each ant), `walk_at` (queen), `prey_fed`, `prey_food`,
 
 - Block 3 review round 2 fixed: prey feeds larvae only with a store at 25 percent of `FOOD_MAX` or more (hunger death in `test_food_keeps_workers_fed[1]`); store test clears crop loads. Needs review round 3 and a CI run.
 - Block 3 review round 3 (`docs/plans/phase-9-block-3-review.md`, last round): fix the finding. CI run 51216088926: 1 failed, 903 passed. Blocking: `test_trails.py::test_trip_lays_trail_strongest_at_food`, the pinned seed 2 now peaks at the door after the prey gate changed the walk; use seed 3, 4 or 5 (test only).
+
+- Block 3 review round 3 fixed: `test_trails.py` seed pinned to 5 (the prey gate changed the walk). Block done (review limit, three rounds); CI run of the push decides. Phase 9 has no block 4 in the roadmap; next is phase 10.

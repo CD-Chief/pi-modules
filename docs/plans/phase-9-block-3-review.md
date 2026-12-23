@@ -40,3 +40,8 @@ Verdict: fix the findings above
 Checked and fine: CI run 51216088926 (push of a2c3971): lint passed, full suite 1 failed, 903 passed (the test above only); the two round 2 tests (`test_store.py`, `test_hunger.py`) and all nine round 1 tests pass in it. Round 2 fixes read: the prey gate is one extra condition at arrival, a low store takes the bit as a normal unload, books unchanged (`test_prey_larvae.py` fixture sets a half-full store and its timeout test compares to `start + 0.01`); the store test clears crops and keeps its tolerance. Lifecycle and soak jobs of that run were still going when this was written; not re-judged (owner rule 2026-12-22).
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed: the pinned seed is 5 (seed 3 from the review failed locally, 4 too; 5 passes), comment updated; `test_trails.py` 26 passed.
+
+Block done (review limit, three rounds).

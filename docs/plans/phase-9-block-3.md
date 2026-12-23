@@ -118,15 +118,17 @@ Phase 9 is done after this block's review. Then phase 10 block 1 (nest digging, 
 
 ## Next steps
 
+Block done (review limit, three rounds). Next: phase 10 (nest digging), plan its first block.
+
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/fix docs/plans/phase-9-block-3-review.md
+/plan-next
 ```
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-9-block-3.md
+pwsh scripts/run-block.ps1 -OpusEffort medium
 ```
