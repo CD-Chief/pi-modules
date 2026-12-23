@@ -208,3 +208,43 @@ def test_nurse_feeds_at_larva_pile(monkeypatch):
     assert WK.feed_pile(a, col) == idx[0]
     a.crop = 0.0
     assert WK.feed_pile(a, col) == 0
+
+
+def test_mid_move_roundtrips_and_finishes(monkeypatch):
+    import json
+    from modules.antfarm import state
+    w, col, idx = nursing(monkeypatch, 3)
+    monkeypatch.setattr(C, "LIFE_DAY_S", 1e7)
+    col.queen.next_lay = 1e9
+    deep_hall(col, idx[0])
+    col.nest.home_to = idx[0]
+    col.warm = True
+    col.home_moves, col.brood_carried = 2, 5
+    lv = mkbrood("larva", 3.0)
+    lv["up"] = True
+    a = col.workers[0]
+    a.held, a.carrying, a.target, a.task = lv, "brood", (idx[0], -1), "move"
+    snap = json.loads(json.dumps(state.snapshot(w, col, 1.0)))
+    w2, c2, _ = state.restore(snap)
+    assert c2.nest.home_to == idx[0] and c2.nest.home == 0
+    assert c2.warm and (c2.home_moves, c2.brood_carried) == (2, 5)
+    assert c2.workers[0].held == lv and c2.workers[0].carrying == "brood"
+    assert state.snapshot(w2, c2, 1.0) == snap
+    run(c2, 400)
+    assert c2.nest.home == idx[0] and c2.nest.home_to is None
+    assert any(b["stage"] == "larva" and B.pile_of(b, c2.nest) == idx[0] for b in c2.brood)
+
+
+def test_old_save_without_home_keys(monkeypatch):
+    import json
+    from modules.antfarm import state
+    w, col, idx = nursing(monkeypatch, 3)
+    snap = json.loads(json.dumps(state.snapshot(w, col, 1.0)))
+    c = snap["colony"]
+    for k in ("warm", "home_moves", "brood_carried"):
+        del c[k]
+    del c["nest"]["home"], c["nest"]["home_to"]
+    w2, c2, _ = state.restore(snap)
+    assert c2.nest.home == 0 and c2.nest.home_to is None
+    assert not c2.warm and c2.home_moves == 0 and c2.brood_carried == 0
+    run(c2, 5)

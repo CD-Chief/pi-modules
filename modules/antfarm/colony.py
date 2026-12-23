@@ -558,8 +558,8 @@ class Colony:
 
     def pupa_target(self):
         """The nearest finished room (by path) whose pile holds fewer than PILE_CAP
-        items, counting pupae on their way there, or None. Home and the warm room are
-        left out."""
+        items, counting pupae on their way there, or None. Home is left out, and the
+        warm room while it is warm (warmth moves brood there)."""
         n = self.nest
         if n is None:
             return None
@@ -570,7 +570,7 @@ class Colony:
             if a.held is not None and a.target:
                 count[a.target[0]] = count.get(a.target[0], 0) + 1
         h = self.home()
-        wr = self.warm_room()
+        wr = self.warm_room() if self.warm else None      # warm: the cap there is WARM_CAP
         ok = [i for i in self.finished() if i != h and i != wr and count.get(i, 0) < C.PILE_CAP]
         return min(ok, key=lambda i: (n.rooms[i - 1]["path"], i)) if ok else None
 

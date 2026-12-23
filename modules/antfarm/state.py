@@ -160,6 +160,7 @@ def colony_to_dict(c):
             "rain_plug": c.rain_plug, "plug_hold": c.plug_hold, "plugs": c.plugs,
             "shelters": c.shelters,
             "room_fails": c.room_fails, "pupae_moved": c.pupae_moved, "room_acc": c.room_acc,
+            "warm": c.warm, "home_moves": c.home_moves, "brood_carried": c.brood_carried,
             "number": c.number, "peak": c.peak, "start_t": c.start_t, "t": c.t,
             "rng": [s[0], list(s[1]), s[2]]}
 
@@ -246,6 +247,11 @@ def colony_from_dict(d, world):
     c.refuse_rev = 0
     c.room_fails = d.get("room_fails", 0)
     c.pupae_moved = d.get("pupae_moved", 0)
+    c.warm = d.get("warm", False)
+    c.home_moves = d.get("home_moves", 0)
+    c.brood_carried = d.get("brood_carried", 0)
+    c.home_acc = 0.0
+    c.home_wait = 0.0
     c.room_acc = d.get("room_acc", 0.0)
     c.grow_cache = new_grow_cache()       # rebuilt from the cells, marks start empty
     c.number = d.get("number", 1)
@@ -316,11 +322,11 @@ NOT_COORD = {
     "queen": ("phase", "side", "winged", "wing_frame", "extra", "delay", "t", "task_speed",
               "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause",
               "walk_at"),
-    "nest": ("side", "shift", "dug", "opened", "rooms"),
+    "nest": ("side", "shift", "dug", "opened", "rooms", "home", "home_to"),
     "room": ("kind", "side", "path", "done", "tunnel", "shape", "half", "target"),
     "item": ("kind", "t", "dumped", "dir", "small", "queen"),
     "food": ("kind", "left", "t", "dropped"),
-    "brood": ("stage", "age", "fed", "pile", "small", "hunger", "neglect"),
+    "brood": ("stage", "age", "fed", "pile", "small", "hunger", "neglect", "up"),
 }
 # Tasks whose worker target is a cell; "carry" has (column, -1); "move" has (index, -1);
 # a target left over from an earlier task is not read before the task sets it again.

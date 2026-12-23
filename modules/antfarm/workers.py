@@ -402,7 +402,8 @@ def _take_brood(a, col):
                     dest = wr
                     break
     elif wr is not None:
-        pool = [b for b in col.brood if b["stage"] == "pupa" and B.pile_of(b, nest) == wr]
+        pool = [b for b in col.brood if b["stage"] == "pupa" and b.get("up")
+                and B.pile_of(b, nest) == wr]
         if pool:
             dest = col.pupa_target()
             if dest is None:
@@ -412,6 +413,10 @@ def _take_brood(a, col):
     b = max(pool, key=lambda b: b["age"])
     col.brood.remove(b)
     col.brood_rev += 1
+    if dest == wr and up:
+        b["up"] = True          # brought up by warmth: goes down again when it ends
+    else:
+        b.pop("up", None)
     a.held = b
     a.carrying = "brood"
     a.target = (dest, -1)
