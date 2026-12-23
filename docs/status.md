@@ -18,7 +18,7 @@ Open minors: draw2 noise in block 1, beetle turns same-way ants, no in-world cre
 ## Next
 
 1. Phase 11 block 6 (traits for exits, climbing, pantry, chambers) is built and reviewed (round 1, no blocking findings; CI 51421764395 and nests run 51421272846 passed with `JACCARD_MAX` 0.5). Block 7 (colony traits: laying pace, scout share, trip length, keen share; lifecycle levels rule 30 percent) planned: `docs/plans/phase-11-block-7.md`, next `/build`. It is the last block of phase 11.
-2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Phase 12 only when the owner asks.
+2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Phase 12 (small animations, owner 2026-12-23) only when the owner asks; threats are now phase 13.
 
 ## Open owner decisions
 

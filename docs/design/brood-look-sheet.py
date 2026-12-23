@@ -117,6 +117,14 @@ def current(items, floor, top):
     return B.pile_layout(items, nest)
 
 
+def mid_rest(surf, x, sw):
+    """Where an item of width sw at x comes to rest: on the highest point under its middle
+    half, so its centre always sits on something and only its ends may hang over."""
+    a = x + sw // 4
+    b = max(a + 1, x + sw - sw // 4)
+    return min(surf[c] for c in range(a, b))
+
+
 def settle(groups, floor, top, rng, reach=11):
     """Drop each item at a random x around its group's centre; it rests on whatever is
     highest under it (floor or brood already there), sinking 1 px into soft brood.
@@ -138,15 +146,15 @@ def settle(groups, floor, top, rng, reach=11):
                 x = max(lo, min(hi - sw, x))
                 # slide: roll off a high spot towards the lower side, like sand
                 for _ in range(16):
-                    here = min(surf[c] for c in range(x, x + sw))
-                    left = min(surf[c] for c in range(x - 1, x - 1 + sw)) if x - 1 >= lo else -1
-                    right = min(surf[c] for c in range(x + 1, x + 1 + sw)) if x + sw + 1 <= hi else -1
+                    here = mid_rest(surf, x, sw)
+                    left = mid_rest(surf, x - 1, sw) if x - 1 >= lo else -1
+                    right = mid_rest(surf, x + 1, sw) if x + sw + 1 <= hi else -1
                     if max(left, right) >= here + 2:
                         x += -1 if left > right or (left == right and rng.random() < 0.5) else 1
                     else:
                         break
                 cols = range(x, x + sw)
-                rest = min(surf[c] for c in cols)
+                rest = mid_rest(surf, x, sw)
                 soft = 1 if rest < max(surf[c] for c in cols) or rng.random() < 0.5 else 0
                 t = rest - sh + soft
                 if best is None or t > best[1]:

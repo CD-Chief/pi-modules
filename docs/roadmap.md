@@ -180,7 +180,7 @@ Goal: trees, aphids, creatures and wind on the wide surface of phase 8.
   - Climbing (in block 2): stems, blades, trunks and branches are walkable for an ant that chooses to climb (a searching forager, an ant going to aphids), with sprites facing up and down. An ant can stand on a blade or a branch and come back down. Climbing is rare, mostly exploring foragers; whatever is up a blade or tree is found by an ant that climbs and meets it (owner, 2026-12-09).
   - Climbing joins aphids (owner, 2026-12-09): with nothing up the grass to find yet, climbing on its own shows little. Climbing comes with the aphids block, kept rare; a climb camera shot only if climbs are rare enough.
 - Passing creatures (block 3): now and then a beetle, springtail, ladybird or woodlouse crosses the surface; some can become prey. Threats stay in phase 12.
-- Built (blocks 1 to 4), phase check block 5; personality blocks 6 and 7 (owner, 2026-12-23); merge waits for the owner.
+- Built (blocks 1 to 4), phase check block 5; personality blocks 6 and 7, brood look block 8 (owner, 2026-12-23); merge waits for the owner.
 - Wind (block 4): grass and leaves sway with the weather's wind (phase 7), and leaves and seeds blow across the surface.
 - Load: the farm is already above the 10 percent CPU target in rain (16 to 18 percent measured 2026-12-09). Every block measures CPU, draw and tick time, and RSS on a headless run against today's numbers, and the phase must not make the farm heavier. Moving things (sway, leaves, creatures) use cached frames and update only near the camera.
 
@@ -196,9 +196,26 @@ Goal: trees, aphids, creatures and wind on the wide surface of phase 8.
   - Block 7 built (2026-12-23), colony traits (balance: live-save check and CI lifecycle): growth pace (queen laying rate within safe bounds), forage boldness (scout share, trip length), dig eagerness. The lifecycle judge's levels rule loosened (owner): halves may differ up to 30 percent; mean, peak, hunger deaths and dead larvae rules stay.
   - Traits shown nowhere on screen; printed in `farm.log` at start and by a small `tools/traits.py <save>`.
   - Owner answers, 2026-12-23: wind load accepted as it is (CPU 11.3 to 12.7 percent of one core; the 10 percent rule was relative); climbing kept (16 percent of trips is fine); lifecycle levels rule loosened as above.
+- Brood look (block 8, owner, 2026-12-23; look approved, `docs/design/brood-look.png`, option D, drawn by `docs/design/brood-look-sheet.py`): today's packed rows and the pupa pyramid look too orderly, and the cocoon sprite reads as a brick.
+  - Low heaps like the food heap: one heap on the flattest stretch of the chamber floor, pupae in the middle, larvae beside, eggs in a small clump at one end; about 1 in 7 larvae lies on its own where a nurse set it down. Pupa rooms: one low loose heap.
+  - Nothing deeper than an ant on the floor can reach (7 px, a worker's height); every item rests with its middle on the floor or on brood below, only its ends may hang over (nothing floats). Items settle by a drop and roll rule (roll off a high spot to the lower side).
+  - Varied cocoons: six shapes (today's, plump, long, young without the dark tip, tilted up, tilted down), either way round, a few silk shades; larvae face either way. Each item keeps its shape, side, shade and spot until a nurse moves it (no jitter); the carried cocoon keeps its look.
+  - A little life: larvae lift their heads and wriggle now and then (more when hungry, settle when fed); a cocoon twitches when a nurse passes or picks a neighbour up, very rarely on its own. A few at a time, two-frame swaps.
 Done when: trees stand on the surface with roots; ants climb to aphids and milk them; creatures and blowing leaves show up now and then; the lifecycle and soak checks still pass; CPU and memory no higher than before.
 
-## Phase 12: Threats, alarm and defence
+## Phase 12: Small animations (owner, 2026-12-23)
+
+Goal: small animations for everything, so the farm looks alive close up. Each block starts with a moving demo (HTML, about 15 fps) for the owner to approve.
+
+- Workers: antennae waving while standing, self-cleaning (front legs over the antennae, a head rub), grooming each other, settling low when resting, jaws working when digging or feeding a nestmate.
+- Queen: self-cleaning, the gaster pulsing when she lays, a tender grooming her.
+- Brood: a new adult working its way out of its cocoon, a nurse pulling at the silk (block 8 of phase 11 brings the wriggle and twitch).
+- Surface: aphids shifting their legs, the ladybird flicking its wing cases, beetle and woodlouse antennae.
+- Cost: short frame swaps on cached sprites, only near the camera, a few at once; every block measures CPU, draw and RSS (perf tool) against the phase start.
+
+Done when: idle, cleaning and grooming animations show on workers and the queen, a callow emerges from its cocoon, surface creatures and aphids move a little; CPU and draw time within 10 percent of the phase start.
+
+## Phase 13: Threats, alarm and defence
 
 Goal: rare attacks, panic and defence.
 
