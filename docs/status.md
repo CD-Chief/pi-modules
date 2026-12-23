@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 10 block 1 built; phase 9 block 3 done at the review limit, three rounds).
+Updated 2026-12-23 (phase 10 block 2 planned; block 1 done; phase 9 block 3 done at the review limit, three rounds).
 
 ## Where we are
 
@@ -52,7 +52,8 @@ World 1200x360 drawn by view, true-scale grass, food across the surface with a g
 - Block 1 built (steps 1 to 5, decisions.md): overlap fix, grown chambers (`grow_faces`, `grow_dug`, `grow_finish`, `GROW_EXP` 4), diggers grow the room, crowd with the room being dug counted, `ROOM_ANT` 16, `ROOM_MAX` 10, `ROOM_PATH_MAX` 220, stats `crowd`, `room_grow`, room save keys. Live-save check against 9d10295: no hunger deaths, hunger 0.0826 / 0.0828, larvae the same, a 433-cell hall dug (room cells 730 to 1040), tick mean 3.3 to 8.8 ms over the run (nav rebuilds per dig, about 12 ms while the room is dug); perf flat. Not run: the three new-world screenshot runs (too long for the Pi). Pushed to `dev`; CI push run 51227904494. Next: review.
 - Block 1 review round 1 (`docs/plans/phase-10-block-1-review.md`): fix the findings. CI run 51227937590: 3 failed, 931 passed. Blocking: `chamber_cells` counts open tunnel cells in the seed rows as chamber (a `beside` room's floor, near end and rest spots land in its tunnel; `test_rest_spread.py`); `test_finished_grown_room_works_as_a_pile` fixture reads the colony's own room (index); `test_trails.py` pinned seed 5 now peaks at the door.
 - Block 1 round 1 fixed (9fd9a80, Fixes in the review file): chamber box in the tunnel rows, test fixture, trail seed 7.
-- Block 1 review round 2: no blocking findings. CI run 51232102955 passed. Block done; minor left: the three new-world screenshot runs (seeds 1 to 3) not run. Next: phase 10 block 2.
+- Block 1 review round 2: no blocking findings. CI run 51232102955 passed. Block done; minor left: the three new-world screenshot runs (seeds 1 to 3) not run.
+- Block 2 planned (`docs/plans/phase-10-block-2.md`): the queen's pile becomes `nest.home`, she moves to a deeper hall at 20 workers and nurses carry her eggs and larvae after her; a warmth switch (Open-Meteo `temperature_2m` and the sun, simulated offline) sends pupae and larvae up to the shallowest gallery and back; nurses feed at the larva's pile. Live-save check in step 6. No new look (approved sprites). Next: build.
 
 ## Next
 
@@ -66,7 +67,7 @@ Save file format stays 1 and adds no keys in phase 8 block 1; a world saved by i
 
 ## Open owner decisions
 
-All in `docs/owner-review.md`. Provisional (overnight): phase 9 fix 4, two tries at most and the nurse stimulus as the lever; try 1 failed the halves (29 percent) and the safety limit (121). Phase 9 block 3: the carrier feeds prey itself, tender counts, queen walk timing, early pupa room, heap rows. Phase 10 block 1: chamber sizes, gallery depth, crowding levels, `ROOM_ANT` 16, `ROOM_MAX` 10, `ROOM_PATH_MAX` 220, `GROW_EXP` 4.
+All in `docs/owner-review.md`. Provisional (overnight): phase 9 fix 4, two tries at most and the nurse stimulus as the lever; try 1 failed the halves (29 percent) and the safety limit (121). Phase 9 block 3: the carrier feeds prey itself, tender counts, queen walk timing, early pupa room, heap rows. Phase 10 block 1: chamber sizes, gallery depth, crowding levels, `ROOM_ANT` 16, `ROOM_MAX` 10, `ROOM_PATH_MAX` 220, `GROW_EXP` 4. Phase 10 block 2: queen move at 20 workers to a hall 15 rows deeper, warm at 20 degrees and sun 0.5 (cool under 15 or sun 0.15), warm gallery within 45 rows, 12 items, offline temperature model.
 
 Phase 10 block 1 adds room keys `seed`, `shape`, `half`, `target`, `near_y`, `far_y` (read by absence; old rooms have none); not on `main` yet.
 

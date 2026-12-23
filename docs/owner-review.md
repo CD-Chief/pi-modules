@@ -424,3 +424,13 @@ Logs: `.run-block/logs/overnight-20261208-2249` (git-ignored). Not run: the full
 - Work to change later: one value.
 - Demo: `docs/design/phase-10.png` (look B). Live nest shot: `.screenshots/phase-10-block-1/live-zoom2.png`. Provisional (overnight).
 - Also provisional: the three new-world screenshot runs of step 6 were not run (long runs on the Pi); the live-save check and one live screenshot stand in. To see the seeds on the device or on CI-free time: `SDL_VIDEODRIVER=dummy python3 main.py --seed 1 --new-world --persist --ticks 1000000 --speed 1000 --test-workers 50 --data-dir <scratch dir>` then `--screenshot`.
+
+## Plan phase 10 block 2 (`docs/plans/phase-10-block-2.md`), 2026-12-23
+
+- Question: the numbers your 2026-12-09, 11 and 22 rules leave open: when the queen moves deeper and how deep, what counts as warm and sunny, which chamber is the warm one and how much brood goes up, and how the temperature is made up offline.
+- Options seen: queen moves at a worker count (15, 20, 30) or when a hall is dug at all; warm by temperature alone, by sun alone, or both; brood up to the shallowest gallery or to any room near the surface; eggs moved too or kept with the queen; offline temperature from a month table with a day curve, or a fixed 18 degrees.
+- Chosen: the move at 20 workers to a finished hall at least 15 rows deeper than her pile (the deepest such hall), a 10 minute walk limit and a retry after a sim day; warm at 20 degrees or more with sun 0.5 or more (daylight times clear sky), cool below 15 degrees or sun under 0.15, unchanged in between; warm room the shallowest finished gallery within 45 rows of the surface, at most 12 items, pupae first, then larvae, eggs stay with the queen; nurses carry 3 items at a time at most; offline temperature from a mid-latitude month table (2 to 19 degrees), a 5 degree day swing (low 05:00, high 15:00), a seeded daily offset of up to 3 degrees, 3 degrees colder in rain. Why: both rules, as the owner put it ("warm sunny days"), and every number is one config line.
+- Source check: daily brood moves by temperature are shown for Camponotus mus (Roces and Nunez); for Lasius niger only that underground nesters regulate by moving brood. The daily cycle is a liberty taken on the owner's rule.
+- Files: `runner/openmeteo.py`, `modules/antfarm/weather.py`, `colony.py`, `workers.py`, `brood.py`, `nest.py`, `state.py`, `config.py`, `__init__.py`.
+- Work to change later: small; every number is one config line. A soil temperature by depth would be about one step.
+- Demo: none (no new look; the approved sprites of `docs/design/phase-10.png` and `docs/design/phase-9-block-3.png`). Provisional (overnight).
