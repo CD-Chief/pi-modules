@@ -110,6 +110,10 @@ None in phase 10. After the review: phase 10 done, merge waits for the owner; th
 
 ## Next steps
 
+Review done (round 2): no blocking findings. Phase 10 is done; the merge to `main` waits for the owner. Open owner decisions: the judge loosened to Jaccard 0.6 (`docs/owner-review.md`), the phase 9 lifecycle "levels off" rule.
+
+Next block: phase 11 block 1 (shrubs with roots).
+
 ```
 /clear
 ```
@@ -117,11 +121,8 @@ None in phase 10. After the review: phase 10 done, merge waits for the owner; th
 /model opus
 ```
 ```
-/review-block docs/plans/phase-10-block-7.md
+/plan-next 11
 ```
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-10-block-7.md -OpusEffort medium
-```
-```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-10-block-7.md -OpusEffort medium > .run-block/block-7.log 2>&1 &
+pwsh scripts/run-block.ps1 docs/plans/phase-11-block-1.md -OpusEffort medium
 ```

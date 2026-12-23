@@ -21,3 +21,18 @@ Verdict: fix the findings above
 2. fixed in the judge, provisional: `JACCARD_MAX` 0.6, finer room signature, `JACCARD_LOW` 0.3; nest growth unchanged and written up in `docs/owner-review.md` (growth jitter left to the owner).
 3. fixed: spurs and backfills read from the saved colony.
 4. fixed: the soak job runs on dispatch only with `job=soak`.
+
+## Round 2, 2026-12-23, against main...HEAD (67a73a7)
+1. [minor] docs/plans/phase-10-block-7.md, the owner-facing result: the judge now passes by loosening `JACCARD_MAX` 0.5 to 0.6 (worlds 1 and 2 overlap 0.55) and by the `JACCARD_LOW` rule, not by more nest variety. This is recorded as provisional in `docs/owner-review.md` and `docs/decisions.md`, as the round 1 finding allowed; the owner decides whether seeded site jitter (a block of its own) is wanted. Not a defect.
+2. [minor] .github/workflows/checks.yml, job `nests`: `job=nests` was not dispatched again after the fix, so the fixed shot step has not run on CI. Checked on the Pi instead (see below); a re-dispatch is only for the owner's look at the three shots.
+
+Verdict: No blocking findings
+
+### Checked and fine
+- CI push run 51285594365 (the fix commit 67a73a7): passed, all 4 test jobs. No `nests` dispatch exists for this commit, so the real worlds were judged from the round 1 artifacts (run 51279640270, the nest.json of seeds 1 to 3) with the fixed `tools/nests.py judge`: PASS workers [60, 60, 60], PASS irregular (fill 0.70, 0.67, 0.71), PASS different (1v2 0.55 differs, 1v3 0.16, 2v3 0.16 differs), PASS grows (room cells x2.9 to x3.1); exit 0.
+- Fix 1 (camera): on the Pi, a 3000-tick world measured; `tools/nests.py camera` printed one line `1,871,359` (no banner, frame pixels), `main.py --camera "$(...)" --screenshot` ran and the shot shows the founding entrance in the middle of the frame at the surface. `test_camera_is_one_line_in_frame_pixels` parses it with `main.parse_args`. pyflakes clean; `tests/test_nests_tool.py` 13 passed.
+- Fix 2 (judge): signature includes heights, `JACCARD_LOW` rule, new tests cover both sides of it; decision and owner-review entries written, marked provisional.
+- Fix 3: `spurs` read from the saved colony's done spurs, `backfills` from `colony.backfills` (measure runs on the smoke world: spurs 0, backfills 0 there as expected for a 0.3 day world).
+- Fix 4: the soak job runs on dispatch only for `job=soak`.
+- Lifecycle run 51279644889 (round 1): failed only the known "levels off" rule, the open phase 9 owner decision; soak run 51279650172 passed. Neither is a finding of this block.
+- No em dashes, no attribution lines in the fix commit's docs.
