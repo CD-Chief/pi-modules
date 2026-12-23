@@ -862,7 +862,7 @@ class Renderer:
         if skey != self.store_key:
             self.store_key = skey
             self.store_blits = [(bank.store_sprite(k, self.light), (left, top))
-                                for k, left, top in store_layout(col.nest, n, pan)] if n else []
+                                for k, left, top in store_layout(col.nest, n, pan, col.traits["pantry_base"])] if n else []
         out.extend(self.store_blits)
         key = (col.brood_rev, len(col.brood), self.light)
         if key != self.pile_key:

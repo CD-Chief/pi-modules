@@ -293,3 +293,14 @@ def test_render_redraws_when_pantry_finishes(monkeypatch):
     assert r.store_key[:2] == (C.PANTRY_PELLETS, col.pantry())
     assert r.store_key != key
     pygame.quit()
+
+
+def test_pantry_base_trait_caps_heap(monkeypatch):
+    w, col, i = pantry_colony(monkeypatch)
+    col.traits["pantry_base"] = 4
+    col.food = C.FOOD_MAX
+    assert FD.store_view(col)[0] == 10
+    heap = FD.store_layout(col.nest, 10, i, 4)
+    assert 0 < len(heap) <= 10
+    bottom = max(t for _, _, t in heap)
+    assert sum(1 for _, _, t in heap if t == bottom) <= 4

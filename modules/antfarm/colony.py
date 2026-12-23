@@ -842,7 +842,7 @@ class Colony:
                     for b in self.brood):
                 return self.spur_check() or changed
             small = True
-        site = RM.plan_room(w, n, self.rng, small, pantry)
+        site = RM.plan_room(w, n, self.rng, small, pantry, self.traits)
         if site is None:
             self.room_fails += 1
             return changed

@@ -6,6 +6,7 @@ cells are the tunnel (from its start outward) then the chamber, as (x, y) tuples
 import math
 
 from . import config as C
+from . import traits as TR
 from . import world as W
 from .nest import diggable
 
@@ -138,15 +139,17 @@ def _seed_blob(edge, yl, s):
     return [(edge + s * i, yl - j) for j in range(sh) for i in range(sw)]
 
 
-def _grown(world, kind, tun, edge, s, yl, rng, parent_path, tunnel_path, small, pantry=False):
+def _grown(world, kind, tun, edge, s, yl, rng, parent_path, tunnel_path, small, pantry=False,
+           traits=None):
     """A site whose chamber is only the seed blob; diggers grow the rest (grow_faces)."""
     blob = _seed_blob(edge, yl, s)
     site = _site(kind, tun, blob, s, edge, C.GROW_SEED[0], yl, 0)
+    tr = traits or TR.base()
     sx = edge + s * (C.GROW_SEED[0] // 2)
     sy = yl - C.GROW_SEED[1] // 2
-    gallery = sy - world.surface[min(max(sx, 0), C.GRID_W - 1)] < C.GALLERY_DEPTH
+    gallery = sy - world.surface[min(max(sx, 0), C.GRID_W - 1)] < tr["gallery_depth"]
     if pantry:
-        hw, hh = C.PANTRY_HALF
+        hw, hh = tr["pantry_hw"], C.PANTRY_HALF[1]
         target = int(0.9 * math.pi * hw * hh)
     elif small:
         hw, hh = C.SMALL_HALF
@@ -156,12 +159,12 @@ def _grown(world, kind, tun, edge, s, yl, rng, parent_path, tunnel_path, small, 
         hw, hh = rng.uniform(wlo, whi), rng.uniform(hlo, hhi)
         target = int(0.9 * math.pi * hw * hh)
     site.update({"seed": (sx, sy), "shape": "pantry" if pantry else ("gallery" if gallery else "hall"),
-                 "half": [hw, hh], "target": target,
+                 "half": [hw, hh], "target": target, "exp": tr["grow_exp"],
                  "path": parent_path + tunnel_path + int(hw)})
     return site
 
 
-def candidate(parent, kind, rng, small=False, world=None, pantry=False):
+def candidate(parent, kind, rng, small=False, world=None, pantry=False, traits=None):
     """A planned tunnel and seed blob. world gives the surface for gallery or hall."""
     if world is None:
         world = _FLAT
@@ -173,7 +176,7 @@ def candidate(parent, kind, rng, small=False, world=None, pantry=False):
         t = tunnel(parent["far"] - d * (tw - 1), fy - 1, d, rows, slant, world)
         ex = (max if d > 0 else min)(c[0] for c in t)
         yl = max(c[1] for c in t)
-        return _grown(world, kind, t, ex, -d, yl, rng, parent["path"], rows, small, pantry)
+        return _grown(world, kind, t, ex, -d, yl, rng, parent["path"], rows, small, pantry, traits)
     if kind == "branch":         # down from the near end, the chamber runs either way
         d = -parent["side"]
         ny = parent.get("near_y", parent["floor_y"])
@@ -184,14 +187,14 @@ def candidate(parent, kind, rng, small=False, world=None, pantry=False):
         s2 = rng.choice((1, -1))
         edge = ex if s2 == d else ex - d * (tw - 1)
         base = parent["path"] - abs(parent["far"] - parent["near"])
-        return _grown(world, kind, t, edge, s2, yl, rng, base, rows, small, pantry)
+        return _grown(world, kind, t, edge, s2, yl, rng, base, rows, small, pantry, traits)
     d = parent["side"]            # beside: a level tunnel out of the far end
     ln = rng.randint(*C.ROOM_BESIDE)
     yf = fy + rng.randint(*C.ROOM_BESIDE_DROP)
     t = [(parent["far"] + d * i, fy - j) for i in range(1, ln) for j in range(tw)]
     ex = parent["far"] + d * ln
     t += [(ex, y) for y in range(min(fy, yf) - tw + 1, max(fy, yf) + 1)]
-    return _grown(world, kind, t, ex, d, max(c[1] for c in t), rng, parent["path"], ln, small, pantry)
+    return _grown(world, kind, t, ex, d, max(c[1] for c in t), rng, parent["path"], ln, small, pantry, traits)
 
 
 class _Flat:
@@ -205,14 +208,14 @@ def parents(nest):
     return [founding(nest)] + [r for r in nest.rooms if r["done"]]
 
 
-def candidates(world, nest, rng, small=False, pantry=False):
+def candidates(world, nest, rng, small=False, pantry=False, traits=None):
     ps = parents(nest)
     weights = [C.ROOM_KINDS[k] for k in KINDS]
     out = []
     for _ in range(C.ROOM_TRIES):
         p = rng.choice(ps)
         kind = rng.choices(KINDS, weights)[0]
-        out.append(candidate(p, kind, rng, small, world, pantry))
+        out.append(candidate(p, kind, rng, small, world, pantry, traits))
     return out
 
 
@@ -276,10 +279,10 @@ def valid(world, nest, site):
     return True
 
 
-def plan_room(world, nest, rng, small=False, pantry=False):
+def plan_room(world, nest, rng, small=False, pantry=False, traits=None):
     """A random valid candidate (small: the pupa room; pantry: the one with the shortest
     path, first on a tie), or None."""
-    ok = [s for s in candidates(world, nest, rng, small, pantry) if valid(world, nest, s)]
+    ok = [s for s in candidates(world, nest, rng, small, pantry, traits) if valid(world, nest, s)]
     if pantry:
         return min(ok, key=lambda s: s["path"]) if ok else None
     return rng.choice(ok) if ok else None
@@ -379,7 +382,7 @@ def grow_weight(site, x, y, own, marks, world=None):
             if c in own:
                 nb += 1
     soft = 1.0 if world is None else 1.0 + C.HARD_GROW * world.hard(x, y)
-    return (1.0 + C.GROW_LOBE * m * m) * nb / ((1.0 + d ** C.GROW_EXP) * soft)
+    return (1.0 + C.GROW_LOBE * m * m) * nb / ((1.0 + d ** site.get("exp", C.GROW_EXP)) * soft)
 
 
 def new_cache():

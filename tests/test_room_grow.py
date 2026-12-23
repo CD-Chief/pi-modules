@@ -157,3 +157,30 @@ def test_finish_floor_and_far_row():
     # a child tunnel starts on an open floor cell
     child = RM.candidate(s, "chain", random.Random(5), world=w)
     assert child["cells"][0][1] == s["far_y"] - 1
+
+
+def test_site_carries_trait_exp_and_old_site_grows_as_before():
+    from modules.antfarm import traits as TR
+    w, n = founded(1)
+    t = dict(TR.base(), grow_exp=4.7, pantry_hw=10)
+    rng = random.Random(3)
+    s = RM.candidate(RM.founding(n), "chain", rng, False, w, True, t)
+    assert s["exp"] == 4.7 and s["half"][0] == 10
+    old = {k: v for k, v in s.items() if k != "exp"}
+    new = dict(s, exp=C.GROW_EXP)
+    args = (7, 9, set(), {})
+    assert RM.grow_weight(old, *args) == RM.grow_weight(new, *args)
+
+
+def test_gallery_depth_trait_turns_hall_into_gallery():
+    from modules.antfarm import traits as TR
+    w, n = founded(1)
+    parent = RM.founding(n)
+    parent = dict(parent, floor_y=parent["floor_y"] + 40, path=40)
+    parent["far_y"] = parent["floor_y"]
+    shapes = {}
+    for depth in (30, 200):
+        s = RM.candidate(parent, "chain", random.Random(5), False, w, False,
+                         dict(TR.base(), gallery_depth=depth))
+        shapes[depth] = s["shape"]
+    assert shapes == {30: "hall", 200: "gallery"}

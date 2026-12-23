@@ -197,10 +197,11 @@ def store_count(food, cap=C.STORE_PELLETS):
 def store_view(col):
     """(pellet count, pantry index) of the store heap: the pantry heap once it is finished."""
     i = col.pantry() if col.nest is not None else 0
-    return store_count(col.food, C.PANTRY_PELLETS if i else C.STORE_PELLETS), i
+    b = col.traits["pantry_base"]
+    return store_count(col.food, b * (b + 1) // 2 if i else C.STORE_PELLETS), i
 
 
-def _pantry_layout(nest, n, i):
+def _pantry_layout(nest, n, i, pb=None):
     """The pantry heap: a pyramid centred on the middle of the longest flat run of the
     floor (nearest the floor's mean x on a tie). The rooms are ragged, so the base holds as
     many pellets as the run fits (at most PANTRY_ROWS[0]) and each row above is one
@@ -223,7 +224,7 @@ def _pantry_layout(nest, n, i):
                 best = (key, y, x, hi)
     _, y, lo, hi = best
     centre = lo + hi + 1                  # twice the run's middle, in px (2 px a cell)
-    base = max(1, min(C.PANTRY_ROWS[0], (2 * (hi - lo + 1) - STORE_W["S"]) // C.STORE_STEP + 1))
+    base = max(1, min(pb or C.PANTRY_ROWS[0], (2 * (hi - lo + 1) - STORE_W["S"]) // C.STORE_STEP + 1))
     limit = 2 * chamber_top(nest, i)
     bottom = 2 * y + 2
     out = []
@@ -246,13 +247,13 @@ def _pantry_layout(nest, n, i):
     return out
 
 
-def store_layout(nest, n, i=0):
+def store_layout(nest, n, i=0, pb=None):
     """[(kind, left, top)] in screen pixels for n pellets: rows of STORE_ROWS from the near
     end of the founding chamber floor (the end opposite the brood pile), bottom row first.
     Rows that do not fit the floor or the chamber are cut, from the top. i a finished
     pantry: its own pyramid heap instead."""
     if i:
-        return _pantry_layout(nest, n, i)
+        return _pantry_layout(nest, n, i, pb)
     floor, side = pile_floor(nest, 0)
     nx, ny = min(floor, key=lambda c: c[0] * side)
     xs = [c[0] for c in floor]
