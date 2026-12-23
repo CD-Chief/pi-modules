@@ -114,14 +114,8 @@ None in phase 10. After the review: phase 10 done, merge waits for the owner; th
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-10-block-7.md
-```
-```
-pwsh scripts/run-block.ps1 docs/plans/phase-10-block-7.md -OpusEffort medium
-```
-```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-10-block-7.md -OpusEffort medium > .run-block/block-7.log 2>&1 &
+/review-block docs/plans/phase-10-block-7.md
 ```
