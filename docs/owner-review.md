@@ -738,3 +738,11 @@ Logs: `.run-block/logs/overnight-20261222-2243` (git-ignored). Full suite: CI on
 - Files: `modules/antfarm/traits.py` (new), `config.py`, `colony.py`, `state.py`, `__init__.py`, `rooms.py`, `workers.py`, `food.py`, `tools/traits.py` (new), `tools/nests.py`, `tests/conftest.py`, `tests/test_traits.py` (new), `tests/test_exits.py`, `tests/test_climb.py`, `tests/test_room_grow.py`, `tests/test_pantry.py`.
 - Work to change later: ranges are one config line each; turning traits off is `TRAITS_ON = False`; a trait dropped later is one key in `traits.py`.
 - Demo: none (no new look). Provisional (overnight).
+
+## Build phase 11 block 6 (`docs/plans/phase-11-block-6.md`), 2026-12-23
+
+- Question: how a loaded save tells "rolled on load" from "saved" for the log line, and how tests that turned climbing off keep doing so.
+- Options seen: a transient attribute on the colony (`traits_saved`, not saved) or a saved flag; tests patch a config constant or the colony's trait.
+- Chosen: a transient `traits_saved` attribute; tests set `col.traits["climb_p"] = 0.0`. Nothing new on screen.
+- Files: `modules/antfarm/state.py`, `__init__.py`, `tests/test_forage.py`, `tests/test_keen.py`.
+- Work to change later: small. Provisional (overnight). No demo.

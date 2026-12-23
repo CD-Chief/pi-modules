@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
 
-Updated 2026-12-23 (phase 11 block 6 planned).
+Updated 2026-12-23 (phase 11 block 6 built).
 
 ## Where we are
 
@@ -17,7 +17,7 @@ Open minors: draw2 noise in block 1, climbs 16 percent of trips (limit 10), beet
 
 ## Next
 
-1. Phase 11 block 6, nest and surface traits: planned, `docs/plans/phase-11-block-6.md`; build it. Then block 7 (colony traits, lifecycle rule).
+1. Phase 11 block 6 (traits for exits, climbing, pantry, chambers) is built: `/review-block docs/plans/phase-11-block-6.md`. Nests run (dispatched, judge `JACCARD_MAX` 0.5): 51421272846. Feature run on a copy of the live save: traits rolled on load and kept, 2 exits already open (decisions.md). Then block 7 (colony traits, lifecycle rule).
 2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Phase 12 only when the owner asks.
 
 ## Open owner decisions
@@ -29,5 +29,7 @@ Open minors: draw2 noise in block 1, climbs 16 percent of trips (limit 10), beet
 - Phase 10 block 7 fix 1 (provisional, overnight): nests judge `JACCARD_MAX` 0.6 and a finer signature instead of more nest variety; see `docs/owner-review.md`.
 
 All in `docs/owner-review.md` (older phase 9 and 10 choices too).
+
+Saved data this block: colony key `traits` (additive), room site key `exp`, not on `main` yet.
 
 Saved data: format 1, additive keys only, read with defaults; fields by block in `docs/decisions.md`; phase 9 to 11 keys are not on `main` yet.
