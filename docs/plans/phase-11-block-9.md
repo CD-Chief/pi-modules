@@ -153,20 +153,20 @@ None planned in phase 11 after this one. Merging phases 10 to 12 waits for the o
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/fix docs/plans/phase-11-block-9-review.md
+/review-block docs/plans/phase-11-block-9.md
 ```
 
 Or unattended, in the terminal:
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-11-block-9.md -From fix -OpusEffort medium
+pwsh scripts/run-block.ps1 docs/plans/phase-11-block-9.md -From review -OpusEffort medium
 ```
 
 Detached, no questions:
 
 ```
-setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-11-block-9.md -From fix -OpusEffort medium -NoQuestions > .run-block/phase-11-block-9.log 2>&1 &
+setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-11-block-9.md -From review -OpusEffort medium -NoQuestions > .run-block/phase-11-block-9.log 2>&1 &
 ```
