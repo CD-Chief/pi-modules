@@ -204,3 +204,28 @@ def test_relax_all_marks_mound_only():
     _flat_spoil(w, x0 - 4, x0 + 4)
     col.relax_all()
     assert col.relax_cols == set(range(x0 - 4, x0 + 5))
+
+
+def exit_record(col, x0):
+    """A bare exit at columns x0 .. x0 + TUNNEL_W - 1."""
+    x1 = x0 + C.TUNNEL_W - 1
+    e = {"cells": [], "plug": [], "x0": x0, "x1": x1,
+         "keep": (x0 - C.EXIT_KEEP, x1 + C.EXIT_KEEP), "room": 1, "done": False}
+    col.nest.exits.append(e)
+    return e
+
+
+def test_founding_heap_stays_off_an_exit_in_its_path():
+    w, col = make()
+    n = col.nest
+    s = -n.side
+    e = exit_record(col, n.x0 - 17 if s < 0 else n.x1 + 14)
+    k0, k1 = e["keep"]
+    for _ in range(300):
+        x = col.drop_x(n)
+        col.spawn_grain(x, w.surface[x] - 1, 0)
+        run(col)
+    for x in range(k0 - 3, k1 + 4):
+        d = max(k0 - x, x - k1, 0)
+        rows = n.ground[x] - w.surface[x]
+        assert rows <= (min(C.EXIT_MOUND_H, d) if d else 0), (x, rows)

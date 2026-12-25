@@ -471,6 +471,19 @@ def test_exit_drop_x_rules(monkeypatch):
     assert col.exit_drop_x(e) == e["keep"][1] + 2
 
 
+def test_grain_stays_out_of_the_keep_being_dug():
+    w, col = make()
+    n = col.nest
+    far = n.keep[1] + 60
+    e = add_exit(col, far)
+    k0, k1 = e["keep"]
+    for x in (k0 - 1, k0, k1, k1 + 1):
+        col.spawn_grain(x, w.surface[x] - 1, 0)
+    assert col.grains
+    for g in col.grains:
+        assert not k0 <= g[0] <= k1
+
+
 # ---- step 4: every entrance plugged in a storm
 
 from modules.antfarm import shelter as SH

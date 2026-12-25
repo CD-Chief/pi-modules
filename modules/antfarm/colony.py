@@ -1021,13 +1021,17 @@ class Colony:
 
     def exit_drop_x(self, e):
         """Where spoil of exit e goes: EXIT_MOUND_DIST columns past its keep on a random
-        side, walking outward while the cone there is EXIT_MOUND_H above the old ground."""
+        side, walking outward past every keep, 3 columns beside other entrances' keeps and
+        columns already as high as the cone there."""
         w, nest = self.world, self.nest
         s = self.rng.choice((-1, 1))
         d = self.rng.randint(*C.EXIT_MOUND_DIST)
-        x = e["keep"][0] - d if s < 0 else e["keep"][1] + d
-        while 1 < x < C.GRID_W - 2 and (nest.in_keep(x) or
-                                        nest.ground[x] - w.surface[x] >= C.EXIT_MOUND_H):
+        k0, k1 = e["keep"]
+        x = k0 - d if s < 0 else k1 + d
+        others = [nest.keep] + [o["keep"] for o in nest.exits if o is not e]
+        while 1 < x < C.GRID_W - 2 and (
+                nest.in_keep(x) or any(a - 3 <= x <= b + 3 for a, b in others)
+                or nest.ground[x] - w.surface[x] >= MO.cone(max(k0 - x, x - k1, 0))):
             x += s
         return max(1, min(C.GRID_W - 2, x))
 
@@ -1094,7 +1098,10 @@ class Colony:
         d = self.rng.randint(*C.MOUND_DIST)
         s = -nest.side
         x = nest.x0 - d if s < 0 else nest.x1 + d
-        while 1 < x < C.GRID_W - 2 and nest.ground[x] - w.surface[x] >= C.MOUND_MAX_H:
+        m = C.MOUND_MAX_H            # a full heap with 1 row steps ends before an exit's keep
+        while 1 < x < C.GRID_W - 2 and (
+                nest.ground[x] - w.surface[x] >= m
+                or any(e["keep"][0] - m <= x <= e["keep"][1] + m for e in nest.exits)):
             x += s
         return max(1, min(C.GRID_W - 2, x))
 
@@ -1131,8 +1138,8 @@ class Colony:
         nest, w = self.nest, self.world
         e0, e1 = nest.near_entrance(x)
         s = 1 if x > (e0 + e1) / 2 else -1
-        for gx, gy in ((x + s, y), (x + s, y - 1), (x, y - 1)):
-            if w.in_bounds(gx, gy) and w.material(gx, gy) == W.AIR:
+        for gx, gy in ((x + s, y), (x + s, y - 1), (x, y - 1), (x - s, y), (x - s, y - 1)):
+            if w.in_bounds(gx, gy) and not nest.in_keep(gx) and w.material(gx, gy) == W.AIR:
                 w.set_cell(gx, gy, W.SPOIL, shade)
                 self.grains.append([gx, gy, shade])
                 return True
