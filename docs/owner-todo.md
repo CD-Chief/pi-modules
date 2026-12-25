@@ -199,3 +199,7 @@ Things the owner does by hand.
 ## Phase 12 block 3: device checks
 
 - Surface at zoom 3 or 4: creature legs and idle moves (springtail twitch and crouch, woodlouse and beetle antennae, ladybird lifting its wing cases), aphids shifting a pixel now and then, a honeydew drop under an aphid while an ant strokes them. Tune `APHID_SHIFT_RATE`, `SP_CROUCH_S`, `LB_OPEN_S` in `config.py` if it is too busy or too rare.
+
+## Phase 11 block 9: device checks
+
+- After the farm is updated, at zoom 3 or 4: an extra entrance dug from inside (a wobbly 4-wide climb, a low ring of spoil at the mouth, no knot of ants), and dead-end side tunnels that stay. Storm plugging takes longer on a 4-wide mouth.

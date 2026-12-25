@@ -156,7 +156,10 @@ None planned in phase 11 after this one. Merging phases 10 to 12 waits for the o
 /model sonnet
 ```
 ```
-/build docs/plans/phase-11-block-9.md
+/effort high
+```
+```
+/review-block docs/plans/phase-11-block-9.md
 ```
 
 Or unattended, in the terminal:
