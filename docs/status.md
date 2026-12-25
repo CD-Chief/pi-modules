@@ -8,7 +8,7 @@ Updated 2026-12-25 (phase 11 block 9 review, round 2).
 
 `main` is at 8a6e9bf: phases 1 to 11 block 5 merged (2026-12-23, up to a302f22). Phase 11 blocks 6 to 8 (world traits, brood look) are reviewed on `dev`; their merge waits for the owner.
 
-Live farm: on 4341064 (2026-12-23, phase 12), see `docs/live-farm.md`.
+Live farm: on 051d1fd (2026-12-25, phase 11 block 9; new world from 2026-12-25), see `docs/live-farm.md`.
 
 ## Phase 11 (blocks 1 to 9 done and reviewed; merge waits for the owner)
 
@@ -16,9 +16,9 @@ Shrubs, aphids, creatures, wind, traits, brood look; perf and CI runs in decisio
 
 ## Next
 
-0. Phase 11 block 9 reviewed: round 2 has no blocking findings. CI push run 51810957277 and nests run 51808751615 green; no soak yet on block 9 code.
+0. Phase 13 (following an ant): caption look demo first, for the owner. Phase 11 block 9 reviewed: round 2 has no blocking findings. CI push run 51810957277 and nests run 51808751615 green; no soak yet on block 9 code.
 1. Phase 11 blocks 1 to 8 reviewed (last CI push run 51440146868 green). Open minor: a founding chamber with a full store leaves about 10 px for brood.
-2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Threats are now phase 13.
+2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Roadmap reordered (owner, 2026-12-25): following an ant (13), seasons (14), winged ants and more queens (15), threats (16, no rival colonies), zoom 0.5 last.
 3. Phase 12 blocks 1 to 3: built and reviewed, no blocking findings (CI run 51461730507 green); a phase check on CI before the merge is optional. Minors: keen test passes on the timeout (pre-existing), the block 3 screenshot lacks the aphid cluster.
 
 ## Open owner decisions

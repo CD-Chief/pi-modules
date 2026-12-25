@@ -8,6 +8,8 @@ Renumbered 2026-12-09 (owner): the living surface became phase 8, so threats is 
 
 Renumbered again 2026-12-09 (owner, evening): phase 8 ends after its grass block and fix 3 (food across the surface); food sharing is phase 9, nest digging phase 10, the rest of the living surface (trees, aphids with climbing, creatures, wind) phase 11, threats phase 12, zoom 0.5 last. Plans written before this use the old numbers.
 
+Reordered 2026-12-25 (owner): after phase 12 come following an ant (13), seasons (14), winged ants and more queens (15), threats (16), zoom 0.5 last. Plans written before this call threats phase 13.
+
 Background reading for planning: `docs/research.md` (ant behaviour, open-source sims, drawing ants; unverified, so check a claim before a plan depends on it).
 
 Ground rules for every phase:
@@ -223,11 +225,43 @@ Goal: small animations for everything, so the farm looks alive close up. Each bl
 
 Done when: idle, cleaning and grooming animations show on workers and the queen, a callow emerges from its cocoon, surface creatures and aphids move a little; CPU and draw time within 10 percent of the phase start.
 
-## Phase 13: Threats, alarm and defence
+## Phase 13: Following an ant (owner, 2026-12-25)
+
+Goal: now and then the camera follows one ant for a minute or two and a short caption on screen says what it is doing right now.
+
+- The director picks an ant (a forager on a trip, a digger, a nurse carrying brood) and follows it, then goes back to its usual cuts; touch still takes over.
+- A caption names the job and the step, in plain words (for example "Forager: carrying food home", "Nurse: moving a larva"), and changes when the ant's task changes.
+- Starts with a look demo of the caption (place, size, font, fade) for the owner to approve.
+- Cost: the caption is cached text, redrawn only when it changes.
+
+Done when: the director follows single ants now and then with a caption that tracks the ant's task; CPU and draw time within 10 percent of the phase start.
+
+## Phase 14: Seasons (owner, 2026-12-25)
+
+Goal: a colony year with seasons, so growth comes in yearly waves.
+
+- Seasons run on the colony clock: a colony year (365 colony days) is about 3.7 real days (decided by Claude for the owner, 2026-12-25, from "just continue"). The real calendar was the other choice.
+- In winter the queen stops laying, foragers stay in, the brood rests (check *Lasius niger* overwintering at a source: brood held over as larvae).
+- Weather keeps following the real local weather, but its look follows the colony season: real rain shows as snow in colony winter, plus frost and autumn leaves on the phase 11 trees.
+
+Done when: a long fast-forward run shows the yearly waves and the colony survives its winters; the lifecycle and soak checks pass.
+
+## Phase 15: Winged ants, the mating flight and more queens (owner, 2026-12-25)
+
+Goal: a grown colony raises winged queens and males that fly out on one warm summer day, and some new queens come back as extra queens.
+
+- How it works in life: new winged queens and males leave together and mate in the air with ants of other nests; a mated queen drops, sheds her wings and starts a nest. The old queen mated once and keeps the sperm for life, so she never mates again.
+- In the farm: no other colonies on screen (owner, 2026-12-25). On the flight day males from elsewhere fly in from off screen; our winged queens and males climb out, take off, and mate in the air. Most new queens fly away; a few drop, shed their wings and are taken back into the nest as extra queens, each laying.
+- Several queens: the brood and tenders split between them. *Lasius niger* colonies usually keep one queen, so more than one is a liberty for the display (owner wants several queens).
+- Starts with a look demo (winged queen and male sprites, the take-off, males flying in).
+
+Done when: a grown colony holds a flight in colony summer, some queens come back and lay; the lifecycle and soak checks pass.
+
+## Phase 16: Threats, alarm and defence
 
 Goal: rare attacks, panic and defence.
 
-- Attackers with different behaviour: a hunting spider on the surface, a ground beetle digging in, a raid by rival ants.
+- Attackers with different behaviour: a hunting spider on the surface, a ground beetle digging in. No rival colonies (owner, 2026-12-25).
 - Alarm pheromone released when an ant is attacked; it spreads and fades fast. Ants that sense it switch to alarm mode: fast erratic running, some rush to the attacker, nurses carry brood deeper.
 - Fights and losses; bodies go to the midden.
 - Larger workers for defence: Lasius niger has no true majors (workers vary only a little in size), so this comes with the species switch or as a slightly larger worker class. Owner decision at planning.
@@ -246,14 +280,12 @@ Done when: pinch and the director reach 0.5; CPU, draw time and RSS at 0.5 stay 
 
 ## Later and parked
 
-- Seasons in colony time, and weather by season (owner, 2026-12-11; parked, the alternative to the growth ramp in phase 9 block 2): a colony year (365 colony days, about 3.7 real days) has seasons; in winter the queen stops laying, foragers stay in, and the brood rests, so growth comes in yearly waves. Weather keeps following the real local weather, but its look depends on the colony season, as in Animal Crossing: real rain shows as snow in colony winter, plus season-only touches (frost, autumn leaves with the phase 11 trees). To decide when planned: seasons on the colony clock (fast, every few real days) or on the real calendar (matches outside, but a winter of three real months with no brood). Check *Lasius niger* overwintering (diapause, brood held over as larvae) at a source.
+- Seasons: now phase 14 (owner, 2026-12-25).
 - Owner's camera ideas (phase 3 block 5 planning; the action camera is now phase 4; the wider world is now phase 8): a wider world with sideways scrolling, maybe up for trees; an action camera that follows something interesting or goes where an event is about to happen; moving the camera with a finger.
 - Species switch (for example a species with real majors, such as Camponotus or Pheidole).
 - Module switcher: more modules and a way to switch between them.
 - Queen brain: an optional smarter `decide()` behind the same hook.
 - Founding chamber variety: small random changes per world (chamber width and depth, shaft lean, a lumpy floor). Workers' digging in phase 3 brings the real variety: local digging rules, so each nest grows differently (owner, 2026-12-07).
 - Ideas from Terraria (owner, 2026-12-07; rounded edges by auto-tiling moved to phase 4): a darker back wall in dug space; light fading with depth; water as cells that flow and settle (rain soaking in, flooded tunnels, fits phase 7); trees and plants on the surface with roots in the soil (now phase 8).
-- Ceiling walking: ants walk on tunnel ceilings, with upside-down sprites; allows a ring-shaped mound on both sides of the entrance and a plug just above the chamber (owner, 2026-12-07).
+- Ceiling walking (dropped, owner 2026-12-25: walls are enough): ants walk on tunnel ceilings, with upside-down sprites; allows a ring-shaped mound on both sides of the entrance and a plug just above the chamber (owner, 2026-12-07).
 - A busier surface (owner, 2026-12-07; foragers from phase 3 block 2 are the first step; aphids, creatures and wind are now phase 8): aphid clusters on grass stems that ants tend and milk for honeydew (phase 5); other small creatures crossing now and then, such as beetles, springtails, a ladybird or a woodlouse, some becoming prey (phase 5) or threats (phase 8); grass that sways with the wind and leaves and seeds blowing across (phase 6).
-- Winged ants and the nuptial flight: a grown colony raises winged males and queens in summer that fly out on one warm day (owner, 2026-12-09: later).
-- More than one queen (owner, 2026-12-09: later).
