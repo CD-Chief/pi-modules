@@ -134,6 +134,7 @@ def test_old_nest_dict_without_exits():
 
 # ---- step 2: planning an exit
 
+from modules.antfarm import mouths as MO
 from modules.antfarm import rooms as RM
 
 
@@ -151,68 +152,70 @@ def room_fixture(seed=1, dx=60, depth=14, w_=12, h=4):
     return w, col, cells
 
 
-def test_plan_exit_shape():
+def open_climb(col, tries=20):
+    """An exit record from the first climb that breaks the surface (not yet appended)."""
+    for _ in range(tries):
+        a = RM.plan_climb(col)
+        if a is not None and a["why"] == "open":
+            return dict(MO.record(col.nest, a["cells"]), room=a["room"], done=False)
+    return None
+
+
+def test_open_climb_record():
     w, col, cells = room_fixture()
-    e = RM.plan_exit(col)
+    e = open_climb(col)
     assert e is not None and not e["done"] and e["room"] == 1
     n = col.nest
     ys = sorted({y for _, y in e["cells"]}, reverse=True)
-    assert max(len(sorted(c for c in e["cells"] if c[1] == y)) for y in ys) == C.EXIT_W
-    assert e["cells"][0][1] == ys[0] and ys[0] < min(y for _, y in cells) + 0
-    # starts on the room top
     top = min(y for _, y in cells)
-    assert ys[0] == top - 1
+    assert e["cells"][0][1] == ys[0] == top - 1
     assert any(w.is_open(x, top) for x, y in e["cells"] if y == ys[0])
-    # reaches the surface
-    assert any(y < w.surface[x] + C.PLUG_ROWS for x, y in e["cells"])
-    assert e["plug"] and all(y < w.surface[x] + C.PLUG_ROWS for x, y in e["plug"])
-    assert e["x1"] - e["x0"] + 1 >= C.EXIT_W
+    assert all(y >= n.ground[x] for x, y in e["cells"])
+    assert e["plug"] and all(y < n.ground[x] + C.PLUG_ROWS for x, y in e["plug"])
+    assert e["x1"] - e["x0"] + 1 >= C.TUNNEL_W
     assert e["keep"] == (e["x0"] - C.EXIT_KEEP, e["x1"] + C.EXIT_KEEP)
     assert e["keep"][0] - n.keep[1] >= C.EXIT_GAP or n.keep[0] - e["keep"][1] >= C.EXIT_GAP
     assert all(not w.is_open(*c) for c in e["cells"])
 
 
-def test_plan_exit_none_when_too_deep():
+def test_plan_climb_none_when_too_deep():
     w, col, cells = room_fixture(depth=C.EXIT_DEPTH + 8)
-    assert RM.plan_exit(col) is None
+    assert RM.plan_climb(col) is None
 
 
-def test_plan_exit_none_when_food_on_keep():
+def test_plan_climb_never_opens_under_food():
     w, col, cells = room_fixture()
     for x in range(C.GRID_W):               # food everywhere above the room
         col.foods.append({"kind": "seed", "x": x, "y": w.surface[x] - 1, "left": 1, "t": 0.0})
-    assert RM.plan_exit(col) is None
+    a = RM.plan_climb(col)
+    assert a is None or a["why"] != "open"
 
 
-def test_plan_exit_none_when_stone_blocks(monkeypatch):
+def test_plan_climb_none_when_stone_on_the_room():
     w, col, cells = room_fixture()
     top = min(y for _, y in cells)
-    for x in range(min(c[0] for c in cells) - 6, max(c[0] for c in cells) + 8):
-        w.set_cell(x, top - 1, W.STONE)
-    assert RM.plan_exit(col) is None
+    for x in range(min(c[0] for c in cells) - 9, max(c[0] for c in cells) + 10):
+        w.set_cell(x, top - 2, W.STONE)
+    assert RM.plan_climb(col) is None
 
 
-def test_plan_exit_none_next_to_founding_keep():
+def test_plan_climb_never_opens_next_to_founding_keep():
     w, col, cells = room_fixture(dx=5)
-    assert RM.plan_exit(col) is None
+    for k in range(5):
+        col.rng = random.Random(k)
+        assert open_climb(col, 1) is None
 
 
-def test_plan_exit_deterministic():
-    out = []
-    for _ in range(2):
-        w, col, cells = room_fixture()
-        out.append(RM.plan_exit(col))
-    assert out[0] is not None and out[0] == out[1]
-
-
-def test_plan_exit_keeps_away_from_other_exits():
+def test_plan_climb_keeps_away_from_other_exits():
     w, col, cells = room_fixture()
-    e = RM.plan_exit(col)
+    e = open_climb(col)
     col.nest.exits.append(e)
-    assert RM.plan_exit(col) is None or all(
-        RM.plan_exit(col)["keep"][0] - o[1] >= C.EXIT_GAP
-        or o[0] - RM.plan_exit(col)["keep"][1] >= C.EXIT_GAP
-        for o in [col.nest.keep, e["keep"]])
+    for _ in range(10):
+        o = open_climb(col, 1)
+        if o is None:
+            continue
+        for k0, k1 in (col.nest.keep, e["keep"]):
+            assert o["keep"][0] - k1 >= C.EXIT_GAP or k0 - o["keep"][1] >= C.EXIT_GAP
 
 
 # ---- climbs (block 9)
@@ -361,11 +364,25 @@ def test_below_threshold_no_exit(monkeypatch):
     assert col.nest.exits == [] and col.exit_fails == 0
 
 
+def pick_openable_room(w, col, seed):
+    """Add rooms until the next climb (same rng state) breaks the surface."""
+    for k in range(12):
+        st = col.rng.getstate()
+        a = RM.plan_climb(col)
+        col.rng.setstate(st)
+        if a is not None and a["why"] == "open":
+            return
+        add_room(w, col, seed + 100 + k)
+    raise AssertionError("no room with an open climb")
+
+
 @pytest.mark.parametrize("seed", [1, 2])
 def test_diggers_open_the_exit(monkeypatch, seed):
     from modules.antfarm import roles as R
     w, col = exit_colony(monkeypatch, seed)
     n = col.nest
+    pick_openable_room(w, col, seed)
+    assert col.room_check(C.ROOM_CHECK_S) and n.exits
     monkeypatch.setattr(R, "pick_role", lambda a, stim, rng: "dig")
     for a in col.workers:
         a.role, a.task, a.life_d = "dig", "", 1e9
@@ -394,8 +411,8 @@ def test_diggers_open_the_exit(monkeypatch, seed):
     near = spoil_cols(k0 - 6, k1 + 7)
     assert near
     assert any(x < k0 for x in near) or any(x > k1 for x in near)
-    # nav home field reaches a worker standing above the exit's top
-    fx = planned["x0"]
+    # nav home field reaches a worker on the grass beside the mouth
+    fx = planned["keep"][1] + 1
     y = w.surface[fx] - 1
     from modules.antfarm import nav as NV
     d = NV.bfs(w, [(fx, y, 0)], C.NAV_MAX_DIST)
@@ -403,9 +420,40 @@ def test_diggers_open_the_exit(monkeypatch, seed):
     assert d[ty * C.GRID_W + tx] >= 0
 
 
+def test_diggers_dig_a_dead_end(monkeypatch):
+    from modules.antfarm import roles as R
+    w, col = exit_colony(monkeypatch)
+    col.traits["exit_at"] = [C.EXIT_AT[0], C.EXIT_AT[0] + 10]
+    n = col.nest
+    top = min(y for r in n.rooms for _, y in r["cells"])
+    for x in range(C.GRID_W):           # a stone lid well over the room
+        if w.is_solid(x, top - 9) and top - 9 >= n.ground[x]:
+            w.set_cell(x, top - 9, W.STONE)
+    assert col.room_check(C.ROOM_CHECK_S)
+    assert n.exits == [] and len(n.spurs) == 1
+    sp = n.spurs[0]
+    assert sp["climb"] and sp["why"] != "open" and col.exit_fails == 0
+    assert col.climbs_tried() == 1 and not col.exit_due()
+    monkeypatch.setattr(R, "pick_role", lambda a, stim, rng: "dig")
+    for a in col.workers:
+        a.role, a.task, a.life_d = "dig", "", 1e9
+    t = 0.0
+    while t < 6000.0 and not sp["done"]:
+        col.food = C.FOOD_MAX
+        col.update(0.5)
+        t += 0.5
+    assert sp["done"] and all(w.is_open(*c) for c in sp["cells"])
+    assert n.exits == [] and col.stats()["climb_ends"] == 1
+    col.food = C.FOOD_MAX
+    assert not col.exit_due()                       # the next one needs exit_at[1]
+    born(col, C.EXIT_AT[0] + 10)
+    assert col.exit_due()
+
+
 def test_exit_drop_x_rules(monkeypatch):
     w, col = exit_colony(monkeypatch)
-    e = RM.plan_exit(col)
+    pick_openable_room(w, col, 1)
+    e = open_climb(col)
     assert e is not None
     col.nest.exits.append(e)
     xs = set()
@@ -435,7 +483,7 @@ def open_exit_colony(monkeypatch, seed=1):
     for k in range(6):
         add_room(w, col, seed + k)
         n.rooms[-1]["done"] = True
-        e = RM.plan_exit(col)
+        e = open_climb(col, 3)
         if e is not None:
             break
     assert e is not None
@@ -498,6 +546,7 @@ def test_stats_and_roundtrip_mid_dig(monkeypatch):
     from modules.antfarm import roles as R
     w, col = exit_colony(monkeypatch, 1)
     n = col.nest
+    pick_openable_room(w, col, 1)
     assert col.stats()["exits"] == 0 and col.stats()["exit_fails"] == 0
     monkeypatch.setattr(R, "pick_role", lambda a, stim, rng: "dig")
     for a in col.workers:
@@ -548,7 +597,7 @@ def test_exit_at_third(monkeypatch):
     assert col.exit_due()
 
 
-def test_plan_exit_room_order_follows_rng():
+def test_plan_climb_room_order_follows_rng():
     picks = set()
     for seed in range(1, 9):
         w, col, cells = room_fixture()
@@ -559,7 +608,7 @@ def test_plan_exit_room_order_follows_rng():
             w.dig(*c)
         col.nest.rooms.append({"kind": "chain", "cells": c2, "floor": [], "done": True, "path": 50})
         col.rng = random.Random(seed)
-        e = RM.plan_exit(col)
+        e = RM.plan_climb(col)
         if e:
             picks.add(e["room"])
     assert picks == {1, 2}

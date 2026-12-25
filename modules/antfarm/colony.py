@@ -7,6 +7,7 @@ from . import creatures as CR
 from . import brood as B
 from . import config as C
 from . import food as FD
+from . import mouths as MO
 from . import roles as R
 from . import shelter as SH
 from . import share as SR
@@ -820,6 +821,7 @@ class Colony:
         e = self.exit_digging()
         if e is not None and not n.work:
             e["done"] = True
+            MO.level(self, e["keep"], force=True)     # a one row lip of spoil over the mouth
             self.events.emit("exit", e["x0"], min(y for _, y in e["cells"]))
             self.version += 1
             changed = True
@@ -834,13 +836,7 @@ class Colony:
             return changed
         pantry = self.pantry_due()
         if not pantry and self.exit_due():
-            site = RM.plan_exit(self)
-            if site is not None:
-                n.exits.append(site)
-                n.work = [c for c in site["cells"] if diggable(w, *c)]
-                if not n.work:
-                    site["done"] = True
-                self.version += 1
+            if self.climb_start():
                 return True
             self.exit_fails += 1
         if len(n.rooms) >= C.ROOM_MAX and not pantry:
@@ -864,6 +860,31 @@ class Colony:
             site["done"] = True
         return True
 
+    def climb_start(self):
+        """One extra entrance attempt: a climb that breaks the surface is planned as an
+        exit, any other as a dead-end side tunnel. False when no climb was found."""
+        n = self.nest
+        a = RM.plan_climb(self)
+        if a is None:
+            return False
+        if a["why"] == "open":
+            site = dict(MO.record(n, a["cells"]), room=a["room"], done=False)
+            n.exits.append(site)
+        else:
+            site = {"cells": a["cells"], "room": a["room"], "done": False, "climb": True,
+                    "why": a["why"]}
+            n.spurs.append(site)
+        n.work = [c for c in site["cells"] if diggable(self.world, *c)]
+        if not n.work:
+            site["done"] = True
+        self.version += 1
+        return True
+
+    def climbs_tried(self):
+        """Extra entrance attempts so far: the exits and the dead-end climbs."""
+        n = self.nest
+        return len(n.exits) + sum(1 for sp in n.spurs if sp.get("climb"))
+
     def fill_check(self):
         """Note when each done spur was last used; now and then start packing the oldest
         idle one (one at a time, never in a storm)."""
@@ -878,7 +899,7 @@ class Colony:
         idle = []
         filling = False
         for sp in n.spurs:
-            if not sp["done"]:
+            if not sp["done"] or sp.get("climb"):      # dead-end climbs stay open
                 continue
             if sp.get("fill"):
                 filling = True
@@ -956,7 +977,8 @@ class Colony:
         """Open nest, nothing being dug, born workers enough, room for another spur, and no
         room needed now."""
         n = self.nest
-        if n is None or not n.opened or n.work or len(n.spurs) >= C.SPUR_MAX \
+        if n is None or not n.opened or n.work \
+                or sum(1 for sp in n.spurs if not sp.get("climb")) >= C.SPUR_MAX \
                 or self.spur_digging() is not None or self.exit_digging() is not None \
                 or RM.growing(n) is not None or any(not r["done"] for r in n.rooms):
             return False
@@ -976,14 +998,18 @@ class Colony:
         return None
 
     def exit_due(self):
-        """Open nest, room for another exit, none being dug, enough born workers."""
+        """Open nest, room for another attempt, no exit or spur being dug, enough born
+        workers."""
         n = self.nest
         at = self.traits["exit_at"]
-        if n is None or not n.opened or len(n.exits) >= min(len(at), C.EXIT_MAX) \
-                or self.exit_digging() is not None:
+        if n is None or not n.opened or self.exit_digging() is not None \
+                or self.spur_digging() is not None:
+            return False
+        tried = self.climbs_tried()
+        if tried >= min(len(at), C.EXIT_MAX):
             return False
         born = sum(1 for a in self.workers if a.role != "test")
-        return born >= at[len(n.exits)]
+        return born >= at[tried]
 
     def exit_digging(self):
         """The extra entrance being dug, or None."""
@@ -1534,7 +1560,7 @@ class Colony:
                     "room_work": 0, "room_fails": self.room_fails,
                     "pupae_moved": self.pupae_moved, "crowd": 0.0, "room_grow": 0,
                     "pantry": 0, "pantry_cells": 0, "exits": 0,
-                    "exit_fails": self.exit_fails, "spurs": 0, "backfills": self.backfills, "keen_dig": 0.0}
+                    "exit_fails": self.exit_fails, "climb_ends": 0, "mouth_n": 0, "spurs": 0, "backfills": self.backfills, "keen_dig": 0.0}
         return {"rooms": sum(1 for r in n.rooms if r["done"]),
                 "room_cells": RM.room_cells(n, self.world), "room_need": RM.room_need(self),
                 "room_work": len(n.work), "room_fails": self.room_fails,
@@ -1542,9 +1568,20 @@ class Colony:
                 "room_grow": len(RM.growing_chamber(self.world, n)),
                 "pantry": self.pantry(), "pantry_cells": self.pantry_cells(),
                 "exits": len(n.open_exits()), "exit_fails": self.exit_fails,
+                "climb_ends": sum(1 for sp in n.spurs if sp["done"] and sp.get("climb")),
+                "mouth_n": self.mouth_n(),
                 "spurs": sum(1 for sp in n.spurs if sp["done"]),
                 "backfills": self.backfills,
                 "keen_dig": round(self.dug_keen / self.dug_by, 3) if self.dug_by else 0.0}
+
+    def mouth_n(self):
+        """Born workers within 6 columns of an open extra entrance, no deeper than 6 rows
+        under the old ground."""
+        n = self.nest
+        exits, ground = n.open_exits(), n.ground
+        return sum(1 for a in self.workers if a.role != "test"
+                   and any(e["x0"] - 6 <= a.x <= e["x1"] + 6 for e in exits)
+                   and a.y <= ground[a.x] + 6)
 
     def refuse_stats(self):
         born = [a for a in self.workers if a.role != "test"]

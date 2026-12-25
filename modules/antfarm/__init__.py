@@ -399,6 +399,8 @@ class AntFarm(Module):
             "pantry_cells": c.get("pantry_cells", 0),
             "exits": c.get("exits", 0),
             "exit_fails": c.get("exit_fails", 0),
+            "climb_ends": c.get("climb_ends", 0),
+            "mouth_n": c.get("mouth_n", 0),
             "rest_stack": c.get("rest_stack", 0),
             "pose_flips": c.get("pose_flips", 0),
             "relaxed": c.get("relaxed", 0),

@@ -315,12 +315,10 @@ ROOM_TOP = 12               # chamber top rows below the surface, at least
 ROOM_CLAY = 2               # rows kept above the clay start
 EXIT_AT = (40, 55)          # born workers for the first and the second extra entrance
 EXIT_MAX = 3                # extra entrances
-EXIT_W = 2                  # shaft width
 EXIT_DEPTH = 46             # rows from the surface to the room top, at most
 EXIT_GAP = 22               # columns between an exit's keep and any other entrance's keep
 EXIT_KEEP = 1               # keep columns each side of an exit
 EXIT_TRIES = 40             # room tops tried per plan
-EXIT_SLANT = ROOM_SLANT     # shaft rows per sideways step
 EXIT_MOUND_DIST = (1, 2)    # spoil columns beyond the keep
 EXIT_MOUND_H = 3            # cone height above the old ground, rows
 # Climbs (phase 11 block 9, provisional): extra entrances and dead ends.
