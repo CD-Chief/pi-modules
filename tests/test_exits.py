@@ -215,6 +215,99 @@ def test_plan_exit_keeps_away_from_other_exits():
         for o in [col.nest.keep, e["keep"]])
 
 
+# ---- climbs (block 9)
+
+
+def climb_from(w, col, cells, seed, x=None):
+    top = min(y for _, y in cells)
+    x = x if x is not None else sorted(c[0] for c in cells if c[1] == top)[6]
+    return RM.climb(col, x, top, col.nest.rooms[-1], random.Random(seed))
+
+
+def test_climbs_are_bent_connected_and_off_stone():
+    n = 0
+    for world in range(1, 5):
+        w, col, cells = room_fixture(world, depth=24)
+        for k in range(10):
+            col.rng = random.Random(k)
+            a = RM.plan_climb(col)
+            if a is None:
+                continue
+            n += 1
+            assert not RM.straight(a["cells"])
+            assert all(w.material(*c) != W.STONE for c in a["cells"])
+            rows = {}
+            for x, y in a["cells"]:
+                rows.setdefault(y, []).append(x)
+            ys = sorted(rows, reverse=True)
+            assert ys == list(range(ys[0], ys[0] - len(ys), -1))
+            for lo, hi in zip(ys, ys[1:]):
+                assert min(rows[hi]) <= max(rows[lo]) + 1 and max(rows[hi]) >= min(rows[lo]) - 1
+            for y, xs in rows.items():
+                assert len(xs) == C.TUNNEL_W or any(y - 1 < col.nest.ground[x + d]
+                                                    for x in xs for d in range(-3, 4))
+            if a["why"] != "open":
+                assert min(y - col.nest.ground[x] for x, y in a["cells"]) >= C.CLIMB_ROOF
+    assert n >= 30
+
+
+def test_constant_slant_is_straight():
+    cells = [(100 + r // 3 + i, 80 - r) for r in range(20) for i in range(C.TUNNEL_W)]
+    assert RM.straight(cells)
+    assert not RM.straight(cells[:11 * C.TUNNEL_W])
+    bent = [(x + (y < 70) * (-1) + (y < 64), y) for x, y in cells]
+    assert not RM.straight(bent)
+
+
+def dead_end(w, col, cells, why, x=None):
+    """A climb ending for `why`, its cells keeping the roof."""
+    for seed in range(20):
+        got, got_why = climb_from(w, col, cells, seed, x)
+        if got_why == why:
+            assert all(y - col.nest.ground[cx] >= C.CLIMB_ROOF for cx, y in got)
+            return got
+    raise AssertionError(why)
+
+
+def test_stone_lid_ends_the_climb():
+    w, col, cells = room_fixture()
+    lid = min(y for _, y in cells) - 7
+    for x in range(min(c[0] for c in cells) - 20, max(c[0] for c in cells) + 21):
+        w.set_cell(x, lid, W.STONE)
+    got = dead_end(w, col, cells, "stone")
+    assert got and min(y for _, y in got) > lid
+
+
+def test_entrance_close_by_ends_the_climb():
+    w, col, cells = room_fixture(dx=8)
+    dead_end(w, col, cells, "entrance", x=min(c[0] for c in cells) + 2)
+
+
+def test_heap_above_ends_the_climb():
+    w, col, cells = room_fixture()
+    for x in range(min(c[0] for c in cells) - 20, max(c[0] for c in cells) + 21):
+        g = col.nest.ground[x]
+        for y in range(g - 3, g):
+            w.set_cell(x, y, W.SPOIL)
+        w.surface[x] = g - 3
+    dead_end(w, col, cells, "heap")
+
+
+def test_deep_room_is_too_long():
+    w, col, cells = room_fixture(depth=C.CLIMB_LEN + 10)
+    w.cells[w.cells == W.STONE] = W.DIRT
+    w.cells[w.cells == W.CLAY] = W.DIRT
+    dead_end(w, col, cells, "long")
+
+
+def test_plan_climb_same_seed_same_climb():
+    out = []
+    for _ in range(2):
+        w, col, cells = room_fixture()
+        out.append(RM.plan_climb(col))
+    assert out[0] is not None and out[0] == out[1]
+
+
 # ---- step 3: digging it, with its cone
 
 import pytest

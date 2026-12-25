@@ -6,6 +6,7 @@ cells are the tunnel (from its start outward) then the chamber, as (x, y) tuples
 import math
 
 from . import config as C
+from . import mouths as MO
 from . import traits as TR
 from . import world as W
 from .nest import diggable
@@ -499,7 +500,7 @@ def exit_shaft(world, bx, ytop, s, slant):
 def exit_tops(world, nest):
     """(depth, x, y, room index) of the open cells with solid above in each finished room
     (the founding chamber left out), shallowest first."""
-    surf = world.surface
+    ground = nest.ground
     seen, out = set(), []
     for i, r in enumerate(nest.rooms):
         if not r["done"]:
@@ -508,7 +509,7 @@ def exit_tops(world, nest):
             if (x, y) in seen or not world.is_open(x, y) or y < 1 or not world.is_solid(x, y - 1):
                 continue
             seen.add((x, y))
-            out.append((y - surf[x], x, y, i + 1))
+            out.append((y - ground[x], x, y, i + 1))
     out.sort()
     return out
 
@@ -603,6 +604,166 @@ def plan_exit(col):
         if _exit_ok(col, cells, ty, nest.rooms[ri - 1], keep):
             return {"cells": cells, "plug": plug, "keep": keep, "x0": x0, "x1": x1,
                     "room": ri, "done": False}
+    return None
+
+
+def _climb_blocked(world, ground, x0, y):
+    """Why the climb row starting at column x0, row y, cannot go: "edge", "stone" (in it
+    or right above, under the old ground) or None."""
+    for x in range(x0, x0 + C.TUNNEL_W):
+        if not C.ROOM_EDGE <= x < C.GRID_W - C.ROOM_EDGE:
+            return "edge"
+        for ry in (y, y - 1):
+            if ry >= ground[x] and world.material(x, ry) == W.STONE:
+                return "stone"
+    return None
+
+
+def _near_keep(keeps, a, b):
+    """True when the columns a..b are within EXIT_GAP of one of the keeps."""
+    return any(a - k1 < C.EXIT_GAP and k0 - b < C.EXIT_GAP for k0, k1 in keeps)
+
+
+def _climb_room(world, ground, x, y, own, parent):
+    """True when the new cell (x, y) is at an open space or cannot be dug."""
+    if (world.is_open(x, y) and (x, y) not in parent) or not (
+            world.is_open(x, y) or diggable(world, x, y)):
+        return True
+    g = C.ROOM_GAP
+    for yy in range(y - g, y + g + 1):
+        for xx in range(x - g, x + g + 1):
+            if (world.is_open(xx, yy) and (xx, yy) not in own and (xx, yy) not in parent
+                    and yy >= ground[xx]):
+                return True
+    return False
+
+
+def _climb(col, tx, ty, room, rng):
+    """(cells bottom row first, why) of one climb from the room top (tx, ty), uncut."""
+    world, nest = col.world, col.nest
+    tw, ground = C.TUNNEL_W, nest.ground
+    parent = set(room["cells"])
+    keeps = [nest.keep] + [e["keep"] for e in nest.exits]
+    cx = tx - rng.randrange(tw)
+    lean = rng.choice((1, -1))
+    main, up, _ = C.CLIMB_LEAN
+    d, every, left, since, shift = lean, 0, 0, 0, 0
+    out, own, used, checked, y = [], set(), 0, False, ty - 1
+    while True:
+        if left <= 0:
+            left = rng.randint(*C.CLIMB_SEG)
+            old = (d, every)
+            while (d, every) == old or (d == 0 and old[0] == 0):    # every stretch differs
+                r = rng.random()
+                d = lean if r < main else 0 if r < main + up else -lean
+                every = rng.randint(*C.CLIMB_EVERY) if d else 0
+        step = d if since >= every else 0
+        since = 0 if step else since + 1
+        if _climb_blocked(world, ground, cx + step, y):
+            for k in range(1, tw):              # round the stone, the lean's way first
+                nxt = next((s for s in ((k, -k) if lean > 0 else (-k, k))
+                            if abs(shift + s) <= C.BEND_MAX
+                            and not _climb_blocked(world, ground, cx + s, y)), None)
+                if nxt is not None:
+                    step = nxt
+                    shift += nxt
+                    break
+            else:
+                return out, _climb_blocked(world, ground, cx + step, y)
+        cx += step
+        row = [(x, y) for x in range(cx, cx + tw)]
+        kept = [c for c in row if c[1] >= ground[c[0]]]
+        if not kept:
+            return out, "open"
+        height = min(y - ground[x] for x, _ in row)
+        if not checked and height <= C.CLIMB_ROOF:
+            checked = True
+            a, b = cx - C.EXIT_KEEP - 2, cx + tw + C.EXIT_KEEP + 1
+            if _near_keep(keeps, a, b):
+                return out, "entrance"
+            if any(ground[x] - world.surface[x] > 1 for x in range(a, b + 1)):
+                return out, "heap"
+        if any(yy >= clay_row() for _, yy in kept):
+            return out, "clay"
+        if any(_climb_room(world, ground, x, yy, own, parent) for x, yy in kept):
+            return out, "room"
+        used += 1 + abs(step)
+        if used > C.CLIMB_LEN and height > C.CLIMB_ROOF:
+            return out, "long"
+        out += kept
+        own.update(kept)
+        left -= 1
+        y -= 1
+
+
+def climb(col, tx, ty, room, rng):
+    """One climb by the tunnel rules, upward from the room top (tx, ty): (cells bottom row
+    first, why). why is "open" when it broke the surface; a dead end ("stone", "clay",
+    "edge", "room", "long", "entrance", "heap") keeps CLIMB_ROOF rows under the old ground."""
+    cells, why = _climb(col, tx, ty, room, rng)
+    nest = col.nest
+    if why == "open":
+        rec = MO.record(nest, cells)
+        keeps = [nest.keep] + [e["keep"] for e in nest.exits]
+        if rec is not None and _near_keep(keeps, *rec["keep"]):
+            why = "entrance"            # it drifted toward another one near the top
+    if why != "open":
+        height = {}
+        for x, y in cells:
+            height[y] = min(height.get(y, C.GRID_H), y - nest.ground[x])
+        cells = [c for c in cells if height[c[1]] >= C.CLIMB_ROOF]
+    return cells, why
+
+
+def straight(cells):
+    """True for a climb of 12 rows or more whose left column moves one way only, at equal
+    row distances, or never. Rows cut by the ground line are left out."""
+    rows = {}
+    for x, y in cells:
+        rows.setdefault(y, []).append(x)
+    if len(rows) < 12:
+        return False
+    left = [min(rows[y]) for y in sorted(rows, reverse=True) if len(rows[y]) == C.TUNNEL_W]
+    moves = [(i, left[i] - left[i - 1]) for i in range(1, len(left)) if left[i] != left[i - 1]]
+    if len({d > 0 for _, d in moves}) > 1:
+        return False
+    return len({b[0] - a[0] for a, b in zip(moves, moves[1:])}) <= 1
+
+
+def _clear_of_things(col, keep):
+    """No food, refuse or grain on the keep columns or two beside them."""
+    a, b = keep[0] - 2, keep[1] + 2
+    return not (any(a <= it["x"] <= b for it in col.foods)
+                or any(a <= it["x"] <= b for it in col.items)
+                or any(a <= g[0] <= b for g in col.grains))
+
+
+def plan_climb(col):
+    """An extra entrance attempt from the top of a finished room: {"cells", "room", "why"},
+    cells bottom row first, or None."""
+    nest, rng = col.nest, col.rng
+    keeps = [nest.keep] + [e["keep"] for e in nest.exits]
+    tops = [t for t in exit_tops(col.world, nest) if t[0] <= C.EXIT_DEPTH]
+    far = [t for t in tops if all(t[1] < k0 - C.EXIT_GAP or t[1] > k1 + C.EXIT_GAP
+                                  for k0, k1 in keeps)]
+    by_room = {}
+    for _, x, y, ri in far or tops:
+        by_room.setdefault(ri, []).append((x, y))
+    if not by_room:
+        return None
+    for _ in range(C.EXIT_TRIES):
+        ri = rng.choice(sorted(by_room))
+        x, y = rng.choice(by_room[ri])
+        cells, why = climb(col, x, y, nest.rooms[ri - 1], rng)
+        if straight(cells):
+            continue
+        if why == "open":
+            rec = MO.record(nest, cells)
+            if rec is None or not _clear_of_things(col, rec["keep"]):
+                continue
+        elif len({c[1] for c in cells}) < C.CLIMB_ROWS_MIN:
+            continue
+        return {"cells": cells, "room": ri, "why": why}
     return None
 
 
