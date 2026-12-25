@@ -6,6 +6,7 @@ from modules.antfarm import food as FD
 from modules.antfarm import state
 from modules.antfarm import workers as WK
 from modules.antfarm import world as W
+from modules.antfarm.ants import Ant
 from modules.antfarm.colony import Colony
 from modules.antfarm.nest import Nest, plan_nest
 
@@ -625,3 +626,20 @@ def test_plan_climb_room_order_follows_rng():
         if e:
             picks.add(e["room"])
     assert picks == {1, 2}
+
+
+@pytest.mark.parametrize("side", (1, -1))
+def test_forager_leaving_a_mouth_heads_away_from_it(side):
+    """Coming out of an extra entrance on the lip that faces the other side, a searcher turns
+    away from the hole instead of walking back in and out again (a knot at the mouth)."""
+    w, col = make()
+    n = col.nest
+    x0 = n.x0 + 60 * side
+    add_exit(col, x0, done=True, w=w)
+    e = n.exits[0]
+    x = e["keep"][0] - 1 if side > 0 else e["keep"][1] + 1     # the lip toward the founding mouth
+    a = Ant("worker", x, w.surface[x] - 1, 0, C.WORKER_SPEED, col.rng, w)
+    a.side, a.task, a.timer = side, "out", 100.0
+    WK._run_forage(a, 0.1, col)
+    assert a.task == "search"
+    assert a.heading == (4 if side > 0 else 0)
