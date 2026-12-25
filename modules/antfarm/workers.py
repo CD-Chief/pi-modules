@@ -978,7 +978,9 @@ def _run_forage(a, dt, col):
         if above_ground(world, a) and not col.nest.in_keep(a.x):
             a.task = "search"
             x0, x1 = col.nest.near_entrance(a.x)     # away from the mouth it left, never back in
-            a.heading = 0 if a.x > (x0 + x1) / 2 else 4
+            a.heading = 0 if a.side > 0 else 4
+            if (x0, x1) != (col.nest.x0, col.nest.x1):   # off an extra exit's lip
+                a.heading = 0 if a.x > (x0 + x1) / 2 else 4
             return
         f = out_field(col, a.side)
         a.seek(dt, world, rng, f.dist, a.speed)
