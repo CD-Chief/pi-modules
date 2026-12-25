@@ -8,6 +8,7 @@ from .events import Events
 from . import aphids as AP
 from . import creatures as CR
 from . import food as FD
+from . import mouths as MO
 from . import traits as TR
 from . import workers as WK
 from .nav import Nav
@@ -252,7 +253,6 @@ def colony_from_dict(d, world):
     c.asks = d.get("asks", 0)
     c.relax_cols, c.relax_acc, c.relaxed = set(), 0.0, 0
     c.relax_busy, c.relax_busy_t = set(), 0.0
-    c.relax_all()
     c.version = d["version"]
     c.brood = [dict(b) for b in d.get("brood", [])]
     for b in c.brood:
@@ -317,6 +317,8 @@ def colony_from_dict(d, world):
     for a in c.workers:
         if a.reach <= 0 and a.task in ("search", "trail"):   # a save from before fix 5
             a.reach = float(rng_x)
+    MO.on_load(c)         # before relax_all: it lowers the heaps over the entrance mouths
+    c.relax_all()
     return c
 
 

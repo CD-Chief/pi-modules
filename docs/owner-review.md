@@ -918,3 +918,9 @@ Demo: `docs/design/phase-11-block-9.png` (six climbs, panels 3 and 6 are dead en
 6. **Levelled spoil on load.** Options: remove it, or spread it further out. Chose to remove it; it is counted as washed away. On the old colony that is 25 cells.
 
 Files that depend on it: `modules/antfarm/mouths.py` (new), `rooms.py`, `colony.py`, `state.py`, `config.py`, `tools/nests.py`.
+
+## Build phase 11 block 9, docs/plans/phase-11-block-9.md, 2026-12-25
+
+Decided by Claude for the owner (2026-12-25).
+
+1. **When loading levels the founding entrance's heap.** Options: A, only when the save needs repair (some extra exit has cells above the old ground); B, never; C, on every load, as the plan said. Chose A: an ordinary mound beside the founding entrance already stands above the cone (5 rows where 2 is the limit), so C would cut it after every restart. Normal saves load unchanged. Depends: `on_load` in `modules/antfarm/mouths.py`. Change later: a few lines.

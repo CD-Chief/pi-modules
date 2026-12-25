@@ -89,3 +89,31 @@ def _settle_down(col, lo, hi):
     if moved:
         col.refuse_rev += 1
         FD.reindex(col)
+
+
+def on_load(col):
+    """A loaded colony from before the climbs, known by an exit with cells above the old
+    ground: its records are taken again from the mouth at the ground, then the heaps over
+    the founding mouth (nest open) and every exit are levelled. Other saves are left as they
+    are (an everyday mound stands over the cone too). An exit with no plug cell at the ground
+    is left as it was."""
+    nest = col.nest
+    if nest is None:
+        return
+    ground = nest.ground
+    keeps, repair = [], False
+    for e in nest.exits:
+        if any(y < ground[x] for x, y in e["cells"]):
+            repair = True
+            rec = record(nest, e["cells"])
+            if rec is None:
+                continue
+            e.update(rec)
+        keeps.append(e["keep"])
+    if not repair:
+        return
+    nest.work = [(x, y) for x, y in nest.work if y >= ground[x]]
+    if nest.opened:
+        keeps.insert(0, nest.keep)
+    for keep in keeps:
+        level(col, keep)

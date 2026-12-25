@@ -1,7 +1,10 @@
+import json
 import random
 
 from modules.antfarm import config as C
 from modules.antfarm import mouths as MO
+from modules.antfarm import nav as NV
+from modules.antfarm import state
 from modules.antfarm import world as W
 from modules.antfarm.ants import Ant, walkable
 from modules.antfarm.colony import Colony
@@ -86,3 +89,64 @@ def test_ant_comes_down_and_grain_is_not_left_behind():
     MO.level(col, keep())
     assert col.grains == []
     assert walkable(w, a.x, a.y) and g[X] - 1 <= a.y <= g[X]
+
+
+def old_save():
+    """A colony with a 2 wide shaft that goes on up through a 6 row heap, records taken at
+    its top."""
+    w, col = make()
+    n = col.nest
+    heap(w, col, X - 6, X + 7, 6)
+    cells = [(x, y) for y in range(max(n.ground[X], n.ground[X + 1]) + 13,
+                                   min(n.ground[X], n.ground[X + 1]) - 7, -1)
+             for x in (X, X + 1)]
+    for c in cells:
+        w.dig(*c)
+    top = [c for c in cells if c[1] < w.surface[c[0]] + C.PLUG_ROWS]
+    n.exits.append({"cells": cells, "plug": top, "x0": X, "x1": X + 1, "keep": (X - 1, X + 2),
+                    "room": 1, "done": True})
+    return w, col
+
+
+def reload(w, col):
+    return state.restore(json.loads(json.dumps(state.snapshot(w, col, 1.0))))[:2]
+
+
+def test_old_save_opens_the_mouth_on_load():
+    w, col = old_save()
+    ground = col.nest.ground
+    old = col.nest.exits[0]["cells"]
+    before = w.cells.copy()
+    w2, c2 = reload(w, col)
+    e = c2.nest.exits[0]
+    assert e["cells"] == [c for c in old if c[1] >= ground[c[0]]]
+    assert e["plug"] and all(ground[x] <= y < ground[x] + C.PLUG_ROWS for x, y in e["plug"])
+    assert (e["x0"], e["x1"]) == (X, X + 1)
+    for x in range(len(ground)):
+        assert (w2.cells[ground[x]:, x] == before[ground[x]:, x]).all()
+    for x in range(X - 1, X + 3):
+        assert w2.surface[x] >= ground[x]
+    bottom = e["cells"][0]
+    for gx in (X - 10, X + 11):
+        d = NV.bfs(w2, [(gx, w2.surface[gx] - 1, 0)], C.NAV_MAX_DIST)
+        assert d[bottom[1] * C.GRID_W + bottom[0]] >= 0
+    w3, c3 = reload(w2, c2)
+    assert (w3.cells == w2.cells).all()
+    assert c3.nest.exits == c2.nest.exits and c3.washed == c2.washed
+
+
+def test_save_without_exits_is_untouched():
+    w, col = make()
+    before = w.cells.copy()
+    w2, c2 = reload(w, col)
+    assert (w2.cells == before).all() and c2.washed == 0
+
+
+def test_save_that_needs_no_repair_keeps_its_mound():
+    w, col = make()
+    col.nest.opened = True
+    k0, k1 = col.nest.keep
+    heap(w, col, k1 + 1, k1 + 2, 6)
+    before = w.cells.copy()
+    w2, c2 = reload(w, col)
+    assert (w2.cells == before).all() and c2.washed == 0
