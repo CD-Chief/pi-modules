@@ -148,6 +148,7 @@ jobs:
           path: |
             nest-out
             nest-data/antfarm/stats*.jsonl
+            nest-data/antfarm/save.json
           retention-days: 14
 
   nests-judge:
