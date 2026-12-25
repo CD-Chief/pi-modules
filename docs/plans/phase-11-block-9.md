@@ -153,7 +153,7 @@ None planned in phase 11 after this one. Merging phases 10 to 12 waits for the o
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
 /review-block docs/plans/phase-11-block-9.md
