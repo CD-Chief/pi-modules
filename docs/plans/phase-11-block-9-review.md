@@ -11,3 +11,9 @@ Verdict: fix the findings above
 ### Fixes
 1. fixed, 6f4b6aa and a2e8526 (save upload: ecafb59). It was a knot, not passing traffic: a forager with a side came up the extra exit, turned to `search` on the lip facing the founding mouth, headed back into the hole and repeated. It now heads away from an extra exit it just left; the founding mouth is unchanged. Probe on the grown saves of run 51802882101: median 9 to 2 (worlds 2 and 3).
 2. fixed by the re-run, no code change: nests run 51808751615 (on a2e8526) passes all five checks, workers [60, 60, 60], `mouth_n` [0.0, 2.0, 2.0]; CI push run 51808741756 green. World 2's founding death did not recur there. In run 51802882101 it again ended at 30 workers; the 37e0e04 comparison (51806063961) failed at checkout and was not repeated.
+
+## Round 2, 2026-12-25, against main...HEAD (9e03a2c)
+
+Checked and fine: the changes since round 1 (6f4b6aa, a2e8526, ecafb59, docs). Finding 1 is fixed: in `modules/antfarm/workers.py:980` a forager off an extra exit's lip turns to `search` heading away from that exit, the founding mouth keeps the heading by side, `MOUTH_MAX` 5 is unchanged, `test_forager_leaving_a_mouth_heads_away_from_it` covers both sides, and the nests job uploads `save.json`. Finding 2 is closed by the re-run: nests run 51808751615 (on a2e8526) passed all five checks, workers [60, 60, 60], `straight` [0, 0, 0], `mouth_n` [0.0, 2.0, 2.0]. CI push runs 51808741756 (a2e8526), 51810946616 (d3a6739, docs) and 51810957277 (9e03a2c, docs) passed. The block has no screens to compare with the demo beyond the dig shapes checked in round 1.
+
+Verdict: No blocking findings

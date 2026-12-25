@@ -149,24 +149,26 @@ None planned in phase 11 after this one. Merging phases 10 to 12 waits for the o
 
 ## Next steps
 
-```
-/clear
-```
-```
-/model sonnet
-```
-```
-/review-block docs/plans/phase-11-block-9.md
-```
-
-Or unattended, in the terminal:
+Phase 11 is done; the merge (phases 10 to 12) is the owner's. Run the soak first and merge once it is green.
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-11-block-9.md -From review -OpusEffort medium
+git push origin dev
 ```
-
-Detached, no questions:
-
 ```
-setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-11-block-9.md -From review -OpusEffort medium -NoQuestions > .run-block/phase-11-block-9.log 2>&1 &
+gh workflow run checks.yml --ref dev -f ref=dev -f job=soak
+```
+```
+gh run list --workflow checks.yml --limit 3
+```
+```
+git checkout main
+```
+```
+git merge --no-ff dev -m "Merge dev into main"
+```
+```
+git push origin main
+```
+```
+git checkout dev
 ```

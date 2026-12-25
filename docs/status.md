@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-25 (phase 11 block 9 fix, round 1).
+Updated 2026-12-25 (phase 11 block 9 review, round 2).
 
 ## Where we are
 
@@ -10,13 +10,13 @@ Updated 2026-12-25 (phase 11 block 9 fix, round 1).
 
 Live farm: on 4341064 (2026-12-23, phase 12), see `docs/live-farm.md`.
 
-## Phase 11 (blocks 1 to 8 done, block 9 fixed, review round 2 next; merge waits for the owner)
+## Phase 11 (blocks 1 to 9 done and reviewed; merge waits for the owner)
 
 Shrubs, aphids, creatures, wind, traits, brood look; perf and CI runs in decisions.md. Open minors: draw2 noise in block 1, beetle turns same-way ants. Device checks: `docs/owner-todo.md`.
 
 ## Next
 
-0. Review phase 11 block 9, round 2: the knot at extra exits is fixed (`docs/plans/phase-11-block-9-review.md`). CI push run 51808741756 and nests run 51808751615 green.
+0. Phase 11 block 9 reviewed: round 2 has no blocking findings. CI push run 51810957277 and nests run 51808751615 green; no soak yet on block 9 code.
 1. Phase 11 blocks 1 to 8 reviewed (last CI push run 51440146868 green). Open minor: a founding chamber with a full store leaves about 10 px for brood.
 2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Threats are now phase 13.
 3. Phase 12 blocks 1 to 3: built and reviewed, no blocking findings (CI run 51461730507 green); a phase check on CI before the merge is optional. Minors: keen test passes on the timeout (pre-existing), the block 3 screenshot lacks the aphid cluster.
