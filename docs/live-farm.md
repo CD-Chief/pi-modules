@@ -31,6 +31,7 @@ How the farm on the screen runs, saves and gets updated. Phase 6 (appliance) rep
 | 2026-12-23 | 7827acc | a302f22 plus shrubs drawn in front of the grass (owner); resumed with 64 ants; backup `/home/pi/farm-data.backup-2026-12-23-shrubs` |
 | 2026-12-23 | ca4570d | `dev`: phase 11 blocks 6 to 8 (reviewed, CI and lifecycle passed): world traits rolled on load (`exit_at` [49, 65], `pantry_base` 4, `grow_exp` 4.99, `lay_pace` 0.93), low brood heaps and varied cocoons; resumed with 65 ants (the oldest worker died of age a minute later); backup `/home/pi/farm-data.backup-2026-12-23-traits` |
 | 2026-12-23 | 4341064 | `dev`: phase 12 (small animations, blocks 1 to 3 reviewed, CI passed): worker idle, cleaning, resting and grooming; queen laying and cleaning, tenders, callows coming out with a camera cut; walking legs and idle moves for the creatures, aphids shifting; resumed with 59 ants, traits kept (saved); first minutes CPU 20 percent, draw 4.7 ms; backup `/home/pi/farm-data.backup-2026-12-23-anim` |
+| 2026-12-25 | 4341064 | same build, new world on the owner's request: seed 155040182, grown headless to its first worker (queen sealed, 1 worker, 3 eggs, 1 larva, 5 pupae), traits `exit_at` [58, 78, 88], `climb_p` 0.023; the old colony (96 workers; its exit knot, see roadmap phase 11 block 9) is in `/home/pi/farm-data.backup-2026-12-25-before-new` (`antfarm/save.final.json` is its last save) |
 
 ## Install the service
 
