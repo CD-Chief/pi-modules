@@ -905,3 +905,16 @@ Commits:
 - 3d0c417 Plan phase 12 block 1: worker poses (antennae, cleaning, resting low, grooming)
 
 Logs: `.run-block/logs/overnight-20261223-2141` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
+
+## Plan phase 11 block 9, docs/plans/phase-11-block-9.md, 2026-12-25
+
+Demo: `docs/design/phase-11-block-9.png` (six climbs, panels 3 and 6 are dead ends), made by `docs/design/phase-11-block-9-sheet.py`. Not approved yet.
+
+1. **When the path is decided.** Options: walk the whole path when the climb starts, blind to where it ends, then dig it; or choose each cell while digging. Chose the first: same look, no new saved state. Change later: a new block.
+2. **Width.** Options: 4 cells, the usual tunnel width, or 2 as the stamped exits were. Chose 4, as your note says "the usual width". It makes about twice the spoil, in a low, wide cone. Change later: one constant, minutes.
+3. **What a dead end costs.** Options: it uses up its `exit_at` entry, or the colony tries again until one opens. Chose the first, so a world can really end with no extra entrance. Change later: one line.
+4. **Dead ends afterwards.** Options: they stay open for good, or are packed with soil when unused, as ordinary side passages are. Chose to keep them, as your note says they stay. Change later: one line.
+5. **Odds.** With a length limit of 48, about 3 in 4 climbs opened over nine test worlds, and 27 of 50 on the old colony. A climb also stops near another entrance (22 columns), near another room, or under a spoil heap. Lower `CLIMB_LEN` for more dead ends.
+6. **Levelled spoil on load.** Options: remove it, or spread it further out. Chose to remove it; it is counted as washed away. On the old colony that is 25 cells.
+
+Files that depend on it: `modules/antfarm/mouths.py` (new), `rooms.py`, `colony.py`, `state.py`, `config.py`, `tools/nests.py`.

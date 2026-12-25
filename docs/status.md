@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-23 (phase 12 block 3 built).
+Updated 2026-12-25 (phase 11 block 9 planned).
 
 ## Where we are
 
@@ -10,20 +10,20 @@ Updated 2026-12-23 (phase 12 block 3 built).
 
 Live farm: on 4341064 (2026-12-23, phase 12), see `docs/live-farm.md`.
 
-## Phase 11 (all blocks done; merge waits for the owner)
+## Phase 11 (blocks 1 to 8 done, block 9 planned; merge waits for the owner)
 
 Shrubs, aphids, creatures, wind, traits, brood look; perf and CI runs in decisions.md. Open minors: draw2 noise in block 1, beetle turns same-way ants. Device checks: `docs/owner-todo.md`.
 
 ## Next
 
+0. Build phase 11 block 9, natural exits: `docs/plans/phase-11-block-9.md` (6 steps). Its test save is the old colony in `/home/pi/farm-data.backup-2026-12-25-before-new`; the live farm runs a new world since 2026-12-25 13:51.
 1. Phase 11 blocks 1 to 8 reviewed (last CI push run 51440146868 green). Open minor: a founding chamber with a full store leaves about 10 px for brood.
 2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Threats are now phase 13.
-3. Phase 12 (small animations) block 1, worker poses (draw only): built on `dev`, `docs/plans/phase-12-block-1.md`. Perf in decisions.md; review round 2: no blocking findings, block done.
-4. Phase 12 block 2, queen and brood (laying pulse, cleaning, tenders, callow with a 6 s hold, hatch cut with a cooldown): `docs/plans/phase-12-block-2.md`, review round 2: no blocking findings (CI run 51457471869 green); block done, one minor left (keen test passes on the timeout, pre-existing). Perf against block 1: tick 1.098 (0.912), draw1 3.947 (3.481), draw2 4.603 (3.587), CPU 13.63 (11.87), noise likely, see decisions.md.
-5. Phase 12 block 3, surface (creature legs and idle moves, aphids as blits with shift and honeydew drop; draw only): built on `dev`, `docs/plans/phase-12-block-3.md`, review next. Perf: tick 1.008, draw1 4.031, draw2 4.677 (block 2: 3.947, 4.603; phase start draw2 4.199, +11 percent, noise level), CPU 13.52, RSS 158.6. Screenshot `.screenshots/phase-12-block-3/surface.png` (creatures only; the cluster crop missed the aphids, tests cover them). Two perf runs happened (first output lost). CI push run 51461730507 green (one earlier failure in test_render queen test fixed: aphid blits). Last block of phase 12. Review round 1: no blocking findings, block done. Minors: draw2 +11 percent against the phase start (noise level; a phase check on CI before the merge is optional), screenshot lacks the aphid cluster.
+3. Phase 12 (small animations), blocks 1 to 3: built and reviewed, no blocking findings (last CI push run 51461730507 green). Perf after block 3: tick 1.008, draw1 4.031, draw2 4.677 (phase start 4.199, +11 percent, noise level), CPU 13.52, RSS 158.6; a phase check on CI before the merge is optional. Minors: keen test passes on the timeout (pre-existing), the block 3 screenshot lacks the aphid cluster.
 
 ## Open owner decisions
 
+- Phase 11 block 9 plan (provisional, owner away): 4-wide climbs, a dead end uses up its attempt and is never packed, length limit 48; see `docs/owner-review.md`.
 - Phase 12 block 3 plan (provisional, overnight): aphids as blits out of the flora layer, real-clock leg frames, aphid shift and drop rates, springtail crouch and ladybird open times; see `docs/owner-review.md`.
 - Phase 12 block 2 plan (provisional, overnight): 6 s callow hold (saved key `emerge`), hatch cut every 900 sim s at most and preempting, queen cleaning rate, tender and nurse rules; see `docs/owner-review.md`.
 - Phase 12 block 1 plan (provisional, overnight): pose rates and caps (4 animated, 6 low at once), born workers only; see `docs/owner-review.md`.
