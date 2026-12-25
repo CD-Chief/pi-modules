@@ -151,3 +151,21 @@ def test_camera_is_one_line_in_frame_pixels(monkeypatch, capsys, world):
     z, x, y = (int(v) for v in out.strip().split(","))
     assert z == 1 and x == 300 * C.SCALE + C.SCALE // 2
     assert main.parse_args(["--camera", out.strip()]).camera
+
+
+def test_exit_metrics(world):
+    slant = [(300 + r // 3 + i, 80 - r) for r in range(20) for i in range(C.TUNNEL_W)]
+    nest = SimpleNamespace(x0=299, x1=301, rooms=[], exits=[{"cells": slant}],
+                           spurs=[{"cells": slant[:8], "done": True, "climb": True, "why": "stone"}])
+    rows = [{"m_mouth_n": 40}] * 5 + [{"m_mouth_n": 3}] * 60 + [{}] * 40
+    m = nests.metrics(world, nest, rows)
+    assert m["climb_ends"] == 1 and m["why"] == ["stone"] and m["straight"] == 1
+    assert m["mouth_n"] == 3
+    assert "why stone" in nests.line(m)
+
+
+def test_straight_or_crowded_mouth_fails_exits():
+    other = good(2, 500, ("hall",))
+    assert names([good(1), other])["exits"]           # older json without the keys
+    assert not names([dict(good(1), straight=1), other])["exits"]
+    assert not names([dict(good(1), mouth_n=6), other])["exits"]

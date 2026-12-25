@@ -11,6 +11,7 @@ extra npy file to carry). Standard library, pygame and numpy.
 """
 import json
 import os
+import statistics
 import sys
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")   # the camera line must be the only output
@@ -20,6 +21,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 WORKERS_MIN = 60        # each world reached this many workers
 FILL_MAX = 0.90         # a finished grown room fills under this share of its bounding box
+MOUTH_MAX = 5           # median born workers at the extra mouths over the last MOUTH_ROWS rows, at most
+MOUTH_ROWS = 100
 JACCARD_MAX = 0.5       # two worlds' open cells overlap under this (aligned at the entrance); back to the plan value with traits, phase 11 block 6
 JACCARD_LOW = 0.3       # under this the worlds differ whatever their room signatures say
 ROOM_GROW = 1.5         # room cells at 60 workers over room cells at 20 workers, at least
@@ -64,6 +67,7 @@ def row_at(rows, n):
 
 def metrics(world, nest, rows, backfills=0):
     """The metrics of one world as a dict (json safe)."""
+    from modules.antfarm import rooms as RM
     last = rows[-1] if rows else {}
     grown = [r for r in nest.rooms if r.get("done") and "seed" in r]
     fills, heights = [], []
@@ -79,7 +83,14 @@ def metrics(world, nest, rows, backfills=0):
         r = row_at(rows, n)
         steps[str(n)] = ({"dug": r.get("m_dug", 0), "room_cells": r.get("m_room_cells", 0)}
                          if r else None)
+    climbs = [sp for sp in getattr(nest, "spurs", ()) if sp.get("climb")]
+    paths = [e.get("cells", ()) for e in getattr(nest, "exits", ())] + [sp["cells"] for sp in climbs]
+    near = [r.get("m_mouth_n", 0) for r in rows[-MOUTH_ROWS:]]
     return {
+        "climb_ends": sum(1 for sp in climbs if sp.get("done")),
+        "why": [sp.get("why", "") for sp in climbs],
+        "straight": sum(1 for c in paths if RM.straight(c)),
+        "mouth_n": statistics.median(near) if near else 0,
         "seed": getattr(world, "seed", None), "workers": workers,
         "day": last.get("m_queen_age_d", 0), "dug": dug,
         "room_cells": last.get("m_room_cells", 0),
@@ -161,7 +172,9 @@ def measure(data_dir, out):
 def line(m):
     return (f"seed {m['seed']} workers {m['workers']} day {m['day']} dug {m['dug']} "
             f"rooms {m['rooms']} room_cells {m['room_cells']} shapes {','.join(m['shapes'])} "
-            f"spurs {m['spurs']} exits {m['exits']} pantry {m['pantry']} backfills {m['backfills']}")
+            f"spurs {m['spurs']} exits {m['exits']} pantry {m['pantry']} backfills {m['backfills']} "
+            f"climb_ends {m.get('climb_ends', 0)} why {','.join(m.get('why', [])) or '-'} "
+            f"straight {m.get('straight', 0)} mouth_n {m.get('mouth_n', 0)}")
 
 
 def jaccard(a, b):
@@ -210,6 +223,10 @@ def checks(worlds):
             ok = False
         detail.append(f"world {k + 1} dug {dug} room_cells {s[0]['room_cells']}->{s[2]['room_cells']}")
     out.append(("grows", ok, "; ".join(detail) + f"; need room_cells x{ROOM_GROW}"))
+    st = [m.get("straight", 0) for m in worlds]
+    mn = [m.get("mouth_n", 0) for m in worlds]
+    out.append(("exits", all(s == 0 for s in st) and all(n <= MOUTH_MAX for n in mn),
+                f"straight {st}, mouth_n {mn}; need 0 and {MOUTH_MAX} or less"))
     return out
 
 
