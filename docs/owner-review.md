@@ -924,3 +924,16 @@ Files that depend on it: `modules/antfarm/mouths.py` (new), `rooms.py`, `colony.
 Decided by Claude for the owner (2026-12-25).
 
 1. **When loading levels the founding entrance's heap.** Options: A, only when the save needs repair (some extra exit has cells above the old ground); B, never; C, on every load, as the plan said. Chose A: an ordinary mound beside the founding entrance already stands above the cone (5 rows where 2 is the limit), so C would cut it after every restart. Normal saves load unchanged. Depends: `on_load` in `modules/antfarm/mouths.py`. Change later: a few lines.
+
+## Plan phase 13 block 1, docs/plans/phase-13-block-1.md, 2026-12-26
+
+Demo: no new one. The look is what you approved on 2026-12-26: `docs/design/phase-13-captions-dirt.png` (option E) and `docs/design/phase-13-captions-outline.png` (cream).
+
+1. **How often and how long.** Options: about every 5, 10 or 30 minutes; a fixed or a varied length. Chose 60 to 120 s, at least 10 minutes apart, the first about 2 minutes after a start, and only from a wide shot. Why: "now and then" and "a minute or two" in your note. Change later: constants in `config.py`, minutes.
+2. **Zoom and pan.** Options: zoom 2, 3 or 4; hold the ant dead centre or let it move a little. Chose zoom 3, as on the sheets, with the camera moving when the ant leaves the middle fifth of the view. Change later: two constants, minutes.
+3. **When it ends early.** Options: always the full time, or stop when the ant dies or rests. Chose to stop 4 s after a death and after 12 s of rest. Change later: two constants, minutes.
+4. **What may cut in.** Options: the same events as any shot, or fewer. Chose the queen arriving, food you drop, a storm and the end of the colony; a hatching waits. Change later: one line.
+5. **Which ants.** Chose foragers, diggers and nurses, as in the roadmap; cleaners are not picked. Change later: a few lines.
+6. **The words.** The full list is the table in step 1 of the plan, for example "Forager carrying prey home", "Digger carrying soil out", "Nurse moving a cocoon", "Cleaner carrying out a dead nestmate". "Feeding the larvae" replaces the sheet's "feeding a larva", because one stop can feed several. Change later: minutes per phrase.
+
+Files that depend on it: `modules/antfarm/captions.py` and `follow.py` (new), `director.py`, `config.py`, `render.py`, `__init__.py`.

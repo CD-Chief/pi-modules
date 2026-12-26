@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-25 (phase 11 block 9 review, round 2).
+Updated 2026-12-26 (phase 13 block 1 planned).
 
 ## Where we are
 
@@ -16,13 +16,14 @@ Shrubs, aphids, creatures, wind, traits, brood look; perf and CI runs in decisio
 
 ## Next
 
-0. Phase 13 (following an ant): caption look demo first, for the owner. Phase 11 block 9 reviewed: round 2 has no blocking findings. CI push run 51810957277 and nests run 51808751615 green; no soak yet on block 9 code.
+0. Build phase 13 block 1 (following an ant, the whole phase): `docs/plans/phase-13-block-1.md`, look approved 2026-12-26. Phase 11 block 9 reviewed, no blocking findings. CI push run 51810957277 and nests run 51808751615 green; no soak yet on block 9 code.
 1. Phase 11 blocks 1 to 8 reviewed (last CI push run 51440146868 green). Open minor: a founding chamber with a full store leaves about 10 px for brood.
-2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Roadmap reordered (owner, 2026-12-25): following an ant (13), seasons (14), winged ants and more queens (15), threats (16, no rival colonies), zoom 0.5 last.
+2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Phase order: `docs/roadmap.md`.
 3. Phase 12 blocks 1 to 3: built and reviewed, no blocking findings (CI run 51461730507 green); a phase check on CI before the merge is optional. Minors: keen test passes on the timeout (pre-existing), the block 3 screenshot lacks the aphid cluster.
 
 ## Open owner decisions
 
+- Phase 13 block 1 plan (provisional, overnight): follow timing, zoom, when it ends, caption words; see `docs/owner-review.md`.
 - Phase 11 block 9 plan (provisional, owner away): 4-wide climbs, a dead end uses up its attempt and is never packed, length limit 48; see `docs/owner-review.md`. Build: loading levels only saves that need repair (decided by Claude for the owner).
 - Phase 12 block 1 to 3 plans (provisional, overnight): pose rates and caps, callow hold and hatch cut, aphid and creature moves; see `docs/owner-review.md`.
 - Phase 11 blocks 1 to 8 and phase 10 block 7 fix 1 (provisional, overnight): shrubs, aphids, creatures, sway, traits, brood heap, nests judge; see `docs/owner-review.md`.
