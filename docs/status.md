@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-26 (phase 14 block 2 built).
+Updated 2026-12-26 (phase 14 block 2 reviewed).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on fa21248 (2026-12-26, phase 13; new world from 2026-12-25), see `do
 
 ## Next
 
-Phase 14 block 1 reviewed: no blocking findings; one minor (a digger may carry one load out as winter starts). Lifecycle run 52005365424 fails only "levels off" (mean 27.6 workers), an owner decision. Block 2 (season palettes, spring flowers, `--season`) built on `dev` (CI 52009678292 green), not reviewed; screenshots in `.screenshots/phase-14-block-2/` match the demo. Spring perf run: draw1 4.98 ms against 4.2 (up 19 percent, over the 10 percent mark); draw2, CPU, ticks and RSS within it. For the review. Next: review it, then plan block 3 (snow, frost, leaves).
+Phase 14 block 1 reviewed: no blocking findings; one minor (a digger may carry one load out as winter starts). Lifecycle run 52005365424 fails only "levels off" (mean 27.6 workers), an owner decision. Block 2 (season palettes, spring flowers, `--season`) reviewed, round 1: no blocking findings, CI 52010369062 green; screenshots in `.screenshots/phase-14-block-2/` match the demo. Spring perf run: draw1 4.98 ms against 4.2 (up 19 percent, over the 10 percent mark); draw2, CPU, ticks and RSS within it. The review timed the view compose as equal in spring and summer: run noise. Next: plan block 3 (snow, frost, leaves).
 
 Live-save winter run (2026-12-26, Pi): 19 workers in, 19 out, no laying, no starving, nobody outside. The farm still runs phase 13; updating it brings the season looks too.
 

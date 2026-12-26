@@ -118,7 +118,7 @@ See `docs/owner-review.md`.
 
 ## Next steps
 
-Review this block:
+Reviewed, round 1: no blocking findings. Plan block 3 (snow, frost, leaves):
 
 ```
 /clear
@@ -127,14 +127,14 @@ Review this block:
 /model opus
 ```
 ```
-/review-block docs/plans/phase-14-block-2.md
+/plan-next phase 14
 ```
 
 Or unattended, in the terminal or detached:
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-14-block-2.md
+pwsh scripts/run-block.ps1 -Phase "phase 14" -MaxBlocks 1 -OpusEffort medium
 ```
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-14-block-2.md -NoQuestions > .run-block/phase-14-block-2.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 14" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-14-block-3.log 2>&1 &
 ```
