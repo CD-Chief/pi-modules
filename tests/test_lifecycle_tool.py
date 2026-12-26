@@ -111,3 +111,44 @@ def test_levels_rule_is_30_percent(tmp_path):
     assert res["levels off"]
     code, res = result(rows(52), tmp_path)      # 35 percent apart
     assert not res["levels off"]
+
+
+def season_rows(crash=False, winter_eggs=False, regrow=True, spring=True):
+    """run_rows with one winter from day 200 to 249."""
+    rows = run_rows()
+    for r in rows:
+        if r.get("m_colony_n") != 1:
+            continue
+        d = int(r["m_queen_age_d"])
+        r["m_season"] = "summer"
+        if 200 <= d < 250:
+            r["m_season"] = "winter"
+            r["m_workers"] = 20 if crash and d > 220 else 50
+            r["m_laid"] = 80 + (d - 200 if winter_eggs else 0)
+        elif d >= 250:
+            r["m_season"] = "spring" if spring else "winter"
+            if not regrow:
+                r["m_workers"] = 50
+    return rows
+
+
+def test_a_good_winter_passes(tmp_path):
+    code, res = result(season_rows(), tmp_path)
+    assert res["survives winter"] and res["yearly waves"] and len(res) == 10, res
+
+
+def test_a_crash_in_winter(tmp_path):
+    fails_only(season_rows(crash=True), tmp_path, "survives winter")
+
+
+def test_laying_in_winter(tmp_path):
+    fails_only(season_rows(winter_eggs=True), tmp_path, "yearly waves")
+
+
+def test_no_regrowth(tmp_path):
+    fails_only(season_rows(regrow=False), tmp_path, "yearly waves")
+
+
+def test_no_complete_winter(tmp_path):
+    res = fails_only(season_rows(spring=False), tmp_path, "survives winter")
+    assert not res["yearly waves"]

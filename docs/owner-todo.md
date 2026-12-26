@@ -207,3 +207,7 @@ Things the owner does by hand.
 ## Phase 13 block 1: device checks
 
 - After the farm is updated, wait for a follow (first about 2 minutes after a start, if ants are at work): is 60 to 120 s right, does the pan feel smooth, do the words read well at arm's length.
+
+## Phase 14 block 1: device checks
+
+- The first winter on the farm: nobody outside, ants resting in the deep rooms, laying and foraging again in spring. The look stays summer until blocks 2 and 3.

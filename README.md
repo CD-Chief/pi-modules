@@ -197,6 +197,16 @@ Now and then (first about two minutes after a start, then at most every ten) the
 one working forager, digger or nurse for one to two minutes, with a cream outline round it. A
 caption at the bottom left names its job and what it is doing; touching the screen takes over.
 
+## Seasons
+
+A colony year is 365 colony days on the colony clock (about 3.7 real days): spring 82, summer
+148, autumn 86, winter 49. A colony starts on the first day of summer. From 30 days before
+winter the queen stops laying and larvae do not pupate. In winter nobody goes out, the ants rest
+in the deeper rooms, no food appears, and hunger, ageing and brood run at a tenth (the queen's
+age does not slow). In spring the held larvae pupate and laying starts again. The constants are
+the "Seasons" group in `modules/antfarm/config.py`. Stats keys: `m_season`, `m_season_d`,
+`m_year`. The look does not change yet.
+
 ## Tuning data
 
 Every run appends one JSON line per stats interval to `<data_dir>/<module>/stats.jsonl`
@@ -234,7 +244,8 @@ colony days, up to 3 hours), then `python3 tools/lifecycle.py life-data/antfarm/
 judges it and the job fails if any check fails: the first colony grows (peak 40 or more),
 levels off (mean 45 to 75 workers from day 250 to the queen's death, halves within 15
 percent, a window of 60 days at least), has no hunger spiral, stays under the safety limit,
-its queen dies of age, it ends and a new world starts. The tool reads rotated stats parts
+its queen dies of age, it ends and a new world starts; with seasons it also survives each
+winter and grows again in the spring after it. The tool reads rotated stats parts
 too and prints one PASS or FAIL line per check.
 
 ```

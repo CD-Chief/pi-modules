@@ -1,6 +1,7 @@
 """Judge a whole-life run from a stats.jsonl file: the first colony grows, levels off,
 has no hunger spiral, stays under the safety limit, its queen dies of age, it ends and a
-new world starts. Prints one PASS or FAIL line per check; exits 1 if any fails.
+new world starts. With seasons in the rows (m_season) it also survives winter and grows in
+yearly waves. Prints one PASS or FAIL line per check; exits 1 if any fails.
 Standard library only.
 
 Usage: python3 tools/lifecycle.py STATS
@@ -20,6 +21,11 @@ LARVAE_SHARE = 0.25         # dead larvae at most this share of eggs laid
 SPAN_D = 10.0               # no span of this many days in the window with ...
 SPAN_HUNGER = 5             # ... more than this many worker hunger deaths
 COLONY_MAX = 120            # the safety limit, as config.COLONY_MAX
+WINTER_KEEP = 0.6           # survives winter: share of the workers alive at its end ...
+WINTER_HUNGER = 3           # ... with at most this many hunger deaths in it
+WINTER_LAID = 1             # yearly waves: eggs laid within a winter at most this
+REGROW_D = 100.0            # ... and in this many days after it the workers reach ...
+REGROW = 1.1                # ... this many times the number at its end
 
 
 def parts(path):
@@ -53,6 +59,46 @@ def window(first):
     """Rows of the first colony from WINDOW_START_D while the queen lives."""
     return [r for r in first if num(r, "m_queen_age_d") >= WINDOW_START_D
             and r.get("m_queen") != "dead"]
+
+
+def winters(living):
+    """(first, last) row indices of each winter in living that the spring follows."""
+    out, start = [], None
+    for i, r in enumerate(living):
+        if r.get("m_season") == "winter":
+            if start is None:
+                start = i
+        elif start is not None:
+            if r.get("m_season") == "spring":
+                out.append((start, i - 1))
+            start = None
+    return out
+
+
+def season_checks(first):
+    """The two season checks on the first colony while the queen lives."""
+    living = [r for r in first if r.get("m_queen") != "dead"]
+    found = winters(living)
+    if not found:
+        return [(n, False, "no complete winter") for n in ("survives winter", "yearly waves")]
+    keep_ok = wave_ok = True
+    keep, wave = [], []
+    for i, j in found:
+        a, b = living[i], living[j]
+        n0, n1 = num(a, "m_workers"), num(b, "m_workers")
+        died = num(b, "m_deaths_hunger") - num(a, "m_deaths_hunger")
+        keep_ok = keep_ok and n1 >= WINTER_KEEP * n0 and died <= WINTER_HUNGER
+        keep.append(f"{n1} of {n0}, {died} starved")
+        laid = num(b, "m_laid") - num(a, "m_laid")
+        end = num(b, "m_queen_age_d")
+        most = max((num(r, "m_workers") for r in living[j + 1:]
+                    if num(r, "m_queen_age_d") <= end + REGROW_D), default=0)
+        wave_ok = wave_ok and laid <= WINTER_LAID and most >= REGROW * n1
+        wave.append(f"laid {laid}, {n1} then {most}")
+    return [("survives winter", keep_ok, "; ".join(keep) + f" (need {WINTER_KEEP:.0%} and at "
+             f"most {WINTER_HUNGER} starved)"),
+            ("yearly waves", wave_ok, "; ".join(wave) + f" (need laid at most {WINTER_LAID} "
+             f"and {REGROW:g} times in {REGROW_D:g} days)")]
 
 
 def checks(rows):
@@ -120,6 +166,8 @@ def checks(rows):
     second = any(r.get("m_colony_n") == 2 for r in rows)
     out.append(("a new world starts", second,
                 "colony 2 seen" if second else "no row with m_colony_n 2"))
+    if any("m_season" in r for r in first):
+        out += season_checks(first)
     return out
 
 
