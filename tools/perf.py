@@ -44,6 +44,8 @@ def build(args):
     from modules import load_module
     pygame.init()
     screen = pygame.display.set_mode((800, 480))
+    from modules.antfarm import config
+    config.SEASONS_ON = False     # the test save is in winter; keep numbers comparable
     save_path = None
     if args.save:
         # a mature colony from a save file (plain JSON or .gz), copied so it is never written

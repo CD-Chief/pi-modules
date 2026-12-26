@@ -27,3 +27,10 @@ def traits_off(monkeypatch):
     """Pinned tests keep today's constants; trait tests turn the roll on."""
     from modules.antfarm import config as C
     monkeypatch.setattr(C, "TRAITS_ON", False)
+
+
+@pytest.fixture(autouse=True)
+def seasons_off(monkeypatch):
+    """Pinned tests run in an endless summer; season tests turn the clock on."""
+    from modules.antfarm import config as C
+    monkeypatch.setattr(C, "SEASONS_ON", False)

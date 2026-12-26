@@ -364,6 +364,9 @@ class AntFarm(Module):
         return {
             "sim_time": round(self.sim_time, 3),
             "seed": self.seed,
+            "season": c.get("season", "summer"),
+            "season_d": c.get("season_d", 0.0),
+            "year": c.get("year", 1),
             "dirty_cells": len(self.world.dirty) if self.world else 0,
             "sun_elev": round(self.sky.elev, 1) if self.sky else 0.0,
             "light": self.sky.light if self.sky else 1.0,

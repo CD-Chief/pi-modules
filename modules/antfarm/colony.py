@@ -12,6 +12,7 @@ from . import roles as R
 from . import shelter as SH
 from . import share as SR
 from . import rooms as RM
+from . import seasons as SE
 from . import traits as TR
 from . import workers as WK
 from . import world as W
@@ -383,6 +384,11 @@ class Queen(Ant):
 
 class Colony:
     hatch_cam_t = float("-inf")     # sim s of the last hatch cut (runtime only, set on the instance)
+    # Seasons (runtime only, from t; class attributes so a loaded colony has them)
+    season = "summer"
+    winter = False
+    hold = False                    # no laying, larvae do not pupate
+    pace = 1.0                      # hunger, ageing and brood speed
 
     def __init__(self, world, rng, test_workers=0):
         self.world = world
@@ -507,6 +513,21 @@ class Colony:
             self.warm = True
         elif temp < C.COOL_C or sun < C.NIGHT_SUN:
             self.warm = False
+
+    def season_step(self):
+        """Set season, winter, hold and pace from t. A sealed founding nest is never put
+        into winter. When winter starts, ants outside are called in."""
+        self.season = SE.at(self.t)[0]
+        opened = getattr(self.nest, "opened", False)
+        winter = opened and self.season == "winter"
+        self.hold = opened and SE.holding(self.t)
+        self.pace = C.WINTER_PACE if winter else 1.0
+        started = winter and not self.winter
+        self.winter = winter
+        if winter:
+            self.warm = False
+        if started:
+            SH.recall(self)
 
     def decide(self):
         return R.decide(self)
@@ -1388,6 +1409,7 @@ class Colony:
         w, rng = self.world, self.rng
         flips = POSE_FLIPS[0]
         self.t += dt
+        self.season_step()
         self.events.t = self.start_t + self.t
         self.nav.tick(dt)
         q = self.queen
@@ -1469,7 +1491,9 @@ class Colony:
         walking = sum(1 for a in self.workers if a.walking)
         if (q.phase == "flying" and q.delay <= 0) or (q.phase == "searching" and q.walking):
             walking += 1
+        season, season_d, year = SE.at(self.t)
         return {"ants": 1 + len(self.workers), "walking": walking,
+                "season": season, "season_d": round(season_d, 1), "year": year,
                 "queen": q.phase, "items": len(self.items),
                 "warm": 1 if self.warm else 0,
                 "home": self.home(), "home_moves": self.home_moves,

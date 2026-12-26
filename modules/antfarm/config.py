@@ -622,3 +622,11 @@ EMERGE_S = 6.0            # sim s a new worker stands still while it comes out o
 HATCH_CAM_S = 900.0       # sim s between hatch events for the director
 QPOSE_RATE = 1 / 40       # per s, a resting queen starts cleaning her antenna
 NURSE_CELLS = 6           # farthest columns ahead of a callow for a nurse that tears the silk
+
+# Seasons (phase 14 block 1)
+SEASONS_ON = True
+SEASON_DAYS = (("spring", 82), ("summer", 148), ("autumn", 86), ("winter", 49))  # colony days
+SEASON_START_D = 82.0       # day of the year at colony time 0: the first day of summer
+LAY_STOP_D = 30.0           # laying stops and larvae are held this long before winter
+WINTER_PACE = 0.1           # hunger, ageing and brood run at this share in winter
+WINTER_REST = 6.0           # rests are this many times longer in winter
