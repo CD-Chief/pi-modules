@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-26 (phase 14 block 3 built).
+Updated 2026-12-26 (phase 14 block 3 reviewed).
 
 ## Where we are
 
@@ -12,9 +12,9 @@ Live farm: on fa21248 (2026-12-26, phase 13; new world from 2026-12-25), see `do
 
 ## Next
 
-Review phase 14 block 3: `docs/plans/phase-14-block-3.md`, the last block of the phase.
+Block 3 reviewed: no findings; phase 14 is done. Left: merge (owner; lifecycle "levels off" still fails), then plan phase 15.
 
-Built and pushed, CI 52013046758 green. Summer and spring screenshots unchanged; winter perf within limits (draw1 3.587, draw2 4.576, CPU 13.01).
+CI 52013773588 green; winter perf within limits.
 
 Block 1 reviewed: one minor (a digger may carry one load out as winter starts). Lifecycle run 52005365424 fails only "levels off" (mean 27.6 workers), an owner decision. Block 2 reviewed, no blocking findings.
 

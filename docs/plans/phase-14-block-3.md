@@ -124,7 +124,24 @@ See `docs/owner-review.md`.
 
 ## Next steps
 
-Review this block:
+Block reviewed, no findings: phase 14 is done. Before merging: the lifecycle check still fails "levels off" (owner decision, `docs/owner-review.md`), and the device checks are in `docs/owner-todo.md`.
+
+Merge the phase (owner):
+
+```
+git checkout main
+```
+```
+git merge --no-ff dev -m "Merge dev into main"
+```
+```
+git push origin main
+```
+```
+git checkout dev
+```
+
+Plan phase 15:
 
 ```
 /clear
@@ -133,5 +150,14 @@ Review this block:
 /model opus
 ```
 ```
-/review-block docs/plans/phase-14-block-3.md
+/plan-next phase 15
+```
+
+Or unattended, in the terminal or detached:
+
+```
+pwsh scripts/run-block.ps1 -Phase "phase 15" -MaxBlocks 1 -OpusEffort medium
+```
+```
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 15" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-15.log 2>&1 &
 ```
