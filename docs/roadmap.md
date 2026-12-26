@@ -231,7 +231,7 @@ Goal: now and then the camera follows one ant for a minute or two and a short ca
 
 - The director picks an ant (a forager on a trip, a digger, a nurse carrying brood) and follows it, then goes back to its usual cuts; touch still takes over.
 - A caption names the job and the step, in plain words (for example "Forager: carrying food home", "Nurse: moving a larva"), and changes when the ant's task changes.
-- Starts with a look demo of the caption (place, size, font, fade) for the owner to approve.
+- Look approved (owner, 2026-12-26): option E from `docs/design/phase-13-captions-dirt.png` (drawn by `docs/design/phase-13-caption-sheet-2.py`): a turf clod bottom left, ragged soil edges drawn in cells with a soft shadow, speckles and a pebble, grass tufts on its top edge, the job word in cream and the step in pale text on one line. The followed ant gets a cream outline (`docs/design/phase-13-captions-outline.png`, drawn by `docs/design/phase-13-outline-shot.py` and `phase-13-caption-sheet-3.py`): 1 screen px cream ring with a 1 px dark ring outside it, only outside the ant and what it carries (the leg gaps stay), from the zoomed sprite's mask, cached per sprite frame and zoom, drawn after the zoom. No manual badge while following.
 - Cost: the caption is cached text, redrawn only when it changes.
 
 Done when: the director follows single ants now and then with a caption that tracks the ant's task; CPU and draw time within 10 percent of the phase start.
