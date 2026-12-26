@@ -67,9 +67,10 @@ def update(a, dt, col):
         return False
     before = _snap(a)
     a.role_t -= dt
+    pace = getattr(col, "pace", 1.0)    # winter slows hunger and ageing
     if a.held is not None:
-        a.held["age"] += dt             # a carried pupa keeps ageing
-    hunger_step(a, dt)
+        a.held["age"] += dt * pace      # a carried pupa keeps ageing
+    hunger_step(a, dt * pace)
     if a.share_t > 0:
         # In a share or an ask: stand still, head to head, until it ends.
         a.share_t -= dt
@@ -379,8 +380,8 @@ def _run_dig(a, dt, col):
 # Nurse: fill the crop at the store, feed the larvae at the pile and the queen, then tend and rest.
 
 def hungry_larvae(col):
-    return any(b["stage"] == "larva" and (b["fed"] < 1.0 or b.get("hunger", 0.0) > 0.0)
-               for b in col.brood)
+    winter = getattr(col, "winter", False)
+    return any(B.wants_now(b, winter) for b in col.brood)
 
 
 def queen_hungry(col):

@@ -54,6 +54,13 @@ def wants_food(b):
     return b["stage"] == "larva" and (b["fed"] < 1.0 or b.get("hunger", 0.0) > 0.0)
 
 
+def wants_now(b, winter):
+    """In winter only a larva in danger of starving calls for food, else wants_food."""
+    if winter:
+        return b["stage"] == "larva" and b.get("hunger", 0.0) >= C.LARVA_DANGER
+    return wants_food(b)
+
+
 def feed_order(brood):
     """Larvae that want food: those in danger (hunger at or above LARVA_DANGER) first,
     hungriest first; then the rest, oldest first (ties: the most fed)."""
@@ -178,10 +185,11 @@ def hungry(brood):
     return any(b["stage"] == "larva" and b["fed"] < 1.0 for b in brood)
 
 
-def _sub(brood, queen, dt, feeding, rng=None, cared=True, dead=None):
+def _sub(brood, queen, dt, feeding, rng=None, cared=True, dead=None, hold=False):
     """One step of dt sim seconds. Returns (items out, changed). Larvae grow hungry and
     may starve; eggs and pupae grow neglected while nobody cares (cared False) and may
-    rot. Dead items go to dead (a list) and leave brood."""
+    rot. Dead items go to dead (a list) and leave brood. While hold, a larva due to
+    pupate stays a larva."""
     days = dt / C.LIFE_DAY_S
     out = []
     changed = False
@@ -205,7 +213,7 @@ def _sub(brood, queen, dt, feeding, rng=None, cared=True, dead=None):
                 changed = True
                 continue
             size = larva_size(b)
-            if b["age"] >= C.LARVA_D * C.LIFE_DAY_S and b["fed"] >= 1.0:
+            if b["age"] >= C.LARVA_D * C.LIFE_DAY_S and b["fed"] >= 1.0 and not hold:
                 b["stage"], b["age"], b["fed"] = "pupa", 0.0, 0.0
                 undress(b)
                 b["hunger"] = 0.0
@@ -241,8 +249,9 @@ def feed_open(colony, dt):
     colony.food is not touched. Returns the number of feeders."""
     days = dt / C.LIFE_DAY_S
     colony.food = min(C.FOOD_MAX, max(0.0, colony.food))
+    winter = getattr(colony, "winter", False)
     colony._cover_need = C.FEED_COST_D * days * sum(
-        1 for b in colony.brood if wants_food(b))
+        1 for b in colony.brood if wants_now(b, winter))
     colony._cover_given = 0.0
     feeders = [a for a in getattr(colony, "workers", ())
                if (a.task == "feed" and a.crop > 0)
@@ -347,6 +356,8 @@ def step(colony, dt):
     is_open = q.phase == "colony" or getattr(getattr(colony, "nest", None), "opened", False)
     cared = q.phase not in ("flying", "dead") or _born(colony)
     rng = getattr(colony, "rng", None)
+    pace = getattr(colony, "pace", 1.0)     # winter slows age, larval hunger and neglect
+    hold = getattr(colony, "hold", False)
     out, changed = [], False
     while colony.brood_acc >= C.BROOD_STEP_S:
         colony.brood_acc -= C.BROOD_STEP_S
@@ -357,7 +368,7 @@ def step(colony, dt):
         if not colony.brood:
             continue
         dead = []
-        o, ch = _sub(colony.brood, q, C.BROOD_STEP_S, feeding, rng, cared, dead)
+        o, ch = _sub(colony.brood, q, C.BROOD_STEP_S * pace, feeding, rng, cared, dead, hold)
         out.extend(o)
         changed = changed or ch
         for b in dead:

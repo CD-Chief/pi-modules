@@ -278,7 +278,8 @@ class Queen(Ant):
                 if col.nest.home_to is not None:
                     self.task = "relocate"
                     self.timer = C.HOME_MOVE_MAX_S
-                elif B.want_lay_open(self, col.brood, *col.lay_counts(), *col.lay_food()):
+                elif not col.hold and B.want_lay_open(self, col.brood, *col.lay_counts(),
+                                                       *col.lay_food()):
                     self._visit("lay")
                 elif self._start_walk(world, rng, col):
                     pass
@@ -744,7 +745,7 @@ class Colony:
         q.age += dt
         days = dt / C.LIFE_DAY_S
         # Upkeep counts base days: --brood-speed does not make her hungrier.
-        q.reserve = max(0.0, q.reserve - C.QUEEN_UPKEEP_D * dt / C.LIFE_DAY_BASE)
+        q.reserve = max(0.0, q.reserve - C.QUEEN_UPKEEP_D * dt * self.pace / C.LIFE_DAY_BASE)
         if q.age / C.LIFE_DAY_S >= q.life_d:
             self.kill_queen("age")
             return True
@@ -1440,7 +1441,7 @@ class Colony:
                 if d > self.reach_now:
                     self.reach_now = d
             lv = B.callow_level(a.age)
-            a.age += dt
+            a.age += dt * self.pace
             if a.small and B.callow_level(a.age) != lv:
                 changed = True
         if SR.step(self, dt):
@@ -1571,7 +1572,7 @@ class Colony:
     def level_stats(self):
         nurses, workers = self.lay_counts()
         return {"workers": workers, "born": self.born, "washed": self.washed, "slid": self.slid,
-                "laying_ok": 1 if B.brood_ok(self.brood, nurses, workers)
+                "laying_ok": 1 if not self.hold and B.brood_ok(self.brood, nurses, workers)
                 and B.food_ok(len(self.brood), *self.lay_food()) else 0,
                 "food_in_d": round(self.food_in_d, 3), "food_use_d": round(self.food_use_d, 3),
                 "food_need_d": round(self.food_need_d(), 3)}

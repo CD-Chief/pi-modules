@@ -3,13 +3,16 @@ import random
 
 import pytest
 
+from modules.antfarm import brood as B
 from modules.antfarm import config as C
+from modules.antfarm import roles as R
 from modules.antfarm import seasons as SE
 from modules.antfarm import state as ST
+from modules.antfarm import workers as WK
 from modules.antfarm import world as W
 from modules.antfarm.colony import Colony
 
-from test_shelter import colony
+from test_shelter import colony, run
 
 # day of the year each season starts on, counted from spring
 SPRING, SUMMER, AUTUMN, WINTER = 0, 82, 230, 316
@@ -82,3 +85,88 @@ def test_season_survives_a_save(monkeypatch):
     assert (again.season, again.winter, again.hold, again.pace) == ("winter", True, True, 0.1)
     s = again.stats()
     assert s["season"] == "winter" and s["year"] == 1 and 1.0 <= s["season_d"] < 2.0
+
+
+# Brood and queen
+
+def larva(**kw):
+    b = B.new_egg(False)
+    b.update(stage="larva", age=C.LARVA_D * C.LIFE_DAY_S + 1.0, fed=1.0)
+    b.update(kw)
+    return b
+
+
+def ready_to_lay(col):
+    q = col.queen
+    col.brood[:] = []
+    col.food = C.FOOD_MAX
+    col.food_in_d = 100.0
+    q.reserve, q.next_lay, q.task, q.timer = 1.0, 0.0, "rest", 0.0
+    q.phase = "colony"
+    col.nest.home_to = None
+
+
+def test_no_laying_while_holding_but_in_spring(monkeypatch):
+    for doy, lays in ((WINTER - 20, False), (WINTER + 2, False), (SPRING + 2, True)):
+        w, col = colony(monkeypatch)
+        ready_to_lay(col)
+        set_day(col, doy)
+        col.update(0.5)
+        assert (col.queen.task == "lay") is lays, doy
+        assert col.stats()["laying_ok"] == int(lays)
+
+
+@pytest.mark.parametrize("doy,stage", [(WINTER - 20, "larva"), (WINTER + 2, "larva"),
+                                       (SPRING + 2, "pupa")])
+def test_a_grown_larva_waits_for_spring(monkeypatch, doy, stage):
+    w, col = colony(monkeypatch)
+    col.brood[:] = [larva()]
+    col.queen.next_lay = 1e9
+    set_day(col, doy)
+    run(col, 3.0)
+    assert [b["stage"] for b in col.brood] == [stage]
+
+
+def test_late_autumn_eggs_and_pupae_go_on(monkeypatch):
+    w, col = colony(monkeypatch)
+    egg, pupa = B.new_egg(False), B.new_egg(False)
+    egg["age"] = C.EGG_D * C.LIFE_DAY_S
+    pupa.update(stage="pupa", age=C.PUPA_D * C.LIFE_DAY_S)
+    col.brood[:] = [egg, pupa]
+    col.queen.next_lay = 1e9
+    born = col.born
+    set_day(col, WINTER - 20)
+    run(col, 3.0)
+    assert egg["stage"] == "larva" and col.born == born + 1
+
+
+def test_the_cold_slows_workers_not_the_queens_age(monkeypatch):
+    w, col = colony(monkeypatch)
+    monkeypatch.setattr(C, "STARVE_D", 8.0)
+    a = next(a for a in col.workers if a.role != "test")
+    gains = {}
+    for name, doy in (("summer", SUMMER + 5), ("winter", WINTER + 5)):
+        set_day(col, doy)
+        a.hunger, a.role_t = 0.0, 1e9
+        a.share_t = 1e9                 # stands still, so it does not eat
+        age, q_age = a.age, col.queen.age
+        run(col, C.LIFE_DAY_S)
+        gains[name] = (a.hunger, a.age - age, col.queen.age - q_age)
+    s, w_ = gains["summer"], gains["winter"]
+    assert w_[0] == pytest.approx(s[0] * 0.1)
+    assert w_[1] == pytest.approx(s[1] * 0.1)
+    assert w_[2] == pytest.approx(s[2])
+
+
+def test_in_winter_only_a_larva_in_danger_calls(monkeypatch):
+    mild = larva(hunger=0.1, fed=0.5)
+    bad = larva(hunger=C.LARVA_DANGER)
+    assert B.wants_now(mild, False) and not B.wants_now(mild, True)
+    assert B.wants_now(bad, True)
+    w, col = colony(monkeypatch)
+    col.queen.reserve = 1.0
+    col.brood[:] = [mild]
+    col.winter = True
+    assert R.decide(col)["nurse"] == 0.0 and not WK.hungry_larvae(col)
+    col.brood[:] = [bad]
+    assert R.decide(col)["nurse"] > 0.0 and WK.hungry_larvae(col)

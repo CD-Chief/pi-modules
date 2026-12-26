@@ -1,6 +1,6 @@
 """Worker roles by a response-threshold rule (no pygame). decide() is the one colony hook."""
 from . import config as C
-from .brood import wants_food
+from .brood import wants_now
 from .rooms import has_work
 
 TASKS = ("nurse", "dig", "forage", "clean")
@@ -51,7 +51,8 @@ def decide(colony):
             dig = C.DIG_ROOM_STIM
         elif n.spurs and colony.fill_target() is not None:
             dig = C.BACKFILL_STIM
-    hungry = sum(1 for b in colony.brood if wants_food(b))
+    winter = getattr(colony, "winter", False)
+    hungry = sum(1 for b in colony.brood if wants_now(b, winter))
     nurses = sum(1 for a in workers if a.role == "nurse")
     nurse = min(1.0, hungry / (C.NURSE_LARVAE * max(1, nurses)))
     if n is not None and getattr(n, "opened", False) and q.phase == "colony":
