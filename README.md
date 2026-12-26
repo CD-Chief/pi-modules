@@ -211,6 +211,11 @@ The sky (day only), grass, clover, rosettes and shrubs take the season's colours
 small flowers stand in the grass in spring. `python3 main.py --season winter` holds a season's
 look for screenshots and checks; the colony keeps its own season.
 
+In colony winter snow lies on the soil and closes the entrances, plants carry frost, real rain
+falls as snowflakes, and aphids and surface litter are out of sight (food you tap lies on the
+snow). In colony autumn coloured leaves lie on the soil and fall from the shrubs, also in calm
+weather.
+
 ## Tuning data
 
 Every run appends one JSON line per stats interval to `<data_dir>/<module>/stats.jsonl`

@@ -124,23 +124,14 @@ See `docs/owner-review.md`.
 
 ## Next steps
 
-Build this block:
+Review this block:
 
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-14-block-3.md
-```
-
-Or unattended, in the terminal or detached:
-
-```
-pwsh scripts/run-block.ps1 -Phase "phase 14" -MaxBlocks 1 -OpusEffort medium
-```
-```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 14" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-14-block-3.log 2>&1 &
+/review-block docs/plans/phase-14-block-3.md
 ```
