@@ -242,6 +242,7 @@ Goal: a colony year with seasons, so growth comes in yearly waves.
 
 - Seasons run on the colony clock: a colony year (365 colony days) is about 3.7 real days (decided by Claude for the owner, 2026-12-25, from "just continue"). The real calendar was the other choice.
 - In winter the queen stops laying, foragers stay in, the brood rests (check *Lasius niger* overwintering at a source: brood held over as larvae).
+- Look approved (owner, 2026-12-26): `docs/design/phase-14-seasons.png` (drawn by `docs/design/phase-14-season-sheet.py`): spring fresh light greens with small white and yellow flowers and a brighter sky; summer as now; autumn gold grass, rust and orange clover and shrub leaves, fallen leaves on the soil and a few blowing; winter grey-blue sky with flakes, frost on the upper edges of plants, a ragged snow layer 3 to 7 cells deep on the soil, plants grey-olive, nobody outside. Palette sets per season, swapped at a season change. Season lengths (owner: winter half a real day): spring about 20, summer 36, autumn 21, winter 12 real hours.
 - Weather keeps following the real local weather, but its look follows the colony season: real rain shows as snow in colony winter, plus frost and autumn leaves on the phase 11 trees.
 
 Done when: a long fast-forward run shows the yearly waves and the colony survives its winters; the lifecycle and soak checks pass.
