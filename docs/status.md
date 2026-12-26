@@ -10,10 +10,6 @@ Updated 2026-12-26 (phase 14 block 1 built, not reviewed).
 
 Live farm: on fa21248 (2026-12-26, phase 13; new world from 2026-12-25), see `docs/live-farm.md`.
 
-## Phase 11 (blocks 1 to 9 done and reviewed; merge waits for the owner)
-
-Open minors: draw2 noise in block 1, beetle turns same-way ants.
-
 ## Next
 
 Review phase 14 block 1 (season clock, winter behaviour, caption fix): `docs/plans/phase-14-block-1.md`. CI push run 52005436794 green. Lifecycle run 52005365424 started, the review judges it (a last winter just before the queen dies can fail "yearly waves"). Then block 2 (season palettes) and block 3 (snow, frost, leaves), not planned yet.
@@ -21,9 +17,9 @@ Review phase 14 block 1 (season clock, winter behaviour, caption fix): `docs/pla
 Live-save winter run (2026-12-26, Pi): 19 workers in, 19 out, no laying, no starving, nobody outside; laying and foraging back in spring. The farm still runs phase 13; updating it brings winter without the winter look. No screenshots: nothing drawn changed.
 
 0. Phase 13 reviewed, no blocking findings; left: device check, merge. Phase 11 block 9 reviewed (no soak yet on its code).
-1. Phase 11 blocks 1 to 8 reviewed. Open minor: a founding chamber with a full store leaves about 10 px for brood.
+1. Phase 11 blocks 1 to 9 reviewed; merge waits for the owner. Open minors: a full store leaves about 10 px for brood in the founding chamber, draw2 noise, beetle turns same-way ants.
 2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Phase order: `docs/roadmap.md`.
-3. Phase 12 blocks 1 to 3: built and reviewed, no blocking findings. Minors: keen test passes on the timeout (pre-existing), the block 3 screenshot lacks the aphid cluster.
+3. Phase 12 blocks 1 to 3 reviewed. Minors: keen test passes on the timeout (pre-existing), the block 3 screenshot lacks the aphid cluster.
 
 ## Open owner decisions
 
@@ -34,10 +30,4 @@ Live-save winter run (2026-12-26, Pi): 19 workers in, 19 out, no laying, no star
 - Phase 11 blocks 1 to 8 and phase 10 block 7 fix 1 (provisional, overnight): shrubs, aphids, creatures, sway, traits, brood heap, nests judge; see `docs/owner-review.md`.
 - Settled 2026-12-23: wind load accepted, climbing kept at 16 percent, lifecycle levels rule loosened to 30 percent (block 7).
 
-Saved data: phase 12 block 2 adds ant key `emerge` (float, default 0).
-
-Saved data: phase 11 blocks 6 and 7 add colony key `traits` (block 7: four more keys inside it) and room site key `exp`; block 8 adds brood item keys `shape`, `flip`, `tone`, `spot`, `order`, `stray`, `stray_at`.
-
-Saved data: block 9 adds spur keys `climb` and `why`; exit records above the old ground are rewritten once on load.
-
-Saved data: format 1, additive keys only, read with defaults; fields by block in `docs/decisions.md`; phase 9 to 11 keys are not on `main` yet.
+Saved data: format 1, additive keys only, read with defaults; fields by block in `docs/decisions.md`; phase 9 to 13 keys are not on `main` yet. Phase 14 block 1 saves nothing new.
