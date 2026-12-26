@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-26 (phase 13 block 1 built).
+Updated 2026-12-26 (phase 13 block 1 reviewed).
 
 ## Where we are
 
@@ -16,7 +16,7 @@ Shrubs, aphids, creatures, wind, traits, brood look; perf and CI runs in decisio
 
 ## Next
 
-0. Review phase 13 block 1 (following an ant, the whole phase): `docs/plans/phase-13-block-1.md`, built 2026-12-26. Follow draw and CPU within 10 percent of plain zoom 3; screenshots in `.screenshots/phase-13-block-1/`; no differences from the approved sheets found. CI push run 51879983285 green (7e09513). Device check in `docs/owner-todo.md`. Phase 11 block 9 reviewed, no blocking findings (CI push run 51810957277 and nests run 51808751615 green; no soak yet on block 9 code).
+0. Phase 13 reviewed (round 1): no blocking findings, CI 51879983285 green. Minors in its review file. Left: device check, merge; next phase 14. Phase 11 block 9 reviewed, no blocking findings (CI push run 51810957277 and nests run 51808751615 green; no soak yet on block 9 code).
 1. Phase 11 blocks 1 to 8 reviewed (last CI push run 51440146868 green). Open minor: a founding chamber with a full store leaves about 10 px for brood.
 2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Phase order: `docs/roadmap.md`.
 3. Phase 12 blocks 1 to 3: built and reviewed, no blocking findings (CI run 51461730507 green); a phase check on CI before the merge is optional. Minors: keen test passes on the timeout (pre-existing), the block 3 screenshot lacks the aphid cluster.

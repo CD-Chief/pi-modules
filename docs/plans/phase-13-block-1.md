@@ -187,6 +187,20 @@ See `docs/owner-review.md`.
 
 ## Next steps
 
+Phase 13 is done (no blocking findings). Merging is your call: it also takes phases 10 to 12 to `main`, and there is no soak yet on the phase 11 block 9 code or later (Actions tab, "Run workflow" on `dev`).
+
+```
+git checkout main && git merge --no-ff dev -m "Merge dev into main"
+```
+```
+git push origin main
+```
+```
+git checkout dev
+```
+
+Then plan phase 14:
+
 ```
 /clear
 ```
@@ -194,14 +208,14 @@ See `docs/owner-review.md`.
 /model opus
 ```
 ```
-/review-block docs/plans/phase-13-block-1.md
+/plan-next phase 14
 ```
 
 Or unattended:
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-13-block-1.md
+pwsh scripts/run-block.ps1 -Phase "phase 14" -MaxBlocks 1 -OpusEffort medium
 ```
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-13-block-1.md -NoQuestions > .run-block/phase-13-block-1.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 14" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-14.log 2>&1 &
 ```
