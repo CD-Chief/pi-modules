@@ -240,6 +240,8 @@ Done when: the director follows single ants now and then with a caption that tra
 
 ## Phase 14: Seasons (owner, 2026-12-25)
 
+Blocks: 1 season clock and winter behaviour (planned 2026-12-26, `docs/plans/phase-14-block-1.md`), 2 season palettes, 3 snow, frost and leaves.
+
 Goal: a colony year with seasons, so growth comes in yearly waves.
 
 - Seasons run on the colony clock: a colony year (365 colony days) is about 3.7 real days (decided by Claude for the owner, 2026-12-25, from "just continue"). The real calendar was the other choice.

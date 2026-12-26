@@ -957,3 +957,15 @@ Commits:
 - 8faaf3e Plan phase 13 block 1: the director follows one ant, with a caption
 
 Logs: `.run-block/logs/overnight-20261226-0140` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
+
+## Plan phase 14 block 1, docs/plans/phase-14-block-1.md, 2026-12-26
+
+Demo: no new one, nothing drawn changes in this block. The approved look is `docs/design/phase-14-seasons.png`, built in blocks 2 and 3.
+
+1. **When a colony's year starts.** Options: first day of spring, first day of summer, or a random day. Chose summer: young queens found nests in summer, and the first winter comes at colony day 234, when there are workers. Your farm is then in autumn now, with its first winter about 13 running hours after the update. Change later: one constant, minutes; it also shifts the season of a running farm.
+2. **When laying stops.** Options: at the first day of winter, or some weeks before. Chose 30 colony days (about 7 real hours) before winter, when larvae also stop turning into pupae. The colony then goes into winter with larvae only, as in life. Change later: one constant, minutes.
+3. **How much the cold slows.** Options: nothing, only hunger, or hunger, ageing and brood together. Chose all three at a tenth; at full speed 60 workers would eat six times what the store holds. The queen's age keeps its normal pace. Change later: one constant, then a new lifecycle run.
+4. **Going out in winter.** Options: nobody, or hungry ants may go. Chose nobody, as your roadmap note says. Food you tap in winter lies there until it spoils, and dead ants are carried out in spring. Change later: a few lines.
+5. **Order of the blocks.** Options: look first or behaviour first. Chose behaviour first, so the snow never lies on busy foragers. Until blocks 2 and 3 are in, winter still looks like summer; you may want to wait with updating the farm. Change later: not needed.
+
+Files that depend on it: `modules/antfarm/seasons.py` (new), `config.py`, `colony.py`, `brood.py`, `workers.py`, `roles.py`, `food.py`, `creatures.py`, `tools/lifecycle.py`.
