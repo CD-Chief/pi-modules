@@ -2,6 +2,7 @@
 from . import config as C
 from .brood import wants_now
 from .rooms import has_work
+from .seasons import indoors
 
 TASKS = ("nurse", "dig", "forage", "clean")
 
@@ -60,9 +61,11 @@ def decide(colony):
     forage = 0.0
     if n is not None and getattr(n, "opened", False):
         forage = max(C.FORAGE_BASE, 1.0 - colony.food / C.FOOD_MAX)
-        if getattr(colony, "shelter", False):
+        if indoors(colony):
             forage = 0.0
     clean = min(1.0, len(refuse_inside(colony)) / C.CLEAN_N) if n is not None else 0.0
+    if winter:
+        dig = forage = clean = 0.0
     return {"nurse": nurse, "dig": dig, "forage": forage, "clean": clean}
 
 

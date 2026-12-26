@@ -1,5 +1,6 @@
 """The season clock and how the colony lives through winter (phase 14 block 1)."""
 import random
+import types
 
 import pytest
 
@@ -170,3 +171,85 @@ def test_in_winter_only_a_larva_in_danger_calls(monkeypatch):
     assert R.decide(col)["nurse"] == 0.0 and not WK.hungry_larvae(col)
     col.brood[:] = [bad]
     assert R.decide(col)["nurse"] > 0.0 and WK.hungry_larvae(col)
+
+
+# Nobody outside
+
+def outside(col):
+    surf = col.world.surface
+    return [a for a in col.workers if a.y < surf[a.x]]
+
+
+def test_foragers_come_in_and_stay_in_until_spring(monkeypatch):
+    w, col = colony(monkeypatch)
+    set_day(col, SUMMER + 5)
+    col.food = 0.0
+    for a in col.workers:
+        a.role, a.task, a.role_t = "forage", "", 1e9
+    run(col, 60.0)
+    assert outside(col)
+    set_day(col, WINTER + 1)
+    col.food = C.FOOD_MAX
+    monkeypatch.setattr(C, "LIFE_DAY_S", 864.0)   # a winter long enough to watch
+    set_day(col, WINTER + 1)
+    run(col, 600.0)
+    assert not outside(col)
+    seen = []
+    run(col, 600.0, lambda c: seen.extend(outside(c)))
+    assert not seen
+    set_day(col, SPRING + 2)
+    for a in col.workers:
+        a.role, a.task, a.role_t = "forage", "", 1e9
+    run(col, 60.0)
+    assert outside(col)
+
+
+def test_a_food_carrier_still_unloads(monkeypatch):
+    w, col = colony(monkeypatch)
+    set_day(col, WINTER + 1)
+    a = col.workers[0]
+    a.role, a.task, a.carrying, a.role_t = "forage", "home", "seed", 1e9
+    WK.pick_room(a, col)
+    col.food = 0.0
+    finds = col.finds
+    run(col, 200.0)
+    assert a.carrying is None and col.finds >= finds + 1
+
+
+def test_a_hungry_worker_eats_in(monkeypatch):
+    w, col = colony(monkeypatch)
+    set_day(col, WINTER + 1)
+    col.update(0.5)
+    a = col.workers[0]
+    a.role, a.task, a.role_t, a.hunger = "forage", "", 0.0, 0.9
+    col.pick_role(a)
+    assert a.role != "forage"
+    seen = []
+    run(col, 100.0, lambda c: seen.extend(outside(c)))
+    assert a.hunger < 0.5 and a not in seen and col.food < C.FOOD_MAX
+
+
+def test_no_spawns_no_creatures_no_forage_in_winter(monkeypatch):
+    w, col = colony(monkeypatch)
+    set_day(col, WINTER + 1)
+    col.update(0.5)
+    col.foods, col.food_next, col.creature, col.creature_wait = [], 0.0, None, 0.0
+    spawned = col.food_spawned
+    run(col, 20.0)
+    assert col.food_spawned == spawned and col.creature is None
+    stim = R.decide(col)
+    assert stim["forage"] == stim["dig"] == stim["clean"] == 0.0
+
+
+def test_winter_rooms_are_the_deep_ones(monkeypatch):
+    floors = {0: 100, 1: 130, 2: 160, 3: 200}
+    nest = types.SimpleNamespace(floor=[(0, floors[0])],
+                                 rooms=[{"floor": [(0, floors[i])]} for i in (1, 2, 3)])
+    col = types.SimpleNamespace(nest=nest, winter=True, rng=random.Random(1),
+                                pantry=lambda: 3, finished=lambda: [1, 2, 3])
+    a = types.SimpleNamespace()
+    got = set()
+    for _ in range(100):
+        WK.pick_room(a, col)
+        got.add(a.room)
+    assert got == {1, 2}

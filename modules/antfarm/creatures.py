@@ -7,6 +7,7 @@ import random
 
 from . import aphids as AP
 from . import config as C
+from .seasons import indoors
 from . import food as FD
 
 CREATURE_MIX = 0xC2EA
@@ -101,7 +102,7 @@ def step(col, dt):
         return
     c = col.creature
     if c is None:
-        if col.shelter or col.rain_plug:
+        if indoors(col) or col.rain_plug:
             return
         col.creature_wait -= dt
         if col.creature_wait <= 0:

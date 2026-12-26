@@ -537,7 +537,7 @@ class Colony:
         if a.carrying in WK.FOOD_CARRIES:
             return   # the trip home finishes first; role_t stays due, so it picks after unloading
         stim = self.decide()
-        if self.nest is not None and self.nest.opened:
+        if self.nest is not None and self.nest.opened and not self.winter:
             stim = dict(stim, forage=max(stim["forage"], a.hunger))   # hungry ants go out
         a.role = R.pick_role(a, stim, self.rng)
         a.role_t = self.rng.uniform(*C.ROLE_CHECK_S)
@@ -929,7 +929,7 @@ class Colony:
                 sp["used"] = self.t
             if self.t - sp["used"] >= C.BACKFILL_IDLE_S:
                 idle.append(sp)
-        if filling or not idle or self.shelter or self.rain_plug:
+        if filling or not idle or SE.indoors(self) or self.rain_plug:
             return
         if self.rng.random() < C.BACKFILL_P:
             min(idle, key=lambda sp: sp["used"])["fill"] = True
@@ -939,7 +939,7 @@ class Colony:
         skips protected cells, cells with an item, and any cell with an ant on it or past it.
         A spur with no open unprotected cell left is removed (and counted)."""
         n = self.nest
-        if n is None or self.fill_wait > 0.0 or self.shelter or self.rain_plug:
+        if n is None or self.fill_wait > 0.0 or SE.indoors(self) or self.rain_plug:
             return None
         sp = next((s for s in n.spurs if s.get("fill") and s["done"]), None)
         if sp is None:

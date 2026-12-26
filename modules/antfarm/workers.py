@@ -4,6 +4,7 @@ from . import brood as B
 from . import config as C
 from . import creatures as CR
 from . import food as FD
+from . import seasons as SE
 from . import trails as TR
 from . import world as W
 from .ants import DX, Ant, quantise, walkable
@@ -24,9 +25,16 @@ def chamber_field(col):
 
 
 def pick_room(a, col):
-    """A finished chamber at random (0, the founding one, included)."""
+    """A finished chamber at random (0, the founding one, included). In winter one of the
+    deepest half (and one more)."""
     pan = col.pantry()
-    a.room = col.rng.choice([0] + [i for i in col.finished() if i != pan])
+    rooms = [0] + [i for i in col.finished() if i != pan]
+    if getattr(col, "winter", False):
+        nest = col.nest
+        rooms.sort(key=lambda i: max(y for _, y in (nest.rooms[i - 1]["floor"] if i
+                                                    else nest.floor)))
+        rooms = rooms[-(len(rooms) // 2 + 1):]
+    a.room = col.rng.choice(rooms)
 
 
 def go_home(a, col):
@@ -216,6 +224,8 @@ def _rest(a, col):
     a.pause = 0
     a.target = None
     a.timer = col.rng.uniform(*C.IDLE_S)
+    if getattr(col, "winter", False):
+        a.timer *= C.WINTER_REST
 
 
 def _go_rest(a, dt, col):
@@ -248,7 +258,7 @@ def _run_idle(a, dt, col):
 # Dig: open the plug from below, then dig the planned chamber and carry the spoil out.
 
 def _start_dig(a, col):
-    if col.rain_plug:                   # no spoil trips while the rain plug is in
+    if col.rain_plug or getattr(col, "winter", False):   # no spoil trips in rain plug or winter
         go_home(a, col)
         return
     c = next_plug(col.world, col.nest)
@@ -740,7 +750,7 @@ def above_ground(world, a):
 
 
 def _start_forage(a, col):
-    if col.nest.opened and not col.shelter and not col.rain_plug:
+    if col.nest.opened and not SE.indoors(col) and not col.rain_plug:
         a.task = "out"
         a.timer = 0.0                   # no trip running: task out draws one
     else:
@@ -1090,7 +1100,7 @@ def _run_forage(a, dt, col):
 # near refuse already dropped); while sealed, to the chamber floor's shaft end.
 
 def _start_clean(a, col):
-    if refuse_inside(col) and not col.shelter:
+    if refuse_inside(col) and not SE.indoors(col):
         a.task = "fetch"
     else:
         go_home(a, col)
@@ -1156,7 +1166,7 @@ def _run_clean(a, dt, col):
             col.refuse_rev += 1
             k = it["kind"]
             a.carrying = ("body_s" if it.get("small", False) else "body") if k == "body" else k
-            a.task = ("out" if nest.opened and not col.shelter and not col.rain_plug
+            a.task = ("out" if nest.opened and not SE.indoors(col) and not col.rain_plug
                       else "corner")
             if a.task == "out":
                 col.events.emit("refuse", a.x, a.y, a)
@@ -1173,7 +1183,7 @@ def _run_clean(a, dt, col):
         if not above_ground(world, a):
             # Wandered back down the entrance: dropping happens only above ground, so
             # walk out again (or to the chamber corner while sheltering or plugged).
-            a.task = "corner" if col.shelter or col.rain_plug else "out"
+            a.task = "corner" if SE.indoors(col) or col.rain_plug else "out"
             return
         cx = entrance_x(nest)
         if abs(a.x - cx) > forage_range(col):

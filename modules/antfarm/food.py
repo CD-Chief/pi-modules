@@ -22,7 +22,7 @@ def step(col, dt):
     """Count down to the next spawn, spawn under the cap, spoil old items. Spawning waits
     until a nest exists (its entrance is the centre). Returns True when items changed."""
     changed = False
-    if col.nest is not None:
+    if col.nest is not None and not getattr(col, "winter", False):   # no spawns in winter
         col.food_next -= dt
         if col.food_next <= 0:
             spawned = sum(1 for it in col.foods if not it.get("dropped"))
