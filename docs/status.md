@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-26 (phase 14 block 2 reviewed).
+Updated 2026-12-26 (phase 14 block 3 planned).
 
 ## Where we are
 
@@ -12,7 +12,9 @@ Live farm: on fa21248 (2026-12-26, phase 13; new world from 2026-12-25), see `do
 
 ## Next
 
-Phase 14 block 1 reviewed: no blocking findings; one minor (a digger may carry one load out as winter starts). Lifecycle run 52005365424 fails only "levels off" (mean 27.6 workers), an owner decision. Block 2 (season palettes, spring flowers, `--season`) reviewed: no blocking findings, CI 52010369062 green. Spring perf run: draw1 4.98 ms against 4.2 (up 19 percent; the review timed compose equal in spring and summer: noise). Next: plan block 3 (snow, frost, leaves).
+Build phase 14 block 3 (snow, frost, flakes, autumn leaves): `docs/plans/phase-14-block-3.md`, the last block of the phase.
+
+Block 1 reviewed: one minor (a digger may carry one load out as winter starts). Lifecycle run 52005365424 fails only "levels off" (mean 27.6 workers), an owner decision. Block 2 reviewed, CI 52010369062 green; spring draw1 4.98 ms against 4.2, judged noise.
 
 Live-save winter run (2026-12-26, Pi): 19 workers in, 19 out, no laying, no starving, nobody outside. The farm still runs phase 13; updating it brings the season looks too.
 
@@ -21,6 +23,7 @@ Live-save winter run (2026-12-26, Pi): 19 workers in, 19 out, no laying, no star
 
 ## Open owner decisions
 
+- Phase 14 block 3 plan (provisional, overnight): snow depth A, closed entrances, leaf size B, calm-weather leaves, what snow hides, flakes only in real rain; see `docs/owner-review.md`.
 - Phase 14 block 2 plan (provisional, overnight): flower look C, colours, season change in one step, `--season` look only; see `docs/owner-review.md`.
 - Phase 14 block 1 review (provisional, overnight): lifecycle "levels off" fails with seasons; limit and constants unchanged; see `docs/owner-review.md`.
 - Phase 14 block 1 plan (provisional, overnight): year starts in summer, laying stops 30 days before winter, winter pace a tenth, nobody out in winter, behaviour before look; see `docs/owner-review.md`.

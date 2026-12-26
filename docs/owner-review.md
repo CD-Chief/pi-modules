@@ -988,3 +988,16 @@ Demos: `docs/design/phase-14-block-2-seasons.png` (your approved season colours,
 4. **What `--season` does.** Options: only the look, or also what the colony does. Chose only the look, so a screenshot run cannot disturb a colony. Change later: a few lines.
 
 Files that depend on it: `modules/antfarm/palette.py`, `sky.py`, `render.py`, `plants.py`, `config.py`, `__init__.py`, `main.py`, `tools/perf.py`.
+
+## Plan phase 14 block 3, docs/plans/phase-14-block-3.md, 2026-12-26
+
+Demos, options side by side: `docs/design/phase-14-block-3-winter.png` (snow depth A and B) and `docs/design/phase-14-block-3-autumn.png` (leaf size A and B), both at zoom 1 and 3.
+
+1. **How deep the snow is.** Options: A, 3 to 7 px, as drawn on your approved picture; B, 3 to 7 cells, as the text beside it says, twice as deep. Chose A, because the picture is what you approved. Change later: one constant, minutes.
+2. **Snow over the entrances.** Options: close them, or leave a hole. Chose closed, as on the approved picture; nobody goes out in winter. Change later: a few lines.
+3. **Leaves on the ground.** Options: A, 4 by 2 px, close to the approved sheet; B, 6 by 3 px. Chose B, about 30 per 400 columns: A almost disappears between the grass at zoom 1. Change later: the number is a constant, the size a line.
+4. **When leaves fall.** Options: only in wind, as now, or also in calm weather. Chose also in calm weather, one about every 8 s, from the shrubs in view; otherwise autumn on a still day shows none in the air. Change later: one constant.
+5. **What the snow hides.** Options: hide or show aphids, dead ants, wings and food on the ground. Chose to hide aphids and litter, and to show food on top of the snow, so food you tap does not vanish. They are only not drawn; they are still there in spring. Change later: a few lines.
+6. **When it snows.** Options: only when it really rains, or a few flakes all winter. Chose only with real rain, as the roadmap says; a dry day shows lying snow without flakes. Change later: a few lines, with a performance check.
+
+Files that depend on it: `modules/antfarm/plants.py`, `render.py`, `wind.py`, `palette.py`, `config.py`.
