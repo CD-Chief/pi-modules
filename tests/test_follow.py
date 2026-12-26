@@ -41,7 +41,8 @@ def colony(hungry=False, workers=None):
 FOOD = C.SHARE_MIN * 2
 ROWS = [
     (dict(task="feed", share_t=1.0), "feeding the larvae"),
-    (dict(task="queen", share_t=1.0, share_food=True), "feeding the queen"),
+    (dict(task="queen", share_t=1.0, share_food=True, y=90), "feeding the queen"),
+    (dict(task="queen", share_t=1.0, share_food=True), "sharing food with a nestmate"),
     (dict(task="home", share_t=1.0, share_food=True), "sharing food with a nestmate"),
     (dict(task="eat", share_t=1.0), "asking a nestmate for food"),
     (dict(task="home", share_t=1.0), "meeting a nestmate"),

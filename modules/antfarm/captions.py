@@ -38,7 +38,10 @@ def _step(a, col):
         if task == "feed":
             return "feeding the larvae"
         if a.share_food:
-            return "feeding the queen" if task == "queen" else "sharing food with a nestmate"
+            q = col.queen if task == "queen" else None
+            if q and abs(a.x - q.x) <= C.SHARE_DX and abs(a.y - q.y) <= C.SHARE_DY:
+                return "feeding the queen"
+            return "sharing food with a nestmate"
         return "asking a nestmate for food" if task == "eat" else "meeting a nestmate"
     if task == "home":
         if a.carrying in CARRY_HOME:
