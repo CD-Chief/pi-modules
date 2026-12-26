@@ -7,7 +7,7 @@ import pygame
 from runner import sun
 
 from . import config as C
-from .palette import SKY
+from .palette import SEASON_DAY, SKY
 
 
 def mix(a, b, t):
@@ -18,10 +18,10 @@ def _clamp(v, lo, hi):
     return max(lo, min(hi, v))
 
 
-def sky_colors(elev, morning):
-    """(top, low) colours for a sun elevation in degrees."""
+def sky_colors(elev, morning, day=None):
+    """(top, low) colours for a sun elevation in degrees; day replaces the full-day colours."""
     keys = [(-18, SKY["night"]), (-6, SKY["twilight"]),
-            (0, SKY["sunrise"] if morning else SKY["sunset"]), (8, SKY["day"])]
+            (0, SKY["sunrise"] if morning else SKY["sunset"]), (8, SKY["day"] if day is None else day)]
     if elev <= keys[0][0]:
         return keys[0][1]
     if elev >= keys[-1][0]:
@@ -77,6 +77,7 @@ class Sky:
     def __init__(self, seed, location, clock, mono=time.monotonic, weather=None):
         self.weather = weather
         self.wind = 0.0
+        self.season = "summer"
         self.lat, self.lon = location
         self.clock = clock
         self.mono = mono
@@ -96,6 +97,12 @@ class Sky:
         self._key = None
         self._next = None
 
+    def set_season(self, name):
+        """The season's day colours; the next refresh recomputes."""
+        if name != self.season:
+            self.season = name
+            self._next = None
+
     def refresh(self, force=False):
         now = self.mono()
         if not force and self._next is not None and now < self._next:
@@ -109,7 +116,7 @@ class Sky:
             self.weather.update(when)
             w = self.weather
             self._apply(w.cover, round(w.gloom / C.GLOOM_STEP) * C.GLOOM_STEP, w.wind)
-        top, low = sky_colors(self.elev, self.morning)
+        top, low = sky_colors(self.elev, self.morning, SEASON_DAY.get(self.season))
         stars = round(star_amount(self.elev), 3)
         key = (top, low, stars, self.gloom, self.cloud_count)
         if key == self._key:

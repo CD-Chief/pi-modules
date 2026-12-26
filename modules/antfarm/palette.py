@@ -37,6 +37,38 @@ WORLD = {
     "root": _rgbs("#7a5634", "#8f6a45"),
 }
 
+# Season looks (phase 14 block 2), from docs/design/phase-14-seasons.png. Summer is WORLD itself.
+SEASON_WORLD = {
+    "spring": {
+        "grass": _rgbs("#69a83a", "#86c24a"),
+        "blade": _rgbs("#4f8a2c", "#69a83a", "#86c24a", "#a6d862"),
+        "clover": _rgb("#69a83a"), "clover_hi": _rgb("#9ccf56"), "stalk": _rgb("#69a83a"),
+        "shrub_stem": _rgb("#5f8a34"), "shrub_leaf": _rgbs("#4f8a2c", "#78b542", "#a6d862")},
+    "autumn": {
+        "grass": _rgbs("#9a7a2e", "#c09a3c"),
+        "blade": _rgbs("#6e5a24", "#9a7a2e", "#c09a3c", "#d8b85a"),
+        "clover": _rgb("#b4552a"), "clover_hi": _rgb("#dc9234"), "stalk": _rgb("#9a7a2e"),
+        "shrub_stem": _rgb("#7a4a28"), "shrub_leaf": _rgbs("#8a3a1e", "#c2672b", "#e4a83a")},
+    "winter": {
+        "grass": _rgbs("#787e6c", "#959a88"),
+        "blade": _rgbs("#5f6656", "#787e6c", "#959a88", "#b2b5a6"),
+        "clover": _rgb("#787e6c"), "clover_hi": _rgb("#a2a693"), "stalk": _rgb("#787e6c"),
+        "shrub_stem": _rgb("#5f6656"), "shrub_leaf": _rgbs("#5f6656", "#878c7a", "#b2b5a6")},
+}
+# Day sky (top, low) where it differs from SKY["day"].
+SEASON_DAY = {"spring": _rgbs("#78aedf", "#9bc6eb"), "winter": _rgbs("#9fbbd3", "#b1c7d9")}
+_WORLDS = {}
+
+
+def world(season):
+    """The world palette of a season: WORLD itself in summer and for unknown names."""
+    if season not in SEASON_WORLD:
+        return WORLD
+    if season not in _WORLDS:
+        _WORLDS[season] = {**WORLD, **SEASON_WORLD[season]}
+    return _WORLDS[season]
+
+
 # On-screen text: the end card (phase 3 block 5, layout A).
 UI = {
     "panel": _rgb("#15171c"),
