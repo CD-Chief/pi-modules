@@ -12,14 +12,12 @@ Live farm: on fa21248 (2026-12-26, phase 13; new world from 2026-12-25), see `do
 
 ## Next
 
-Phase 14 block 1 (season clock, winter behaviour, caption fix) reviewed, round 1: no blocking findings, CI 52006071373 green; one minor (a digger may carry one load out as winter starts). Lifecycle run 52005365424 fails only "levels off" (mean 27.6 workers), an owner decision. Block 2 (season palettes, spring flowers, `--season`) built on `dev`, not reviewed; screenshots in `.screenshots/phase-14-block-2/` match the demo. Spring perf run: draw1 4.98 ms against 4.2 (up 19 percent, over the 10 percent mark); draw2, CPU, ticks and RSS within it. For the review. Next: review it, then plan block 3 (snow, frost, leaves).
+Phase 14 block 1 reviewed: no blocking findings; one minor (a digger may carry one load out as winter starts). Lifecycle run 52005365424 fails only "levels off" (mean 27.6 workers), an owner decision. Block 2 (season palettes, spring flowers, `--season`) built on `dev` (CI 52009678292 green), not reviewed; screenshots in `.screenshots/phase-14-block-2/` match the demo. Spring perf run: draw1 4.98 ms against 4.2 (up 19 percent, over the 10 percent mark); draw2, CPU, ticks and RSS within it. For the review. Next: review it, then plan block 3 (snow, frost, leaves).
 
 Live-save winter run (2026-12-26, Pi): 19 workers in, 19 out, no laying, no starving, nobody outside. The farm still runs phase 13; updating it brings the season looks too.
 
-0. Phase 13 reviewed, no blocking findings; left: device check, merge. Phase 11 block 9 reviewed (no soak yet on its code).
-1. Phase 11 blocks 1 to 9 reviewed; merge waits for the owner. Open minors: a full store leaves about 10 px for brood in the founding chamber, draw2 noise, beetle turns same-way ants.
-2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Phase order: `docs/roadmap.md`.
-3. Phase 12 blocks 1 to 3 reviewed. Minors: keen test passes on the timeout (pre-existing), the block 3 screenshot lacks the aphid cluster.
+- Merge of phases 10, 11 (blocks 1 to 9) and 13 waits for the owner; device checks in `docs/owner-todo.md`. No soak yet on phase 11 block 9. Phase order: `docs/roadmap.md`.
+- Open minors: a full store leaves about 10 px for brood in the founding chamber, draw2 noise, beetle turns same-way ants, a phase 12 keen test passes on the timeout, the phase 12 block 3 screenshot lacks the aphid cluster.
 
 ## Open owner decisions
 
