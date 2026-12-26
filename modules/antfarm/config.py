@@ -623,6 +623,11 @@ HATCH_CAM_S = 900.0       # sim s between hatch events for the director
 QPOSE_RATE = 1 / 40       # per s, a resting queen starts cleaning her antenna
 NURSE_CELLS = 6           # farthest columns ahead of a callow for a nurse that tears the silk
 
+# Season look (phase 14 block 2)
+FLOWERS_PER_400 = 30          # spring flowers per 400 columns
+FLOWER_H = (6, 26)            # stalk length, frame px
+FLOWER_WHITE = 0.6            # share of white flowers, the rest yellow
+
 # Seasons (phase 14 block 1)
 SEASONS_ON = True
 SEASON_DAYS = (("spring", 82), ("summer", 148), ("autumn", 86), ("winter", 49))  # colony days

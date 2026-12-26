@@ -69,6 +69,9 @@ def world(season):
     return _WORLDS[season]
 
 
+# Spring flowers (option C): white first, then yellow.
+FLOWER = {"petal": _rgbs("#f4f0e0", "#f2d04a"), "heart": _rgbs("#f2d04a", "#c8902a")}
+
 # On-screen text: the end card (phase 3 block 5, layout A).
 UI = {
     "panel": _rgb("#15171c"),

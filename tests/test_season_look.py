@@ -12,6 +12,7 @@ import pytest  # noqa: E402
 
 from modules.antfarm import config as C  # noqa: E402
 from modules.antfarm import palette as P  # noqa: E402
+from modules.antfarm import plants as PL  # noqa: E402
 from modules.antfarm import world as W  # noqa: E402
 from modules.antfarm.camera import view_size  # noqa: E402
 from modules.antfarm.colony import Colony  # noqa: E402
@@ -204,3 +205,73 @@ def test_season_argument():
     assert main.parse_args(["--season", "winter"]).season == "winter"
     with pytest.raises(SystemExit):
         main.parse_args(["--season", "monsoon"])
+
+
+# Spring flowers
+
+def test_same_seed_same_flowers_and_plants_unchanged():
+    assert PL.flowers(42) == PL.flowers(42) != PL.flowers(43)
+    fs = PL.flowers(42)
+    assert len(fs) == round(C.GRID_W * C.FLOWERS_PER_400 / 400)
+    for f in fs:
+        assert C.PLANT_EDGE + 4 <= f["x"] < C.GRID_W - C.PLANT_EDGE - 4
+        assert C.FLOWER_H[0] <= f["h"] <= C.FLOWER_H[1] and f["c"] in (0, 1)
+    ps = PL.make(42)
+    assert (len(ps), ps[0]["x"], ps[-1]["x"]) == (108, 32, 1056)
+    before = PL.make(42), PL.shrubs(42)
+    PL.flowers(42)
+    assert (PL.make(42), PL.shrubs(42)) == before
+
+
+def petal_colours(r):
+    return {r._tone(c) for c in P.FLOWER["petal"]}
+
+
+@pytest.mark.parametrize("season", NAMES)
+def test_petals_only_in_spring(screen, season):
+    r = make(season=season)
+    assert bool(petal_colours(r) & colours(r.flora)) == (season == "spring")
+
+
+def flower_in_view(r):
+    """A shown flower inside the painted span, with its head pixel (layer coordinates)."""
+    for f in r.flowers:
+        bx = 2 * f["x"]
+        if r.flora_span[0] + 8 < bx < r.flora_span[1] - 8 and PL.flower_shown(r.world, f):
+            return f, bx, 2 * int(r.world.surface[f["x"]]) + 1 - r.flora_y0
+    raise AssertionError("no flower in view")
+
+
+def test_flower_goes_with_its_grass(screen):
+    r = make(season="spring")
+    v = view_of(r)
+    r.draw(screen, v)
+    f, bx, by = flower_in_view(r)
+    assert tuple(r.flora.get_at((bx - 1, by - f["h"] - 1)))[:3] in petal_colours(r)
+    x, y = f["x"], int(r.world.surface[f["x"]])
+    builds = r.flora_builds
+    r.world.cells[y, x] = W.SPOIL
+    r.world.dirty.add((x, y))
+    r.draw(screen, v)
+    assert r.flora_builds == builds + 1
+    assert tuple(r.flora.get_at((bx - 1, by - f["h"] - 1)))[:3] not in petal_colours(r)
+
+
+def test_flower_foot_stands_still_in_a_sway_frame(screen):
+    r = make(season="spring", wind=1.0)
+    r.plants, r.shrubs, r.shrub_box = [], [], []
+    r._paint_flora()
+    r.sway_ws = 1.0
+    f, bx, by = flower_in_view(r)
+    r.flowers = [f]
+    r._paint_flora()
+    stalk = r._tone(r.palette["stalk"])
+    moved = False
+    for k in range(C.SWAY_FRAMES):
+        fr = r._paint_flora(k)
+        ox = r.flora_span[0]
+        assert tuple(fr.get_at((bx - ox, by)))[:3] == stalk
+        a = pygame.surfarray.array3d(fr)
+        b = pygame.surfarray.array3d(r.flora)[ox:ox + fr.get_width()]
+        moved = moved or bool((a != b).any())
+    assert moved

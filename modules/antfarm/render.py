@@ -263,6 +263,9 @@ class Renderer:
             self.plant_cols[sh["roots"][0]:sh["roots"][1] + 1] = True
             self.shrub_box.append((2 * sh["x"] + 1 - sh["reach"] - 4,
                                    2 * sh["x"] + 1 + sh["reach"] + 4))
+        self.flowers = PL.flowers(getattr(world, "seed", 0) or 0)  # drawn in spring only
+        for f in self.flowers:
+            self.plant_cols[f["x"]] = True
         self.stems = AP.stems(getattr(world, "seed", 0) or 0)      # same tables as the colony
         self.clusters, _ = AP.clusters(getattr(world, "seed", 0) or 0, self.stems)
         self.root_spr = [None] * len(self.shrubs)    # per shrub: (sprite, (frame x, frame y))
@@ -437,6 +440,9 @@ class Renderer:
                 out.append(sf[p["x"]])
         for sh in self.shrubs:
             out.append(int(sf[sh["x"]]) if PL.shrub_shown(w, sh) else None)
+        if self.season == "spring":
+            for f in self.flowers:
+                out.append(int(sf[f["x"]]) if PL.flower_shown(w, f) else None)
         return tuple(out)
 
     def _flora_band(self):
@@ -545,6 +551,8 @@ class Renderer:
             for dx, dy, r, shade in sh["leaves"]:
                 pygame.draw.circle(fl, leaf[shade], (round(bx + sx(dx, dy)), by + dy), r)
         self.shrubs_shown = ns
+        if self.season == "spring":
+            self._paint_flowers(fl, span, ox, y0, stalk, ws, k)
         if k is not None:
             self.sway_builds += 1
             self.sway_ms += (time.perf_counter() - t0) * 1000
@@ -554,6 +562,25 @@ class Renderer:
         self.flora_rev = w.surface_rev
         self.flora_builds += 1
         self.flora_ms += (time.perf_counter() - t0) * 1000
+
+    def _paint_flowers(self, fl, span, ox, y0, stalk, ws, k):
+        """A 1 px stalk and a cross of petals with a middle; in a sway frame the top moves
+        and the foot stays."""
+        w = self.world
+        petals = [self._tone(c) for c in PAL.FLOWER["petal"]]
+        hearts = [self._tone(c) for c in PAL.FLOWER["heart"]]
+        for f in self.flowers:
+            bx = 2 * f["x"]
+            if not span[0] - 8 <= bx <= span[1] + 8 or not PL.flower_shown(w, f):
+                continue
+            by = 2 * int(w.surface[f["x"]]) + 1 - y0
+            sway = round(WD.bend(C.SWAY_PX * C.SWAY_SHRUB_K * ws, WD.phase(bx), k)) if ws else 0
+            tx, ty = bx - ox + sway, by - f["h"]
+            pygame.draw.line(fl, stalk, (bx - ox, by), (tx, ty), 1)
+            petal = petals[f["c"]]
+            fl.fill(petal, (tx - 1, ty - 1, 3, 1))
+            fl.fill(petal, (tx, ty - 2, 1, 3))
+            fl.set_at((tx, ty - 1), hearts[f["c"]])
 
     def _flora_check(self, touched):
         """Repaint the layer when a plant appeared, vanished or moved with the surface.
