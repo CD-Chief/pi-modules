@@ -937,3 +937,23 @@ Demo: no new one. The look is what you approved on 2026-12-26: `docs/design/phas
 6. **The words.** The full list is the table in step 1 of the plan, for example "Forager carrying prey home", "Digger carrying soil out", "Nurse moving a cocoon", "Cleaner carrying out a dead nestmate". "Feeding the larvae" replaces the sheet's "feeding a larva", because one stop can feed several. Change later: minutes per phrase.
 
 Files that depend on it: `modules/antfarm/captions.py` and `follow.py` (new), `director.py`, `config.py`, `render.py`, `__init__.py`.
+
+## Overnight run summary, 2026-12-26 01:40 to 01:58 (17 min)
+
+Phases up to 13 done (the -EndPhase limit); later phases not started. This run: phase 12 done (run the long tests, then merge dev into main); docs/plans/phase-13-block-1.md (review round 1 clean); phase 13 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- 40e2add Review phase 13 block 1: no blocking findings
+- 6630f8f Docs: phase 13 block 1 CI run
+- 2e7e85e Docs: phase 15 winged look approved
+- 7e09513 Show the followed ant and its caption; measure it in the perf tool
+- c84dfd2 Design: phase 15 winged ants sheet
+- 6bff85f Draw the follow caption and the outline round the followed ant
+- 160928e Add the follow shot to the director
+- e43c149 Docs: phase 14 seasons look approved
+- 26b8fb7 Add caption words for a followed ant
+- 1e04d17 Design: phase 14 seasons look sheet
+- 8faaf3e Plan phase 13 block 1: the director follows one ant, with a caption
+
+Logs: `.run-block/logs/overnight-20261226-0140` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
