@@ -227,6 +227,8 @@ Done when: idle, cleaning and grooming animations show on workers and the queen,
 
 ## Phase 13: Following an ant (owner, 2026-12-25)
 
+Built 2026-12-26 (block 1, the whole phase); review next.
+
 Goal: now and then the camera follows one ant for a minute or two and a short caption on screen says what it is doing right now.
 
 - The director picks an ant (a forager on a trip, a digger, a nurse carrying brood) and follows it, then goes back to its usual cuts; touch still takes over.

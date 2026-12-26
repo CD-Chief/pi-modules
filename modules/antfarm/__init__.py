@@ -19,6 +19,7 @@ from . import camera as camera_mod
 from .camera import Camera
 from .colony import Colony
 from .director import Director
+from .follow import build_caption
 from .sky import Sky, daylight
 from .render import Renderer, build_badge
 from .weather import Weather
@@ -50,6 +51,8 @@ class AntFarm(Module):
         self.summary = None      # the ended colony's numbers while the card shows
         self.camera = None       # in memory only; a restart starts on auto
         self.badges = {}         # zoom step -> manual badge surface
+        self.captions = {}       # (role, step) -> follow caption surface
+        self.follows_seen = 0    # director follows at the last stats record
         self.cam_seen = (0, 0)   # camera touches and backs at the last stats record
         self.director = None     # in memory only; a restart starts on a wide shot
         self.weather = None      # simulated or live weather, not saved
@@ -67,7 +70,7 @@ class AntFarm(Module):
             location = sun.default_location(sun.local_offset_hours())
         clock = sun.SkyClock(self.settings.get("sky_at"), self.settings.get("sky_speed", 1.0))
         self.camera = Camera()
-        self.director = Director()
+        self.director = Director(self.seed)
         self._build_world()
         self.director.reset(self.colony)
         self.camera.set_target(*self.director.target())
@@ -252,7 +255,22 @@ class AntFarm(Module):
             badge = self.badges.get(cam.zoom)
             if badge is None:
                 badge = self.badges[cam.zoom] = build_badge(cam.zoom)
-        return self.renderer.draw(surface, view, badge)
+        ant, caption = None, None
+        d = self.director
+        if (cam.mode == "auto" and self.summary is None and d is not None
+                and d.kind == "follow" and d.ant is not None):
+            ant, caption = d.ant, self._caption(d.caption)
+        return self.renderer.draw(surface, view, badge, ant, caption)
+
+    def _caption(self, text):
+        if text is None:
+            return None
+        surf = self.captions.get(text)
+        if surf is None:
+            if len(self.captions) >= C.CAPTIONS_MAX:
+                self.captions.clear()
+            surf = self.captions[text] = build_caption(*text)
+        return surf
 
     def _drop_pending(self):
         if self.drop_at is None:
@@ -303,10 +321,12 @@ class AntFarm(Module):
     def _cam_stats(self):
         cam, r = self.camera, self.renderer
         d = self.director
-        shots = 0
+        shots, follows = 0, 0
         if d is not None:
             shots, self.shots_seen = d.shots - self.shots_seen, d.shots
+            follows, self.follows_seen = d.follows - self.follows_seen, d.follows
         director = {"cam_kind": d.kind if d is not None else "wide", "cam_shots": shots,
+                    "cam_follows": follows,
                     "cam_events": len(self.colony.events.items) if self.colony else 0}
         if cam is None:
             return {"cam_mode": "auto", "cam_zoom": 1, "cam_touches": 0, "cam_back": 0,

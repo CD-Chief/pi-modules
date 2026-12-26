@@ -9,6 +9,7 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 import pygame  # noqa: E402
 import pytest  # noqa: E402
 
+from modules import load_module  # noqa: E402
 from modules.antfarm import captions, follow, palette  # noqa: E402
 from modules.antfarm import world as W  # noqa: E402
 from modules.antfarm.camera import view_size  # noqa: E402
@@ -317,3 +318,37 @@ def test_draw_outline_and_caption(screen):
     assert all(r.outlines[k][1] is v[1] for k, v in cached.items())   # reused
     assert r.draw(screen, view)
     assert count(screen, ring) == 0
+
+
+# Module wiring
+
+def test_module_passes_the_follow(screen):
+    m = load_module("antfarm", {"seed": 42, "new_world": True, "data_dir": "data",
+                                "weather_live": False, "location": None,
+                                "test_workers": 3})
+    m.start()
+    got = []
+    real = m.renderer.draw
+    m.renderer.draw = lambda *a: got.append(a) or real(*a)
+    a = m.colony.workers[0]
+    a.role, a.task = "forage", "out"
+    m.director.start_follow(a, m.sim_time, m.colony)
+
+    def shown():
+        m.draw(screen)
+        _, _, badge, ant_, cap = got[-1]
+        return badge, ant_, cap
+
+    badge, ant_, cap = shown()
+    assert badge is None and ant_ is a and cap is not None
+    assert shown()[2] is cap                        # built once
+    m.handle_gesture("drag", 20, 0)
+    badge, ant_, cap = shown()
+    assert badge is not None and ant_ is None and cap is None
+    m.camera.to_auto()
+    assert shown()[1] is a
+    m.summary, m.end_left = m.colony.summary(), 10.0
+    badge, ant_, cap = shown()
+    assert ant_ is None and cap is None
+    assert m.stats()["cam_follows"] == 1 and m.stats()["cam_follows"] == 0
+    m.stop()

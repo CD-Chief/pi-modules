@@ -193,6 +193,10 @@ strongest for at least 20 s, eases to the next, follows a moving ant, and shows 
 for 30 s after every three close-ups or when nothing is happening. A later phase adds an event
 kind with one row in `CAM_EVENTS` (`config.py`) and one `col.events.emit(kind, x, y, ant)` call.
 
+Now and then (first about two minutes after a start, then at most every ten) the director follows
+one working forager, digger or nurse for one to two minutes, with a cream outline round it. A
+caption at the bottom left names its job and what it is doing; touching the screen takes over.
+
 ## Tuning data
 
 Every run appends one JSON line per stats interval to `<data_dir>/<module>/stats.jsonl`

@@ -203,3 +203,7 @@ Things the owner does by hand.
 ## Phase 11 block 9: device checks
 
 - After the farm is updated, at zoom 3 or 4: an extra entrance dug from inside (a wobbly 4-wide climb, a low ring of spoil at the mouth, no knot of ants), and dead-end side tunnels that stay. Storm plugging takes longer on a 4-wide mouth.
+
+## Phase 13 block 1: device checks
+
+- After the farm is updated, wait for a follow (first about 2 minutes after a start, if ants are at work): is 60 to 120 s right, does the pan feel smooth, do the words read well at arm's length.

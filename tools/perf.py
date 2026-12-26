@@ -104,6 +104,29 @@ def paced(module, screen, seconds, tick_ms, draws, zoom_of):
     return 100 * (time.process_time() - cpu0) / wall if wall > 0 else 0.0
 
 
+def follow_part(args, module, screen):
+    """A plain zoom 3 view on a working ant, then the director following the same ant."""
+    from modules.antfarm.director import ant_point
+    out = {"draw3_med": 0.0, "cpu3_pct": 0.0, "drawf_med": 0.0, "cpuf_pct": 0.0}
+    col, cam = module.colony, module.camera
+    ant = module.director.pick(col)
+    if ant is None:
+        return out
+    secs = max(1.0, args.seconds / 4)
+    for draw_key, cpu_key in (("draw3_med", "cpu3_pct"), ("drawf_med", "cpuf_pct")):
+        if draw_key == "draw3_med":
+            cam.set_view(3, *ant_point(ant, col))
+        else:
+            cam.to_auto()
+            module.director.start_follow(ant, module.sim_time, col)
+            cam.set_target(*module.director.target())
+        draws = []
+        cpu = paced(module, screen, secs, [], draws, lambda: cam.zoom)
+        out[draw_key] = round(statistics.median(ms for _, ms in draws), 3) if draws else 0.0
+        out[cpu_key] = round(cpu, 2)
+    return out
+
+
 def run(args):
     from modules.antfarm import config as C
     pygame, screen, module = build(args)
@@ -120,6 +143,7 @@ def run(args):
     d2 = []
     paced(module, screen, max(1.0, args.seconds / 2), [], d2, lambda: cam.zoom)
     d2 = [ms for _, ms in d2]
+    follow = follow_part(args, module, screen)
     st = module.stats()
     out = {
         "grid": f"{C.GRID_W}x{C.GRID_H}",
@@ -131,6 +155,7 @@ def run(args):
         "draw2_med": round(statistics.median(d2), 3) if d2 else 0.0,
         "draw2_p95": round(pct(d2, 0.95), 3),
         "cpu_pct": round(cpu, 2),
+        **follow,
         "rss_mb": round(rss_mb(), 1),
         "peak_mb": round(peak_mb(), 1),
         "nav_ms": st.get("nav_ms", 0.0),

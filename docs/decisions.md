@@ -319,3 +319,5 @@ Dated log, new rows at the bottom. Grep it, do not read it whole. Past about 20 
 
 ## 2026-12-25: roadmap order after phase 12 (owner)
 Following an ant with a caption (phase 13), seasons (14), winged ants, the mating flight and more queens (15), threats (16), zoom 0.5 last. No rival colonies: males fly in from off screen to mate, a few new queens come back as extra queens. Ceiling walking dropped. Seasons on the colony clock (decided by Claude for the owner, from "just continue").
+
+| 2026-12-26 | Phase 13 block 1 build | New `captions.py` (words, `trip`) and `follow.py` (turf clod caption, ring outline, ported from the approved sheets); `Director(seed)` follow shot with its own rng; `Renderer.draw(..., follow, caption)`. During a follow only `CAM_FOLLOW_CUT` events are looked at for a cut, so an excluded stronger event (a hatch) cannot hold back a drop. New constant `CAPTIONS_MAX` 32. Stats key `cam_follows`. Perf (tools/perf.py, rain, one run): follow draw 4.943 ms and CPU 11.52 against plain zoom 3 5.299 and 11.7; ticks 1.004, draw1 4.2, draw2 4.668, CPU 13.2, RSS 159.3 against phase 12 block 3 (1.008, 4.031, 4.677, 13.52, 158.6). |

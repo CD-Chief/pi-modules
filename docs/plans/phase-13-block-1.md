@@ -191,10 +191,10 @@ See `docs/owner-review.md`.
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-13-block-1.md
+/review-block docs/plans/phase-13-block-1.md
 ```
 
 Or unattended:

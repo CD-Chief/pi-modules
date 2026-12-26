@@ -423,6 +423,7 @@ CAM_FOLLOW_REST_S = 12.0     # a resting ant ends the follow after this long
 CAM_FOLLOW_LOST_S = 4.0      # a dead ant's place is held this long
 CAM_FOLLOW_CUT = ("end", "arrive", "drop", "storm")   # the only cuts into a follow
 CAPTION_MIN_S = 2.0          # a caption stays at least this long
+CAPTIONS_MAX = 32            # cached caption surfaces
 
 # Rounded edges (phase 4 block 3): the ground is drawn at 2 px per cell from an edge layer.
 EDGE_LINE = True         # option D: a darker wall line on the tunnel side; False gives option C
