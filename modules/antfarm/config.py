@@ -623,6 +623,16 @@ HATCH_CAM_S = 900.0       # sim s between hatch events for the director
 QPOSE_RATE = 1 / 40       # per s, a resting queen starts cleaning her antenna
 NURSE_CELLS = 6           # farthest columns ahead of a callow for a nurse that tears the silk
 
+# Snow and leaves (phase 14 block 3)
+SNOW_PX = (3, 7)              # snow depth per column, frame px
+SNOW_STEP_P = 0.35            # chance per column that the depth steps by one
+FLAKE_FALL_PX_S = 40.0        # screen px a real second
+FLAKE_WIND_PX_S = 30.0        # sideways px a real second at wind 1
+FLAKE_SIZE = 2
+FALLEN_PER_400 = 30           # lying autumn leaves per 400 columns
+FALLEN_PX = (6, 3)            # a lying leaf, frame px (option B)
+LEAF_FALL_GAP_S = 8.0         # real s between two falling leaves from the shrubs
+
 # Season look (phase 14 block 2)
 FLOWERS_PER_400 = 30          # spring flowers per 400 columns
 FLOWER_H = (6, 26)            # stalk length, frame px

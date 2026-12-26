@@ -230,7 +230,7 @@ class Renderer:
         self.palette = self._season_palette(self.season)
         sky.refresh(force=True)
         self.light = sky.light
-        self.wet = self._wet_step()
+        self.wet = self._wet_step(self.season)
         self.lut = build_lut(self.palette, self.light, self.wet)
         self.base = pygame.Surface((C.GRID_W * C.SCALE, C.GRID_H * C.SCALE))
         self.mat2 = self.shade2 = self.fac2 = None   # the cached edge layer (2 px per cell)
@@ -242,6 +242,7 @@ class Renderer:
         self.recolour_tiles = 0          # tiles repainted by recolour and stale repaints
         self.stale = None                # tiles whose pixels in base are out of date
         self.base.set_colorkey(COLORKEY)
+        self.snow = PL.snow(getattr(world, "seed", 0) or 0)  # winter snow depth per column
         self.plants = PL.make(getattr(world, "seed", 0) or 0)   # fixed per world, not saved
         self.flora = None            # the plants' band layer (frame px), colorkeyed
         self.flora_y0 = 0
@@ -385,9 +386,10 @@ class Renderer:
         self.edge_ms += (time.perf_counter() - t0) * 1000
         w.dirty.clear()
 
-    def _wet_step(self):
+    def _wet_step(self, season):
+        """The weather's wetness step; 0 in winter, so snow stays white."""
         w = self.sky.weather
-        return 0.0 if w is None else round(w.wet * C.WET_STEPS) / C.WET_STEPS
+        return 0.0 if w is None or season == "winter" else round(w.wet * C.WET_STEPS) / C.WET_STEPS
 
     def _season(self):
         """The season to draw: the fixed look, else the colony clock's (read from t, so a
@@ -443,6 +445,8 @@ class Renderer:
         if self.season == "spring":
             for f in self.flowers:
                 out.append(int(sf[f["x"]]) if PL.flower_shown(w, f) else None)
+        elif self.season == "winter":
+            out.append(tuple(sf))            # the snow follows every column
         return tuple(out)
 
     def _flora_band(self):
@@ -553,6 +557,9 @@ class Renderer:
         self.shrubs_shown = ns
         if self.season == "spring":
             self._paint_flowers(fl, span, ox, y0, stalk, ws, k)
+        elif self.season == "winter":
+            self._paint_frost(fl, span, ox)
+            self._paint_snow(fl, span, ox, y0)
         if k is not None:
             self.sway_builds += 1
             self.sway_ms += (time.perf_counter() - t0) * 1000
@@ -581,6 +588,28 @@ class Renderer:
             fl.fill(petal, (tx - 1, ty - 1, 3, 1))
             fl.fill(petal, (tx, ty - 2, 1, 3))
             fl.set_at((tx, ty - 1), hearts[f["c"]])
+
+    def _paint_frost(self, fl, span, ox):
+        """The top pixel of every plant edge with nothing above it, in the painted span."""
+        px = pygame.surfarray.pixels2d(fl)
+        a = px[span[0] - ox:span[1] - ox]
+        m = a != fl.map_rgb(COLORKEY)
+        m[:, 1:] &= ~m[:, :-1]
+        a[m] = fl.map_rgb(self._tone(PAL.SNOW["frost"]))
+        del a, px                            # unlock the surface
+
+    def _paint_snow(self, fl, span, ox, y0):
+        """Snow on the soil, per column: depth px above the surface to 2 px below it. The
+        ground is drawn over it, so ragged soil edges show no sky."""
+        sf = self.world.surface
+        body, shade, top = (self._tone(PAL.SNOW[n]) for n in ("body", "shade", "top"))
+        for x in range(span[0] // 2, span[1] // 2):
+            d = self.snow[x]
+            y = 2 * int(sf[x]) - y0
+            bx = 2 * x - ox
+            fl.fill(body, (bx, y - d, 2, d + 3))
+            fl.fill(shade, (bx, y - 1, 2, 4))
+            fl.fill(top, (bx, y - d, 2, 1))
 
     def _flora_check(self, touched):
         """Repaint the layer when a plant appeared, vanished or moved with the surface.
@@ -678,7 +707,7 @@ class Renderer:
         changed = self.sky.refresh()
         if self.sky.move((vx // C.SCALE, -(-(vx + vw) // C.SCALE))):
             changed = True
-        if self.set_tone(self.sky.light, self._wet_step(), season):
+        if self.set_tone(self.sky.light, self._wet_step(season), season):
             changed = True
         touched = False
         if w.dirty:

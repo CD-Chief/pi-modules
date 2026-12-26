@@ -69,6 +69,11 @@ def world(season):
     return _WORLDS[season]
 
 
+# Snow, frost and fallen autumn leaves (phase 14 block 3).
+SNOW = {"body": _rgb("#f4f8fa"), "shade": _rgb("#d6e0ea"), "top": _rgb("#ffffff"),
+        "frost": _rgb("#e6eef4")}
+FALLEN = _rgbs("#c8642a", "#d88e2e", "#a8442a", "#e0b040")
+
 # Spring flowers (option C): white first, then yellow.
 FLOWER = {"petal": _rgbs("#f4f0e0", "#f2d04a"), "heart": _rgbs("#f2d04a", "#c8902a")}
 

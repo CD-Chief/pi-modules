@@ -12,6 +12,7 @@ from . import world as W
 SEED_MIX = 0x9A57
 SHRUB_MIX = 0x5B3D   # shrubs use their own stream, so the grass of a seed stays the same
 FLOWER_MIX = 0x3F10   # and so do the spring flowers
+SNOW_MIX = 0x5709     # snow depth
 SHRUB_TRIES = 40
 SHRUB_FORMS = ("bush", "sapling", "twigs")
 EDGE_STEPS = 8      # points on each quadratic edge
@@ -99,6 +100,18 @@ def flowers(seed):
     width = (hi - lo) / count
     return [{"x": int(lo + (i + rng.random()) * width), "h": rng.randint(*C.FLOWER_H),
              "c": 0 if rng.random() < C.FLOWER_WHITE else 1} for i in range(count)]
+
+
+def snow(seed):
+    """Snow depth in frame px per column, a slow random walk from its own stream."""
+    rng = random.Random(seed ^ SNOW_MIX)
+    lo, hi = C.SNOW_PX
+    d, out = (lo + hi) // 2, []
+    for _ in range(C.GRID_W):
+        if rng.random() < C.SNOW_STEP_P:
+            d = max(lo, min(hi, d + rng.choice((-1, 1))))
+        out.append(d)
+    return out
 
 
 def flower_shown(world, f):
