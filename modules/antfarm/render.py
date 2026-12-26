@@ -74,9 +74,10 @@ class Rain:
         self.active = 0
         self.last = None
 
-    def step(self, world, rain, wind, view=None):
+    def step(self, world, rain, wind, view=None, snow=False):
         """Move the drops; view is (x, y, w, h) of the frame on screen. The number of drops
-        follows the view's area, so a zoomed view is no denser than a whole one."""
+        follows the view's area, so a zoomed view is no denser than a whole one. With snow
+        the same drops fall slowly as flakes and end above the snow on the soil."""
         vx, vy, vw, vh = view or (0, 0, camera.SCREEN_W, camera.SCREEN_H)
         now = self.mono()
         dt = 0.0 if self.last is None else max(0.0, min(0.2, now - self.last))
@@ -85,17 +86,23 @@ class Rain:
         self.active = round(rain * C.RAIN_DROPS_MAX * share)
         fall = C.RAIN_FALL_PX_S * dt
         side = C.WIND_SLANT * wind * fall
+        height, melt = C.RAIN_DROP[1], 0
+        if snow:
+            fall = C.FLAKE_FALL_PX_S * dt
+            side = C.FLAKE_WIND_PX_S * wind * dt
+            height, melt = C.FLAKE_SIZE, C.SNOW_PX[0]
         surf = world.surface
-        for d in self.drops[:self.active]:
-            d[0] = (d[0] + side) % vw
+        for i, d in enumerate(self.drops[:self.active]):
+            sway = math.sin(now * 2.0 + i) * C.FLAKE_SWAY_PX_S * dt if snow else 0.0
+            d[0] = (d[0] + side + sway) % vw
             d[1] += fall
-            if d[1] >= vh or d[1] + vy + C.RAIN_DROP[1] >= surf[(vx + int(d[0])) // C.SCALE] * C.SCALE:
+            if d[1] >= vh or d[1] + vy + height >= surf[(vx + int(d[0])) // C.SCALE] * C.SCALE - melt:
                 d[0] = self.rng.uniform(0, vw)
                 d[1] = self.rng.uniform(-20, 0)
         return self.active > 0
 
-    def draw(self, target, color):
-        dw, dh = C.RAIN_DROP
+    def draw(self, target, color, snow=False):
+        dw, dh = (C.FLAKE_SIZE, C.FLAKE_SIZE) if snow else C.RAIN_DROP
         for x, y in self.drops[:self.active]:
             target.fill(color, (int(x), int(y), dw, dh))
 
@@ -198,6 +205,7 @@ class Renderer:
         self.drawn_version = None
         self.blit_list = []
         self.blits_light = None
+        self.blits_season = None
         self.pile_key = None
         self.store_key = None
         self.store_blits = []
@@ -658,7 +666,9 @@ class Renderer:
         return any(lo <= x < hi for _, _, x in self._cl_pos())
 
     def _cl_pos(self):
-        """The aphid clusters with their frame px x, built once."""
+        """The aphid clusters with their frame px x, built once; none in winter."""
+        if self.season == "winter":
+            return []
         if self.cl_pos is None:
             self.cl_pos = [(i, len(cl["aphids"]), 2 * self.stems[cl["stem"]]["x"]
                             + self.stems[cl["stem"]]["bx"]) for i, cl in enumerate(self.clusters)]
@@ -762,7 +772,8 @@ class Renderer:
             self.outlines.clear()
             ants_changed = True
         wx = self.sky.weather
-        raining = wx is not None and self.rain.step(w, wx.rain, wx.wind, rect)
+        raining = wx is not None and self.rain.step(w, wx.rain, wx.wind, rect,
+                                                   snow=self.season == "winter")
         if raining:
             ants_changed = True
         drifting = self.drift.step(w, wx.wind if wx is not None else 0.0, rect)
@@ -782,6 +793,7 @@ class Renderer:
         lo, hi = self.food_span
         if col is not None and (ants_changed or not self.blit_list
                                 or self.blits_light != self.light
+                                or self.blits_season != self.season
                                 or not lo <= vx or vx + vw > hi):
             self._build_blits()
         t0 = time.perf_counter() if z > 1 else 0.0
@@ -794,7 +806,10 @@ class Renderer:
             target = self.frame
         target.blit(self.big, (0, 0))
         if raining:
-            self.rain.draw(target, mix(self.sky.low, SKY["drop"], 0.7))
+            if self.season == "winter":
+                self.rain.draw(target, mix(self.sky.low, PAL.SNOW["body"], 0.85), snow=True)
+            else:
+                self.rain.draw(target, mix(self.sky.low, SKY["drop"], 0.7))
         if self.drift.items:
             self.drift.draw(target, rect, self.light)
         if self.blit_list:
@@ -1100,11 +1115,15 @@ class Renderer:
         """Sprites at screen pixels (the world is drawn 2x)."""
         col, bank = self.colony, self.bank
         out = []
+        self.blits_season = self.season
+        winter, surf = self.season == "winter", self.world.surface
         coming = {(a.x, a.y) for a in col.workers if a.emerge > 0 and a.role != "test"}
         for it in col.items:
             if (coming and it["kind"] == "case" and it["t"] < C.EMERGE_S
                     and (it["x"], it["y"]) in coming):
                 continue            # the emerging callow draws its own case
+            if winter and it["y"] < surf[it["x"]]:
+                continue            # it lies under the snow
             s = bank.wings_item if it["kind"] == "wings" else bank.refuse_sprite(it, self.light)
             out.append((s, place_fine(s.get_width(), s.get_height(), it["x"], it["y"], (0, -1))))
         # Food only in the view plus FOOD_MARGIN; draw rebuilds when the view leaves it.
@@ -1118,7 +1137,10 @@ class Renderer:
             if not lo <= 2 * it["x"] < hi:
                 continue
             s = bank.food_sprite(it, self.light)
-            out.append((s, place_fine(s.get_width(), s.get_height(), it["x"], it["y"], (0, -1))))
+            left, top = place_fine(s.get_width(), s.get_height(), it["x"], it["y"], (0, -1))
+            if winter and it["y"] < surf[it["x"]]:
+                top -= self.snow[it["x"]]        # food stays in view, on top of the snow
+            out.append((s, (left, top)))
         n, pan = store_view(col) if col.nest is not None else (0, 0)
         skey = (n, pan, self.light)
         if skey != self.store_key:

@@ -9,6 +9,8 @@ import pytest  # noqa: E402
 from modules.antfarm import config as C  # noqa: E402
 from modules.antfarm import palette as P  # noqa: E402
 from modules.antfarm import plants as PL  # noqa: E402
+from modules.antfarm.render import Rain  # noqa: E402
+from modules.antfarm.sprites import place_fine  # noqa: E402
 
 from test_season_look import NAMES, Weather, colours, make, make_sky, view_of  # noqa: E402
 
@@ -127,3 +129,112 @@ def test_night_snow_is_darker(screen):
         x, sf = column(r)
         out.append(sum(at(r.flora, 2 * x, 2 * sf - r.flora_y0 - r.snow[x])))
     assert out[1] < out[0]
+
+
+# Flakes, and what lies on the ground
+
+def rain_frame(season, rain=1.0):
+    """A renderer in rain, drawn twice half a second apart (the clock is r.clock)."""
+    sky = make_sky()
+    sky.weather = Weather()
+    sky.weather.rain = rain
+    clock = [0.0]
+    r = make(season=season, sky=sky, clk=lambda: clock[0])
+    r.clock = clock
+    return r
+
+
+class Spy:
+    def __init__(self):
+        self.sizes = []
+
+    def fill(self, color, rect):
+        self.sizes.append(rect[2:])
+
+
+@pytest.mark.parametrize("season", ("winter", "summer"))
+def test_flakes_in_winter_drops_in_summer(screen, season):
+    r = rain_frame(season)
+    r.draw(screen, view_of(r))
+    sizes = []
+    draw = r.rain.draw
+
+    def spy(target, color, snow=False):
+        s = Spy()
+        draw(s, color, snow)
+        sizes.extend(s.sizes)
+    r.rain.draw = spy
+    r.clock[0] += 0.1
+    r.draw(screen, view_of(r))
+    want = (C.FLAKE_SIZE, C.FLAKE_SIZE) if season == "winter" else C.RAIN_DROP
+    assert sizes and set(sizes) == {want}
+
+
+def test_flakes_fall_slower_and_stay_above_the_soil(screen):
+    r = make(season="winter")
+    x0, y0, w, h, _ = view_of(r)
+    fell = {}
+    for snow in (False, True):
+        clock = [0.0]
+        rain = Rain(3, mono=lambda: clock[0])
+        rain.step(r.world, 1.0, 0.0, (x0, y0, w, h), snow=snow)
+        rain.drops[0] = [100.0, 0.0]
+        clock[0] = 0.1
+        rain.step(r.world, 1.0, 0.0, (x0, y0, w, h), snow=snow)
+        fell[snow] = rain.drops[0][1]
+    assert 0 < fell[True] < fell[False]
+    for _ in range(300):
+        clock[0] += 0.1
+        rain.step(r.world, 1.0, 1.0, (x0, y0, w, h), snow=True)
+        for x, y in rain.drops[:rain.active]:
+            soil = 2 * int(r.world.surface[(x0 + int(x)) // 2])
+            assert y + y0 + C.FLAKE_SIZE < soil - C.SNOW_PX[0]
+
+
+def ground_scene():
+    r = make(season="spring")
+    v = view_of(r)
+    col = r.colony
+    x = C.GRID_W // 2 + 20
+    sf = int(r.world.surface[x])
+    col.items = [{"kind": "body", "x": x, "y": sf - 1, "t": 0.0, "dumped": False},
+                 {"kind": "body", "x": x, "y": sf + 30, "t": 0.0, "dumped": False}]
+    col.foods = [{"x": x + 4, "y": int(r.world.surface[x + 4]) - 1, "kind": "seed",
+                  "left": 1, "t": 0.0}]
+    return r, v, x
+
+
+def body_places(r, item):
+    s = r.bank.refuse_sprite(item, r.light)
+    pos = place_fine(s.get_width(), s.get_height(), item["x"], item["y"], (0, -1))
+    return (s, pos) in r.blit_list
+
+
+def food_top(r):
+    f = r.colony.foods[0]
+    s = r.bank.food_sprite(f, r.light)
+    return [p[1] for sp, p in r.blit_list if sp is s][0]
+
+
+def test_winter_hides_surface_litter_and_aphids_and_lifts_food(screen):
+    r, v, x = ground_scene()
+    cluster = r._cl_pos()[0][2]
+    v = (max(0, min(C.GRID_W * 2 - v[2], cluster - v[2] // 2)),) + v[1:]
+    r.draw(screen, v)
+    r.colony.items[0]["x"] = r.colony.items[1]["x"] = x
+    up, inside = r.colony.items
+    before = [dict(i) for i in r.colony.items], [dict(f) for f in r.colony.foods]
+
+    def aphids():
+        return sum(1 for s, _ in r.blit_list if s is r.aphid_spr[0])
+    r._build_blits()
+    assert aphids() and body_places(r, up) and body_places(r, inside)
+    plain = food_top(r)
+    r.fixed_season = "winter"
+    r.draw(screen, v)
+    assert not aphids() and not body_places(r, up) and body_places(r, inside)
+    assert food_top(r) == plain - r.snow[r.colony.foods[0]["x"]]
+    r.fixed_season = "spring"
+    r.draw(screen, v)
+    assert aphids() and body_places(r, up)
+    assert (r.colony.items, r.colony.foods) == before

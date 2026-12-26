@@ -629,6 +629,7 @@ SNOW_STEP_P = 0.35            # chance per column that the depth steps by one
 FLAKE_FALL_PX_S = 40.0        # screen px a real second
 FLAKE_WIND_PX_S = 30.0        # sideways px a real second at wind 1
 FLAKE_SIZE = 2
+FLAKE_SWAY_PX_S = 8.0         # a flake's own side to side drift
 FALLEN_PER_400 = 30           # lying autumn leaves per 400 columns
 FALLEN_PX = (6, 3)            # a lying leaf, frame px (option B)
 LEAF_FALL_GAP_S = 8.0         # real s between two falling leaves from the shrubs
