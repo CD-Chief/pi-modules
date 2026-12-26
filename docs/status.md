@@ -12,15 +12,15 @@ Live farm: on fa21248 (2026-12-26, phase 13; new world from 2026-12-25), see `do
 
 ## Phase 11 (blocks 1 to 9 done and reviewed; merge waits for the owner)
 
-Open minors: draw2 noise in block 1, beetle turns same-way ants. Device checks: `docs/owner-todo.md`.
+Open minors: draw2 noise in block 1, beetle turns same-way ants.
 
 ## Next
 
-Review phase 14 block 1 (season clock, winter behaviour, caption fix): `docs/plans/phase-14-block-1.md`. CI: see below. Then block 2 (season palettes) and block 3 (snow, frost, leaves), not planned yet.
+Review phase 14 block 1 (season clock, winter behaviour, caption fix): `docs/plans/phase-14-block-1.md`. CI push run 52005436794 green. Lifecycle run 52005365424 started, the review judges it (a last winter just before the queen dies can fail "yearly waves"). Then block 2 (season palettes) and block 3 (snow, frost, leaves), not planned yet.
 
-Live-save winter run (2026-12-26, Pi): 19 workers in, 19 out, no laying, no starving, nobody outside; laying and foraging back in spring. The farm still runs phase 13; updating it brings winter without the winter look. Screenshots: none, nothing drawn changed.
+Live-save winter run (2026-12-26, Pi): 19 workers in, 19 out, no laying, no starving, nobody outside; laying and foraging back in spring. The farm still runs phase 13; updating it brings winter without the winter look. No screenshots: nothing drawn changed.
 
-0. Phase 13 reviewed (round 1): no blocking findings, CI 51879983285 green. Minors in its review file. Left: device check, merge. Phase 11 block 9 reviewed, no blocking findings (CI green; no soak yet on its code).
+0. Phase 13 reviewed, no blocking findings; left: device check, merge. Phase 11 block 9 reviewed (no soak yet on its code).
 1. Phase 11 blocks 1 to 8 reviewed. Open minor: a founding chamber with a full store leaves about 10 px for brood.
 2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Phase order: `docs/roadmap.md`.
 3. Phase 12 blocks 1 to 3: built and reviewed, no blocking findings. Minors: keen test passes on the timeout (pre-existing), the block 3 screenshot lacks the aphid cluster.
@@ -33,8 +33,6 @@ Live-save winter run (2026-12-26, Pi): 19 workers in, 19 out, no laying, no star
 - Phase 12 block 1 to 3 plans (provisional, overnight): pose rates and caps, callow hold and hatch cut, aphid and creature moves; see `docs/owner-review.md`.
 - Phase 11 blocks 1 to 8 and phase 10 block 7 fix 1 (provisional, overnight): shrubs, aphids, creatures, sway, traits, brood heap, nests judge; see `docs/owner-review.md`.
 - Settled 2026-12-23: wind load accepted, climbing kept at 16 percent, lifecycle levels rule loosened to 30 percent (block 7).
-
-Older choices: `docs/owner-review.md`.
 
 Saved data: phase 12 block 2 adds ant key `emerge` (float, default 0).
 
