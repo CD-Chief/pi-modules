@@ -13,6 +13,7 @@ SEED_MIX = 0x9A57
 SHRUB_MIX = 0x5B3D   # shrubs use their own stream, so the grass of a seed stays the same
 FLOWER_MIX = 0x3F10   # and so do the spring flowers
 SNOW_MIX = 0x5709     # snow depth
+FALLEN_MIX = 0x1EAF   # lying autumn leaves
 SHRUB_TRIES = 40
 SHRUB_FORMS = ("bush", "sapling", "twigs")
 EDGE_STEPS = 8      # points on each quadratic edge
@@ -112,6 +113,22 @@ def snow(seed):
             d = max(lo, min(hi, d + rng.choice((-1, 1))))
         out.append(d)
     return out
+
+
+def fallen(seed):
+    """Lying autumn leaves, the same for the same seed; their own random stream. One per equal
+    slot across the world: column and colour (0 to 3)."""
+    rng = random.Random(seed ^ FALLEN_MIX)
+    lo, hi = C.PLANT_EDGE + 4, C.GRID_W - C.PLANT_EDGE - 4
+    count = _count(C.FALLEN_PER_400)
+    width = (hi - lo) / count
+    return [{"x": int(lo + (i + rng.random()) * width), "c": rng.randrange(4)}
+            for i in range(count)]
+
+
+def fallen_shown(world, f):
+    """True while the surface cells of the leaf's three columns are solid."""
+    return all(world.is_solid(x, int(world.surface[x])) for x in range(f["x"], f["x"] + 3))
 
 
 def flower_shown(world, f):

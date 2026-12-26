@@ -235,6 +235,7 @@ class Renderer:
         self.sky = sky
         self.season = self._season()
         sky.set_season(self.season)
+        self.drift.set_season(self.season)
         self.palette = self._season_palette(self.season)
         sky.refresh(force=True)
         self.light = sky.light
@@ -275,6 +276,9 @@ class Renderer:
         self.flowers = PL.flowers(getattr(world, "seed", 0) or 0)  # drawn in spring only
         for f in self.flowers:
             self.plant_cols[f["x"]] = True
+        self.fallen = PL.fallen(getattr(world, "seed", 0) or 0)    # drawn in autumn only
+        for f in self.fallen:
+            self.plant_cols[f["x"]:f["x"] + 3] = True
         self.stems = AP.stems(getattr(world, "seed", 0) or 0)      # same tables as the colony
         self.clusters, _ = AP.clusters(getattr(world, "seed", 0) or 0, self.stems)
         self.root_spr = [None] * len(self.shrubs)    # per shrub: (sprite, (frame x, frame y))
@@ -420,6 +424,7 @@ class Renderer:
         if season != self.season:
             self.season = season
             self.palette = self._season_palette(season)
+            self.drift.set_season(season)
         self.lut = build_lut(self.palette, light, wet)
         self.recolour(lazy=True)
         self._paint_flora()
@@ -453,6 +458,9 @@ class Renderer:
         if self.season == "spring":
             for f in self.flowers:
                 out.append(int(sf[f["x"]]) if PL.flower_shown(w, f) else None)
+        elif self.season == "autumn":
+            for f in self.fallen:
+                out.append(int(sf[f["x"]]) if PL.fallen_shown(w, f) else None)
         elif self.season == "winter":
             out.append(tuple(sf))            # the snow follows every column
         return tuple(out)
@@ -541,6 +549,7 @@ class Renderer:
                                         [(round(a), round(c)) for a, c in pts])
         # Shrubs after the grass, so they stand in front of it (owner, 2026-12-23).
         ns = 0
+        spots = []                   # frame points of the shrub leaves, for falling leaves
         for sh, box in zip(self.shrubs, self.shrub_box):
             if not PL.shrub_shown(w, sh):
                 continue
@@ -560,11 +569,15 @@ class Renderer:
                 pygame.draw.lines(fl, col, False,
                                   [(round(bx + sx(dx, dy)), by + dy) for dx, dy in st["pts"]],
                                   st["w"])
+            if k is None and self.season == "autumn":
+                spots.extend((bx + ox + dx, by + y0 + dy) for dx, dy, _, _ in sh["leaves"])
             for dx, dy, r, shade in sh["leaves"]:
                 pygame.draw.circle(fl, leaf[shade], (round(bx + sx(dx, dy)), by + dy), r)
         self.shrubs_shown = ns
         if self.season == "spring":
             self._paint_flowers(fl, span, ox, y0, stalk, ws, k)
+        elif self.season == "autumn":
+            self._paint_fallen(fl, span, ox, y0)
         elif self.season == "winter":
             self._paint_frost(fl, span, ox)
             self._paint_snow(fl, span, ox, y0)
@@ -573,6 +586,7 @@ class Renderer:
             self.sway_ms += (time.perf_counter() - t0) * 1000
             return fl
         self.flora_shown = n
+        self.drift.spots = spots
         self.flora_key = self._flora_state()
         self.flora_rev = w.surface_rev
         self.flora_builds += 1
@@ -596,6 +610,21 @@ class Renderer:
             fl.fill(petal, (tx - 1, ty - 1, 3, 1))
             fl.fill(petal, (tx, ty - 2, 1, 3))
             fl.set_at((tx, ty - 1), hearts[f["c"]])
+
+    def _paint_fallen(self, fl, span, ox, y0):
+        """Lying leaves at the soil line, the right half darker; they do not sway."""
+        w = self.world
+        lw, lh = C.FALLEN_PX
+        cols = [(self._tone(c), self._tone(tuple(int(v * 0.85) for v in c)))
+                for c in PAL.FALLEN]
+        for f in self.fallen:
+            bx = 2 * f["x"]
+            if not span[0] - lw < bx < span[1] or not PL.fallen_shown(w, f):
+                continue
+            y = 2 * int(w.surface[f["x"]]) - y0
+            light, dark = cols[f["c"]]
+            fl.fill(light, (bx - ox, y - lh, lw // 2, lh + 1))
+            fl.fill(dark, (bx - ox + lw // 2, y - lh, lw - lw // 2, lh + 1))
 
     def _paint_frost(self, fl, span, ox):
         """The top pixel of every plant edge with nothing above it, in the painted span."""
