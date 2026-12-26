@@ -977,3 +977,14 @@ Files that depend on it: `modules/antfarm/seasons.py` (new), `config.py`, `colon
 Options: keep code and limit as they are (this check stays red on lifecycle runs); give season runs their own limits in `tools/lifecycle.py`; or soften the seasons so the colony stays bigger (for example a smaller `LAY_STOP_D`). Chose to keep both unchanged, as the plan says, until you have seen the numbers. Recommended next: decide whether a colony of about 20 to 40 workers is what you want to watch. If yes, change the check's limits; if not, change the season constants.
 
 Depends on it: `tools/lifecycle.py`, `modules/antfarm/config.py` ("Seasons" group). Change later: limits are a few lines and a test; a season constant is one line plus a new lifecycle run. Demo: none.
+
+## Plan phase 14 block 2, docs/plans/phase-14-block-2.md, 2026-12-26
+
+Demos: `docs/design/phase-14-block-2-seasons.png` (your approved season colours, now drawn by the real renderer) and `docs/design/phase-14-block-2-flowers.png` (the flower options, at zoom 1 and 3).
+
+1. **How the spring flowers look.** Options: A, one pixel, as on the approved sheet; B, a 2 pixel square; C, four petals and a middle. Chose C: A almost disappears at zoom 1, and C reads as a flower at zoom 3. They stand on short stalks in the grass, about 90 across the world, 60 percent white and the rest yellow. The sheet also had dots on blade tips; those are left out, because they look like stray pixels. Change later: a few lines for the shape, one constant for the number.
+2. **Exact colours per plant part.** Options: recolour by brightness as the sheet did, or fixed colours per part. Chose fixed colours taken from the sheet's ramps, so grass and shrub leaves can differ cleanly in autumn. Change later: hex values in `palette.py`, minutes.
+3. **How a season changes.** Options: in one step, or a slow fade over some hours. Chose one step, as the roadmap says; it happens about once a day. Change later: about half a block, with a performance check.
+4. **What `--season` does.** Options: only the look, or also what the colony does. Chose only the look, so a screenshot run cannot disturb a colony. Change later: a few lines.
+
+Files that depend on it: `modules/antfarm/palette.py`, `sky.py`, `render.py`, `plants.py`, `config.py`, `__init__.py`, `main.py`, `tools/perf.py`.

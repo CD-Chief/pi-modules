@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-26 (phase 14 block 1 reviewed).
+Updated 2026-12-26 (phase 14 block 2 planned).
 
 ## Where we are
 
@@ -12,9 +12,9 @@ Live farm: on fa21248 (2026-12-26, phase 13; new world from 2026-12-25), see `do
 
 ## Next
 
-Phase 14 block 1 (season clock, winter behaviour, caption fix) reviewed, round 1: no blocking findings, CI 52006071373 green; one minor (a digger may carry one load out as winter starts). Lifecycle run 52005365424 fails only "levels off" (mean 27.6 workers), an owner decision. Next: plan block 2 (season palettes), then block 3 (snow, frost, leaves).
+Phase 14 block 1 (season clock, winter behaviour, caption fix) reviewed, round 1: no blocking findings, CI 52006071373 green; one minor (a digger may carry one load out as winter starts). Lifecycle run 52005365424 fails only "levels off" (mean 27.6 workers), an owner decision. Next: build block 2 (season palettes, flowers, `--season`), `docs/plans/phase-14-block-2.md`; then plan block 3 (snow, frost, leaves).
 
-Live-save winter run (2026-12-26, Pi): 19 workers in, 19 out, no laying, no starving, nobody outside; laying and foraging back in spring. The farm still runs phase 13; updating it brings winter without the winter look. No screenshots: nothing drawn changed.
+Live-save winter run (2026-12-26, Pi): 19 workers in, 19 out, no laying, no starving, nobody outside. The farm still runs phase 13; updating it brings winter without the winter look.
 
 0. Phase 13 reviewed, no blocking findings; left: device check, merge. Phase 11 block 9 reviewed (no soak yet on its code).
 1. Phase 11 blocks 1 to 9 reviewed; merge waits for the owner. Open minors: a full store leaves about 10 px for brood in the founding chamber, draw2 noise, beetle turns same-way ants.
@@ -23,10 +23,11 @@ Live-save winter run (2026-12-26, Pi): 19 workers in, 19 out, no laying, no star
 
 ## Open owner decisions
 
+- Phase 14 block 2 plan (provisional, overnight): flower look C, colours, season change in one step, `--season` look only; see `docs/owner-review.md`.
 - Phase 14 block 1 review (provisional, overnight): lifecycle "levels off" fails with seasons; limit and constants unchanged; see `docs/owner-review.md`.
 - Phase 14 block 1 plan (provisional, overnight): year starts in summer, laying stops 30 days before winter, winter pace a tenth, nobody out in winter, behaviour before look; see `docs/owner-review.md`.
 - Phase 13 block 1 plan (provisional, overnight): follow timing, zoom, when it ends, caption words; see `docs/owner-review.md`.
-- Phase 11 block 9 plan (provisional, owner away): 4-wide climbs, a dead end uses up its attempt and is never packed, length limit 48; see `docs/owner-review.md`. Build: loading levels only saves that need repair (decided by Claude for the owner).
+- Phase 11 block 9 plan (provisional, owner away): 4-wide climbs, a dead end uses up its attempt and is never packed, length limit 48; see `docs/owner-review.md`.
 - Phase 12 block 1 to 3 plans (provisional, overnight): pose rates and caps, callow hold and hatch cut, aphid and creature moves; see `docs/owner-review.md`.
 - Phase 11 blocks 1 to 8 and phase 10 block 7 fix 1 (provisional, overnight): shrubs, aphids, creatures, sway, traits, brood heap, nests judge; see `docs/owner-review.md`.
 - Settled 2026-12-23: wind load accepted, climbing kept at 16 percent, lifecycle levels rule loosened to 30 percent (block 7).
