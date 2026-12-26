@@ -47,6 +47,9 @@ def parse_args(argv=None):
                    help="Z,X,Y: hold the camera at zoom Z on frame point X,Y (screenshots, checks)")
     p.add_argument("--weather", default=None, choices=("clear", "cloudy", "rain", "wind", "sim"),
                    help="hold this weather, or sim to skip the live weather")
+    p.add_argument("--season", default=None, choices=("spring", "summer", "autumn", "winter"),
+                   help="hold this season's look (screenshots, checks); the colony keeps its "
+                        "own season")
     args = p.parse_args(argv)
     args.camera_at = None
     if args.camera is not None:
@@ -249,6 +252,7 @@ def main(argv=None):
     settings["brood_speed"] = args.brood_speed
     settings["camera_at"] = args.camera_at
     settings["trails"] = args.trails
+    settings["season"] = args.season
     settings["weather_fixed"] = None if args.weather == "sim" else args.weather
     settings["weather_live"] = (args.weather is None and args.ticks is None
                                 and not args.screenshot and args.at is None

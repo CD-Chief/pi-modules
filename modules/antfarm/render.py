@@ -11,6 +11,8 @@ import pygame
 from . import camera
 from . import config as C
 from . import follow as FOL
+from . import palette as PAL
+from . import seasons as SE
 from .palette import SKY, UI
 from . import world as W
 from . import edges as E
@@ -176,7 +178,8 @@ FOOD_MARGIN = 200     # px of food blits built either side of the view (phase 8 
 
 
 class Renderer:
-    def __init__(self, world, palette, sky, colony=None, trails=False, mono=time.monotonic):
+    def __init__(self, world, palette, sky, colony=None, trails=False, mono=time.monotonic,
+                 season=None):
         self.world = world
         self.rain = Rain(getattr(world, "seed", 0) or 0, mono)
         self.mono = mono
@@ -219,12 +222,16 @@ class Renderer:
         self.sky_big = None          # the covered part of it scaled 2x, reused
         self.scene_builds = 0
         self.cur_view = None         # the frame rectangle (x, y, w, h) being drawn
-        self.palette = palette
+        self.base_palette = palette
+        self.fixed_season = season   # a fixed look (--season), else the colony clock's
         self.sky = sky
+        self.season = self._season()
+        sky.set_season(self.season)
+        self.palette = self._season_palette(self.season)
         sky.refresh(force=True)
         self.light = sky.light
         self.wet = self._wet_step()
-        self.lut = build_lut(palette, self.light, self.wet)
+        self.lut = build_lut(self.palette, self.light, self.wet)
         self.base = pygame.Surface((C.GRID_W * C.SCALE, C.GRID_H * C.SCALE))
         self.mat2 = self.shade2 = self.fac2 = None   # the cached edge layer (2 px per cell)
         self.fields = BL.make_fields(getattr(world, "seed", 0))   # fixed per world, not saved
@@ -379,11 +386,27 @@ class Renderer:
         w = self.sky.weather
         return 0.0 if w is None else round(w.wet * C.WET_STEPS) / C.WET_STEPS
 
-    def set_tone(self, light, wet=0.0):
-        """Rebuild the colour table when the ground light or wetness step changed."""
-        if (light, wet) == (self.light, self.wet):
+    def _season(self):
+        """The season to draw: the fixed look, else the colony clock's (read from t, so a
+        loaded colony's first frame is right), else summer."""
+        if self.fixed_season:
+            return self.fixed_season
+        if self.colony is None:
+            return "summer"
+        return SE.at(getattr(self.colony, "t", 0.0))[0]
+
+    def _season_palette(self, name):
+        return self.base_palette if name == "summer" else PAL.world(name)
+
+    def set_tone(self, light, wet=0.0, season=None):
+        """Rebuild the colour table when the ground light, wetness step or season changed."""
+        season = season or self.season
+        if (light, wet, season) == (self.light, self.wet, self.season):
             return False
         self.light, self.wet = light, wet
+        if season != self.season:
+            self.season = season
+            self.palette = self._season_palette(season)
         self.lut = build_lut(self.palette, light, wet)
         self.recolour(lazy=True)
         self._paint_flora()
@@ -557,7 +580,7 @@ class Renderer:
                 self.sway_shown = None
                 return True
             return False
-        key = (ws, self.light, self.wet, self.flora_key, self.flora_span)
+        key = (ws, self.light, self.wet, self.season, self.flora_key, self.flora_span)
         if key != self.sway_key:
             self.sway = [None] * C.SWAY_FRAMES
             self.sway_key = key
@@ -623,10 +646,12 @@ class Renderer:
         self.cur_view = rect
         w = self.world
         moved = not (self.flora_span[0] <= vx and vx + vw <= self.flora_span[1])
+        season = self._season()
+        self.sky.set_season(season)
         changed = self.sky.refresh()
         if self.sky.move((vx // C.SCALE, -(-(vx + vw) // C.SCALE))):
             changed = True
-        if self.set_tone(self.sky.light, self._wet_step()):
+        if self.set_tone(self.sky.light, self._wet_step(), season):
             changed = True
         touched = False
         if w.dirty:

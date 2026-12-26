@@ -84,7 +84,8 @@ class AntFarm(Module):
                                    live=self.fetcher, lat=location[0])
         self.sky = Sky(self.seed, location, clock, weather=self.weather)
         self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony,
-                                     trails=self.settings.get("trails", False))
+                                     trails=self.settings.get("trails", False),
+                                     season=self.settings.get("season"))
 
     def _live_source(self, loc, clock):
         """A started live weather fetcher, or None when live weather is off."""
@@ -153,7 +154,8 @@ class AntFarm(Module):
         self._feed_weather()
         if self.sky is not None:
             self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony,
-                                     trails=self.settings.get("trails", False))
+                                     trails=self.settings.get("trails", False),
+                                     season=self.settings.get("season"))
 
     def history_path(self):
         return os.path.join(os.path.dirname(os.path.abspath(self.save_path)), "colonies.jsonl") \
