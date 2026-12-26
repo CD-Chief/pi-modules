@@ -8,7 +8,7 @@ Updated 2026-12-26 (phase 14 block 3 reviewed).
 
 `main` is at 8a6e9bf: phases 1 to 11 block 5 merged (2026-12-23, up to a302f22). Phase 11 blocks 6 to 8 (world traits, brood look) are reviewed on `dev`; their merge waits for the owner.
 
-Live farm: on fa21248 (2026-12-26, phase 13; new world from 2026-12-25), see `docs/live-farm.md`.
+Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 2026-12-25), see `docs/live-farm.md`.
 
 ## Next
 
