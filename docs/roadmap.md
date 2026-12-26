@@ -240,7 +240,7 @@ Done when: the director follows single ants now and then with a caption that tra
 
 ## Phase 14: Seasons (owner, 2026-12-25)
 
-Blocks: 1 season clock and winter behaviour (built 2026-12-26, `docs/plans/phase-14-block-1.md`), 2 season palettes (planned 2026-12-26, `docs/plans/phase-14-block-2.md`), 3 snow, frost and leaves (not planned).
+Blocks: 1 season clock and winter behaviour (built 2026-12-26, `docs/plans/phase-14-block-1.md`), 2 season palettes (built 2026-12-26, `docs/plans/phase-14-block-2.md`), 3 snow, frost and leaves (not planned).
 
 Goal: a colony year with seasons, so growth comes in yearly waves.
 

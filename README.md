@@ -205,7 +205,11 @@ winter the queen stops laying and larvae do not pupate. In winter nobody goes ou
 in the deeper rooms, no food appears, and hunger, ageing and brood run at a tenth (the queen's
 age does not slow). In spring the held larvae pupate and laying starts again. The constants are
 the "Seasons" group in `modules/antfarm/config.py`. Stats keys: `m_season`, `m_season_d`,
-`m_year`. The look does not change yet.
+`m_year`.
+
+The sky (day only), grass, clover, rosettes and shrubs take the season's colours in one step, and
+small flowers stand in the grass in spring. `python3 main.py --season winter` holds a season's
+look for screenshots and checks; the colony keeps its own season.
 
 ## Tuning data
 

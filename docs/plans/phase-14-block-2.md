@@ -118,16 +118,16 @@ See `docs/owner-review.md`.
 
 ## Next steps
 
-Build this block:
+Review this block:
 
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-14-block-2.md
+/review-block docs/plans/phase-14-block-2.md
 ```
 
 Or unattended, in the terminal or detached:

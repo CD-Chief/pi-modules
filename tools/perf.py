@@ -59,7 +59,7 @@ def build(args):
     settings = {"seed": args.seed, "save_path": save_path, "new_world": save_path is None,
                 "data_dir": "data",
                 "sky_at": args.at, "sky_speed": 1.0, "weather_fixed": args.weather,
-                "weather_live": False, "brood_speed": args.brood_speed,
+                "weather_live": False, "brood_speed": args.brood_speed, "season": args.season,
                 "touch": {"gestures": "fallback"}, "location": None}
     module = load_module("antfarm", settings)
     module.start()
@@ -179,6 +179,8 @@ def main(argv=None):
     p.add_argument("--at", default="2026-06-21T12:00:00")
     p.add_argument("--save", default=None,
                    help="start from this save (json or json.gz) instead of a new world")
+    p.add_argument("--season", default=None, choices=("spring", "summer", "autumn", "winter"),
+                   help="hold this season's look")
     p.add_argument("--json", default=None)
     args = p.parse_args(argv)
     out = run(args)

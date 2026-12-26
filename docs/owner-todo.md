@@ -210,4 +210,5 @@ Things the owner does by hand.
 
 ## Phase 14 block 1: device checks
 
-- The first winter on the farm: nobody outside, ants resting in the deep rooms, laying and foraging again in spring. The look stays summer until blocks 2 and 3.
+- The first winter on the farm: nobody outside, ants resting in the deep rooms, laying and foraging again in spring. The sky and plants change with the season (block 2); snow and leaves come with block 3.
+- Watch a season change on the farm: sky and plants change together, and no old colours are left when the wind blows.
