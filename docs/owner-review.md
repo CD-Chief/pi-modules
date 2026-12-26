@@ -969,3 +969,11 @@ Demo: no new one, nothing drawn changes in this block. The approved look is `doc
 5. **Order of the blocks.** Options: look first or behaviour first. Chose behaviour first, so the snow never lies on busy foragers. Until blocks 2 and 3 are in, winter still looks like summer; you may want to wait with updating the farm. Change later: not needed.
 
 Files that depend on it: `modules/antfarm/seasons.py` (new), `config.py`, `colony.py`, `brood.py`, `workers.py`, `roles.py`, `food.py`, `creatures.py`, `tools/lifecycle.py`.
+
+## Review phase 14 block 1, docs/plans/phase-14-block-1.md, 2026-12-26
+
+**The lifecycle run fails "levels off" with seasons.** CI run 52005365424 (seed 42): mean workers 27.6 from day 250 to 391 (the check needs 45 to 75), halves 23.6 and 31.6, peak 49. The other nine checks pass: all 22 workers live through winter, none starve, and there are 36 by day 401. The last run before seasons (51430336857, 2026-12-23, older code, so later blocks may account for part of the gap) had mean 60.9 and peak 91. No worker hatches from about day 220 to about day 300, and the check's window starts in that dip.
+
+Options: keep code and limit as they are (this check stays red on lifecycle runs); give season runs their own limits in `tools/lifecycle.py`; or soften the seasons so the colony stays bigger (for example a smaller `LAY_STOP_D`). Chose to keep both unchanged, as the plan says, until you have seen the numbers. Recommended next: decide whether a colony of about 20 to 40 workers is what you want to watch. If yes, change the check's limits; if not, change the season constants.
+
+Depends on it: `tools/lifecycle.py`, `modules/antfarm/config.py` ("Seasons" group). Change later: limits are a few lines and a test; a season constant is one line plus a new lifecycle run. Demo: none.

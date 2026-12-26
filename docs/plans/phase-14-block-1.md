@@ -139,12 +139,13 @@ None saved. The season follows from the saved `colony.t`. New stats keys: `seaso
 - Provisional (overnight): hunger, ageing and brood run at a tenth in winter; the queen's age does not slow.
 - Provisional (overnight): nobody goes out in winter, not even when hungry; refuse waits for spring.
 - Provisional (overnight): behaviour first, look in blocks 2 and 3.
+- Provisional (overnight, review): the lifecycle run fails "levels off" with seasons (mean 27.6 workers); limit and code stay as they are until the owner decides.
 
 See `docs/owner-review.md`.
 
 ## Next steps
 
-Review this block:
+No blocking findings. Plan phase 14 block 2 (season palettes):
 
 ```
 /clear
@@ -153,7 +154,7 @@ Review this block:
 /model opus
 ```
 ```
-/review-block docs/plans/phase-14-block-1.md
+/plan-next phase 14
 ```
 
 Or unattended, in the terminal or detached:

@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-26 (phase 14 block 1 built, not reviewed).
+Updated 2026-12-26 (phase 14 block 1 reviewed).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on fa21248 (2026-12-26, phase 13; new world from 2026-12-25), see `do
 
 ## Next
 
-Review phase 14 block 1 (season clock, winter behaviour, caption fix): `docs/plans/phase-14-block-1.md`. CI push run 52005436794 green. Lifecycle run 52005365424 started, the review judges it (a last winter just before the queen dies can fail "yearly waves"). Then block 2 (season palettes) and block 3 (snow, frost, leaves), not planned yet.
+Phase 14 block 1 (season clock, winter behaviour, caption fix) reviewed, round 1: no blocking findings, CI 52006071373 green; one minor (a digger may carry one load out as winter starts). Lifecycle run 52005365424 fails only "levels off" (mean 27.6 workers), an owner decision. Next: plan block 2 (season palettes), then block 3 (snow, frost, leaves).
 
 Live-save winter run (2026-12-26, Pi): 19 workers in, 19 out, no laying, no starving, nobody outside; laying and foraging back in spring. The farm still runs phase 13; updating it brings winter without the winter look. No screenshots: nothing drawn changed.
 
@@ -23,6 +23,7 @@ Live-save winter run (2026-12-26, Pi): 19 workers in, 19 out, no laying, no star
 
 ## Open owner decisions
 
+- Phase 14 block 1 review (provisional, overnight): lifecycle "levels off" fails with seasons; limit and constants unchanged; see `docs/owner-review.md`.
 - Phase 14 block 1 plan (provisional, overnight): year starts in summer, laying stops 30 days before winter, winter pace a tenth, nobody out in winter, behaviour before look; see `docs/owner-review.md`.
 - Phase 13 block 1 plan (provisional, overnight): follow timing, zoom, when it ends, caption words; see `docs/owner-review.md`.
 - Phase 11 block 9 plan (provisional, owner away): 4-wide climbs, a dead end uses up its attempt and is never packed, length limit 48; see `docs/owner-review.md`. Build: loading levels only saves that need repair (decided by Claude for the owner).
