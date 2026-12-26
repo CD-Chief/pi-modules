@@ -1001,3 +1001,38 @@ Demos, options side by side: `docs/design/phase-14-block-3-winter.png` (snow dep
 6. **When it snows.** Options: only when it really rains, or a few flakes all winter. Chose only with real rain, as the roadmap says; a dry day shows lying snow without flakes. Change later: a few lines, with a performance check.
 
 Files that depend on it: `modules/antfarm/plants.py`, `render.py`, `wind.py`, `palette.py`, `config.py`.
+
+## Overnight run summary, 2026-12-26 20:10 to 21:59 (109 min)
+
+Phases up to 14 done (the -EndPhase limit); later phases not started. This run: phase 13 done (run the long tests, then merge dev into main); docs/plans/phase-14-block-1.md (review round 1 clean); docs/plans/phase-14-block-2.md (review round 1 clean); docs/plans/phase-14-block-3.md (review round 1 clean); phase 14 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- bd02e2a Review phase 14 block 3: no findings
+- c2e2e5e Docs: phase 14 block 3 CI result
+- 96671aa Docs: phase 14 block 3 built
+- b46cef7 Fallen and falling autumn leaves
+- 302c0e4 Snowflakes in winter rain; aphids and surface litter under the snow
+- 6a6434d Winter snow on the soil and frost on the plants
+- d303c50 Plan phase 14 block 3: snow, frost and autumn leaves
+- 7474633 Docs: shorten status
+- f97ac17 Review phase 14 block 2: no blocking findings
+- 3ad0f1d Docs: phase 14 block 2 CI result, shorten status
+- a85487d Add --season to the perf tool; docs for phase 14 block 2
+- 67f32cb Add spring flowers in the grass
+- ec6badc Draw the colony's season and add --season
+- 16def43 Add season palettes and season day skies
+- b4b4b48 Plan phase 14 block 2: season palettes and spring flowers
+- 607c967 Review phase 14 block 1: no blocking findings
+- 8a17693 Docs: shorten status
+- 56dac52 Docs: phase 14 block 1 CI and lifecycle runs
+- ab054a7 Expect the season keys in the colony stats
+- d36b07d Docs: phase 14 block 1 built
+- e654eb3 Judge winters and yearly waves in the lifecycle tool, document seasons
+- 8e07a23 Keep the colony in and resting deep through winter
+- 666a46d Stop laying before winter, hold larvae over and slow the colony in the cold
+- af5ed22 Add the season clock to the colony
+- 7669685 Say feeding the queen only when the nurse is beside her
+- 40f9121 Plan phase 14 block 1: season clock and winter behaviour
+
+Logs: `.run-block/logs/overnight-20261226-2010` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
