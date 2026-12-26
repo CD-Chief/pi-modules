@@ -14,11 +14,11 @@ Live farm: on fa21248 (2026-12-26, phase 13; new world from 2026-12-25), see `do
 
 Review phase 14 block 3: `docs/plans/phase-14-block-3.md`, the last block of the phase.
 
-Built: snow, frost, flakes, autumn leaves. Light tests passed, summer and spring screenshots unchanged byte for byte, winter and autumn match the demos. Winter perf within limits (draw1 3.587, draw2 4.576, CPU 13.01).
+Built and pushed, CI 52013046758 green. Summer and spring screenshots unchanged; winter perf within limits (draw1 3.587, draw2 4.576, CPU 13.01).
 
-Block 1 reviewed: one minor (a digger may carry one load out as winter starts). Lifecycle run 52005365424 fails only "levels off" (mean 27.6 workers), an owner decision. Block 2 reviewed, CI 52010369062 green; spring draw1 4.98 ms against 4.2, judged noise.
+Block 1 reviewed: one minor (a digger may carry one load out as winter starts). Lifecycle run 52005365424 fails only "levels off" (mean 27.6 workers), an owner decision. Block 2 reviewed, no blocking findings.
 
-Live-save winter run (2026-12-26, Pi): 19 workers in, 19 out, no laying, no starving, nobody outside. The farm still runs phase 13; updating it brings the season looks too.
+Live-save winter run (2026-12-26, Pi): 19 workers in, 19 out, no laying, no starving, nobody outside.
 
 - Merge of phases 10, 11 (blocks 1 to 9) and 13 waits for the owner; device checks in `docs/owner-todo.md`. No soak yet on phase 11 block 9. Phase order: `docs/roadmap.md`.
 - Open minors: a full store leaves about 10 px for brood in the founding chamber, draw2 noise, beetle turns same-way ants, a phase 12 keen test passes on the timeout, the phase 12 block 3 screenshot lacks the aphid cluster.
