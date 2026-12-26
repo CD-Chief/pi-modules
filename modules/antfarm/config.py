@@ -414,6 +414,15 @@ CAM_REPEAT_S = 300.0     # a kind shot this recently scores CAM_REPEAT_K times a
 CAM_REPEAT_K = 0.25
 CAM_DIRECT_S = 0.5       # sim s between director steps
 CAM_FOLLOW_BOX = 0.5     # middle part of the view a followed ant may move in
+CAM_FOLLOW_ZOOM = 3      # following one ant with a caption (phase 13)
+CAM_FOLLOW_S = (60.0, 120.0)
+CAM_FOLLOW_FIRST_S = 120.0   # no follow this soon after a start
+CAM_FOLLOW_GAP_S = 600.0     # nor this soon after the last one ended
+CAM_FOLLOW_ANT_BOX = 0.2     # recentre when the followed ant leaves this middle part
+CAM_FOLLOW_REST_S = 12.0     # a resting ant ends the follow after this long
+CAM_FOLLOW_LOST_S = 4.0      # a dead ant's place is held this long
+CAM_FOLLOW_CUT = ("end", "arrive", "drop", "storm")   # the only cuts into a follow
+CAPTION_MIN_S = 2.0          # a caption stays at least this long
 
 # Rounded edges (phase 4 block 3): the ground is drawn at 2 px per cell from an edge layer.
 EDGE_LINE = True         # option D: a darker wall line on the tunnel side; False gives option C

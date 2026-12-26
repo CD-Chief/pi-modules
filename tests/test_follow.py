@@ -7,6 +7,8 @@ import pytest
 from modules.antfarm import captions
 from modules.antfarm import config as C
 from modules.antfarm.ants import Ant
+from modules.antfarm.director import Director, ant_point
+from modules.antfarm.events import Events
 
 
 def ant(role="forage", task="out", x=10, y=50, **kw):
@@ -102,3 +104,119 @@ def test_trip():
     assert captions.trip(ant("forage", "rest")) is None
     assert captions.trip(ant("test", "out")) is None
     assert captions.trip(ant("forage", "out", emerge=1.0)) is None
+
+
+# The follow shot
+
+def stub(*ants):
+    return colony(workers=list(ants))
+
+
+class Run:
+    """A director stepped over a stub colony."""
+
+    def __init__(self, *ants, seed=1):
+        self.d, self.e, self.col = Director(seed), Events(), stub(*ants)
+        self.t = 0.0
+
+    def step(self):
+        self.d.step(self.t, self.e, lambda a: a in self.col.workers, self.col)
+        self.t += C.CAM_DIRECT_S
+
+    def to(self, t):
+        while self.t <= t:
+            self.step()
+
+    def until_kind(self, kind, limit=2000.0):
+        end = self.t + limit
+        while self.d.kind != kind:
+            assert self.t < end, kind
+            self.step()
+        return self.t - C.CAM_DIRECT_S
+
+    def while_following(self):
+        while self.d.kind == "follow":
+            self.step()
+        return self.t - C.CAM_DIRECT_S
+
+
+def test_first_follow_length_and_gap():
+    r = Run(ant())
+    r.to(C.CAM_FOLLOW_FIRST_S - 1)
+    assert r.d.follows == 0
+    start = r.until_kind("follow")
+    assert C.CAM_FOLLOW_FIRST_S <= start <= C.CAM_FOLLOW_FIRST_S + 1
+    assert r.d.zoom == C.CAM_FOLLOW_ZOOM and r.d.caption == ("Forager", "heading out to search")
+    end = r.while_following()
+    assert C.CAM_FOLLOW_S[0] <= end - start <= C.CAM_FOLLOW_S[1] + 1
+    assert r.d.caption is None and r.d.kind == "wide"
+    again = r.until_kind("follow")
+    assert again - end >= C.CAM_FOLLOW_GAP_S
+
+
+def test_dead_ant_ends_it():
+    r = Run(ant())
+    r.until_kind("follow")
+    r.to(r.t + 5)
+    r.col.workers.clear()
+    t = r.t
+    end = r.while_following()
+    assert end - t <= C.CAM_FOLLOW_LOST_S + C.CAM_DIRECT_S
+    assert r.d.caption is None
+
+
+def test_resting_ant_ends_it_unless_it_gets_up():
+    a = ant()
+    r = Run(a)
+    r.until_kind("follow")
+    a.task = "rest"
+    t = r.t
+    assert C.CAM_FOLLOW_REST_S <= r.while_following() - t <= C.CAM_FOLLOW_REST_S + 1
+    a = ant()
+    r = Run(a)
+    start = r.until_kind("follow")
+    full = r.d.full_until
+    a.task = "rest"
+    r.to(r.t + C.CAM_FOLLOW_REST_S / 2)
+    a.task = "out"
+    assert r.while_following() >= full and full - start >= C.CAM_FOLLOW_S[0]
+
+
+def test_only_some_events_cut():
+    r = Run(ant())
+    r.until_kind("follow")
+    r.e.t = r.t
+    r.e.emit("hatch", 100, 100)
+    r.step()
+    assert r.d.kind == "follow"
+    r.e.emit("drop", 300, 100)
+    r.step()
+    assert r.d.kind == "drop" and r.d.caption is None
+    assert r.d.next_follow >= r.t + C.CAM_FOLLOW_GAP_S - 1
+
+
+def test_kind_changes_between_follows():
+    r = Run(ant(), ant("dig", "cut"))
+    r.until_kind("follow")
+    first = r.d.last_trip
+    r.while_following()
+    r.until_kind("follow")
+    assert r.d.last_trip != first
+
+
+def test_climbing_ant_target_above_its_foot():
+    a = ant(task="climb", climb=20.0, perch=0, climb_to=30.0, y=59)
+    col = stub(a)
+    col.stems = [{"x": 10, "bx": 1, "len": 40.0, "pts": [(0, 0), (0, -40)]}]
+    assert ant_point(a, col) == (21, 101.0)
+
+
+def test_caption_holds_two_seconds():
+    a = ant()
+    r = Run(a)
+    start = r.until_kind("follow")
+    a.task = "trail"
+    r.to(start + C.CAPTION_MIN_S - C.CAM_DIRECT_S)
+    assert r.d.caption[1] == "heading out to search"
+    r.to(start + C.CAPTION_MIN_S)
+    assert r.d.caption[1] == "following a trail"
