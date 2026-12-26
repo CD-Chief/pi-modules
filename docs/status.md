@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-26 (phase 14 block 1 planned).
+Updated 2026-12-26 (phase 14 block 1 built, not reviewed).
 
 ## Where we are
 
@@ -16,7 +16,9 @@ Open minors: draw2 noise in block 1, beetle turns same-way ants. Device checks: 
 
 ## Next
 
-Build phase 14 block 1 (season clock, winter behaviour, caption fix): `docs/plans/phase-14-block-1.md`. Then block 2 (season palettes) and block 3 (snow, frost, leaves), not planned yet.
+Review phase 14 block 1 (season clock, winter behaviour, caption fix): `docs/plans/phase-14-block-1.md`. CI: see below. Then block 2 (season palettes) and block 3 (snow, frost, leaves), not planned yet.
+
+Live-save winter run (2026-12-26, Pi): 19 workers in, 19 out, no laying, no starving, nobody outside; laying and foraging back in spring. The farm still runs phase 13; updating it brings winter without the winter look. Screenshots: none, nothing drawn changed.
 
 0. Phase 13 reviewed (round 1): no blocking findings, CI 51879983285 green. Minors in its review file. Left: device check, merge. Phase 11 block 9 reviewed, no blocking findings (CI green; no soak yet on its code).
 1. Phase 11 blocks 1 to 8 reviewed. Open minor: a founding chamber with a full store leaves about 10 px for brood.

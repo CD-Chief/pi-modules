@@ -324,3 +324,5 @@ Following an ant with a caption (phase 13), seasons (14), winged ants, the matin
 
 ## 2026-12-26: phase 13 caption fix (owner)
 A nurse heading to the queen that shares with a nestmate on the way reads "sharing food with a nestmate" unless the queen is near; built in phase 14 block 1.
+
+| 2026-12-26 | Phase 14 block 1 build | New `seasons.py`; `Colony.season_step` sets `season`, `winter`, `hold`, `pace` from `t` (nothing new saved). `tools/lifecycle.py` checks "survives winter" and "yearly waves" as planned; it reports every complete winter, so a last winter shortly before the queen's death can fail "yearly waves" (judge the CI run with that in mind). Live-save run on the Pi (copy of the farm, set 15 days before winter, 75 colony days, completed): workers 19 at the start of winter and 19 at its end, `m_laid` unchanged (40) through winter, 0 hunger deaths, nobody above ground after 600 s of winter (0 of 696 rows); 11 days into spring `m_laid` 48, 9 pupae, 4 ants out, store 3.0. |
