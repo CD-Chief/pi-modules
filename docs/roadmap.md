@@ -247,6 +247,8 @@ Goal: a colony year with seasons, so growth comes in yearly waves.
 - Look approved (owner, 2026-12-26): `docs/design/phase-14-seasons.png` (drawn by `docs/design/phase-14-season-sheet.py`): spring fresh light greens with small white and yellow flowers and a brighter sky; summer as now; autumn gold grass, rust and orange clover and shrub leaves, fallen leaves on the soil and a few blowing; winter grey-blue sky with flakes, frost on the upper edges of plants, a ragged snow layer 3 to 7 cells deep on the soil, plants grey-olive, nobody outside. Palette sets per season, swapped at a season change. Season lengths (owner: winter half a real day): spring about 20, summer 36, autumn 21, winter 12 real hours.
 - Weather keeps following the real local weather, but its look follows the colony season: real rain shows as snow in colony winter, plus frost and autumn leaves on the phase 11 trees.
 
+- Carry-over from the phase 13 review (owner, 2026-12-26), in the first block: a nurse on its way to the queen that stops to share with a nestmate is captioned "sharing food with a nestmate" unless the queen is within `SHARE_DX`, `SHARE_DY` (today it says "feeding the queen"; `modules/antfarm/captions.py`).
+
 Done when: a long fast-forward run shows the yearly waves and the colony survives its winters; the lifecycle and soak checks pass.
 
 ## Phase 15: Winged ants, the mating flight and more queens (owner, 2026-12-25)
