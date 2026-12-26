@@ -10,6 +10,7 @@ import pygame
 
 from . import camera
 from . import config as C
+from . import follow as FOL
 from .palette import SKY, UI
 from . import world as W
 from . import edges as E
@@ -105,6 +106,8 @@ CARD_COLS = 3
 CARD_ROW_H = 18
 PANEL_ALPHA = 215
 BADGE_IN = 12             # the manual badge's margin from the top right
+CAPTION_IN = 10           # the follow caption's margin from the bottom left
+OUTLINES_MAX = 64         # cached outlines of the followed ant
 
 
 def build_badge(zoom):
@@ -271,6 +274,10 @@ class Renderer:
         self.drawn_view = None
         self.food_span = (0, -1)     # frame px range the food blits were built for
         self.drawn_badge = None
+        self.drawn_caption = None
+        self.follow = None           # the followed ant
+        self.follow_parts = []       # its blits, the ant first
+        self.outlines = {}           # (zoom, sprites and offsets) -> (sprites, surface, offset)
         self.zoom_ms = 0.0
         self.zoom_draws = 0
         self.full_redraw()
@@ -602,11 +609,12 @@ class Renderer:
         k = self.sway_shown
         return 0.0 if k is None else WD.stem_dx(st, -py, self.sway_ws, k)
 
-    def draw(self, screen, view=None, badge=None):
+    def draw(self, screen, view=None, badge=None, follow=None, caption=None):
         """view: (x, y, w, h, zoom) of the frame to show (frame pixels, 2 per cell), or None
         for the screen-sized view at zoom 1 on the frame centre; badge: a surface for the top
-        right, or None. Only that view is composed. Returns False when nothing changed and
-        the screen was left alone."""
+        right, or None; follow: the ant to outline, or None; caption: a surface for the bottom
+        left, or None. Only that view is composed. Returns False when nothing changed and the
+        screen was left alone."""
         if view is None:
             vw, vh = camera.SCREEN_W, camera.SCREEN_H
             view = ((C.GRID_W * C.SCALE - vw) // 2, (C.GRID_H * C.SCALE - vh) // 2, vw, vh, 1)
@@ -667,6 +675,11 @@ class Renderer:
             ants_changed = True
         if sway_moved and col is not None and self._on_stems(col):
             ants_changed = True
+        if follow is not self.follow:
+            self.follow = follow
+            self.follow_parts = []
+            self.outlines.clear()
+            ants_changed = True
         wx = self.sky.weather
         raining = wx is not None and self.rain.step(w, wx.rain, wx.wind, rect)
         if raining:
@@ -675,9 +688,11 @@ class Renderer:
         if self.card_dirty:
             self.card_dirty = False
             changed = True
-        if view != self.drawn_view or badge is not self.drawn_badge:
+        if (view != self.drawn_view or badge is not self.drawn_badge
+                or caption is not self.drawn_caption):
             self.drawn_view = view
             self.drawn_badge = badge
+            self.drawn_caption = caption
             changed = True
         if not changed and not ants_changed and not drifting:
             return False
@@ -720,6 +735,11 @@ class Renderer:
             self.zoom_draws += 1
         elif target is not screen:
             screen.blit(target, (0, 0))
+        if self.card is None and self.follow_parts:
+            self._draw_outline(screen, vx, vy, z)
+        if self.card is None and caption is not None:
+            screen.blit(caption, (CAPTION_IN,
+                                  screen.get_height() - CAPTION_IN - caption.get_height()))
         if self.card is not None:
             screen.blit(self.card, (CARD_X, CARD_Y))
         elif badge is not None:
@@ -729,6 +749,19 @@ class Renderer:
             self.drawn_store = store_view(col) if col.nest is not None else None
         self.frames += 1
         return True
+
+    def _draw_outline(self, screen, vx, vy, z):
+        parts = self.follow_parts
+        x, y = parts[0][1]
+        key = (z, tuple((id(sp), px - x, py - y) for sp, (px, py) in parts))
+        hit = self.outlines.get(key)
+        if hit is None:
+            if len(self.outlines) >= OUTLINES_MAX:
+                self.outlines.clear()
+            surf, off = FOL.outline(parts, z)
+            hit = self.outlines[key] = ([sp for sp, _ in parts], surf, off)   # keeps the ids
+        _, surf, (dx, dy) = hit
+        screen.blit(surf, ((x - vx) * z + dx, (y - vy) * z + dy))
 
     def _compose_big(self, rect):
         """The view's sky (the covered cells scaled 2x) and ground into big. Only the covered
@@ -1042,7 +1075,12 @@ class Renderer:
         pose_act = self.poses.get("act") or {}
         pose_now = self.mono() if pose_act else 0.0
         sf = self.world.surface
+        mark = None                  # [start, end] of the followed ant's blits
         for a in ants:
+            if mark is not None and mark[1] is None:
+                mark[1] = len(out)
+            if a is self.follow:
+                mark = [len(out), None]
             if a.climb > 0 and 0 <= a.perch < len(self.stems) and a.kind != "queen":
                 st = self.stems[a.perch]
                 if AP.shown(self.world, st):
@@ -1087,6 +1125,8 @@ class Renderer:
             if p is not None:
                 out.append((p, pellet_pos(s.get_width(), s.get_height(), pos[0], pos[1],
                                           bank.facing(a))))
+        self.follow_parts = [] if mark is None else \
+            out[mark[0]:len(out) if mark[1] is None else mark[1]]
         cr = col.creature
         if cr is not None and cr.state != "gone":
             self._creature_blit(out, cr)

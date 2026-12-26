@@ -47,6 +47,12 @@ UI = {
 }
 
 # Wind (phase 11 block 4, from docs/design/phases-9-11-sheets.py)
+# The followed ant's caption and outline (phase 13 block 1).
+FOLLOW = {
+    "role": (236, 214, 162), "step": (226, 220, 204), "rim": (30, 20, 12),
+    "shadow": (12, 8, 5, 170), "ring": (236, 214, 162), "ring_dark": (28, 18, 10),
+}
+
 WIND = {
     "leaf": _rgbs("#8a9a3a", "#b08a3a", "#5fa046"),
     "settled": _rgb("#7a7a3a"),

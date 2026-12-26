@@ -1,14 +1,25 @@
 """The director follows one ant, with a caption (phase 13 block 1)."""
+import os
 import random
+from datetime import datetime, timezone
 from types import SimpleNamespace as NS
 
-import pytest
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 
-from modules.antfarm import captions
-from modules.antfarm import config as C
-from modules.antfarm.ants import Ant
-from modules.antfarm.director import Director, ant_point
-from modules.antfarm.events import Events
+import pygame  # noqa: E402
+import pytest  # noqa: E402
+
+from modules.antfarm import captions, follow, palette  # noqa: E402
+from modules.antfarm import world as W  # noqa: E402
+from modules.antfarm.camera import view_size  # noqa: E402
+from modules.antfarm.colony import Colony  # noqa: E402
+from modules.antfarm.render import Renderer  # noqa: E402
+from modules.antfarm.sky import Sky  # noqa: E402
+from runner.sun import SkyClock  # noqa: E402
+from modules.antfarm import config as C  # noqa: E402
+from modules.antfarm.ants import Ant  # noqa: E402
+from modules.antfarm.director import Director, ant_point  # noqa: E402
+from modules.antfarm.events import Events  # noqa: E402
 
 
 def ant(role="forage", task="out", x=10, y=50, **kw):
@@ -220,3 +231,89 @@ def test_caption_holds_two_seconds():
     assert r.d.caption[1] == "heading out to search"
     r.to(start + C.CAPTION_MIN_S)
     assert r.d.caption[1] == "following a trail"
+
+
+# The caption panel and the outline
+
+@pytest.fixture
+def screen():
+    pygame.init()
+    s = pygame.display.set_mode((800, 480))
+    yield s
+    pygame.quit()
+
+
+def blob(w, h):
+    s = pygame.Surface((w, h), pygame.SRCALPHA)
+    s.fill((200, 0, 0, 255), (1, 1, w - 2, h - 2))
+    return s
+
+
+@pytest.mark.parametrize("zoom", [1, 3])
+def test_ring_lies_outside_the_ant(screen, zoom):
+    sp = blob(8, 6)
+    surf, (dx, dy) = follow.outline([(sp, (100, 200))], zoom)
+    m = pygame.mask.from_surface(sp).scale((8 * zoom, 6 * zoom))
+    cream, dark = palette.FOLLOW["ring"], palette.FOLLOW["ring_dark"]
+    seen = set()
+    for x in range(surf.get_width()):
+        for y in range(surf.get_height()):
+            c = surf.get_at((x, y))
+            if c.a == 0:
+                continue
+            mx, my = x + dx, y + dy         # in the scaled sprite's own pixels
+            assert not (0 <= mx < 8 * zoom and 0 <= my < 6 * zoom and m.get_at((mx, my)))
+            seen.add(tuple(c)[:3])
+    assert seen == {cream, dark}
+    left = zoom - 1 - dx                    # the column left of the ant's edge
+    row = 3 * zoom - dy
+    assert tuple(surf.get_at((left, row)))[:3] == cream
+    assert tuple(surf.get_at((left - 1, row)))[:3] == dark
+
+
+def test_carried_pellet_is_inside_the_outline(screen):
+    body, pellet = blob(8, 6), blob(4, 4)
+    surf, (dx, dy) = follow.outline([(body, (100, 200)), (pellet, (108, 201))], 1)
+    assert surf.get_at((109 - 100 - dx, 202 - 200 - dy)).a == 0
+    assert surf.get_width() >= 12 + 4
+
+
+def scene(screen):
+    w = W.World(1)
+    col = Colony(w, random.Random(1), 3)
+    clock = SkyClock(at=datetime(2026, 6, 21, 12, tzinfo=timezone.utc), speed=1e-9)
+    sky = Sky(1, (51.48, 0.0), clock, mono=lambda: 0.0)
+    sky.set_weather(0)
+    r = Renderer(w, palette.WORLD, sky, col, mono=lambda: 0.0)
+    a = col.workers[0]
+    vw, vh = view_size(3)
+    view = (max(0, 2 * a.x - vw // 2), max(0, 2 * a.y - vh // 2), vw, vh, 3)
+    return r, a, view
+
+
+def count(screen, colour):
+    return int((pygame.surfarray.array3d(screen) == colour).all(axis=2).sum())
+
+
+def test_draw_outline_and_caption(screen):
+    r, a, view = scene(screen)
+    cap = follow.build_caption("Forager", "heading home")
+    ring = palette.FOLLOW["ring"]
+    assert r.draw(screen, view)
+    assert count(screen, ring) == 0
+    assert r.draw(screen, view, follow=a)          # only the followed ant changed
+    assert count(screen, ring) > 0
+    assert not r.draw(screen, view, follow=a)
+    before = screen.copy()
+    assert r.draw(screen, view, follow=a, caption=cap)
+    box = pygame.Rect(10, 480 - 10 - cap.get_height(), cap.get_width(), cap.get_height())
+    assert box.height == 44
+    assert pygame.image.tostring(screen.subsurface(box), "RGB") \
+        != pygame.image.tostring(before.subsurface(box), "RGB")
+    assert not r.draw(screen, view, follow=a, caption=cap)
+    cached = dict(r.outlines)
+    r.drawn_view = None
+    assert r.draw(screen, view, follow=a, caption=cap)
+    assert all(r.outlines[k][1] is v[1] for k, v in cached.items())   # reused
+    assert r.draw(screen, view)
+    assert count(screen, ring) == 0
