@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-26 (phase 14 block 3 reviewed).
+Updated 2026-12-30 (phase 14 fix 1 planned).
 
 ## Where we are
 
@@ -12,7 +12,9 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Block 3 reviewed: no findings; phase 14 is done. Left: merge (owner; lifecycle "levels off" still fails), then plan phase 15.
+Phase 14 fix 1 is planned (`docs/plans/phase-14-fix-1.md`): build it. Then fix 2 (entrances), threats (16), winged ants (15); see `docs/roadmap.md`.
+
+Phase 14 blocks 1 to 3 are reviewed. Merge waits for the owner.
 
 CI 52013773588 green; winter perf within limits.
 
