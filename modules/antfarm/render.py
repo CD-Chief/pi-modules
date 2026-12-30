@@ -184,6 +184,15 @@ FLORA_MARGIN = 400    # px of plants painted either side of the view
 FOOD_MARGIN = 200     # px of food blits built either side of the view (phase 8 fix 3)
 
 
+def draw_rank(a):
+    """Drawing order, back to front: resting and settling, walking, working, the queen."""
+    if a.kind == "queen":
+        return 3
+    if a.share_t > 0 or a.carrying is not None or a.task in ("feed", "prey", "court", "queen"):
+        return 2
+    return 0 if a.task in ("rest", "settle") else 1
+
+
 class Renderer:
     def __init__(self, world, palette, sky, colony=None, trails=False, mono=time.monotonic,
                  season=None):
@@ -1203,7 +1212,9 @@ class Renderer:
                                      (left, top - 1))
         if self.clusters:
             self._aphid_blits(out, lo, hi, col)
-        ants = col.workers if col.queen.phase == "dead" else col.workers + [col.queen]
+        ants = sorted(col.workers, key=draw_rank)    # a copy: the list order steers the sim
+        if col.queen.phase != "dead":
+            ants.append(col.queen)
         pose_act = self.poses.get("act") or {}
         pose_now = self.mono() if pose_act else 0.0
         sf = self.world.surface

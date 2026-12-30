@@ -807,3 +807,25 @@ def test_brood_wriggle_changes_a_frame_only_at_a_swap(screen, monkeypatch):
     r.draw(screen)
     t[0] = 6.0
     assert not r.draw(screen) and not r.anim_sig
+
+
+@pytest.mark.parametrize("feeder_first", (True, False))
+def test_feeding_ant_is_drawn_over_resting(screen, feeder_first):
+    import random
+
+    from modules.antfarm.ants import Ant
+    from modules.antfarm.colony import Colony
+    w = W.World(1)
+    x, y = 200, w.surface[200] - 1
+    col = Colony(w, random.Random(1))
+    col.queen.x, col.queen.y = 10, 10
+    feeder = Ant("worker", x, y, 0, C.WORKER_SPEED, random.Random(2), w)
+    rester = Ant("worker", x, y, 4, C.WORKER_SPEED, random.Random(3), w)
+    feeder.task, rester.task = "feed", "rest"
+    col.workers[:] = [feeder, rester] if feeder_first else [rester, feeder]
+    order = list(col.workers)
+    r = make(w, colony=col)
+    r.draw(screen)
+    surfs = [s for s, _ in r.blit_list]
+    assert surfs.index(r.bank.sprite_for(feeder)) > surfs.index(r.bank.sprite_for(rester))
+    assert col.workers == order
