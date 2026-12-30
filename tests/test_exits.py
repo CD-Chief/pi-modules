@@ -562,6 +562,7 @@ def test_stats_and_roundtrip_mid_dig(monkeypatch):
     n = col.nest
     pick_openable_room(w, col, 1)
     assert col.stats()["exits"] == 0 and col.stats()["exit_fails"] == 0
+    assert col.room_check(C.ROOM_CHECK_S) and n.exits   # planned at once, from the picked state
     monkeypatch.setattr(R, "pick_role", lambda a, stim, rng: "dig")
     for a in col.workers:
         a.role, a.task, a.life_d = "dig", "", 1e9

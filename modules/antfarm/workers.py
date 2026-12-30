@@ -1,4 +1,6 @@
 """Born workers: tasks by role (no pygame). Test workers keep their random walk."""
+import random
+
 from . import aphids as AP
 from . import brood as B
 from . import config as C
@@ -35,6 +37,9 @@ def pick_room(a, col):
         rooms.sort(key=lambda i: max(y for _, y in (nest.rooms[i - 1]["floor"] if i
                                                     else nest.floor)))
         rooms = rooms[-(len(rooms) // 2 + 1):]
+    if col.nest is None:
+        a.room = col.rng.choice(rooms)
+        return
     there = dict.fromkeys(rooms, 0)
     for b in col.workers:
         if b is not a and b.task in ("home", "settle", "rest") and b.room in there:
@@ -224,14 +229,23 @@ def rest_cells(col, i):
     return [(x, y) for x, y in cells if walk[y * C.GRID_W + x]]
 
 
+LOOK_KEYS = ("shape", "flip", "tone", "spot", "order", "stray", "stray_at")
+
+
 def heap(col, i):
-    """[(item, left, top)] of pile i as drawn, laid out again only when the brood changed."""
-    key = (col.brood_rev, len(col.brood), col.pantry())
+    """[(item, left, top)] of pile i, laid out again only when what it depends on changed.
+    Copies of the brood with their own looks: the places never depend on whether the farm
+    was drawn (the drawn looks are not the simulation's), so a loaded save runs the same."""
+    nest = col.nest
+    key = (col.pantry(), tuple(
+        (b["stage"], B.pile_of(b, nest), B.larva_size(b) if b["stage"] == "larva" else 0)
+        for b in col.brood))
     hit = getattr(col, "_heap", None)
     if hit is None or hit[0] != key:
-        B.dress(col.brood, col.look_rng)    # the looks drawn, so places match the picture
-        hit = col._heap = (key, B.pile_layout(col.brood, col.nest))
-    return [e for e in hit[1] if B.pile_of(e[0], col.nest) == i]
+        items = [{k: v for k, v in b.items() if k not in LOOK_KEYS} for b in col.brood]
+        B.dress(items, random.Random(col.world.seed))
+        hit = col._heap = (key, B.pile_layout(items, nest))
+    return [e for e in hit[1] if B.pile_of(e[0], nest) == i]
 
 
 def _heap_span(col, i):
