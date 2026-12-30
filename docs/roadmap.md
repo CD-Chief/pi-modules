@@ -10,6 +10,8 @@ Renumbered again 2026-12-09 (owner, evening): phase 8 ends after its grass block
 
 Reordered 2026-12-25 (owner): after phase 12 come following an ant (13), seasons (14), winged ants and more queens (15), threats (16), zoom 0.5 last. Plans written before this call threats phase 13.
 
+Reordered 2026-12-30 (owner: start on threats): phase 14 fixes 1 and 2, threats (16), winged ants (15), then the proposed phases 17 (water) and 18 (old hollows and a burrower), zoom 0.5 last. Phase numbers stay as they are.
+
 Background reading for planning: `docs/research.md` (ant behaviour, open-source sims, drawing ants; unverified, so check a claim before a plan depends on it).
 
 Ground rules for every phase:
@@ -253,6 +255,15 @@ Goal: a colony year with seasons, so growth comes in yearly waves.
 
 Done when: a long fast-forward run shows the yearly waves and the colony survives its winters; the lifecycle and soak checks pass.
 
+### Phase 14 fixes (owner, 2026-12-30)
+
+- Fix 1, readable nest (planned, `docs/plans/phase-14-fix-1.md`): nurses get their own places round the brood, ants rest on the back wall and side walls, working ants are drawn over idle ones.
+- Fix 2, entrances. The live nest shows three pale stubs that look like entrances abandoned halfway. They are the dead-end climbs of phase 11 block 9: all three tries of this world failed ("entrance", "long", "room"), dead-end climbs are never packed, and three tries is the limit, so this nest can never get a second entrance.
+  - Dig only a climb whose planned route reaches the surface; a route that fails in planning costs no try and is tried again later. This replaces the block 9 rule that a dead end uses up its attempt.
+  - Pack the old dead-end climbs with spoil like other unused tunnels, and give worlds that used up their tries on dead ends new ones.
+  - Dug from inside, as now: a gallery is dug upward, the last soil is broken through, and the first pellets land round the new hole. No source found yet for how *Lasius niger* opens extra entrances (one search, 2026-12-30): check before planning. Only the founding queen digs from outside.
+  - Irregular mouths: uneven width, one lip higher than the other, a crumbled funnel instead of a clean slot, loose pellets, different for every entrance. Demo first. Must still take the rain plug.
+
 ## Phase 15: Winged ants, the mating flight and more queens (owner, 2026-12-25)
 
 Goal: a grown colony raises winged queens and males that fly out on one warm summer day, and some new queens come back as extra queens.
@@ -273,7 +284,35 @@ Goal: rare attacks, panic and defence.
 - Fights and losses; bodies go to the midden.
 - Larger workers for defence: Lasius niger has no true majors (workers vary only a little in size), so this comes with the species switch or as a slightly larger worker class. Owner decision at planning.
 
+- Owner, 2026-12-30:
+  - Spider first. Its legs are jointed and move by themselves, not drawn frames: each foot stays planted on the ground while the body moves on, then lifts and steps to a new spot, legs taking turns.
+  - Threats only appear once the colony has a certain size.
+  - Bigger prey that fights back: it is swarmed, dies, and is taken apart and carried home piece by piece. This is also the more varied food.
+- Proposed by Claude, open until planning:
+  - Legs: eight legs of two segments; the joint is worked out from hip and foot (two-bone inverse kinematics), feet find the real ground height, two groups of four alternate. A moving demo comes first.
+  - Limits: nothing before 40 workers, one threat at a time, a few losses per raid at most, none in winter.
+  - Blocks: 1 spider body and gait, 2 hunting, alarm and defence, 3 big prey (caterpillar, beetle grub, earthworm) with the food balance check, 4 the ground beetle digging in.
+
 Done when: in a long fast-forward run, raids are rare, alarm spreads and calms down, and the colony survives most attacks.
+
+## Phase 17: Water (owner idea, 2026-12-30; details proposed by Claude)
+
+Goal: ants drink, and heavy rain can flood a small part of the nest.
+
+- Block 1, drinking: dew drops on blades in the morning and small puddles in dips after rain, which dry up; ants stop to drink. No deaths from thirst.
+- Block 2, controlled flooding: only in a long heavy rain, only from about 50 workers, at most once a colony year. Water runs in and stands in the lowest room, never above a fixed share of the nest and never in the last dry room; workers carry the brood up; it soaks away within hours. The queen cannot drown.
+
+Done when: ants drink at dew and puddles; a flood fills at most its share, brood is moved, and the colony survives in the lifecycle check.
+
+## Phase 18: Old hollows and a burrower (owner idea, 2026-12-30; details proposed by Claude)
+
+Goal: things to find underground.
+
+- Block 1, hollows: a new world gets 0 to 5 sealed holes in the soil (old root channels, an empty burrow, a small cave). The colony does not know of them; diggers break in by chance, explore, and may use one as a room. Some hold a find, such as seeds or an old husk.
+- Block 2, a burrower: now and then an earthworm or mole cricket digs through the soil and leaves a tunnel that slowly falls in, or that the ants take over when it crosses the nest. Never through the queen's room.
+- Open: whether the live farm also gets hollows in soil that is still undug, or only new worlds.
+
+Done when: in seeded worlds some colonies break into a hollow and use it and others never find one; lifecycle and soak pass.
 
 ## Zoom out to 0.5 (owner, 2026-12-09: last on the road)
 
