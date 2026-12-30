@@ -11,7 +11,7 @@ from .ants import DX, Ant, quantise, walkable
 from .nav import arrived
 from .nest import fall, next_plug, stand_cells
 from .roles import on_midden, refuse_inside
-from .rooms import faces, grow_note
+from .rooms import chamber_cells, faces, grow_note
 
 
 def _snap(a):
@@ -25,7 +25,8 @@ def chamber_field(col):
 
 
 def pick_room(a, col):
-    """A finished chamber at random (0, the founding one, included). In winter one of the
+    """A finished chamber, drawn by size over the ants already there or on the way (0, the
+    founding one, included; the queen's room weighs HOME_REST). In winter one of the
     deepest half (and one more)."""
     pan = col.pantry()
     rooms = [0] + [i for i in col.finished() if i != pan]
@@ -34,7 +35,17 @@ def pick_room(a, col):
         rooms.sort(key=lambda i: max(y for _, y in (nest.rooms[i - 1]["floor"] if i
                                                     else nest.floor)))
         rooms = rooms[-(len(rooms) // 2 + 1):]
-    a.room = col.rng.choice(rooms)
+    there = dict.fromkeys(rooms, 0)
+    for b in col.workers:
+        if b is not a and b.task in ("home", "settle", "rest") and b.room in there:
+            there[b.room] += 1
+    h = col.home()
+    weights = [len(rest_cells(col, i)) * (C.HOME_REST if i == h else 1.0) / (1 + there[i])
+               for i in rooms]
+    if sum(weights) > 0:
+        a.room = col.rng.choices(rooms, weights)[0]
+    else:
+        a.room = col.rng.choice(rooms)
 
 
 def go_home(a, col):
@@ -190,32 +201,81 @@ def room_floor(col, i):
     return [(x, y) for x, y in floor if walk[y * C.GRID_W + x]]
 
 
-def rest_spot(a, col):
-    """The least crowded of SETTLE_SAMPLE floor cells of the ant's room (ties at random):
-    crowding counts workers resting or settling within SETTLE_R columns and 2 rows, then
-    those on the cell itself."""
-    floor = room_floor(col, a.room)
-    if not floor:
-        return (a.x, a.y)
-    rng = col.rng
-    picks = rng.sample(floor, min(C.SETTLE_SAMPLE, len(floor)))
-    spots = []
+def _room_index(col, i):
+    """i when it names a finished room, else 0 (the founding chamber)."""
+    rooms = col.nest.rooms
+    return i if 0 < i <= len(rooms) and rooms[i - 1]["done"] else 0
+
+
+def rest_cells(col, i):
+    """Walkable cells of room i's chamber, its tunnel left out: floor, side walls and back
+    wall (0, or a room not finished: the founding chamber)."""
+    i = _room_index(col, i)
+    cells = chamber_cells(col.world, col.nest.rooms[i - 1]) if i else col.nest.chamber
+    walk = col.world.walk
+    return [(x, y) for x, y in cells if walk[y * C.GRID_W + x]]
+
+
+def heap(col, i):
+    """[(item, left, top)] of pile i as drawn, laid out again only when the brood changed."""
+    key = (col.brood_rev, len(col.brood), col.pantry())
+    hit = getattr(col, "_heap", None)
+    if hit is None or hit[0] != key:
+        B.dress(col.brood, col.look_rng)    # the looks drawn, so places match the picture
+        hit = col._heap = (key, B.pile_layout(col.brood, col.nest))
+    return [e for e in hit[1] if B.pile_of(e[0], col.nest) == i]
+
+
+def _heap_span(col, i):
+    """(first, last) column of the item edges of pile i, None without brood."""
+    xs = [left // 2 for _, left, _ in heap(col, i)]
+    return (min(xs), max(xs)) if xs else None
+
+
+def _off_heap(col, i, cells):
+    """The cells clear of pile i's heap: the air over the brood is left to the nurses."""
+    span = _heap_span(col, i)
+    if span is None:
+        return cells
+    lo, hi = span[0] - C.HEAP_CLEAR[0], span[1] + C.HEAP_CLEAR[1]
+    return [c for c in cells if not lo <= c[0] <= hi]
+
+
+def _places(a, col):
+    """The cells other resting and working ants take."""
+    out = []
     for b in col.workers:
         if b is a:
             continue
-        if b.task == "rest":
-            spots.append((b.x, b.y))
-        elif b.task == "settle" and b.target is not None:
-            spots.append(tuple(b.target))
-    best, best_n = [], None
-    for x, y in picks:
-        n = (sum(1 for sx, sy in spots if abs(sx - x) <= C.SETTLE_R and abs(sy - y) <= 2),
-             sum(1 for s in spots if s == (x, y)))
-        if best_n is None or n < best_n:
-            best, best_n = [(x, y)], n
-        elif n == best_n:
-            best.append((x, y))
-    return rng.choice(best)
+        if b.task == "settle":
+            if b.target is not None:
+                out.append(tuple(b.target))
+        elif b.task in ("rest", "feed", "tend", "prey", "court"):
+            out.append((b.x, b.y))
+    return out
+
+
+def _crowding(places, x, y):
+    return (sum(1 for sx, sy in places
+                if abs(sx - x) <= C.SETTLE_R and abs(sy - y) <= C.SETTLE_RY),
+            sum(1 for s in places if s == (x, y)))
+
+
+def rest_spot(a, col, i=None):
+    """The least crowded of SETTLE_SAMPLE cells of room i (the ant's room), ties at random,
+    away from the brood heap: crowding counts the places of resting and working ants within
+    SETTLE_R columns and SETTLE_RY rows, then those on the cell itself."""
+    i = _room_index(col, a.room if i is None else i)
+    cells = rest_cells(col, i)
+    if not cells:
+        return (a.x, a.y)
+    cells = _off_heap(col, i, cells) or cells
+    rng = col.rng
+    picks = rng.sample(cells, min(C.SETTLE_SAMPLE, len(cells)))
+    places = _places(a, col)
+    counts = [_crowding(places, x, y) for x, y in picks]
+    best = min(counts)
+    return rng.choice([c for c, n in zip(picks, counts) if n == best])
 
 
 def _rest(a, col):
@@ -229,7 +289,7 @@ def _rest(a, col):
 
 
 def _go_rest(a, dt, col):
-    """Walk to the chamber, settle on a quiet floor cell, then rest IDLE_S. Returns True
+    """Walk to the chamber, settle on a quiet cell, then rest IDLE_S. Returns True
     when the rest is over."""
     if a.task == "home":
         f = room_field(col, a.room)

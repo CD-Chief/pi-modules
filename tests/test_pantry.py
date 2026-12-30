@@ -90,7 +90,11 @@ def test_planned_at_room_max_and_under_fill(monkeypatch):
     w, col = colony(monkeypatch)
     n = col.nest
     n.rooms[:] = [dict(add_dummy(i)) for i in range(C.ROOM_MAX)]
-    col.room_check(0.0)
+    for _ in range(20):             # a draw may find no site: the next check tries again
+        col.room_acc = C.ROOM_CHECK_S
+        col.room_check(0.0)
+        if len(n.rooms) > C.ROOM_MAX:
+            break
     assert len(n.rooms) == C.ROOM_MAX + 1
     assert n.rooms[-1]["shape"] == "pantry"
 
