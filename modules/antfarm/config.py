@@ -266,6 +266,9 @@ SETTLE_SAMPLE = 14         # chamber cells an ant arriving at its room weighs fo
 SETTLE_R = 5               # columns either side counted as crowding a spot
 SETTLE_RY = 3              # rows either side counted as crowding a spot
 HEAP_CLEAR = (3, 4)        # columns before and past the brood heap where nobody rests
+BROOD_UP = 4               # rows a nurse's place on the back wall lies over a brood item
+BROOD_HEAD = 3             # rows over that place that must be chamber too (room for the body)
+PLACE_GAP = (3, 3)         # columns and rows another ant's place must be away for one to be free
 HOME_REST = 0.4            # the queen's room's share when a resting ant picks a room
 SETTLE_MAX_S = 30.0        # sim s an ant walks to its spot before resting where it is
 

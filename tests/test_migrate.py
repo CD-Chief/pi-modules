@@ -247,3 +247,14 @@ def test_spoil_heaped_on_an_old_edge_is_not_followed(old):
     w["surface"] = surf
     world = W.World.carried(w, OX, OY)
     assert abs(world.surface[OX - 1] - (top + OY)) <= C.MAX_STEP
+
+
+def test_save_without_stand_loads():
+    from modules.antfarm import state as S
+    from modules.antfarm.ants import Ant
+    a = Ant("worker", 3, 4, 0, 1.0, __import__("random").Random(1))
+    d = S.ant_to_dict(a)
+    del d["stand"]
+    assert S.ant_from_dict(d).stand is None
+    d["stand"] = [3, 4]
+    assert S.ant_from_dict(d).stand == (3, 4)

@@ -88,7 +88,7 @@ class Ant:
                  "task", "timer", "target", "carrying", "role", "role_t",
                  "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait", "prev_n",
                  "reach", "side", "crop", "share_t", "share_food", "asks", "far", "prey_left", "keen",
-                 "climb", "perch", "climb_to", "climb_t", "emerge")
+                 "climb", "perch", "climb_to", "climb_t", "emerge", "stand")
 
     def __init__(self, kind, x, y, heading, base_speed, rng, world=None):
         self.kind = kind
@@ -111,6 +111,7 @@ class Ant:
         self.task = ""
         self.timer = 0.0
         self.target = None
+        self.stand = None       # its own cell round the brood while feeding or tending
         self.carrying = None    # None, an int spoil shade, "prey", "crop" or refuse
         self.role = "test"      # test, idle, nurse, dig, forage, clean
         self.role_t = 0.0       # sim s until the next re-pick

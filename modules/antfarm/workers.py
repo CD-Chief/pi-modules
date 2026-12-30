@@ -117,6 +117,8 @@ def update(a, dt, col):
             START[a.role](a, col)
         if a.task:
             RUN[a.role](a, dt, col)
+    if a.task not in ("feed", "tend", "prey"):
+        a.stand = None
     return _snap(a) != before
 
 
@@ -211,7 +213,13 @@ def rest_cells(col, i):
     """Walkable cells of room i's chamber, its tunnel left out: floor, side walls and back
     wall (0, or a room not finished: the founding chamber)."""
     i = _room_index(col, i)
-    cells = chamber_cells(col.world, col.nest.rooms[i - 1]) if i else col.nest.chamber
+    r = col.nest.rooms[i - 1] if i else None
+    if r is None:
+        cells = col.nest.chamber
+    elif "seed" in r:
+        cells = chamber_cells(col.world, r)
+    else:                               # a room saved before grown rooms
+        cells = r["cells"][r.get("tunnel", 0):]
     walk = col.world.walk
     return [(x, y) for x, y in cells if walk[y * C.GRID_W + x]]
 
@@ -250,8 +258,10 @@ def _places(a, col):
         if b.task == "settle":
             if b.target is not None:
                 out.append(tuple(b.target))
-        elif b.task in ("rest", "feed", "tend", "prey", "court"):
+        elif b.task in ("rest", "court"):
             out.append((b.x, b.y))
+        elif b.task in ("feed", "tend", "prey"):
+            out.append(b.stand if b.stand is not None else (b.x, b.y))
     return out
 
 
@@ -276,6 +286,64 @@ def rest_spot(a, col, i=None):
     counts = [_crowding(places, x, y) for x, y in picks]
     best = min(counts)
     return rng.choice([c for c, n in zip(picks, counts) if n == best])
+
+
+def brood_spot(a, col, i):
+    """The ant's place round pile i: on the back wall BROOD_UP rows over an item, a free one
+    at random (none free: a resting spot); in a low room the least crowded floor cell beside
+    the heap. Without brood, where it stands."""
+    i = _room_index(col, i)
+    items = heap(col, i)
+    if not items:
+        return (a.x, a.y)
+    cells = set(rest_cells(col, i))
+    over = set()
+    for b, left, top in items:
+        x, y = (left + B.sprite_size(b)[0] // 2) // 2, top // 2 - C.BROOD_UP
+        if (x, y) in cells and (x, y - C.BROOD_HEAD) in cells:
+            over.add((x, y))
+    places = _places(a, col)
+    if over:
+        dx, dy = C.PLACE_GAP
+        free = [o for o in sorted(over)
+                if not any(abs(sx - o[0]) <= dx and abs(sy - o[1]) <= dy for sx, sy in places)]
+        return col.rng.choice(free) if free else rest_spot(a, col, i)
+    floor = room_floor(col, i)
+    floor = _off_heap(col, i, floor) or floor
+    if not floor:
+        return (a.x, a.y)
+    lo, hi = _heap_span(col, i)
+    rank = {c: (_crowding(places, *c), max(lo - c[0], c[0] - hi, 0)) for c in floor}
+    best = min(rank.values())
+    return col.rng.choice([c for c in floor if rank[c] == best])
+
+
+def _face_brood(a, col, i):
+    """Face the pile; on the back wall, head down to a larva."""
+    _face(a, col.pile_anchor(i)[0])
+    if a.normal == (0, 0):
+        a.dir = a.heading = 2
+
+
+def _to_stand(a, dt, col, i):
+    """Walk to the ant's own place round pile i (chosen on the first call). True once it
+    stands there, or where it is when it cannot get closer."""
+    if a.stand is None:
+        a.stand = tuple(brood_spot(a, col, i))
+    if (a.x, a.y) != a.stand:
+        if a.walk_to(dt, col.world, col.rng, a.stand[0], a.stand[1], a.speed) is not None:
+            return False
+        a.stand = (a.x, a.y)
+    _face_brood(a, col, i)
+    return True
+
+
+def _brood_pile(a, col):
+    """The pile a nurse works at: the one it walked to (target (i, -1)), else home."""
+    t = a.target
+    if t is not None and t[1] == -1 and 0 <= t[0] <= len(col.nest.rooms):
+        return t[0]
+    return col.home()
 
 
 def _rest(a, col):
@@ -573,7 +641,7 @@ def _hold_feed(a, col, kind):
     a.share_food = True
     if kind == "larva":
         col.nurse_feeds += 1
-        _face(a, col.pile_anchor(a.target[0] if a.target else None)[0])
+        _face_brood(a, col, _brood_pile(a, col))
     else:
         col.queen_feeds += 1
 
@@ -633,6 +701,8 @@ def _run_feed(a, dt, col):
     a.timer -= dt
     if a.crop < C.SHARE_MIN or a.timer <= 0 or not hungry_larvae(col):
         _after_feed(a, col)
+        return
+    if not _to_stand(a, dt, col, _brood_pile(a, col)):
         return
     _hold_feed(a, col, "larva")
 
@@ -721,8 +791,8 @@ def _run_nurse(a, dt, col):
         f = col.pile_field(i)
         if arrived(col.world, f.dist, a.x, a.y):
             _face(a, col.pile_anchor(i)[0])
+            a.target = (i, -1)
             if a.crop >= C.SHARE_MIN and hungry_larvae(col):
-                a.target = (i, -1)
                 a.task = "feed"
                 a.timer = C.FEED_MAX_S
                 col.events.emit("feed", a.x, a.y, a)
@@ -745,6 +815,8 @@ def _run_nurse(a, dt, col):
                 a.trail_wait = col.rng.uniform(*C.GROOM_S)
             else:
                 go_home(a, col)
+        if a.task == "tend" and a.timer > 0:
+            _to_stand(a, dt, col, _brood_pile(a, col))
     elif a.task == "move":
         i = a.target[0]
         f = col.pile_field(i)
@@ -1013,14 +1085,19 @@ def _run_prey(a, dt, col):
     the larvae from prey_left (share_food marks that it stands there). Done when the bit is
     eaten (the crumb goes to the store, a husk lies at the pile), the time is out, or no
     larva wants food (the rest goes to the store as a normal unload)."""
-    f = col.pile_field()
     if not a.share_food:
-        if arrived(col.world, f.dist, a.x, a.y):
-            _face(a, col.pile_anchor()[0])
+        if a.stand is None:
+            f = col.pile_field()
+            if not arrived(col.world, f.dist, a.x, a.y):
+                a.seek(dt, col.world, col.rng, f.dist, a.speed)
+                return
+        if _to_stand(a, dt, col, col.home()):
             a.share_food = True
             col.events.emit("feed", a.x, a.y, a)
-        else:
-            a.seek(dt, col.world, col.rng, f.dist, a.speed)
+            return
+        a.timer -= dt
+        if a.timer <= 0 or not hungry_larvae(col):
+            go_home(a, col)         # keeps carrying prey
         return
     a.frame = 0
     a.timer -= dt

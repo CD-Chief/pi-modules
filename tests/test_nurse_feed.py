@@ -1,4 +1,6 @@
 """Nurses feed larvae and the queen from their crops (phase 9 block 2)."""
+from collections import Counter
+
 import pytest
 
 from modules.antfarm import brood as B
@@ -76,8 +78,11 @@ def test_nurse_with_crop_feeds_a_larva_at_the_pile(opened):
     a = nurse(col, px, py, crop=C.NURSE_CROP, task="pile")
     WK.update(a, 0.25, col)
     assert a.task == "feed"
-    WK.update(a, 0.25, col)
-    assert a.share_t > 0 and a.share_food
+    for _ in range(100):             # it walks to its own place first
+        WK.update(a, 0.25, col)
+        if a.share_t > 0:
+            break
+    assert a.share_t > 0 and a.share_food and a.stand == (a.x, a.y)
     fed0, crop0 = col.brood[0]["fed"], a.crop
     B.feed_open(col, 1.0)
     assert col.brood[0]["fed"] > fed0 and a.crop < crop0
@@ -158,3 +163,59 @@ def test_feed_cover_falls_without_a_nurse(opened):
     for _ in range(20):
         B.step(col, C.BROOD_STEP_S)
     assert col.feed_cover < 1.0
+
+
+def nurses_at_pile(w, col, n):
+    px, py = at_pile(w, col)
+    out = []
+    for _ in range(n):
+        a = nurse(col, px, py, crop=C.NURSE_CROP, task="pile")
+        out.append(a)
+    return out
+
+
+def test_ten_nurses_take_different_cells(opened):
+    w, col = opened
+    col.brood.extend(larva(age=float(i), hunger=0.5) for i in range(20))
+    ants = nurses_at_pile(w, col, 10)
+    fed0 = sum(b["fed"] for b in col.brood)
+    for _ in range(120):
+        for a in ants:
+            a.crop = C.NURSE_CROP
+            WK.update(a, 0.25, col)
+        B.feed_open(col, 0.25)
+    cells = Counter((a.x, a.y) for a in ants if a.task in ("feed", "tend"))
+    assert cells and max(cells.values()) <= 3
+    assert sum(b["fed"] for b in col.brood) > fed0
+
+
+def test_unreachable_place_does_not_stall(opened):
+    w, col = opened
+    col.brood.append(larva(hunger=1.0))
+    x, y = at_pile(w, col)
+    a = nurse(col, x, y, crop=1.0, task="feed")
+    a.timer, a.stand = C.FEED_MAX_S, (x + 500, y)
+    for _ in range(20):
+        WK.update(a, 0.5, col)
+        if a.share_t > 0:
+            break
+    assert a.share_t > 0 and a.stand == (a.x, a.y)
+
+
+def test_low_room_falls_back_to_the_floor(opened, monkeypatch):
+    w, col = opened
+    col.brood.append(larva())
+    floor = WK.room_floor(col, 0)
+    monkeypatch.setattr(WK, "rest_cells", lambda c, i: floor)      # no back wall cells
+    x, y = at_pile(w, col)
+    a = nurse(col, x, y)
+    assert WK.brood_spot(a, col, 0) in floor
+
+
+def test_stand_is_cleared_after_the_task(opened):
+    w, col = opened
+    x, y = at_pile(w, col)
+    a = nurse(col, x, y)
+    a.task, a.stand = "home", (x, y)
+    WK.update(a, 0.25, col)
+    assert a.stand is None

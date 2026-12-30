@@ -18,7 +18,7 @@ from .trails import Trails
 from .world import World
 
 FORMAT = 1
-TUPLE_FIELDS = {"normal", "prev_n", "site", "shed_at", "target"}
+TUPLE_FIELDS = {"normal", "prev_n", "site", "shed_at", "target", "stand"}
 # New slots added by later blocks go here with a default, so old saves still load.
 ANT_DEFAULTS = {"age": 0.0, "small": False, "reserve": 1.0, "laid": 0, "eaten": 0,
                 "next_lay": 0.0, "sealed_t": 0.0,
@@ -30,7 +30,7 @@ ANT_DEFAULTS = {"age": 0.0, "small": False, "reserve": 1.0, "laid": 0, "eaten": 
                 "crop": 0.0, "share_t": 0.0, "share_food": False, "asks": 0,
                 "far": 0.0, "prey_left": 0.0, "walk_at": 0.0, "keen": False,
                 "climb": 0.0, "perch": -1, "climb_to": 0.0, "climb_t": 0.0,
-                "emerge": 0.0}
+                "emerge": 0.0, "stand": None}
 
 
 def _slots(cls):
@@ -356,7 +356,7 @@ SHIFT_Y = {
     "item": ("y",), "food": ("y",),
 }
 SHIFT_PAIRS = {
-    "ant": (),                      # target is task dependent, see _shift_target
+    "ant": ("stand",),               # target is task dependent, see _shift_target
     "queen": ("site", "shed_at", "target"),
     "nest": ("shaft", "chamber", "plug", "floor", "todo", "work"),
     "room": ("cells", "floor", "seed"),
