@@ -101,10 +101,10 @@ CLAUDE.md: work on `dev`, no em dashes, light checks only, no attribution in com
 /model sonnet
 ```
 ```
-/build docs/plans/phase-14-fix-1.md
+/review-block docs/plans/phase-14-fix-1.md
 ```
 
-Or build, review and fix unattended, in the terminal:
+Or review and fix unattended, in the terminal:
 
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-14-fix-1.md

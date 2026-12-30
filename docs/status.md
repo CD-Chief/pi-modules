@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-30 (phase 14 fix 1 planned).
+Updated 2026-12-30 (phase 14 fix 1 built).
 
 ## Where we are
 
@@ -12,11 +12,11 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 14 fix 1 is planned (`docs/plans/phase-14-fix-1.md`): build it. Then fix 2 (entrances), threats (16), winged ants (15); see `docs/roadmap.md`.
+Phase 14 fix 1 is built (`docs/plans/phase-14-fix-1.md`): review it (CI push run and lifecycle run on `dev`). Then fix 2 (entrances), threats (16), winged ants (15); see `docs/roadmap.md`.
+
+Fix 1 live-save run: at most 2 ants on one cell, no extra dead larvae, `larva_hunger` 0, winter perf below block 3. Screenshots `.screenshots/phase-14-fix-1/`. For the review: fewer nurses stand heads-down at the brood in the screenshot than in the prototype; `shares` has no before number.
 
 Phase 14 blocks 1 to 3 are reviewed. Merge waits for the owner.
-
-CI 52013773588 green; winter perf within limits.
 
 Block 1 reviewed: one minor (a digger may carry one load out as winter starts). Lifecycle run 52005365424 fails only "levels off" (mean 27.6 workers), an owner decision. Block 2 reviewed, no blocking findings.
 
@@ -37,4 +37,4 @@ Live-save winter run (2026-12-26, Pi): 19 workers in, 19 out, no laying, no star
 - Phase 11 blocks 1 to 8 and phase 10 block 7 fix 1 (provisional, overnight): shrubs, aphids, creatures, sway, traits, brood heap, nests judge; see `docs/owner-review.md`.
 - Settled 2026-12-23: wind load accepted, climbing kept at 16 percent, lifecycle levels rule loosened to 30 percent (block 7).
 
-Saved data: format 1, additive keys only, read with defaults; fields by block in `docs/decisions.md`; phase 9 to 13 keys are not on `main` yet. Phase 14 block 1 saves nothing new.
+Saved data: format 1, additive keys only, read with defaults; fields by block in `docs/decisions.md`; phase 9 to 13 keys are not on `main` yet. Phase 14 block 1 saves nothing new; fix 1 adds the ant key `stand` (not on `main`).
