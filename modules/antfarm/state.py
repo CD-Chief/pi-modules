@@ -9,6 +9,7 @@ from . import aphids as AP
 from . import creatures as CR
 from . import alarm as AL
 from . import spider as SP
+from . import bigprey as BP
 from . import food as FD
 from . import mouths as MO
 from . import traits as TR
@@ -236,6 +237,7 @@ def colony_from_dict(d, world):
     AP.setup(c)
     CR.init(c)
     SP.init(c)
+    BP.init(c)
     AL.init(c)
     dew = d.get("aphid_dew")
     c.aphid_dew = [float(v) for v in dew] if dew is not None and len(dew) == len(c.clusters) \
@@ -390,7 +392,7 @@ NOT_COORD = {
              "exits", "spurs"),   # 400x240 saves predate exits and spurs; their cells are never shifted
     "room": ("kind", "side", "path", "done", "tunnel", "shape", "half", "target"),
     "item": ("kind", "t", "dumped", "dir", "small", "queen", "fallen"),
-    "food": ("kind", "left", "t", "dropped"),
+    "food": ("kind", "left", "t", "dropped", "dir"),
     "brood": ("stage", "age", "fed", "pile", "small", "hunger", "neglect", "up",
               "shape", "flip", "tone", "spot", "order", "stray", "stray_at"),
 }

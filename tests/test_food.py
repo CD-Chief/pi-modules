@@ -279,3 +279,76 @@ def test_index_matches_linear_scan(monkeypatch):
                 got = FD.touching(col, it["x"] + dx, it["y"])
                 lin = _linear(col, it["x"] + dx, it["y"])
                 assert (got is None) == (not lin) and (got is None or got in lin)
+
+
+# Big prey bodies (phase 16 block 3): items with a length.
+
+def flat_colony(x=300):
+    w, col = nested_colony(1)
+    for c in range(x - 40, x + 40):
+        w.surface[c] = w.surface[x]
+    return w, col
+
+
+@pytest.mark.parametrize("direction", [1, -1])
+def test_big_item_is_touched_along_its_body_on_a_slope(direction):
+    w, col = flat_colony()
+    for c in range(260, 340):
+        w.surface[c] = w.surface[300] + (c - 300) // 4
+    it = FD.lay_prey(col, "caterpillar", 300, direction)
+    assert FD.span(it) == (292, 308)
+    for x in (291, 300, 309):
+        assert FD.touching(col, x, int(w.surface[x]) - 1) is it
+    assert FD.touching(col, 289, int(w.surface[289]) - 1) is None
+    assert FD.touching(col, 300, int(w.surface[300]) - 4) is None
+
+
+@pytest.mark.parametrize("direction", [1, -1])
+def test_big_item_is_taken_from_the_head_until_nothing_is_left(direction):
+    w, col = flat_colony()
+    it = FD.lay_prey(col, "caterpillar", 300, direction)
+    head, tail = 300 + direction * 8, 300 - direction * 8
+    for _ in range(8):
+        assert FD.take(col, it) == "prey"
+    y = int(w.surface[300]) - 1
+    assert FD.touching(col, head, y) is None and FD.touching(col, tail, y) is it
+    for _ in range(8):
+        FD.take(col, it)
+    assert col.foods == [] and col.food_at == {}
+
+
+def test_spawns_and_taps_keep_clear_of_a_body(monkeypatch):
+    w, col = flat_colony()
+    FD.lay_prey(col, "worm", 300, 1)
+    assert FD.drop(col, 311 + C.FOOD_GAP - 1, 0) is None
+    assert FD.drop(col, 311 + C.FOOD_GAP, 0) is not None
+
+
+def test_the_spawn_cap_leaves_big_items_out(monkeypatch):
+    monkeypatch.setattr(C, "FOOD_ITEMS_MAX", 1)
+    w, col = flat_colony()
+    FD.lay_prey(col, "grub", 300, 1)
+    col.food_next = 0.0
+    FD.step(col, 1.0)
+    assert col.food_spawned == 1
+
+
+def test_big_item_survives_a_save():
+    w, col = flat_colony()
+    it = FD.lay_prey(col, "grub", 300, -1)
+    FD.take(col, it)
+    d = json.loads(json.dumps(state.snapshot(w, col, 0.0)))
+    _, back, _ = state.restore(d)
+    assert back.foods == [it]
+    assert FD.touching(back, 302, int(back.world.surface[302]) - 1) == it
+
+
+def test_the_new_table_does_not_change_spawns(monkeypatch):
+    states = []
+    for table in (C.BIG_PREY, {}):
+        monkeypatch.setattr(C, "BIG_PREY", table)
+        w, col = nested_colony(3)
+        for _ in range(20):
+            FD.spawn(col)
+        states.append((col.rng.getstate(), col.foods))
+    assert states[0] == states[1]

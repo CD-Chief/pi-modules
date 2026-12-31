@@ -43,6 +43,8 @@ def parse_args(argv=None):
                    help="brood grows this many times faster, for checks and screenshots")
     p.add_argument("--spider", action="store_true",
                    help="a hunting spider walks past the nest at once (checks)")
+    p.add_argument("--hunt", default=None, choices=("caterpillar", "grub", "worm"),
+                   help="a big prey of this kind comes at once, again and again (checks)")
     p.add_argument("--trails", action="store_true",
                    help="draw the trail pheromone over the farm (checks)")
     p.add_argument("--camera", default=None,
@@ -255,6 +257,7 @@ def main(argv=None):
     settings["camera_at"] = args.camera_at
     settings["trails"] = args.trails
     settings["spider"] = args.spider
+    settings["hunt"] = args.hunt
     settings["season"] = args.season
     settings["weather_fixed"] = None if args.weather == "sim" else args.weather
     settings["weather_live"] = (args.weather is None and args.ticks is None

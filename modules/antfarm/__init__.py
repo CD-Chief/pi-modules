@@ -15,6 +15,7 @@ from . import palette
 from . import traits as TR
 from . import workers as WK
 from . import spider as SP
+from . import bigprey as BP
 from . import state
 from . import camera as camera_mod
 from .camera import Camera
@@ -114,6 +115,8 @@ class AntFarm(Module):
                 self.resumed = True
                 if self.settings.get("spider"):
                     SP.demo(self.colony)
+                if self.settings.get("hunt"):
+                    BP.demo(self.colony, self.settings["hunt"])
                 name = "save" if src == "save" else "save.prev"
                 print(f"resumed from {name}, sim time {self.sim_time:.0f} s")
                 self._realign_clock()
@@ -149,6 +152,8 @@ class AntFarm(Module):
         self.colony.start_t = self.sim_time
         if self.settings.get("spider"):
             SP.demo(self.colony)
+        if self.settings.get("hunt"):
+            BP.demo(self.colony, self.settings["hunt"])
         self.rng = self.colony.rng
         self.end_left = 0.0
         self.summary = None
@@ -419,6 +424,10 @@ class AntFarm(Module):
             "routs": c.get("routs", 0),
             "defenders": c.get("defenders", 0),
             "alarms_n": c.get("alarms_n", 0),
+            "big_n": c.get("big_n", 0),
+            "big_kills": c.get("big_kills", 0),
+            "big_away": c.get("big_away", 0),
+            "biters": c.get("biters", 0),
             "cleaners": c.get("cleaners", 0),
             "refuse_in": c.get("refuse_in", 0),
             "midden": c.get("midden", 0),

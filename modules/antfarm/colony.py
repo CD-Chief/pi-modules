@@ -6,6 +6,7 @@ from . import alarm as AL
 from . import aphids as AP
 from . import creatures as CR
 from . import spider as SP
+from . import bigprey as BP
 from . import brood as B
 from . import config as C
 from . import food as FD
@@ -404,6 +405,7 @@ class Colony:
         AP.setup(self)
         CR.init(self)
         SP.init(self)
+        BP.init(self)
         AL.init(self)
         self.aphid_dew = [float(C.APHID_DEW_MAX)] * len(self.clusters)
         self.climbs = 0             # climbs started (phase 11 block 2)
@@ -1485,6 +1487,7 @@ class Colony:
         AP.step(self, dt)
         CR.step(self, dt)
         SP.step(self, dt)
+        BP.step(self, dt)
         AL.step(self, dt)
         if self.fill_wait > 0.0:
             self.fill_wait = max(0.0, self.fill_wait - dt)
@@ -1554,7 +1557,9 @@ class Colony:
                 "spiders": self.spiders, "spider": 0 if self.spider is None else 1,
                 "raids": self.raids, "routs": self.routs,
                 "defenders": 0 if self.spider is None else len(self.spider.foes),
-                "alarms_n": self.alarms_n}
+                "alarms_n": self.alarms_n,
+                "big_n": self.big_n, "big_kills": self.big_kills, "big_away": self.big_away,
+                "biters": 0 if self.quarry is None else len(self.quarry.foes)}
 
     def creature_stats(self):
         return {"creatures": self.creatures, "creature": self.creature.kind if self.creature else "",

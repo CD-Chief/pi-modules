@@ -219,6 +219,11 @@ SIDE_KEEP = 0.8             # chance a forager keeps its side of the entrance on
 # Food on the surface (phase 5 block 1). Kind: (loads, spawn weight, what a forager carries).
 FOOD_KINDS = {"seed": (1, 0.40, "seed"), "insect": (6, 0.25, "prey"),
               "honeydew": (8, 0.35, "crop")}
+# Big prey (phase 16 block 3): a body that crawls, is bitten to death and lies as a food item.
+# Kind: (loads, half its length in cells, cells per sim s, coming weight). Apart from
+# FOOD_KINDS, so spawns and taps never pick one. All provisional (overnight).
+BIG_PREY = {"caterpillar": (16, 8, 1.0, 0.6), "grub": (12, 5, 0.4, 0.4),
+            "worm": (20, 11, 0.6, 1.0)}     # the worm only when wet
 # Food spawns over the whole surface (phase 8 fix 3) at the density it had within 80 cells
 # of the entrance: 8 items and one spawn per 200 sim s per FOOD_REF_SPAN cells.
 FOOD_REF_SPAN = 161         # the old spawn span, 2 x 80 + 1 cells
@@ -638,6 +643,18 @@ ALARM_DEPTH = 12                    # rows under the surface an ant still senses
 ALARM_RUN_S = (6.0, 15.0)
 ALARM_PACE = 1.8
 ALARM_TURN_S = 0.6
+
+# Big prey (phase 16 block 3); every number provisional (overnight). The table is BIG_PREY.
+BIG_ON = True
+BIG_MIN_WORKERS = 25
+BIG_FIRST_S = (1800.0, 5400.0)      # sim s before the first after a start or load
+BIG_GAP_S = (5400.0, 10800.0)       # sim s between two
+BIG_NEAR = 30                       # cells from the entrance it keeps at least when it comes
+BIG_STAY_S = 1200.0                 # sim s after which it digs in, unless bitten
+BIG_DIG_S = 6.0                     # sim s to come up and to dig in
+BIG_WET_S = 3600.0                  # sim s after rain in which a worm may come
+BIG_MIX = 0xB169
+BIG_THRASH_S = 4.0
 
 # Defence against the spider (phase 16 block 2); every number provisional (overnight).
 ATTACK_P_OLD = 0.6                  # an ant of DIG_AGE_D or more attacks with this chance

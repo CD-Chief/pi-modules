@@ -102,6 +102,8 @@ def spawn(col):
 
 def _gone(col, s):
     if col.spider_demo:
+        if s.state not in ("run", "stop", "flee"):
+            return False            # it finishes a stalk, leap or meal first
         return (s.fx > _home(col) + DEMO_AHEAD if s.way > 0
                 else s.fx < _home(col) - DEMO_AHEAD)
     return s.fx > C.GRID_W + C.SPIDER_EDGE if s.way > 0 else s.fx < -C.SPIDER_EDGE

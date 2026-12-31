@@ -15,7 +15,35 @@ def entrance(nest):
 
 
 def loads(kind):
-    return C.FOOD_KINDS[kind][0]
+    big = C.BIG_PREY.get(kind)
+    return big[0] if big else C.FOOD_KINDS[kind][0]
+
+
+def span(it):
+    """(first, last) column of an item: its x, or what is left of a big prey's body, from the
+    tail towards the head."""
+    big = C.BIG_PREY.get(it["kind"])
+    if big is None:
+        return it["x"], it["x"]
+    n, half = big[0], big[1]
+    length = max(1, round((2 * half + 1) * it["left"] / n))
+    tail = it["x"] - it["dir"] * half
+    head = tail + it["dir"] * (length - 1)
+    lo, hi = sorted((tail, head))
+    return max(0, lo), min(C.GRID_W - 1, hi)
+
+
+def _columns(it):
+    """Every column of an item's full length (the index keys)."""
+    big = C.BIG_PREY.get(it["kind"])
+    half = big[1] if big else 0
+    return range(max(0, it["x"] - half), min(C.GRID_W - 1, it["x"] + half) + 1)
+
+
+def _near(it, x):
+    """Whether column x is closer than FOOD_GAP to the item."""
+    lo, hi = span(it)
+    return max(lo - x, x - hi, 0) < C.FOOD_GAP
 
 
 def step(col, dt):
@@ -25,7 +53,8 @@ def step(col, dt):
     if col.nest is not None and not getattr(col, "winter", False):   # no spawns in winter
         col.food_next -= dt
         if col.food_next <= 0:
-            spawned = sum(1 for it in col.foods if not it.get("dropped"))
+            spawned = sum(1 for it in col.foods
+                          if not it.get("dropped") and it["kind"] not in C.BIG_PREY)
             if spawned < C.FOOD_ITEMS_MAX and spawn(col):
                 changed = True
             col.food_next += col.rng.expovariate(1.0 / C.FOOD_EVERY_S)
@@ -50,7 +79,8 @@ def reindex(col):
     """Rebuild col.food_at, {x: [items]}, from col.foods. Runtime only, never saved."""
     at = {}
     for it in col.foods:
-        at.setdefault(it["x"], []).append(it)
+        for x in _columns(it):
+            at.setdefault(x, []).append(it)
     col.food_at = at
     col.food_key = (id(col.foods), len(col.foods))
 
@@ -59,7 +89,8 @@ def _index_add(col, it):
     if getattr(col, "food_key", None) != (id(col.foods), len(col.foods) - 1):
         reindex(col)
         return
-    col.food_at.setdefault(it["x"], []).append(it)
+    for x in _columns(it):
+        col.food_at.setdefault(x, []).append(it)
     col.food_key = (id(col.foods), len(col.foods))
 
 
@@ -94,7 +125,7 @@ def drop(col, x, y):
         return None
     if sum(1 for it in col.foods if it.get("dropped")) >= C.FOOD_DROP_MAX:
         return None
-    if any(abs(it["x"] - x) < C.FOOD_GAP for it in col.foods):
+    if any(_near(it, x) for it in col.foods):
         return None
     if not world.is_open(x, 0):
         return None
@@ -121,7 +152,7 @@ def spawn(col):
         x = rng.randint(lo, hi)
         if nest.in_keep(x):
             continue
-        if any(abs(it["x"] - x) < C.FOOD_GAP for it in col.foods):
+        if any(_near(it, x) for it in col.foods):
             continue
         if not world.is_open(x, 0):
             continue
@@ -136,6 +167,15 @@ def spawn(col):
     return None
 
 
+def lay_prey(col, kind, x, direction):
+    """A dead big prey with its middle at column x, facing direction: a full food item."""
+    it = {"kind": kind, "x": x, "y": int(col.world.surface[x]) - 1, "left": loads(kind),
+          "t": 0.0, "dir": direction}
+    col.foods.append(it)
+    _index_add(col, it)
+    return it
+
+
 def touching(col, x, y):
     """The item within FOOD_TOUCH of (x, y), looked up in the column index. The index is
     rebuilt when col.foods was replaced or resized outside this module (tests, loads)."""
@@ -144,7 +184,12 @@ def touching(col, x, y):
     at = col.food_at
     for cx in range(x - C.FOOD_TOUCH, x + C.FOOD_TOUCH + 1):
         for it in at.get(cx, ()):
-            if abs(it["y"] - y) <= C.FOOD_TOUCH:
+            if it["kind"] in C.BIG_PREY:
+                lo, hi = span(it)
+                if (lo - C.FOOD_TOUCH <= x <= hi + C.FOOD_TOUCH and 0 <= x < C.GRID_W
+                        and abs(int(col.world.surface[x]) - 1 - y) <= C.FOOD_TOUCH):
+                    return it
+            elif abs(it["y"] - y) <= C.FOOD_TOUCH:
                 return it
     return None
 
@@ -152,7 +197,11 @@ def touching(col, x, y):
 def take(col, item):
     """One load off the item (removed at 0); returns what the forager carries."""
     item["left"] -= 1
-    if item["left"] <= 0:
+    big = item["kind"] in C.BIG_PREY
+    if item["left"] <= 0 and big:
+        col.foods.remove(item)
+        reindex(col)
+    elif item["left"] <= 0:
         col.foods.remove(item)
         lst = col.food_at.get(item["x"]) if hasattr(col, "food_at") else None
         if lst is not None and item in lst:
@@ -162,7 +211,7 @@ def take(col, item):
             col.food_key = (id(col.foods), len(col.foods))
         else:
             reindex(col)
-    return C.FOOD_KINDS[item["kind"]][2]
+    return "prey" if big else C.FOOD_KINDS[item["kind"]][2]
 
 
 def lift(col):
