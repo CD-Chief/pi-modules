@@ -184,6 +184,7 @@ def colony_to_dict(c):
             "food_spawned": c.food_spawned, "food_expired": c.food_expired,
             "trail_follows": c.trail_follows, "trail_ignores": c.trail_ignores,
             "deaths_age": c.deaths_age, "deaths_hunger": c.deaths_hunger,
+            "deaths_spider": c.deaths_spider,
             "refuse_acc": c.refuse_acc,
             "dead_eggs": c.dead_eggs, "dead_larvae": c.dead_larvae,
             "dead_pupae": c.dead_pupae, "food_back": c.food_back,
@@ -278,6 +279,7 @@ def colony_from_dict(d, world):
     c.finds = d.get("finds", 0)
     c.deaths_age = d.get("deaths_age", 0)
     c.deaths_hunger = d.get("deaths_hunger", 0)
+    c.deaths_spider = d.get("deaths_spider", 0)
     c.refuse_acc = d.get("refuse_acc", 0.0)
     c.dead_eggs = d.get("dead_eggs", 0)
     c.dead_larvae = d.get("dead_larvae", 0)

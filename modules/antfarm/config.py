@@ -595,8 +595,8 @@ GAIT_TILT_STEP = 7.5
 # The hunting spider (phase 16 block 1: it only walks); every number provisional (overnight).
 SPIDER_ON = True
 SPIDER_MIN_WORKERS = 40
-SPIDER_FIRST_S = (900.0, 2700.0)    # sim s before the first after a start or load
-SPIDER_GAP_S = (3600.0, 9000.0)     # sim s between two visits
+SPIDER_FIRST_S = (3600.0, 10800.0)    # sim s before the first after a start or load
+SPIDER_GAP_S = (18000.0, 36000.0)   # sim s between two visits
 SPIDER_SPEED = (10.0, 16.0)         # cells per sim s, a new one for each run
 SPIDER_RUN_S = (1.5, 4.0)
 SPIDER_STOP_S = (1.0, 6.0)
@@ -604,6 +604,20 @@ SPIDER_EDGE = 30                    # cells past the world's edge where it start
 SPIDER_NEAR = 60                    # cells from the entrance where the camera is told
 SPIDER_AVOID = 14                   # cells ahead where a searcher turns (front feet reach 11)
 SPIDER_MIX = 0x5B1D
+
+# Hunting (phase 16 block 2); every number provisional (overnight).
+SPIDER_SEE = 40                     # cells on either side in which it picks prey
+SPIDER_LOOK_S = 0.5
+SPIDER_STALK_SPEED = 5.0            # cells per sim s
+SPIDER_STALK_S = 8.0
+SPIDER_LEAP = 13                    # cells from the prey where it leaps
+SPIDER_LEAP_S = 0.33
+SPIDER_CATCH_P = 0.4
+SPIDER_LEAPS_MAX = 3
+SPIDER_KILLS_MAX = 2
+SPIDER_EAT_S = (12.0, 25.0)
+SPIDER_REST_S = (8.0, 20.0)         # before it looks for prey again
+SPIDER_STRIKE_S = 5.0               # how often it strikes back at a biter
 
 # Wind (phase 11 block 4); every number provisional (overnight, owner review)
 SWAY_MIN = 0.3                      # wind from which plants sway; under it they draw as today

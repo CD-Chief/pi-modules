@@ -461,6 +461,7 @@ class Colony:
         self.finds = 0
         self.deaths_age = 0
         self.deaths_hunger = 0
+        self.deaths_spider = 0
         self.dead_eggs = 0
         self.dead_larvae = 0
         self.dead_pupae = 0
@@ -697,14 +698,17 @@ class Colony:
         self.refuse_rev += 1
         return it
 
-    def kill(self, a, cause):
-        """A worker dies: it leaves a body below it and drops what it carried."""
+    def kill(self, a, cause, body=True):
+        """A worker dies: it leaves a body below it and drops what it carried. body False:
+        the spider has the body (phase 16)."""
         w = self.world
         self.workers.remove(a)
         if a.crop > 0 and a.carrying != "crop":
             self.food_used += a.crop        # the crop is lost with the body (books balance)
         if cause == "age":
             self.deaths_age += 1
+        elif cause == "spider":
+            self.deaths_spider += 1
         else:
             self.deaths_hunger += 1
         x, y = fall(w, a.x, a.y)
@@ -726,7 +730,8 @@ class Colony:
             extra = {"dir": 0 if a.hface > 0 else 4, "small": c == "body_s"} \
                 if kind == "body" else {}
             self.add_refuse(kind, x, y, outside, **extra)
-        self.add_refuse("body", x, y, outside, dir=0 if a.hface > 0 else 4, small=a.small)
+        if body:
+            self.add_refuse("body", x, y, outside, dir=0 if a.hface > 0 else 4, small=a.small)
 
     def kill_queen(self, cause):
         """The queen dies where she stands and leaves her body (cleaners never carry it)."""
@@ -1407,6 +1412,7 @@ class Colony:
                 "peak": self.peak, "laid": q.laid, "rooms": len(self.finished()),
                 "finds": self.finds, "deaths_age": self.deaths_age,
                 "deaths_hunger": self.deaths_hunger,
+                "deaths_spider": self.deaths_spider,
                 "brood_lost": self.dead_eggs + self.dead_larvae + self.dead_pupae}
 
     def update(self, dt):
@@ -1529,7 +1535,10 @@ class Colony:
                 "pose_flips": self.pose_flips, "relaxed": self.relaxed,
                 "forage_range": WK.forage_range(self), **self.reach_stats(),
                 **self.share_stats(), **self.aphid_stats(), **self.creature_stats(),
-                "spiders": self.spiders, "spider": 0 if self.spider is None else 1}
+                "spiders": self.spiders, "spider": 0 if self.spider is None else 1,
+                "raids": self.raids, "routs": self.routs,
+                "defenders": 0 if self.spider is None else len(self.spider.foes),
+                "alarms_n": getattr(self, "alarms_n", 0)}
 
     def creature_stats(self):
         return {"creatures": self.creatures, "creature": self.creature.kind if self.creature else "",
@@ -1624,6 +1633,7 @@ class Colony:
         born = [a for a in self.workers if a.role != "test"]
         surf = self.world.surface
         return {"deaths_age": self.deaths_age, "deaths_hunger": self.deaths_hunger,
+                "deaths_spider": self.deaths_spider,
                 "cleaners": sum(1 for a in born if a.role == "clean"),
                 "refuse_in": len(refuse_inside(self)),
                 "midden": sum(1 for it in self.items if on_midden(it, surf)),
