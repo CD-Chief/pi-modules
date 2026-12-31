@@ -897,3 +897,14 @@ FLOOD_STAND_S = (900, 3600)         # least and most sim s it stands
 FLOOD_SOAK_S = 7200                 # sim s to soak away
 FLOOD_TRY_S = 60                    # sim s between looks whether one starts
 FLOOD_CARRIERS = 4                  # ants carrying brood out
+
+# Old hollows (phase 18 block 1), all provisional overnight
+HOLLOWS_ON = True                     # new worlds get them
+HOLLOW_N = (0, 5)                     # hollows of a world
+HOLLOW_KINDS = ("root", "burrow", "cave")
+HOLLOW_NEAR = 120                     # columns from the queen's landing column, at most
+HOLLOW_DEPTH = (30, 70)               # rows under the surface for the middle; no cell above 30
+HOLLOW_GAP = 12                       # columns or rows between two hollows
+HOLLOW_TRIES = 40                     # places tried for one
+HOLLOW_SEEDS = (2, 4)
+HOLLOW_MIX = 0x401E
