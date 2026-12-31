@@ -12,6 +12,8 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
+CI on `dev` green (run 52867438325). Lifecycle run 52868103477 started for fix 1: the review judges it.
+
 Phase 14 fix 1 is built (`docs/plans/phase-14-fix-1.md`): review it (CI push run and lifecycle run on `dev`). Then fix 2 (entrances), threats (16), winged ants (15); see `docs/roadmap.md`.
 
 Fix 1 live-save run: at most 2 ants on one cell, no extra dead larvae, `larva_hunger` 0, winter perf below block 3. Screenshots `.screenshots/phase-14-fix-1/`. For the review: fewer nurses stand heads-down at the brood in the screenshot than in the prototype; `shares` has no before number. The live-save and perf runs predate the CI fix to how places are laid out.
