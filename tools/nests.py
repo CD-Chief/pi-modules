@@ -69,13 +69,15 @@ def metrics(world, nest, rows, backfills=0):
     """The metrics of one world as a dict (json safe)."""
     from modules.antfarm import rooms as RM
     last = rows[-1] if rows else {}
-    grown = [r for r in nest.rooms if r.get("done") and "seed" in r]
+    grown = [r for r in nest.rooms
+             if r.get("done") and "seed" in r and r.get("shape") != "hollow"]
     fills, heights = [], []
     for r in grown:
         f = room_fill(world, r)
         if f is not None:
             fills.append(round(f[0], 3))
             heights.append(f[1])
+    holes = getattr(world, "hollows", [])
     workers = last.get("m_workers", 0)
     dug = last.get("m_dug", 0)
     steps = {}
@@ -87,6 +89,7 @@ def metrics(world, nest, rows, backfills=0):
     paths = [e.get("cells", ()) for e in getattr(nest, "exits", ())] + [sp["cells"] for sp in climbs]
     near = [r.get("m_mouth_n", 0) for r in rows[-MOUTH_ROWS:]]
     return {
+        "hollows": len(holes), "hollows_open": sum(1 for h in holes if h["open"]),
         "climb_ends": sum(1 for sp in climbs if sp.get("done")),
         "why": [sp.get("why", "") for sp in climbs],
         "straight": sum(1 for c in paths if RM.straight(c)),
@@ -112,7 +115,7 @@ def draw_map(world, nest, path):
     from modules.antfarm import palette, rooms as RM
     from modules.antfarm import world as W
     P = palette.WORLD
-    table = np.zeros((9, 3), dtype=np.uint8)
+    table = np.zeros((10, 3), dtype=np.uint8)
     table[W.AIR] = P["sky"]
     table[W.GRASS] = P["grass"][0]
     table[W.TOPSOIL] = P["topsoil"][0]
@@ -121,6 +124,7 @@ def draw_map(world, nest, path):
     table[W.STONE] = P["stone"][0]
     table[W.TUNNEL] = (236, 224, 196)
     table[W.SPOIL] = P["spoil"][1]
+    table[W.HOLLOW] = (143, 116, 89)
     img = table[world.cells]                  # (h, w, 3)
     tint = {"gallery": (150, 200, 255), "hall": (255, 190, 120), "pantry": (150, 230, 150)}
     for r in nest.rooms:
@@ -174,7 +178,8 @@ def line(m):
             f"rooms {m['rooms']} room_cells {m['room_cells']} shapes {','.join(m['shapes'])} "
             f"spurs {m['spurs']} exits {m['exits']} pantry {m['pantry']} backfills {m['backfills']} "
             f"climb_ends {m.get('climb_ends', 0)} why {','.join(m.get('why', [])) or '-'} "
-            f"straight {m.get('straight', 0)} mouth_n {m.get('mouth_n', 0)}")
+            f"straight {m.get('straight', 0)} mouth_n {m.get('mouth_n', 0)} "
+            f"hollows {m.get('hollows', 0)} hollows_open {m.get('hollows_open', 0)}")
 
 
 def jaccard(a, b):

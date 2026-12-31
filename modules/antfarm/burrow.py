@@ -63,6 +63,9 @@ def _cover(col, x, y, bad, seen, cells, at, s):
             return False
         if py < 0 or (px, py) in bad or w.material(px, py) == W.STONE:
             return False
+        if any(0 <= qy < C.GRID_H and w.material(qx, qy) == W.HOLLOW     # never breaks in
+               for qx, qy in ((px, py), (px - 1, py), (px + 1, py), (px, py - 1), (px, py + 1))):
+            return False
         if py >= ground[px] and w.is_solid(px, py) and (px, py) not in seen:
             seen.add((px, py))
             cells.append((px, py))

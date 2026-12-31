@@ -366,7 +366,7 @@ def grow_ok(world, site, x, y, own=None):
     for yy in range(max(0, y - g), min(C.GRID_H - 1, y + g) + 1):
         row = yy * C.GRID_W
         for xx in range(max(0, x - g), min(C.GRID_W - 1, x + g) + 1):
-            if op[row + xx] and (xx, yy) not in own:
+            if op[row + xx] and (xx, yy) not in own and (xx, yy) not in world.hollow_open:
                 return False
     return True
 

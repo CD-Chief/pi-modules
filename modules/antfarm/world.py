@@ -328,15 +328,33 @@ class World:
 
     def dig(self, x, y):
         """Turn soil or spoil into TUNNEL. Returns the old material (SPOIL_DIG + shade
-        for spoil), or None if refused."""
+        for spoil), or None if refused. A sealed hollow dug at, or dug beside, opens whole
+        (digging its own cell returns None)."""
         if not self.in_bounds(x, y):
             return None
         old = int(self.cells[y, x])
         if old not in DIGGABLE:
             return None
+        if old == HOLLOW:
+            self._open_hollow((x, y), (x, y))
+            return None
         shade = int(self.shade[y, x])
         self.set_cell(x, y, TUNNEL)
+        for c in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+            if self.in_bounds(*c) and self.cells[c[1], c[0]] == HOLLOW:
+                self._open_hollow(c, (x, y))
         return SPOIL_DIG + shade if old == SPOIL else old
+
+    def _open_hollow(self, cell, by):
+        """The sealed hollow holding cell opens whole, broken into from by."""
+        for i, h in enumerate(self.hollows):
+            if not h["open"] and cell in h["cells"]:
+                for c in h["cells"]:
+                    self.set_cell(*c, TUNNEL)
+                self.hollow_open.update(h["cells"])
+                h["open"], h["by"] = True, by
+                self.breaches.append(i)
+                return
 
 
 def _hollow_to_dict(h):
