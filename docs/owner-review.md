@@ -1082,3 +1082,15 @@ Demo: `docs/design/phase-16-spider.gif` (three looks on one gait, with a worker 
 ## Build phase 16 block 1, docs/plans/phase-16-block-1.md, 2026-12-31
 
 1. **What `--spider` skips.** The plan says the demo skips the worker count, but its perf run uses `--weather rain`, where the rain shelter would keep the spider away. Options: skip only the worker count and nest; or skip every condition but `SPIDER_ON` and a living colony. Chose the second: it is a check switch only, and the farm without the flag is unchanged. Depends: `allowed` in `modules/antfarm/spider.py`. Change later: one line. Screenshots: `.screenshots/phase-16-block-1/`.
+
+## Plan phase 16 block 2, docs/plans/phase-16-block-2.md, 2026-12-31
+
+Demo: `docs/design/phase-16-block-2.gif` (one raid, the alarm shown in three ways, side by side; still `phase-16-block-2-still.png`).
+
+1. **How the alarm shows.** Options: A, only the ants show it, running wildly or rushing at the spider; B, a faint haze that spreads and fades; C, drops of acid from the defenders. Chose A: the scent is invisible in life and the running reads well. Depends: `modules/antfarm/alarm.py`, `render.py`. Change later: small, B and C are drawn in the demo script and can be added on top.
+2. **How often, and how many ants it may cost.** Options: block 1's 1 to 2.5 hours between visits, or longer. At that pace one ant a visit would add about half as many deaths as old age causes. Chose 5 to 10 hours and at most 2 dead ants a visit: about 10 visits and 10 to 20 deaths a colony year, against about 85 of old age in the live farm's first year. Depends: `SPIDER_GAP_S`, `SPIDER_KILLS_MAX`, `SPIDER_CATCH_P`. Change later: constants.
+3. **Larger workers for defence.** Options: a slightly larger worker class, or none. Chose none: *Lasius niger* has no soldiers. Older workers attack more often than young ones (an assumption, no source found). Depends: `ATTACK_P_OLD`, `ATTACK_P`. Change later: medium, larger workers need their own sprites.
+4. **Can the ants kill the spider?** Options: yes, or it always escapes. Chose escape: a dead spider is a big meal and belongs with the big prey and its food balance in block 3. Depends: `modules/antfarm/spider.py`. Change later: planned for block 3 if you want it.
+5. **Brood carried deeper.** The roadmap lists it under alarm. Options: now, or with the beetle that digs in. Chose block 4: a spider on the surface never reaches the brood. Depends: nothing yet. Change later: small.
+
+Good to know: in one lab test wolf spiders almost never attacked *Lasius niger*, so a spider that hunts them is a liberty for the display.
