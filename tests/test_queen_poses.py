@@ -80,7 +80,7 @@ def queen(task="rest", timer=5.0, **kw):
 
 
 def worker(x=10, y=60, task="rest", **kw):
-    d = dict(kind="worker", role="idle", small=False, carrying=None, climb=0, share_t=0,
+    d = dict(kind="worker", role="idle", small=False, carrying=None, climb=0, share_t=0, sip=0,
              normal=(0, -1), pause=0.0, task=task, x=x, y=y, dir=0, emerge=0.0, hface=1)
     d.update(kw)
     return types.SimpleNamespace(**d)
