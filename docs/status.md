@@ -2,7 +2,7 @@
 
 Read first. Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (phase 18 block 2 review round 1 fix).
+Updated 2026-12-31 (phase 18 block 2 review round 2).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 18 block 2 (earthworm): review round 1 fixed. Next: `/review-block docs/plans/phase-18-block-2.md` (round 2). Device check in `docs/owner-todo.md`. CI before the fix: soak 52983997084 passed, lifecycle 52984056464 failed only "levels off" (49 minutes, the fixed finding); no new lifecycle run since.
+Phase 18 block 2 (earthworm): review round 2, no blocking findings. Phase 18 is done on `dev`; device check in `docs/owner-todo.md`, the merge waits for the owner. CI on 44fcbae: push run 52992009185 and soak 52993144487 passed, lifecycle 52993139535 fails only "levels off" (mean 33.9; 29 minutes). Next: `/plan-next` for phase 19.
 
 Phase 17 is done on `dev`, reviews clean; device check as above. The live farm has the brood heap crash (fixed in 5cb59d7) until updated.
 

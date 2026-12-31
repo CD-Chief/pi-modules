@@ -143,6 +143,16 @@ None: this block ends phase 18. After it the roadmap has "Zoom out to 0.5".
 
 ## Next steps
 
+No blocking findings. Phase 18 is done on `dev`.
+
+Merge (the owner; this puts everything on `dev` since the last merge into `main`):
+
+```
+git checkout main && git merge --no-ff dev -m "Merge dev into main" && git push origin main && git checkout dev
+```
+
+Then plan phase 19:
+
 ```
 /clear
 ```
@@ -150,17 +160,17 @@ None: this block ends phase 18. After it the roadmap has "Zoom out to 0.5".
 /model opus
 ```
 ```
-/review-block docs/plans/phase-18-block-2.md
+/plan-next phase 19
 ```
 
 Or in the terminal:
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-18-block-2.md -From review -OpusEffort medium
+pwsh scripts/run-block.ps1 -Phase "phase 19" -MaxBlocks 1 -OpusEffort medium
 ```
 
 Detached (no questions):
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-18-block-2.md -From review -OpusEffort medium -NoQuestions > .run-block/phase-18.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 19" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-19.log 2>&1 &
 ```

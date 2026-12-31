@@ -13,3 +13,13 @@ Verdict: fix the findings above
 1. Fixed in 4c76f6e: whether an opened tunnel still has cells to fall is kept per record (worked out once, then by `fall`), and a finished stump is looked at once a sim minute. Test counts the calls.
 2. Fixed in 4c76f6e: an opened tunnel falls 4 cells every 16 s instead of 1 every 4 s, so the same pace with a quarter of the new nav fields. Not measured again on the farm copy.
 3. Fixed in 4c76f6e: winter, the beetle's burrow and an ended colony are tested.
+
+## Round 2, 2026-12-31, against main...HEAD (44fcbae)
+
+No findings.
+
+Checked and fine: push CI run 52992009185 on 44fcbae (holds 4c76f6e) passed. Round 1 fix 1: a finished stump is looked at once a sim minute, a sealed tunnel is not walked to be asked whether it still falls, the cache is filled again after a load, and the wait for the next worm runs beside a finished stump and only starts after the last cell. The one minute before a side passage is marked is far inside the five colony days before a passage may be packed. On the test save on the Pi the earthworm's step took 0.044 ms a tick with three finished stumps (272 cells, placed by a script) and 0.015 ms with none. Fix 2: 4 cells every 16 s is the planned pace, recorded as a provisional decision; its slow ticks were not measured again on the farm copy. Fix 3: winter, the beetle's burrow and an ended colony are tested.
+
+Long checks run again in this review on 44fcbae: soak 52993144487 passed; lifecycle 52993139535 fails only "levels off" (mean 33.9, as before the fix, allowed by the plan). Its simulation took about 29 minutes, against 49 before the fix and 19 for run 52967195909 without an earthworm. With open stumps its mean tick was 0.33 to 0.48 ms (before the fix 0.46 to 0.89). The rest was not traced: it was already about 1.5 times slower than run 52967195909 in the first tenth, before any stump, so part of it is likely the runner, and no code outside `fall` walks an opened tunnel's cells on a tick.
+
+Verdict: No blocking findings
