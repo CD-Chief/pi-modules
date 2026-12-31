@@ -36,7 +36,8 @@ class World:
         self.shade = self._make_shade(rng)
         self.version = 0
         self.surface_rev = 0
-        self.hollows = []         # old hollows (hollows.py)
+        self.hollows = []         # old hollows (hollows.py) and worm tunnels (earthworm.py)
+        self.worms = False        # earthworms may come
         self._make_hard()
         self._derive()
 
@@ -93,7 +94,8 @@ class World:
         return {"w": C.GRID_W, "h": C.GRID_H, "seed": self.seed,
                 "surface": list(self.surface), "cells": pack(self.cells),
                 "shade": pack(self.shade), "version": self.version,
-                "hollows": [_hollow_to_dict(h) for h in self.hollows]}
+                "hollows": [_hollow_to_dict(h) for h in self.hollows],
+                "worms": self.worms}
 
     @classmethod
     def from_state(cls, d):
@@ -122,6 +124,7 @@ class World:
         w.surface_rev = 0
         w.origin = 0
         w.hollows = [_hollow_from_dict(h) for h in d.get("hollows", [])]
+        w.worms = d.get("worms", False)
         w._make_hard()
         w._derive()
         return w
@@ -305,6 +308,14 @@ class World:
                              or self._solid_at(xx + 1, yy) or self._solid_at(xx, yy - 1)))) else 0
         self.dirty.add((x, y))
         self.version += 1
+
+    def swap(self, x, y, mat, shade=0):
+        """One solid material for another (no change to open, walk or version, so no new
+        nav fields)."""
+        assert not self.open[y * C.GRID_W + x] and mat not in (AIR, TUNNEL)
+        self.cells[y, x] = mat
+        self.shade[y, x] = shade
+        self.dirty.add((x, y))
 
     def fill_shade(self, x, y):
         """Spoil shade for packing cell (x, y): that of the commonest natural soil among

@@ -7,6 +7,7 @@ import math
 
 from . import brood as B
 from . import config as C
+from . import hollows as HO
 from . import queens as QN
 from . import workers as WK
 from . import world as W
@@ -192,3 +193,121 @@ def find(col, rng, visit):
     if len(pts) < 2 or not cells:
         return None
     return Route(pts, cells, visit)
+
+
+# The tunnel
+
+def extend(world, h, cells):
+    """Add the solid cells [(cell, index)] to the tunnel h. Sealed, they become HOLLOW; the
+    first one beside an open cell of the nest opens the whole tunnel."""
+    own = set(h["cells"])
+    new = []
+    for c, k in cells:
+        if c not in own and world.is_solid(*c):
+            own.add(c)
+            new.append(c)
+            h["cells"].append(c)
+            h["at"].append(k)
+    h["tunnel"] = len(h["cells"])
+    if h["open"]:
+        for c in new:
+            world.set_cell(*c, W.TUNNEL)
+        world.hollow_open.update(new)
+        return
+    for c in new:
+        world.swap(*c, W.HOLLOW)
+    for x, y in new:
+        for a, b in N4:
+            if world.is_open(x + a, y + b):
+                world._open_hollow((x, y), (x + a, y + b))
+                return
+
+
+def _beside(world, h):
+    """[(index into cells, open cell beside it that is not its own)]."""
+    own = set(h["cells"])
+    out = []
+    for i, (x, y) in enumerate(h["cells"]):
+        for a, b in N4:
+            c = (x + a, y + b)
+            if c not in own and world.is_open(*c):
+                out.append((i, c))
+    return out
+
+
+def contacts(world, h):
+    """Indices of its cells with an open cell on a side that is not its own."""
+    return sorted({i for i, _ in _beside(world, h)})
+
+
+def mark(col, h):
+    """Side passages that lead to the tunnel are never packed."""
+    by = {c for _, c in _beside(col.world, h)}
+    for sp in col.nest.spurs:
+        if any(tuple(c) in by for c in sp["cells"]):
+            sp["hollow"] = True
+
+
+def _drop(world, h, i):
+    c = h["cells"].pop(i)
+    h["at"].pop(i)
+    h["tunnel"] = len(h["cells"])
+    world.hollow_open.discard(c)
+    return c
+
+
+def _nest_cells(nest):
+    out = set(nest.chamber) | set(nest.shaft)
+    for r in list(nest.rooms) + list(nest.exits) + list(nest.spurs):
+        out.update(tuple(c) for c in r["cells"])
+    return out
+
+
+def _loose(col, h):
+    """[(cells of the way from the nearest contact, index)] of an open tunnel's cells that
+    are too far to be kept."""
+    ends = [h["at"][i] for i in contacts(col.world, h)]
+    out = []
+    for i, k in enumerate(h["at"]):
+        d = min((abs(k - e) for e in ends), default=C.GRID_W)
+        if d > C.WORM_KEEP:
+            out.append((d, i))
+    return out
+
+
+def falling(col, h):
+    """Whether cells of the tunnel are still to fall."""
+    return bool(_loose(col, h)) if h["open"] else bool(h["cells"])
+
+
+def fall(col, h):
+    """One cell of the tunnel falls in. True when it did (never onto an ant or an item)."""
+    w = col.world
+    if not h["cells"]:
+        return False
+    if not h["open"]:
+        i = min(range(len(h["at"])), key=h["at"].__getitem__)
+        c = _drop(w, h, i)
+        w.swap(*c, W.SPOIL, w.fill_shade(*c))
+        return True
+    nest = _nest_cells(col.nest)
+    for i in reversed(range(len(h["cells"]))):     # the nest has made these its own
+        if h["cells"][i] in nest:
+            _drop(w, h, i)
+    mark(col, h)
+    loose = _loose(col, h)
+    if not loose:
+        return False
+    far, i = max(loose)
+    busy = {(a.x, a.y) for a in col.bodies()} | {(it["x"], it["y"]) for it in col.items}
+    if any(h["cells"][j] in busy for d, j in loose if d >= far):
+        return False
+    c = _drop(w, h, i)
+    w.set_cell(*c, W.SPOIL, w.fill_shade(*c))
+    col.version += 1
+    return True
+
+
+def new_tunnel():
+    """An empty record of kind "worm" for world.hollows."""
+    return dict(HO.record("worm", [], []), at=[], t=0.0)

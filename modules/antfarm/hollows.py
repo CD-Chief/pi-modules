@@ -282,7 +282,7 @@ def adopt(col):
     if any(not r["done"] for r in nest.rooms):
         return False
     for h in w.hollows:
-        if not h["open"] or h["room"] or h["kind"] == "root":
+        if not h["open"] or h["room"] or h["kind"] in ("root", "worm"):
             continue
         h["room"] = True
         site = _site(col, h)
