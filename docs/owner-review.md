@@ -1052,3 +1052,21 @@ No source was found for how *Lasius niger* opens extra entrances (three searches
 
 1. **Old dead-end climbs may not get packed.** Ants walk into them, so 5 colony days without a visit is rare, and nothing is packed in winter (review findings 1 and 2). Options: keep the planned rule (same as other spurs); start packing an old climb without the idle wait; a shorter wait for climbs. Kept the planned rule for now, graded minor: nothing changes and it is easy to add later. Depends: `Colony.fill_check`. Change later: a few lines and one test. No demo.
 2. **The nests job fails since the seasons.** World 2's queen dies of old age before the colony reaches 60 workers, with and without this fix (CI runs 52875746210 and 52879322907). Options: lower `WORKERS_MIN` in `tools/nests.py`; longer queen lives; leave it until the "levels off" decision (phase 14 block 1). Left as it is: it is the same question about colony size with seasons. Depends: `tools/nests.py`, `QUEEN_LIFE_D`. Change later: one constant. No demo.
+
+## Overnight run summary, 2026-12-31 00:35 to 01:54 (79 min)
+
+Phases up to 14 done (the -EndPhase limit); later phases not started. This run: docs/plans/phase-14-fix-2.md (review round 1 clean); phase 14 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- 72ba442 Review phase 14 fix 2: no blocking findings
+- c714c23 Docs: trim status
+- d9c9b65 Docs: phase 14 fix 2 CI and nests run
+- b9bf27b Docs: phase 14 fix 2 built
+- 6e29744 Antfarm: spoil goes round a new hole only after it breaks through, lips of uneven height
+- c851555 Antfarm: crumbled mouths with a plugged throat and uneven lips
+- ddf4811 Antfarm: old dead-end climbs are packed like other spurs
+- d9508e1 Antfarm: dig only climbs that reach the surface, loose edge cells count as the room
+- 695ad63 Plan phase 14 fix 2: entrances that open, packed dead ends, crumbled mouths
+
+Logs: `.run-block/logs/overnight-20261231-0035` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
