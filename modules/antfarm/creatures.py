@@ -201,16 +201,24 @@ def _chase(col, c):
             return
 
 
-def _avoid(col, c):
+def avoid(col, c, reach):
+    """Searchers outside within reach cells ahead of c turn away, once each; returns how many
+    turned now. Shared with the spider."""
     surf = col.world.surface
+    n = 0
     for a in col.workers:
         if a.task not in ("search", "out") or a.y >= surf[a.x] or id(a) in c.tried:
             continue
         ahead = (a.x - c.x) * c.dir
-        if 0 < ahead <= C.BEETLE_AVOID and abs(a.y - c.y) <= 2:
+        if 0 < ahead <= reach and abs(a.y - c.y) <= 2:
             c.tried.add(id(a))
             a.heading = (a.heading + 4) % 8
-            col.avoids += 1
+            n += 1
+    return n
+
+
+def _avoid(col, c):
+    col.avoids += avoid(col, c, C.BEETLE_AVOID)
 
 
 def catch(a, col):

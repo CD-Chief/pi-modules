@@ -7,6 +7,7 @@ from .colony import Colony, Queen
 from .events import Events
 from . import aphids as AP
 from . import creatures as CR
+from . import spider as SP
 from . import food as FD
 from . import mouths as MO
 from . import traits as TR
@@ -232,6 +233,7 @@ def colony_from_dict(d, world):
     c.pose_flips = d.get("pose_flips", 0)
     AP.setup(c)
     CR.init(c)
+    SP.init(c)
     dew = d.get("aphid_dew")
     c.aphid_dew = [float(v) for v in dew] if dew is not None and len(dew) == len(c.clusters) \
         else [float(C.APHID_DEW_MAX)] * len(c.clusters)

@@ -413,6 +413,7 @@ CAM_EVENTS = {
     "home": (3.0, 60.0, 2),
     "exit": (6.0, 90.0, 2),
     "aphids": (3.0, 60.0, 3),
+    "spider": (8.0, 90.0, 3),     # phase 16 block 1, provisional overnight
     "creature": (5.0, 90.0, 3),   # phase 11 block 3, provisional overnight
     "chase": (5.0, 60.0, 3),
 }
@@ -588,6 +589,19 @@ GAIT_NEED = 0.45         # a group steps once a foot is this share of a step fro
 GAIT_EASE_S = 0.12       # body height and tilt follow the ground over this
 GAIT_TILT_MAX = 30.0     # degrees
 GAIT_TILT_STEP = 7.5
+
+# The hunting spider (phase 16 block 1: it only walks); every number provisional (overnight).
+SPIDER_ON = True
+SPIDER_MIN_WORKERS = 40
+SPIDER_FIRST_S = (900.0, 2700.0)    # sim s before the first after a start or load
+SPIDER_GAP_S = (3600.0, 9000.0)     # sim s between two visits
+SPIDER_SPEED = (10.0, 16.0)         # cells per sim s, a new one for each run
+SPIDER_RUN_S = (1.5, 4.0)
+SPIDER_STOP_S = (1.0, 6.0)
+SPIDER_EDGE = 30                    # cells past the world's edge where it starts and ends
+SPIDER_NEAR = 60                    # cells from the entrance where the camera is told
+SPIDER_AVOID = 14                   # cells ahead where a searcher turns (front feet reach 11)
+SPIDER_MIX = 0x5B1D
 
 # Wind (phase 11 block 4); every number provisional (overnight, owner review)
 SWAY_MIN = 0.3                      # wind from which plants sway; under it they draw as today

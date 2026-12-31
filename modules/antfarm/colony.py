@@ -4,6 +4,7 @@ import random
 
 from . import aphids as AP
 from . import creatures as CR
+from . import spider as SP
 from . import brood as B
 from . import config as C
 from . import food as FD
@@ -401,6 +402,7 @@ class Colony:
         self.scouts = 0             # scout trips started (phase 8 fix 5)
         AP.setup(self)
         CR.init(self)
+        SP.init(self)
         self.aphid_dew = [float(C.APHID_DEW_MAX)] * len(self.clusters)
         self.climbs = 0             # climbs started (phase 11 block 2)
         self.milks = 0              # loads milked from aphids
@@ -1461,6 +1463,7 @@ class Colony:
             changed = True
         AP.step(self, dt)
         CR.step(self, dt)
+        SP.step(self, dt)
         if self.fill_wait > 0.0:
             self.fill_wait = max(0.0, self.fill_wait - dt)
         if self.room_check(dt):
@@ -1525,7 +1528,8 @@ class Colony:
                 **self.level_stats(), "rest_stack": self.rest_stack(),
                 "pose_flips": self.pose_flips, "relaxed": self.relaxed,
                 "forage_range": WK.forage_range(self), **self.reach_stats(),
-                **self.share_stats(), **self.aphid_stats(), **self.creature_stats()}
+                **self.share_stats(), **self.aphid_stats(), **self.creature_stats(),
+                "spiders": self.spiders, "spider": 0 if self.spider is None else 1}
 
     def creature_stats(self):
         return {"creatures": self.creatures, "creature": self.creature.kind if self.creature else "",
