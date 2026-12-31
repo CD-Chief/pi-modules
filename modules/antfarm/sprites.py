@@ -1,6 +1,7 @@
 """Ant sprites: text grids, mirrors and quarter turns, baked once into surfaces."""
 import pygame
 
+from . import bigprey_look as BPL
 from . import palette
 from . import config as C
 from . import food as FD
@@ -895,6 +896,29 @@ def creature_sprite(kind, light=1.0, left=False, up=False, frame=None):
     return pygame.transform.scale(s, (w, max(1, round(s.get_height() * w / s.get_width()))))
 
 
+def prey_part_sprite(kind, i, dead, light):
+    """Segment i (tail 0) of a big prey; a dead one is duller."""
+    n = BPL.SHAPES[kind][0]
+    w, h = BPL.size(kind, i)
+    cols = {k: dim(v, light * (0.8 if dead else 1.0)) for k, v in palette.BIG_PREY[kind].items()}
+    top, body = cols["top"], cols["body"]
+    if i == n - 1:
+        top = body = cols["head"]
+    elif kind == "worm" and i in BPL.WORM_BAND:
+        top = body = cols["mark"]
+    s = pygame.Surface((w, h))
+    s.fill(COLORKEY)
+    s.set_colorkey(COLORKEY)
+    pygame.draw.ellipse(s, cols["under"], (0, 0, w, h))
+    pygame.draw.ellipse(s, body, (0, 0, w, h - 1))
+    pygame.draw.line(s, top, (1, 1), (w - 2, 1))
+    if kind == "caterpillar" and i % 2 and i < n - 1:
+        s.set_at((w // 2, h // 2), cols["mark"])
+    if kind == "grub" and i == 0:
+        pygame.draw.line(s, cols["mark"], (1, h // 2), (w - 2, h // 2))
+    return s
+
+
 class SpriteBank:
     """Fine sprites (screen pixels) for the farm. The old 2x grids stay for the preview's --compare."""
 
@@ -1124,6 +1148,16 @@ class SpriteBank:
         if key not in self._spider:
             self._spider[key] = spider_body_sprite(lv / C.LIGHT_LEVELS, left, tilt)
         return self._spider[key]
+
+    def prey_part(self, kind, i, dead, light):
+        """One segment of a big prey, cached for the current light level only."""
+        lv = round(light * C.LIGHT_LEVELS)
+        if lv != self.__dict__.get("_prey_lv"):
+            self._prey_lv, self._prey_parts = lv, {}
+        key = (kind, i, dead)
+        if key not in self._prey_parts:
+            self._prey_parts[key] = prey_part_sprite(kind, i, dead, lv / C.LIGHT_LEVELS)
+        return self._prey_parts[key]
 
     def climb_sprite(self, ant, up):
         """A climber on the left of its stem: the wall sprite with the solid on its right,

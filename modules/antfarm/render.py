@@ -8,6 +8,7 @@ import time
 import numpy as np
 import pygame
 
+from . import bigprey_look as BPL
 from . import camera
 from . import config as C
 from . import follow as FOL
@@ -188,6 +189,7 @@ def build_card(summary, minutes):
 
 FLORA_REACH = 70      # px a plant's shapes reach past its root columns (lean, leaves)
 FLORA_MARGIN = 400    # px of plants painted either side of the view
+QUARRY_MARGIN = 48    # px past the view at which a big prey is still drawn
 FOOD_MARGIN = 200     # px of food blits built either side of the view (phase 8 fix 3)
 
 
@@ -242,6 +244,8 @@ class Renderer:
         self.gait_t = 0.0            # real time of its last step
         self.gait_key = None
         self.gait_leap = False       # the spider was in the air at the last step
+        self.quarry_blits = []       # the living big prey's segments, frame px
+        self.quarry_key = None
         self.aphid_key = None        # (light, wet) the aphid sprites were toned for
         self.aphid_spr = None        # (aphid 3 x 3, honeydew drop 2 x 2)
         self.cl_pos = None           # [(cluster, aphids, frame px x)]
@@ -828,6 +832,8 @@ class Renderer:
             ants_changed = True
         drifting = self.drift.step(w, wx.wind if wx is not None else 0.0, rect)
         spidering = self._spider_step(rect)
+        if self._quarry_step(rect):
+            spidering = True
         if self.card_dirty:
             self.card_dirty = False
             changed = True
@@ -863,6 +869,8 @@ class Renderer:
                 self.rain.draw(target, mix(self.sky.low, SKY["drop"], 0.7))
         if self.drift.items:
             self.drift.draw(target, rect, self.light)
+        if self.quarry_blits:           # under the ants
+            target.blits([(sp, (x - vx, y - vy)) for sp, (x, y) in self.quarry_blits], False)
         if self.blit_list:
             ex, ey = vx + vw, vy + vh
             seen = [(sp, (x - vx, y - vy)) for sp, (x, y) in self.blit_list
@@ -1095,6 +1103,42 @@ class Renderer:
         self.gait_key = key
         return changed
 
+    def _prey_blits(self, kind, x, direction, segments, dead):
+        """The segments of a body with its middle at column x, each on the ground of its own
+        column (and on the snow, a dead one in winter)."""
+        out, surf = [], self.world.surface
+        mid = C.SCALE * x + 1
+        winter = dead and self.season == "winter"
+        for dx, lift, i in segments:
+            s = self.bank.prey_part(kind, i, dead, self.light)
+            px = mid + direction * dx
+            c = max(0, min(C.GRID_W - 1, int(px // C.SCALE)))
+            foot = C.SCALE * int(surf[c]) - (self.snow[c] if winter else 0)
+            out.append((s, (round(px - s.get_width() / 2),
+                            round(foot - s.get_height() - lift))))
+        return out
+
+    def _quarry_step(self, rect):
+        """Work out the living big prey's picture, 8 a real second, only near the view.
+        True when it changed."""
+        q = self.colony.quarry if self.colony is not None else None
+        if q is not None:
+            vx, vw = rect[0], rect[2]
+            x = C.SCALE * q.fx
+            if not vx - QUARRY_MARGIN <= x < vx + vw + QUARRY_MARGIN:
+                q = None
+        key = None
+        if q is not None:
+            t = int(self.mono() * 8) / 8
+            state = "fight" if q.state == "fight" else "crawl"
+            key = (q.kind, t, state, q.x, q.dir, round(q.out, 2), self.light)
+        if key == self.quarry_key:
+            return False
+        self.quarry_key = key
+        self.quarry_blits = [] if key is None else self._prey_blits(
+            q.kind, q.x, q.dir, BPL.parts(q.kind, t, state, q.out), False)
+        return True
+
     def _draw_spider(self, out, vx, vy):
         """Far legs, body, near legs, in view coordinates."""
         g, k = self.gait, C.SPIDER_LOOK
@@ -1256,6 +1300,11 @@ class Renderer:
         self.food_span = (lo, hi)
         for it in col.foods:
             if not lo <= 2 * it["x"] < hi:
+                continue
+            if it["kind"] in C.BIG_PREY:
+                left = it["left"] / C.BIG_PREY[it["kind"]][0]
+                out.extend(self._prey_blits(it["kind"], it["x"], it["dir"],
+                                            BPL.parts(it["kind"], 0.0, "dead", left), True))
                 continue
             s = bank.food_sprite(it, self.light)
             left, top = place_fine(s.get_width(), s.get_height(), it["x"], it["y"], (0, -1))
