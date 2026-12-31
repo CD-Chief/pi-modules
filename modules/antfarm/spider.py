@@ -241,6 +241,35 @@ def _cross(col, s, dt):
         s.dir = 1 if a.x >= s.fx else -1
 
 
+def _flee(col, s):
+    """Driven off: away from the entrance, after turning on the spot."""
+    drop_meal(col, s)
+    s.way = s.dir = 1 if s.fx >= _home(col) else -1
+    s.state, s.prey = "flee", None
+    s.timer = C.SPIDER_TURN_S
+    col.routs += 1
+
+
+def _defence(col, s, dt):
+    """Drop the ants that have left the fight; strike back now and then."""
+    s.foes = [a for a in s.foes if a.task == "attack" and a in col.workers]
+    if s.state in ("leap", "flee") or s.kills >= C.SPIDER_KILLS_MAX:
+        return
+    near = [a for a in s.foes if AL.biting(col, a, s)]
+    if not near:
+        return
+    s.strike -= dt
+    if s.strike > 0:
+        return
+    s.strike = C.SPIDER_STRIKE_S
+    rng = col.spider_rng
+    if rng.random() < C.SPIDER_STRIKE_P:
+        a = rng.choice(near)
+        s.foes.remove(a)
+        col.kill(a, "spider")
+        s.kills += 1
+
+
 def step(col, dt):
     s = col.spider
     if s is None:
@@ -250,7 +279,14 @@ def step(col, dt):
         if col.spider_wait <= 0:
             spawn(col)
         return
-    if s.state == "stalk":
+    _defence(col, s, dt)
+    if s.nerve <= 0 and s.state not in ("leap", "flee"):
+        _flee(col, s)
+    if s.state == "flee":
+        s.timer -= dt
+        if s.timer < 0:
+            s.fx += s.way * C.SPIDER_FLEE_SPEED * min(dt, -s.timer)
+    elif s.state == "stalk":
         _stalk(col, s, dt)
     elif s.state == "leap":
         _leap(col, s, dt)

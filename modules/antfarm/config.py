@@ -636,6 +636,21 @@ ALARM_RUN_S = (6.0, 15.0)
 ALARM_PACE = 1.8
 ALARM_TURN_S = 0.6
 
+# Defence against the spider (phase 16 block 2); every number provisional (overnight).
+ATTACK_P_OLD = 0.6                  # an ant of DIG_AGE_D or more attacks with this chance
+ATTACK_P = 0.25
+ATTACK_MAX = 10
+ATTACK_S = 25.0
+ATTACK_SLOTS = (6, -6, 9, -9, 3, -3, 12, -12, 15, -15)     # columns from the spider
+ATTACK_LEAVE = 20                   # a fleeing spider farther than this is let go
+BITE_REACH = 10                     # columns
+BITE_ROWS = 4
+BITE_NERVE = 0.03                   # per biting ant and sim s
+BITE_FRAME_S = 0.3                  # a biting ant's frame flips this often
+SPIDER_TURN_S = 0.6
+SPIDER_FLEE_SPEED = 16.0            # cells per sim s
+SPIDER_STRIKE_P = 0.25
+
 # Wind (phase 11 block 4); every number provisional (overnight, owner review)
 SWAY_MIN = 0.3                      # wind from which plants sway; under it they draw as today
 SWAY_WIND_STEP = 0.25               # the wind is rounded to this for the sway frames

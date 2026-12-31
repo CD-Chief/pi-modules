@@ -1,11 +1,13 @@
 """The ants' alarm (phase 16 block 2): short lived scent puffs that grow and fade. An ant that
-senses one reacts once: it runs about wildly. No pygame and nothing is saved; decisions draw
+senses one reacts once: it runs about wildly, or
+rushes at the spider and bites it until it flees. No pygame and nothing is saved; decisions draw
 from col.spider_rng, never from col.rng."""
 import math
 
 from . import config as C
 from . import workers as WK
 from .ants import Ant
+from .roles import age_days
 from .seasons import indoors
 
 
@@ -58,8 +60,15 @@ def _react(col, a, sensed):
     a.target = a.stand = None
     a.pause = 0
     puff(col, a.x, a.y, C.ALARM_RELAY * sensed)
+    s, rng = col.spider, col.spider_rng
+    if s is not None and s.state != "flee" and len(s.foes) < C.ATTACK_MAX \
+            and rng.random() < (C.ATTACK_P_OLD if age_days(a) >= C.DIG_AGE_D else C.ATTACK_P):
+        s.foes.append(a)
+        a.task = "attack"
+        a.timer = C.ATTACK_S
+        return
     a.task = "alarm"
-    a.timer = col.spider_rng.uniform(*C.ALARM_RUN_S)
+    a.timer = rng.uniform(*C.ALARM_RUN_S)
 
 
 def step(col, dt):
@@ -95,3 +104,38 @@ def run(a, dt, col):
     if rng.random() < dt / C.ALARM_TURN_S:
         a.heading = (a.heading + rng.choice((1, -1)) * rng.randint(1, 3)) % 8
     Ant.update(a, dt * C.ALARM_PACE, col.world, col.rng)
+
+
+def biting(col, a, s):
+    """Whether attacker a can bite spider s from where it stands."""
+    return (a.task == "attack" and WK.above_ground(col.world, a)
+            and abs(a.x - s.x) <= C.BITE_REACH and abs(a.y - s.y) <= C.BITE_ROWS)
+
+
+def attack(a, dt, col):
+    """Task attack: to its place beside the spider, then face it and bite."""
+    s, world = col.spider, col.world
+    a.timer -= dt
+    if (a.timer <= 0 or s is None or a not in s.foes
+            or (s.state == "flee" and abs(a.x - s.x) > C.ATTACK_LEAVE)):
+        if s is not None and a in s.foes:
+            s.foes.remove(a)
+        WK.go_home(a, col)
+        return
+    if not WK.above_ground(world, a):
+        a.seek(dt, world, col.rng, WK.out_field(col).dist, a.speed * C.ALARM_PACE)
+        return
+    tx = max(0, min(C.GRID_W - 1, s.x + C.ATTACK_SLOTS[s.foes.index(a)]))
+    ty = int(world.surface[tx]) - 1
+    if a.x != tx:
+        if a.walk_to(dt, world, col.rng, tx, ty, a.speed * C.ALARM_PACE) is None and a.x != tx:
+            Ant.update(a, dt, world, col.rng)
+        return
+    a.pause = 0
+    a.dir = a.heading = 0 if s.x >= a.x else 4
+    a.hface = 1 if a.dir == 0 else -1
+    if biting(col, a, s):
+        s.nerve -= C.BITE_NERVE * dt
+        a.frame = int(col.t / C.BITE_FRAME_S) % 2
+    else:
+        a.frame = 0

@@ -121,6 +121,9 @@ def update(a, dt, col):
     elif a.task == "alarm":
         from . import alarm as AL
         AL.run(a, dt, col)
+    elif a.task == "attack":
+        from . import alarm as AL
+        AL.attack(a, dt, col)
     else:
         if a.task == "":
             START[a.role](a, col)

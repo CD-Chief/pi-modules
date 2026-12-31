@@ -5,10 +5,11 @@ from modules.antfarm import alarm as AL
 from modules.antfarm import captions
 from modules.antfarm import config as C
 from modules.antfarm import shelter as SH
+from modules.antfarm import spider as SP
 from modules.antfarm import state
 from modules.antfarm import workers as WK
 
-from test_spider import make, place
+from test_spider import Roll, make, place
 
 
 def outside(n=1, x=300):
@@ -129,4 +130,100 @@ def test_recall_and_caption():
     a.task = "alarm"
     assert captions._step(a, col) == "running in alarm"
     SH.recall(col)
+    assert a.task == "home"
+
+
+def fight(n, x=300, at=None):
+    """A standing spider at x and n ants at their places, attacking."""
+    col, ants = outside(n, x)
+    s = SP.Spider(float(x), 1)
+    s.x, s.y = x, int(col.world.surface[x]) - 1
+    s.state, s.timer, s.look = "stop", 1000.0, 1000.0
+    col.spider = s
+    for i, a in enumerate(ants):
+        place(col, a, x + C.ATTACK_SLOTS[i])
+        a.task, a.timer = "attack", C.ATTACK_S
+        s.foes.append(a)
+    return col, s, ants
+
+
+def tick(col, dt=0.1):
+    SP.step(col, dt)
+    for a in col.workers:
+        if a.task in ("attack", "alarm"):
+            WK.update(a, dt, col)
+
+
+def test_reacting_ants_attack(monkeypatch):
+    monkeypatch.setattr(C, "ATTACK_P", 1.0)
+    monkeypatch.setattr(C, "ATTACK_P_OLD", 1.0)
+    col, ants = outside(14)
+    col.spider = SP.Spider(300.0, 1)
+    AL.puff(col, 300, ants[0].y, 1.0)
+    AL.step(col, C.ALARM_CHECK_S)
+    assert len(col.spider.foes) == C.ATTACK_MAX
+    assert sum(a.task == "attack" for a in ants) == C.ATTACK_MAX
+    assert sum(a.task == "alarm" for a in ants) == 4
+
+
+def test_enough_biters_drive_it_off():
+    col, s, ants = fight(6)
+    s.kills = C.SPIDER_KILLS_MAX
+    s.meal = {"small": False}
+    for _ in range(100):
+        tick(col)
+        if s.state == "flee":
+            break
+    assert s.state == "flee" and col.routs == 1 and s.meal is None
+    assert [i["kind"] for i in col.items] == ["body"]
+    home = WK.entrance_x(col.nest)
+    assert s.way == (1 if s.fx >= home else -1)
+    x0 = s.fx
+    for _ in range(30):
+        tick(col)
+    assert (s.fx - x0) * s.way > 20
+    for _ in range(100):
+        tick(col)
+    assert all(a.task != "attack" for a in ants)
+
+
+def test_one_alone_is_not_enough():
+    col, s, _ = fight(1)
+    s.kills = C.SPIDER_KILLS_MAX
+    for _ in range(200):
+        tick(col)
+    assert s.state == "stop" and s.nerve > 0
+
+
+def test_outer_places_are_out_of_reach():
+    col, s, ants = fight(10)
+    tick(col)
+    reach = [AL.biting(col, a, s) for a in ants]
+    assert reach == [abs(d) <= C.BITE_REACH for d in C.ATTACK_SLOTS]
+    assert len({a.x for a in ants}) == 10
+
+
+def test_strikes_stop_at_the_cap():
+    col, s, ants = fight(5)
+    col.spider_rng = Roll(0.0)
+    s.kills = C.SPIDER_KILLS_MAX - 1
+    for _ in range(400):
+        tick(col, 0.1)
+        s.nerve = 1.0
+    assert s.kills == C.SPIDER_KILLS_MAX and col.deaths_spider == 1
+    assert len([i for i in col.items if i["kind"] == "body"]) == 1
+
+
+def test_no_stale_foes():
+    col, s, ants = fight(3)
+    SH.recall(col)
+    col.workers.remove(ants[0])
+    SP.step(col, 0.1)
+    assert s.foes == []
+
+
+def test_attack_ends_without_a_spider():
+    col, s, (a,) = fight(1)
+    col.spider = None
+    WK.update(a, 0.1, col)
     assert a.task == "home"
