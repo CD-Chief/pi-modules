@@ -220,3 +220,16 @@ def test_nobody_stays_outside_the_frame():
             if f.state in ("air", "mate", "leave") and not 0 <= f.fx < FL.FRAME_W:
                 out[f] = out.get(f, 0.0) + 0.5
     assert out and max(out.values()) <= 3.0
+
+
+def test_the_demo_flies_again_and_leaves_the_year_alone():
+    col = make(workers=5)
+    col.t = 0.0
+    col.day = 0.0
+    FL.demo(col)
+    FL.step(col, 0.5)
+    assert col.flight is not None and col.flight_year == 0
+    fly(col, 0.5)
+    assert col.flight is None and col.flight_wait == C.FLIGHT_DEMO_GAP_S
+    run(col, 11, 0.5)
+    assert col.flights == 2

@@ -45,6 +45,8 @@ def parse_args(argv=None):
                    help="a hunting spider walks past the nest at once (checks)")
     p.add_argument("--beetle", action="store_true",
                    help="a beetle digs into the nest at once, again and again (checks)")
+    p.add_argument("--flight", action="store_true",
+                   help="winged ants fly from the nest at once, again and again (checks)")
     p.add_argument("--hunt", default=None, choices=("caterpillar", "grub", "worm"),
                    help="a big prey of this kind comes at once, again and again (checks)")
     p.add_argument("--trails", action="store_true",
@@ -261,6 +263,7 @@ def main(argv=None):
     settings["spider"] = args.spider
     settings["hunt"] = args.hunt
     settings["beetle"] = args.beetle
+    settings["flight"] = args.flight
     settings["season"] = args.season
     settings["weather_fixed"] = None if args.weather == "sim" else args.weather
     settings["weather_live"] = (args.weather is None and args.ticks is None

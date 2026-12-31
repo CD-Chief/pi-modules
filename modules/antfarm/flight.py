@@ -117,14 +117,14 @@ def room_cells(col):
     """Where a winged ant waits: the floor of the finished room nearest the surface by path
     that is not the queen's or the pantry, else of the founding chamber."""
     w = col.world
-    dist = WK.out_field(col).dist
+    sides = [WK.out_field(col, s).dist for s in (1, -1)]    # the fields the walk uses
     best, near = None, None
     for i in col.finished():
         if i == col.home() or i == col.pantry():
             continue
         cells = [(x, y) for x, y in col.nest.rooms[i - 1]["floor"] if w.walk[y * C.GRID_W + x]]
-        d = min((dist[y * C.GRID_W + x] for x, y in cells if dist[y * C.GRID_W + x] >= 0),
-                default=None)
+        d = min((f[y * C.GRID_W + x] for f in sides for x, y in cells
+                 if f[y * C.GRID_W + x] >= 0), default=None)
         if d is not None and (near is None or d < near):
             best, near = cells, d
     if best is None:

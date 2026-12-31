@@ -233,3 +233,7 @@ Things the owner does by hand.
 ## Phase 16 block 4: device check
 
 - After the first spring days (all ants are indoors in winter), on a copy of the farm: `cp -a /home/pi/farm-data /tmp/dig && python3 main.py --persist --beetle --data-dir /tmp/dig`. The beetle costs ants and brood: never use `--beetle` with `/home/pi/farm-data`. Watch: it walks up, digs, breaks into a room, nurses carry brood down, ants bite it, it backs out nose first and the ants pack the burrow. Are the size, the pace and the losses right? Is the dark body visible against the soil?
+
+## Phase 15 block 1: device check
+
+- After the first spring days (nobody goes out in winter), on a copy of the farm: `cp -a /home/pi/farm-data /tmp/flight && python3 main.py --persist --flight --data-dir /tmp/flight`. Watch: winged ants walk out, queens climb blades, beat their wings and take off, males fly in from the edges, pairs fly together, all leave. Are the size, the pace and the number right? Does the farm stay smooth?

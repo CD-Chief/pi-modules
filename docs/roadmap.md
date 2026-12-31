@@ -276,6 +276,7 @@ Goal: a grown colony raises winged queens and males that fly out on one warm sum
 - Blocks (planned 2026-12-31): 1 the flight day, nothing raised yet; 2 winged brood, raised in spring and waiting in the rooms; 3 mated queens come back as extra queens; 4 they lay, brood and tenders split.
 
 Done when: a grown colony holds a flight in colony summer, some queens come back and lay; the lifecycle and soak checks pass.
+- Block 1 (the flight day) is built on `dev` (2026-12-31).
 
 ## Phase 16: Threats, alarm and defence
 

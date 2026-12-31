@@ -120,6 +120,7 @@ Provisional (overnight), in `docs/owner-review.md`:
 - 5 to 8 queens, 10 to 16 males and 12 to 18 guests, once a year from 50 workers.
 - A queen takes off 50 to 110 px up a blade, not from the tip.
 - Our queens pair only with males from elsewhere.
+- Build: a chosen male flies 1.5 times as fast as his own speed until he reaches her.
 
 ## Next blocks
 
@@ -133,13 +134,13 @@ Provisional (overnight), in `docs/owner-review.md`:
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-15-block-1.md
+/review-block docs/plans/phase-15-block-1.md
 ```
 
-Or in the terminal (build, review and fixes):
+Or in the terminal (review and fixes):
 
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-15-block-1.md

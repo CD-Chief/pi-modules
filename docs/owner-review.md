@@ -1201,3 +1201,7 @@ Demo: `docs/design/phase-15-winged.gif` (the look you approved on 2026-12-26; st
 3. **How many, how often.** Chose 5 to 8 queens and 10 to 16 males of ours, 12 to 18 males from elsewhere, once a colony year (about 3.7 real days) from 50 workers. Options: fewer, or several flights a summer. Depends: `FLIGHT_QUEENS`, `FLIGHT_MALES`, `FLIGHT_GUESTS`, `FLIGHT_MIN_WORKERS`. Change later: constants, but several flights a summer need a change to `flight_year`.
 4. **Where a queen takes off.** Options: the tip of the blade as in the demo, or part of the way up. Chose 50 to 110 px up: the real blades are up to 260 px, a climb of about 43 s to the tip. Depends: `FLIGHT_PERCH`. Change later: constant.
 5. **Who pairs with whom.** Options: any male, or only males from elsewhere. Chose only those from elsewhere, as you described it; our own males fly off. Depends: `flight.py`. Change later: small.
+
+## Build phase 15 block 1, docs/plans/phase-15-block-1.md, 2026-12-31
+
+1. **How a male reaches a queen.** Options: fly at his own speed (24 to 34 px a sim s, sometimes slower than her, so some pairs never meet) or faster while he chases. Chose 1.5 times as fast. Depends: `CHASE` in `modules/antfarm/flight.py`. Change later: one number. Demo: none; see `--flight`.

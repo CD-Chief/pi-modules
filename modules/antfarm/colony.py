@@ -1584,7 +1584,8 @@ class Colony:
                 "biters": 0 if self.quarry is None else len(self.quarry.foes),
                 "beetles": self.beetles, "beetle": 0 if self.intruder is None else 1,
                 "burrow": 0 if self.nest is None or self.nest.burrow() is None else 1,
-                "beetle_ate": self.beetle_ate, "rescued": self.rescued}
+                "beetle_ate": self.beetle_ate, "rescued": self.rescued,
+                "flights": self.flights, "flyers": len(self.flyers), "mated": self.mated}
 
     def creature_stats(self):
         return {"creatures": self.creatures, "creature": self.creature.kind if self.creature else "",

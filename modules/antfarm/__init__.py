@@ -10,6 +10,7 @@ from modules.base import Module
 from runner import openmeteo, savefile, sun
 
 from . import config as C
+from . import flight as FL
 from . import food as FD
 from . import palette
 from . import traits as TR
@@ -120,6 +121,8 @@ class AntFarm(Module):
                     BP.demo(self.colony, self.settings["hunt"])
                 if self.settings.get("beetle"):
                     IN.demo(self.colony)
+                if self.settings.get("flight"):
+                    FL.demo(self.colony)
                 name = "save" if src == "save" else "save.prev"
                 print(f"resumed from {name}, sim time {self.sim_time:.0f} s")
                 self._realign_clock()
@@ -159,6 +162,8 @@ class AntFarm(Module):
             BP.demo(self.colony, self.settings["hunt"])
         if self.settings.get("beetle"):
             IN.demo(self.colony)
+        if self.settings.get("flight"):
+            FL.demo(self.colony)
         self.rng = self.colony.rng
         self.end_left = 0.0
         self.summary = None
@@ -428,6 +433,9 @@ class AntFarm(Module):
             "deaths_hunger": c.get("deaths_hunger", 0),
             "deaths_spider": c.get("deaths_spider", 0),
             "deaths_beetle": c.get("deaths_beetle", 0),
+            "flights": c.get("flights", 0),
+            "flyers": c.get("flyers", 0),
+            "mated": c.get("mated", 0),
             "raids": c.get("raids", 0),
             "routs": c.get("routs", 0),
             "defenders": c.get("defenders", 0),

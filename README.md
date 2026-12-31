@@ -20,6 +20,7 @@ python3 tools/hunts.py data/antfarm/save.json --kind grub             # big prey
 python3 main.py --hunt caterpillar --new-world --data-dir /tmp/hunt    # that prey comes again and again (check)
 python3 tools/digins.py data/antfarm/save.json --visits 2              # beetle visits on a copy of a save, never written
 python3 main.py --persist --beetle --data-dir /tmp/dig                 # a beetle digs in again and again (check, on a copy)
+python3 main.py --persist --flight --data-dir /tmp/flight             # winged ants fly again and again (check, on a copy)
 ```
 
 From a desktop session on the Pi, fullscreen needs:
