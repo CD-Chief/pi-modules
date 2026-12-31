@@ -298,6 +298,7 @@ def fall(col, h):
             _drop(w, h, i)
     mark(col, h)
     loose = _loose(col, h)
+    col.worm_left[id(h)] = bool(loose)
     if not loose:
         return False
     far, i = max(loose)
@@ -339,6 +340,7 @@ def init(col):
     col.worm_acc = 1.0              # sim s since the last try for a route
     col.worm_kind = None            # True a visit, False past, None not chosen
     col.worm_demo = False
+    col.worm_left = {}              # id of an opened tunnel: still to fall, as last worked out
     col.worms = 0
 
 
@@ -360,7 +362,18 @@ def allowed(col):
     if indoors(col) or col.rain_plug or col.intruder is not None or col.nest.burrow() is not None \
             or col.flood is not None or col.flight is not None or col.worm is not None:
         return False
-    return not any(falling(col, h) for h in tunnels(col))
+    return not any(_still(col, h) for h in tunnels(col))
+
+
+def _still(col, h):
+    """falling(), without walking an opened tunnel every tick: worked out once, then by
+    fall."""
+    if not h["open"]:
+        return bool(h["cells"])
+    left = col.worm_left.get(id(h))
+    if left is None:
+        left = col.worm_left[id(h)] = falling(col, h)
+    return left
 
 
 def _come(col, dt):
@@ -468,15 +481,24 @@ def _age(col, dt):
             continue
         was = h["t"]
         h["t"] = was + dt
+        # opened tunnels fall some cells at once (each time builds new nav fields); a
+        # finished stump is only looked at now and then
+        n = C.WORM_FALL_N if h["open"] else 1
+        every = n * C.WORM_FALL_S
+        if h["open"] and col.worm_left.get(id(h)) is False:
+            every = C.WORM_CHECK_S
         if h["t"] >= stand and (was < stand
-                                or int((h["t"] - stand) / C.WORM_FALL_S)
-                                > int((was - stand) / C.WORM_FALL_S)):
+                                or int((h["t"] - stand) / every)
+                                > int((was - stand) / every)):
             if col.nest is not None:
-                fall(col, h)
+                for _ in range(n):
+                    if not fall(col, h):
+                        break
         empty = empty or not h["cells"]
     if empty and not w.breaches and not any(a.task == "explore" for a in col.workers):
         for i in range(len(w.hollows)):
             col.nav.cache.pop(("hollow", i), None)
+        col.worm_left.clear()       # keyed by id
         w.hollows[:] = [h for h in w.hollows if h["cells"] or h["kind"] != "worm" or h is live]
 
 

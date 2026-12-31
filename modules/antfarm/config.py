@@ -932,4 +932,6 @@ WORM_VISIT_P, WORM_KEPT = 0.5, 3      # aims at the nest; most stumps it may lea
 WORM_LEN = 20                         # cells
 WORM_DIG, WORM_BITE_S, WORM_BACK = 0.4, 2.0, 1.0  # cells a sim s, bite, cells a sim s back
 WORM_STAND_S, WORM_FALL_S, WORM_KEEP = 3600.0, 4.0, 30
+WORM_FALL_N = 4                           # cells at once of an opened tunnel
+WORM_CHECK_S = 60.0                       # sim s between looks at a finished stump
 WORM_DEMO_GAP_S, WORM_DEMO_STAND_S = 30.0, 60.0

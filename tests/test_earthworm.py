@@ -247,8 +247,47 @@ def test_each_reason_against():
     assert not EW.allowed(col)
     EW.demo(col)
     assert EW.allowed(col)
+    col.winter = True
+    assert not EW.allowed(col)
+    col.winter = False
+    col.nest.spurs.append({"cells": [], "done": False, "room": 0, "beetle": True})
+    assert not EW.allowed(col)
+    col.nest.spurs.pop()
+    col.ended = lambda: True
+    assert not EW.allowed(col)
+    del col.ended
+    assert EW.allowed(col)
     col.world.hollows.append(dict(EW.new_tunnel(), cells=[(1, 1)], at=[0]))
     assert not EW.allowed(col)
+
+
+def test_a_finished_stump_is_not_walked_every_tick(monkeypatch):
+    col = nest()
+    col.world.worms = True
+    r, h = open_tunnel(col)
+    while EW.fall(col, h):
+        pass
+    h["t"] = C.WORM_STAND_S
+    col.worm_left.clear()           # as after a load
+    calls = []
+    real = EW._loose
+    monkeypatch.setattr(EW, "_loose", lambda *a: calls.append(1) or real(*a))
+    col.worm_wait = 1e9
+    run(col, 600, 0.1)
+    assert len(calls) <= 2 + 600 / C.WORM_CHECK_S
+    assert col.worm_wait < 1e9 - 500        # the wait runs beside a finished stump
+
+
+def test_the_wait_starts_when_the_last_cell_has_fallen():
+    col = nest()
+    col.world.worms = True
+    r, h = open_tunnel(col)
+    h["t"] = C.WORM_STAND_S
+    col.worm_wait = 1e9
+    run(col, 10, 1.0)
+    assert col.worm_wait == 1e9
+    run(col, len(h["cells"]) * C.WORM_FALL_S + 100, 1.0)
+    assert not EW.falling(col, h) and col.worm_wait < 1e9
 
 
 def test_the_present_farm_never_gets_one():
