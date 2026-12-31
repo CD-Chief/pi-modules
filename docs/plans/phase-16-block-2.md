@@ -124,6 +124,7 @@ Provisional (overnight), in `docs/owner-review.md`:
 - No larger workers; older ones are braver.
 - The spider is driven off, never killed, in this block.
 - Brood carried deeper moves to block 4.
+- Build: a given up stalk leaves that ant alone for the visit; front and rear legs exchange footholds on a turn (provisional, overnight).
 
 ## Next blocks
 
@@ -131,19 +132,19 @@ Provisional (overnight), in `docs/owner-review.md`:
 
 ## Next steps
 
-Build this block:
+Review this block:
 
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-16-block-2.md
+/review-block docs/plans/phase-16-block-2.md
 ```
 
-Or build, review and fix in one run, in the terminal:
+Or review and fix in one run, in the terminal:
 
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-16-block-2.md

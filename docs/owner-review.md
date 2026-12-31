@@ -1094,3 +1094,8 @@ Demo: `docs/design/phase-16-block-2.gif` (one raid, the alarm shown in three way
 5. **Brood carried deeper.** The roadmap lists it under alarm. Options: now, or with the beetle that digs in. Chose block 4: a spider on the surface never reaches the brood. Depends: nothing yet. Change later: small.
 
 Good to know: in one lab test wolf spiders almost never attacked *Lasius niger*, so a spider that hunts them is a liberty for the display.
+
+## Phase 16 block 2 build (docs/plans/phase-16-block-2.md), 2026-12-31
+
+1. **What happens after a stalk that gives up?** The plan does not say. Options: try the same ant again at once, or leave it for this visit. Chose: leave it (`tried_prey`) and wait `SPIDER_REST_S` before looking again, so a spider cannot stalk one ant for ever. Depends: `modules/antfarm/spider.py`. Change later: small.
+2. **A turning spider stretched a leg past the plan's limit (1.17 times its length).** Options: allow it, turn slowly, or let front and rear legs exchange footholds. Chose the exchange: nothing moves on screen and every leg stays within 1.15. Depends: `modules/antfarm/gait.py`. Change later: small.

@@ -15,6 +15,7 @@ python3 main.py --speed 100          # sim runs 100x faster
 SDL_VIDEODRIVER=dummy python3 main.py --ticks 100000 --speed 1000   # headless fast-forward
 SDL_VIDEODRIVER=dummy python3 main.py --seed 42 --screenshot .screenshots/terrain.png
 python3 tools/stats.py data/antfarm/stats.jsonl                     # summary of tuning data
+python3 tools/raids.py data/antfarm/save.json                       # spider raids on a copy of a save, never written
 ```
 
 From a desktop session on the Pi, fullscreen needs:

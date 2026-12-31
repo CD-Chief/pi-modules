@@ -282,6 +282,7 @@ Goal: rare attacks, panic and defence.
 - Attackers with different behaviour: a hunting spider on the surface, a ground beetle digging in. No rival colonies (owner, 2026-12-25).
 - Alarm pheromone released when an ant is attacked; it spreads and fades fast. Ants that sense it switch to alarm mode: fast erratic running, some rush to the attacker, nurses carry brood deeper.
 - Fights and losses; bodies go to the midden.
+- Built 2026-12-31: block 1 (the spider walks), block 2 (hunting, alarm, defence, bodies; brood carried deeper moved to block 4).
 - Larger workers for defence: Lasius niger has no true majors (workers vary only a little in size), so this comes with the species switch or as a slightly larger worker class. Owner decision at planning.
 
 - Owner, 2026-12-30:
