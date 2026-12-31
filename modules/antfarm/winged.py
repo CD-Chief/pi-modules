@@ -1,7 +1,16 @@
 """Winged brood (phase 15 block 2): in spring a grown colony raises some larvae into winged
-queens and males. No pygame. Choosing draws no random number. Cells are x, y."""
+queens and males. They come out of their cocoons and wait in the rooms, fed by nestmates or
+from the store, until a flight takes them or autumn leaves them unfed. No pygame. Choosing
+draws no random number. Cells are x, y."""
+import random
+
+from . import brood as B
 from . import config as C
+from . import flight as FL
 from . import seasons as SE
+from . import workers as WK
+from .ants import Ant
+from .nest import fall
 
 
 def init(col):
@@ -57,10 +66,133 @@ def choose(col):
     return True
 
 
+def fed(col):
+    """Whether winged ants are fed: in spring and summer while a born worker lives."""
+    return SE.at(col.t)[0] in ("spring", "summer") and _born(col) > 0
+
+
+def pick_room(col, ant=None):
+    """The finished room (not the queen's or the pantry) with the fewest winged ants for its
+    floor, ties the lowest index; none: 0, the founding chamber."""
+    skip = (col.home(), col.pantry())
+    best, load = 0, None
+    for i in sorted(col.finished()):
+        if i in skip:
+            continue
+        n = sum(1 for a in col.winged if a is not ant and a.room == i)
+        v = n / max(1, len(col.nest.rooms[i - 1]["floor"]))
+        if load is None or v < load:
+            best, load = i, v
+    return best
+
+
+def _go(col, a):
+    a.task = "home"
+    a.room = pick_room(col, a)
+
+
+def emerge(col, b):
+    """A winged pupa came out: an ant waiting in the nest, no worker."""
+    i = B.pile_of(b, col.nest)
+    cells = col.pile_stand(i) or [(col.queen.x, col.queen.y, 0)]
+    x, y, _ = col.rng.choice(cells)
+    a = FL.Flyer(b["caste"], x, y, col.rng, col.world)
+    a.raised = True
+    a.state = "wait"
+    a.role = "winged"
+    a.age = 0.0
+    _go(col, a)
+    col.winged.append(a)
+    col.winged_out += 1
+    if col.events.t - col.hatch_cam_t >= C.HATCH_CAM_S:
+        col.hatch_cam_t = col.events.t
+        col.events.emit("hatch", x, y, a)
+    col.add_refuse("case", x, y, False)
+
+
+def _starve(col, a):
+    w = col.world
+    col.winged.remove(a)
+    x, y = fall(w, a.x, a.y)
+    col.add_refuse("body", x, y, y < w.surface[x], dir=0 if a.hface > 0 else 4, small=False)
+    col.winged_lost += 1
+
+
+def _wait(col, a, dt, meals):
+    """One waiting ant's update. True when anything drawn changed."""
+    before = WK._snap(a)
+    WK.hunger_step(a, dt * col.pace)
+    if a.share_t > 0:       # in a share: stand still, head to head, until it ends
+        a.share_t -= dt
+        if a.share_t <= 0:
+            a.share_t = 0.0
+            a.share_food = False
+        return WK._snap(a) != before
+    if col.nest is None:
+        return False
+    if meals and a.hunger >= C.EAT_AT and col.food > C.FOOD_SPARE:
+        WK.eat(a, col)
+    if WK._go_rest(a, dt, col):
+        if col.rng.random() < C.WINGED_ROAM_P:
+            _go(col, a)
+        else:
+            a.timer = col.rng.uniform(*C.IDLE_S)
+    return WK._snap(a) != before
+
+
 def step(col, dt):
     """One update. True when something drawn changed."""
     col.winged_acc += dt
     if col.winged_acc >= C.WINGED_CHECK_S:
         col.winged_acc %= C.WINGED_CHECK_S
         choose(col)
-    return False
+    if not col.winged:
+        return False
+    meals = fed(col)
+    changed = False
+    for a in list(col.winged):
+        if _wait(col, a, dt, meals):
+            changed = True
+        if a.hunger >= 1.0:
+            _starve(col, a)
+            changed = True
+    return changed
+
+
+_SLOTS = list(Ant.__slots__)
+
+
+def to_dict(a):
+    """A winged ant as plain data: the Ant slots and its sex, no flight field."""
+    d = {"sex": a.sex}
+    for name in _SLOTS:
+        v = getattr(a, name)
+        d[name] = list(v) if isinstance(v, (list, tuple)) else \
+            dict(v) if isinstance(v, dict) else v
+    return d
+
+
+def from_dict(d):
+    """A waiting ant from to_dict."""
+    a = FL.Flyer(d["sex"], d["x"], d["y"], random.Random(0))
+    for name in _SLOTS:
+        if name not in d:
+            continue
+        v = d[name]
+        if name in ("normal", "prev_n", "target", "stand") and v is not None:
+            v = tuple(v)
+        elif name == "hist":
+            v = list(v)
+        setattr(a, name, v)
+    a.raised = True
+    a.state = "wait"
+    return a
+
+
+def saved(col):
+    """What the save keeps: the waiting ants, and those of a flight still in the nest,
+    written as waiting."""
+    out = [to_dict(a) for a in col.winged]
+    out.extend(dict(to_dict(f), task="home") for f in col.flyers
+               if f.raised and f.state == "out")
+    return out

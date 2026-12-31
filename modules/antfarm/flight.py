@@ -23,7 +23,7 @@ STEM_GAP_PX = 30.0      # a queen waits at the foot while another is this low on
 
 class Flyer(Ant):
     __slots__ = ("sex", "own", "state", "fx", "fy", "goal", "mate", "air_t", "wait", "beat",
-                 "side_x")
+                 "side_x", "raised")
 
     def __init__(self, sex, x, y, rng, world=None, own=True):
         queen = sex == "queen"
@@ -31,6 +31,7 @@ class Flyer(Ant):
                          C.QUEEN_SPEED if queen else C.WORKER_SPEED, rng, world)
         self.sex = sex
         self.own = own
+        self.raised = False     # raised from the colony's brood (winged.py)
         self.state = "out"
         self.fx, self.fy = 2.0 * x + 1, 2.0 * y + 2
         self.goal = (self.fx, self.fy)

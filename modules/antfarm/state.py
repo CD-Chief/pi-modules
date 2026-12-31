@@ -198,7 +198,7 @@ def colony_to_dict(c):
             "food_dropped": c.food_dropped,
             "shelter": c.shelter, "shelter_t": c.shelter_t, "brave": c.brave,
             "flight_year": c.flight_year,
-            "winged_year": c.winged_year, "winged_set": c.winged_set, "winged_t": c.winged_t,
+            "winged": WG.saved(c), "winged_year": c.winged_year, "winged_set": c.winged_set, "winged_t": c.winged_t,
             "winged_out": c.winged_out, "winged_lost": c.winged_lost,
             "rain_plug": c.rain_plug, "plug_hold": c.plug_hold, "plugs": c.plugs,
             "shelters": c.shelters,
@@ -250,6 +250,7 @@ def colony_from_dict(d, world):
     WG.init(c)
     for k in ("winged_year", "winged_set", "winged_t", "winged_out", "winged_lost"):
         setattr(c, k, d.get(k, getattr(c, k)))
+    c.winged = [WG.from_dict(a) for a in d.get("winged", [])]
     if c.nest is not None and c.nest.burrow() is not None:
         c.nest.burrow()["fill"] = True      # its beetle is gone
     AL.init(c)

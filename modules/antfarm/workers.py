@@ -281,7 +281,7 @@ def _off_heap(col, i, cells):
 def _places(a, col):
     """The cells other resting and working ants take."""
     out = []
-    for b in col.workers:
+    for b in [*col.workers, *getattr(col, "winged", ())]:
         if b is a:
             continue
         if b.task == "settle":

@@ -681,6 +681,9 @@ class Colony:
         """Turn pupae that came out into workers on the pile stand cells (small when laid
         while sealed). Every pupa becomes a worker."""
         for b in out:
+            if "caste" in b:
+                WG.emerge(self, b)
+                continue
             i = B.pile_of(b, self.nest)
             cells = self.pile_stand(i) or [(self.queen.x, self.queen.y, 0)]
             away = 4 if B.pile_floor(self.nest, i)[1] > 0 else 0
@@ -1417,7 +1420,8 @@ class Colony:
         """Move ants and items out of solid cells, one row up at a time."""
         w = self.world
         changed = False
-        for a in [self.queen] + self.workers + [f for f in self.flyers if f.state in FL.ON_FOOT]:
+        walkers = [f for f in self.flyers if f.state in FL.ON_FOOT] + self.winged
+        for a in [self.queen] + self.workers + walkers:
             if w.is_solid(a.x, a.y):
                 while a.y > 0 and w.is_solid(a.x, a.y):
                     a.y -= 1
@@ -1435,9 +1439,9 @@ class Colony:
     # The end of a colony
 
     def ended(self):
-        """Nothing is alive: the queen is dead and no born worker, brood item or carried
-        pupa is left (brood left alone rots or starves by itself)."""
-        return (self.queen.phase == "dead" and not self.brood
+        """Nothing is alive: the queen is dead and no born worker, brood item, waiting winged
+        ant or carried pupa is left (brood left alone rots or starves by itself)."""
+        return (self.queen.phase == "dead" and not self.brood and not self.winged
                 and not any(a.role != "test" or a.held is not None for a in self.workers))
 
     def summary(self):

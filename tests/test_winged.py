@@ -174,3 +174,109 @@ def test_round_trip_and_old_save():
         del d[k]
     old = state.colony_from_dict(d, col.world)
     assert old.winged_set == old.winged_year == old.winged_out == 0 and old.winged == []
+
+
+def add_room(col, shape=None):
+    """A finished room: a short hand-dug floor beside the founding chamber."""
+    n = col.nest
+    y = max(c[1] for c in n.floor) + 6 + 6 * len(n.rooms)
+    x = n.floor[0][0]
+    floor = [(x + i, y) for i in range(6)]
+    for c in floor:
+        col.world.dig(*c)
+    r = {"cells": floor, "floor": floor, "done": True, "side": 1}
+    if shape:
+        r["shape"] = shape
+    n.rooms.append(r)
+    return len(n.rooms)
+
+
+def come_out(col, *castes):
+    col.hatch([{"stage": "pupa", "age": 0.0, "caste": c, "pile": 0} for c in castes])
+    return col.winged
+
+
+def step(col, seconds, dt=0.5):
+    for _ in range(int(seconds / dt)):
+        WG.step(col, dt)
+
+
+def test_a_winged_pupa_gives_a_waiting_ant():
+    col = make(workers=5)
+    before = len(col.workers), col.born
+    a, = come_out(col, "queen")
+    assert (len(col.workers), col.born) == before
+    assert a.kind == "gyne" and a.raised and a.state == "wait" and a.role == "winged"
+    assert col.winged_out == 1 and col.items[-1]["kind"] == "case"
+
+
+def test_they_spread_and_leave_out_home_and_pantry():
+    col = make(workers=5)
+    one, two = add_room(col), add_room(col)
+    pan = add_room(col, "pantry")
+    assert col.pantry() == pan and col.home() == 0
+    come_out(col, *["male"] * 6)
+    rooms = [a.room for a in col.winged]
+    assert rooms.count(one) == rooms.count(two) == 3
+
+
+def test_a_nestmate_feeds_one():
+    from modules.antfarm import share as SR
+    col = make(workers=1)
+    a, = come_out(col, "male")
+    d = col.workers[0]
+    d.x, d.y, d.crop, d.hunger, d.role = a.x, a.y, 1.0, 0.0, "idle"
+    a.hunger = 0.8
+    used = col.food_used
+    assert SR.step(col, C.SHARE_CHECK_S)
+    assert a.hunger < 0.8 and a.crop == 0 and a.share_t > 0
+    assert col.food_used - used == pytest.approx(0.8 * C.MEAL_FOOD - a.hunger * C.MEAL_FOOD)
+
+
+@pytest.mark.parametrize("store,eats", [(1.0, True), (C.FOOD_SPARE, False)])
+def test_one_eats_from_the_store(store, eats):
+    col = make(workers=5)
+    a, = come_out(col, "male")
+    a.hunger, col.food = C.EAT_AT + 0.1, store
+    used = col.food_used
+    WG.step(col, 0.5)
+    assert (a.hunger < C.EAT_AT) == eats
+    assert store - col.food == pytest.approx(col.food_used - used)
+    assert (col.food < store) == eats
+
+
+def test_in_autumn_they_starve_and_leave_bodies():
+    col = make(workers=5)
+    come_out(col, "queen", "male")
+    col.t += 100 * DAY
+    while SE.at(col.t)[0] != "autumn":
+        col.t += DAY
+    assert not WG.fed(col)
+    step(col, C.STARVE_D * C.LIFE_DAY_BASE + 300, 100.0)
+    assert col.winged == [] and col.winged_lost == 2
+    assert sum(1 for it in col.items if it["kind"] == "body") == 2
+
+
+def test_a_saved_colony_stays_the_same():
+    col = make(workers=60)
+    add_room(col)
+    come_out(col, "queen", "male", "male")
+    for _ in range(100):
+        col.update(0.1)
+    d = json.loads(json.dumps(state.snapshot(col.world, col, 0.0)))
+    _, got, _ = state.restore(d)
+    assert [a.sex for a in got.winged] == ["queen", "male", "male"]
+    for _ in range(600):
+        col.update(0.1)
+        got.update(0.1)
+    key = lambda c: [(a.x, a.y, a.task, a.room, a.hunger) for a in c.winged + c.workers]
+    assert key(got) == key(col)
+
+
+def test_only_waiting_ants_is_not_the_end():
+    col = make(workers=0)
+    come_out(col, "male")
+    col.queen.phase = "dead"
+    assert not col.ended()
+    step(col, C.STARVE_D * C.LIFE_DAY_BASE + 300, 100.0)
+    assert col.ended()
