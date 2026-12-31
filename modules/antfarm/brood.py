@@ -528,7 +528,8 @@ def _layout_one(brood, nest, i, pantry):
     lo_c = cmin
     if i == 0 and not pantry:       # the store heap lies at the near end of the founding chamber
         span = C.STORE_IN + C.STORE_ROWS[0] * C.STORE_STEP + 2
-        if len(surf) - span >= 10:
+        # keep clear of the store only while the widest item still fits beside it
+        if len(surf) - span >= max([10] + [sprite_size(b)[0] for b in brood]):
             lo_c = cmin + span
             for c in [c for c in surf if c < lo_c]:
                 del surf[c], fl[c]

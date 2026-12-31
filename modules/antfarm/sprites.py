@@ -328,8 +328,24 @@ G G k G G
 . G G k k G .
 G G k k G G g
 . g G G G g .
+""", """
+. . . G G G G . . . .
+. G G G k k G G G . .
+G G G k k k k G G G g
+G G G G k k G G G G g
+. g G G G G G G G g .
+. . g g . . . g g . .
 """,
 )
+# A winged queen's cocoon (phase 15 block 2, sheet option A), clearly bigger than a worker's.
+QUEEN_COCOON_FINE_TEXT = """
+. . . C C C C C C C . . . .
+. C C h h h C C C C C C . .
+C C C C C C C C C C C C C M
+c C C C C C C C C C C C C M
+. c c C C C C C C C C c c .
+. . . c c c c c c c c . . .
+"""
 
 # Six cocoon shapes (phase 11 block 8): 0 today's, 1 plump, 2 long, 3 young (no dark tip),
 # 4 tilted up, 5 tilted down. h light silk.
@@ -390,6 +406,14 @@ G . G G G . .
 G G G k k G .
 G G k k G G g
 . g G G G g .
+""", """
+. . . . . . . . . . .
+. G G G G G G . . . .
+G G G G k k G G G . .
+G G G k k k k G G G g
+. G G G k k G G G G g
+. g G G G G G G G g .
+. . g g . . . g g . .
 """,
 )
 
@@ -1140,7 +1164,7 @@ class SpriteBank:
             for k, g in list(grids.items()):
                 if k != "egg":
                     row[(k[0], k[1], True)] = to_surface(flip_x(g), lc)
-            for i in range(3):
+            for i in range(len(LARVA_FINE_TEXT)):
                 row[("larva", i, False)] = row[("larva", i)]
                 row[("larva_up", i, False)] = row[("larva_up", i)]
             for si, t in enumerate(COCOON_FINE_TEXT):
@@ -1153,6 +1177,14 @@ class SpriteBank:
                               "h": mix(base, (255, 250, 235), 0.35), "M": br["meconium"]}
                         row[("pupa", si, fl, ti)] = to_surface(
                             gg, {k: dim(v, d) for k, v in cc.items()})
+            queen = parse(QUEEN_COCOON_FINE_TEXT)
+            for fl in (False, True):
+                for ti, tone in enumerate(C.COCOON_TONES):
+                    base = mix(br["cocoon"], br["cocoon_shade"], tone)
+                    cc = {"C": base, "c": mix(br["cocoon_shade"], (120, 95, 65), tone * 0.5),
+                          "h": mix(base, (255, 250, 235), 0.35), "M": br["meconium"]}
+                    row[("pupa_queen", fl, ti)] = to_surface(
+                        flip_x(queen) if fl else queen, {k: dim(v, d) for k, v in cc.items()})
             self.brood.append(row)
         # The cocoon an emerging callow leaves, at full light (the case is refuse["case"]).
         self.emerge_cocoon = to_surface(parse(COCOON_FINE_TEXT0), bc)
@@ -1253,6 +1285,8 @@ class SpriteBank:
         if st == "larva":
             return ("larva_up" if up else "larva", larva_size(item), bool(item.get("flip", False)))
         if st == "pupa":
+            if item.get("caste") == "queen":
+                return ("pupa_queen", bool(item.get("flip", False)), item.get("tone", 0))
             return ("pupa", item.get("shape", 0), bool(item.get("flip", False)),
                     item.get("tone", 0))
         return st

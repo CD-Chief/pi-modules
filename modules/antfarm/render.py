@@ -204,7 +204,11 @@ def draw_rank(a):
     if a.kind == "queen":
         return 4
     if a.kind in WINGED_KINDS:
-        return 3
+        if a.state != "wait":
+            return 3
+        if a.share_t > 0:
+            return 2
+        return 0 if a.task in ("rest", "settle") else 1
     if a.share_t > 0 or a.carrying is not None or a.task in ("feed", "prey", "court", "queen"):
         return 2
     return 0 if a.task in ("rest", "settle") else 1
@@ -1445,7 +1449,8 @@ class Renderer:
                                      (left, top - 1))
         if self.clusters:
             self._aphid_blits(out, lo, hi, col)
-        ants = sorted(col.workers, key=draw_rank)    # a copy: the list order steers the sim
+        # a copy: the list order steers the sim
+        ants = sorted([*col.workers, *col.winged], key=draw_rank)
         if col.flyers:              # the others are drawn by _flight_step
             ants.extend(f for f in col.flyers if f.state in ("out", "go", "climb"))
             ants.sort(key=draw_rank)
