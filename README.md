@@ -16,6 +16,8 @@ SDL_VIDEODRIVER=dummy python3 main.py --ticks 100000 --speed 1000   # headless f
 SDL_VIDEODRIVER=dummy python3 main.py --seed 42 --screenshot .screenshots/terrain.png
 python3 tools/stats.py data/antfarm/stats.jsonl                     # summary of tuning data
 python3 tools/raids.py data/antfarm/save.json                       # spider raids on a copy of a save, never written
+python3 tools/hunts.py data/antfarm/save.json --kind grub             # big prey hunts, same rules
+python3 main.py --hunt caterpillar --new-world --data-dir /tmp/hunt    # that prey comes again and again (check)
 ```
 
 From a desktop session on the Pi, fullscreen needs:

@@ -224,3 +224,8 @@ Things the owner does by hand.
 ## Phase 16 block 2: device check
 
 - `--spider` now costs ants: never use it with `/home/pi/farm-data`. A new world has too few ants, so use a copy of the farm: `cp -a /home/pi/farm-data /tmp/raid && python3 main.py --persist --spider --data-dir /tmp/raid`. In winter all ants are indoors, so do it after the first spring days. Watch: the stalk and leap, ants running and rushing the spider, the spider fleeing, a cleaner carrying a body away. Are the losses and the pace of a visit right?
+
+## Phase 16 block 3: device check
+
+- Use a copy of the farm, after the first spring days (all ants are indoors in winter): `cp -a /home/pi/farm-data /tmp/hunt && python3 main.py --persist --hunt caterpillar --data-dir /tmp/hunt` (also `grub`, `worm`). Watch: the body crawls, ants grab it, some are thrown off, one runs home for help, it dies and gets shorter as it is carried home. Are the size, the speed and the pace right?
+- Files: `modules/antfarm/bigprey.py`, `bigprey_look.py`, `render.py`.

@@ -130,6 +130,8 @@ Provisional (overnight), in `docs/owner-review.md`:
 - One prey every 1.5 to 3 hours, from 25 workers, none in winter.
 - It throws ants off and never kills one.
 - The spider still cannot be killed.
+- Build: `BIG_NEAR` is the closest a new prey comes to the entrance.
+- Build: the hunt check's 80 percent loads rule fails in 3 of 6 (all 6 killed); constants unchanged.
 
 ## Next blocks
 
@@ -137,19 +139,19 @@ Provisional (overnight), in `docs/owner-review.md`:
 
 ## Next steps
 
-Build this block:
+Review this block:
 
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-16-block-3.md
+/review-block docs/plans/phase-16-block-3.md
 ```
 
-Or build, review and fix it in one run, in the terminal:
+Or review and fix it in one run, in the terminal:
 
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-16-block-3.md -OpusEffort medium
