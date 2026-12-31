@@ -73,6 +73,8 @@ def _step(a, col):
         return "carrying honeydew down" if a.carrying == "crop" else "climbing back down"
     if task == "prey":
         return "feeding prey to the larvae" if a.share_food else "taking prey to the larvae"
+    if task == "attack" and col.spider is None and col.intruder is not None:
+        return "attacking the beetle"
     return PLAIN.get(task)
 
 

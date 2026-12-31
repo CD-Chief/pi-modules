@@ -426,6 +426,7 @@ class AntFarm(Module):
             "deaths_age": c.get("deaths_age", 0),
             "deaths_hunger": c.get("deaths_hunger", 0),
             "deaths_spider": c.get("deaths_spider", 0),
+            "deaths_beetle": c.get("deaths_beetle", 0),
             "raids": c.get("raids", 0),
             "routs": c.get("routs", 0),
             "defenders": c.get("defenders", 0),

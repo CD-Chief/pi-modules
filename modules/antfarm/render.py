@@ -159,6 +159,8 @@ def card_lines(summary, minutes):
             ("Brood lost", f"{s.get('brood_lost', 0):,}")]
     if s.get("deaths_spider", 0) > 0:
         rows.insert(-1, ("Killed by a spider", f"{s['deaths_spider']:,}"))
+    if s.get("deaths_beetle", 0) > 0:
+        rows.insert(-1, ("Killed by a beetle", f"{s['deaths_beetle']:,}"))
     unit = "minute" if minutes == 1 else "minutes"
     return title, cause, rows, f"New world in {minutes} {unit}"
 

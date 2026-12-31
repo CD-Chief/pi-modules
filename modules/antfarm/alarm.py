@@ -10,6 +10,8 @@ from .ants import Ant
 from .roles import age_days
 from .seasons import indoors
 
+SLOT_SLACK = 2      # columns an attacker may be off its place beside a beetle and still bite
+
 
 def init(col):
     """Runtime state of a colony."""
@@ -45,12 +47,21 @@ def puff(col, x, y, strength):
     col.alarms_n += 1
 
 
+def opponent(col):
+    """What the ants fight: the spider, else a beetle that is inside or leaving."""
+    if col.spider is not None:
+        return col.spider
+    s = getattr(col, "intruder", None)
+    return s if s is not None and s.state in ("in", "flee") else None
+
+
 def _can_react(col, a):
     if (a.role == "test" or a.emerge > 0 or a.share_t > 0 or a.held is not None
             or a.carrying is not None or a.climb > 0
             or a.task in ("plug", "unplug", "alarm", "attack")):
         return False
-    if a.y - col.world.surface[a.x] > C.ALARM_DEPTH:
+    s = getattr(col, "intruder", None)
+    if a.y - col.world.surface[a.x] > C.ALARM_DEPTH and (s is None or s.state != "in"):
         return False
     return not (indoors(col) or col.rain_plug)
 
@@ -60,12 +71,12 @@ def _react(col, a, sensed):
     a.target = a.stand = None
     a.pause = 0
     puff(col, a.x, a.y, C.ALARM_RELAY * sensed)
-    s, rng = col.spider, col.spider_rng
+    s, rng = opponent(col), col.spider_rng
     if s is not None and s.state != "flee" and len(s.foes) < C.ATTACK_MAX \
             and rng.random() < (C.ATTACK_P_OLD if age_days(a) >= C.DIG_AGE_D else C.ATTACK_P):
         s.foes.append(a)
         a.task = "attack"
-        a.timer = C.ATTACK_S
+        a.timer = C.ATTACK_S if s is col.spider else C.BEETLE_FIGHT_S
         return
     a.task = "alarm"
     a.timer = rng.uniform(*C.ALARM_RUN_S)
@@ -112,9 +123,60 @@ def biting(col, a, s):
             and abs(a.x - s.x) <= C.BITE_REACH and abs(a.y - s.y) <= C.BITE_ROWS)
 
 
+def _face_bite(a, col, s):
+    a.pause = 0
+    a.dir = a.heading = 0 if s.x >= a.x else 4
+    a.hface = 1 if a.dir == 0 else -1
+
+
+def _floor(col, s):
+    """The walkable floor cells of the beetle's room."""
+    return WK.room_floor(col, s.room)
+
+
+def _in_room(a, floor):
+    return bool(floor) and min(x for x, _ in floor) <= a.x <= max(x for x, _ in floor) \
+        and abs(a.y - max(y for _, y in floor)) <= C.BITE_ROWS
+
+
+def biting_beetle(col, a, s):
+    """Whether attacker a can bite the beetle from where it stands."""
+    return (a.task == "attack" and abs(a.x - s.x) <= C.BITE_REACH
+            and _in_room(a, _floor(col, s)))
+
+
+def _attack_beetle(a, dt, col, s):
+    """To the beetle's room, then to a place beside it on the floor, and bite."""
+    a.timer -= dt
+    if a.timer <= 0 or a not in s.foes or s.state != "in":
+        if a in s.foes:
+            s.foes.remove(a)
+        WK.go_home(a, col)
+        return
+    world, floor = col.world, _floor(col, s)
+    if not _in_room(a, floor):
+        a.seek(dt, world, col.rng, WK.room_field(col, s.room).dist, a.speed * C.ALARM_PACE)
+        return
+    want = s.x + C.ATTACK_SLOTS[s.foes.index(a)]
+    tx, ty = min(floor, key=lambda c: (abs(c[0] - want), -c[1]))
+    if abs(a.x - tx) > SLOT_SLACK:      # it crawls on: near its place is near enough
+        if a.walk_to(dt, world, col.rng, tx, ty, a.speed * C.ALARM_PACE) is None and a.x != tx:
+            Ant.update(a, dt, world, col.rng)
+        return
+    _face_bite(a, col, s)
+    if biting_beetle(col, a, s):
+        s.nerve -= C.BEETLE_BITE_NERVE * dt
+        a.frame = int(col.t / C.BITE_FRAME_S) % 2
+    else:
+        a.frame = 0
+
+
 def attack(a, dt, col):
-    """Task attack: to its place beside the spider, then face it and bite."""
-    s, world = col.spider, col.world
+    """Task attack: to its place beside the spider or the beetle, then face it and bite."""
+    s, world = opponent(col), col.world
+    if s is not None and s is getattr(col, "intruder", None):
+        _attack_beetle(a, dt, col, s)
+        return
     a.timer -= dt
     if (a.timer <= 0 or s is None or a not in s.foes
             or (s.state == "flee" and abs(a.x - s.x) > C.ATTACK_LEAVE)):
@@ -131,9 +193,7 @@ def attack(a, dt, col):
         if a.walk_to(dt, world, col.rng, tx, ty, a.speed * C.ALARM_PACE) is None and a.x != tx:
             Ant.update(a, dt, world, col.rng)
         return
-    a.pause = 0
-    a.dir = a.heading = 0 if s.x >= a.x else 4
-    a.hface = 1 if a.dir == 0 else -1
+    _face_bite(a, col, s)
     if biting(col, a, s):
         s.nerve -= C.BITE_NERVE * dt
         a.frame = int(col.t / C.BITE_FRAME_S) % 2

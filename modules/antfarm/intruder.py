@@ -7,6 +7,8 @@ the burrow is, in nest.spurs), and its decisions draw from col.beetle_rng, never
 import math
 import random
 
+from . import alarm as AL
+from . import brood as B
 from . import burrow as BR
 from . import config as C
 from . import creatures as CR
@@ -46,7 +48,7 @@ class Track:
 class Intruder:
     __slots__ = ("s", "x", "y", "dir", "state", "timer", "track", "room", "foes", "nerve",
                  "strike", "kills", "ate", "meal_t", "tried", "told", "dug", "params",
-                 "start", "way", "reached", "stay")
+                 "start", "way", "reached", "stay", "puff")
 
     def __init__(self, params, track, start):
         self.params = params        # (x0, angle, d)
@@ -57,6 +59,7 @@ class Intruder:
         self.state = "walk"
         self.timer = 0.0            # sim s since the last bite of earth
         self.stay = 0.0             # sim s inside
+        self.puff = 0.0             # sim s until the next alarm puff
         self.room = None
         self.foes = []              # ants biting it
         self.nerve = 1.0
@@ -217,7 +220,56 @@ def _enter(col, s):
     s.stay = 0.0
     s.way = 1
     _place(s)
+    _alarm(col, s)
     col.events.emit("breakin", s.x, s.y, s)
+
+
+def _alarm(col, s):
+    x, y = s.track.point(s.s)
+    AL.puff(col, int(round(x)), int(round(y)), 1.0)
+    s.puff = C.BEETLE_PUFF_S
+
+
+def _strike(col, s, dt):
+    """Drop the ants that have left the fight; strike at a biting one now and then."""
+    s.foes = [a for a in s.foes if a.task == "attack" and a in col.workers]
+    if s.kills >= C.BEETLE_KILLS_MAX:
+        return
+    near = [a for a in s.foes if AL.biting_beetle(col, a, s)]
+    if not near:
+        return
+    s.strike -= dt
+    if s.strike > 0:
+        return
+    s.strike = C.BEETLE_STRIKE_S
+    rng = col.beetle_rng
+    if rng.random() < C.BEETLE_STRIKE_P:
+        a = rng.choice(near)
+        s.foes.remove(a)
+        col.kill(a, "beetle")
+        s.kills += 1
+
+
+def _eat(col, s, dt):
+    """Now and then one brood item of the room's pile."""
+    s.meal_t -= dt
+    while s.meal_t <= 0:
+        s.meal_t += C.BEETLE_EAT_S
+        if s.ate >= C.BEETLE_BROOD_MAX:
+            return
+        pile = [i for i, b in enumerate(col.brood) if B.pile_of(b, col.nest) == s.room]
+        if not pile:
+            continue
+        stage = col.brood.pop(col.beetle_rng.choice(pile))["stage"]
+        if stage == "egg":
+            col.dead_eggs += 1
+        elif stage == "larva":
+            col.dead_larvae += 1
+        else:
+            col.dead_pupae += 1
+        s.ate += 1
+        col.beetle_ate += 1
+        col.brood_rev += 1
 
 
 def _inside(col, s, dt):
@@ -270,7 +322,15 @@ def step(col, dt):
     elif s.state == "dig":
         _dig(col, s, dt)
     elif s.state == "in":
-        _inside(col, s, dt)
+        _strike(col, s, dt)
+        _eat(col, s, dt)
+        s.puff -= dt
+        if s.puff <= 0:
+            _alarm(col, s)
+        if s.nerve <= 0:
+            flee(col, s)
+        else:
+            _inside(col, s, dt)
     else:
         _leave(col, s, dt)
     if col.intruder is None:

@@ -802,6 +802,7 @@ BEETLE_BROOD_MAX = 3
 BEETLE_EAT_S = 15.0
 BEETLE_STRIKE_S = 8.0
 BEETLE_STRIKE_P = 0.25
+BEETLE_PUFF_S = 10.0                 # alarm scent at its head this often inside
 BEETLE_BITE_NERVE = 0.01             # per biting ant and sim s
 BEETLE_FIGHT_S = 60.0                # an ant gives up after this
 BEETLE_FEAR = 40                     # rows below its room in which brood is carried off

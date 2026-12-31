@@ -65,7 +65,7 @@ def test_stats():
                       "plugged", "plugs", "shelter", "shelters", "trail_cells",
                       "trail_follows", "trail_ignores", "trail_max", "trail_ms",
                       "rest_stack", "forage_range", "pose_flips", "relaxed",
-                      "scouts", "climbs", "milks", "climbing", "aphid_dew", "creatures", "creature", "spiders", "spider", "raids", "routs", "defenders", "alarms_n", "deaths_spider", "big_n", "big_kills", "big_away", "biters", "beetles", "beetle", "burrow", "beetle_ate", "rescued", "caught", "chased", "avoids", "far_loads", "reach_max", "forage_far", "out_n",
+                      "scouts", "climbs", "milks", "climbing", "aphid_dew", "creatures", "creature", "spiders", "spider", "raids", "routs", "defenders", "alarms_n", "deaths_spider", "deaths_beetle", "big_n", "big_kills", "big_away", "biters", "beetles", "beetle", "burrow", "beetle_ate", "rescued", "caught", "chased", "avoids", "far_loads", "reach_max", "forage_far", "out_n",
             "shares", "share_food", "share_others", "asks", "crop_food", "sharing",
             "nurse_feeds", "queen_feeds", "nurse_food", "feed_cover", "prey_fed", "prey_food", "queen_walks", "court_n"}
     assert s["ants"] == 3 and s["queen"] == "flying" and s["items"] == 0

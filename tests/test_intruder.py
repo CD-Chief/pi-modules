@@ -4,8 +4,10 @@ import random
 
 import pytest
 
+from modules.antfarm import alarm as AL
 from modules.antfarm import bigprey as BP
 from modules.antfarm import burrow as BR
+from modules.antfarm import captions
 from modules.antfarm import config as C
 from modules.antfarm import intruder as IN
 from modules.antfarm import spider as SP
@@ -189,3 +191,121 @@ def test_a_save_in_the_middle():
     again = state.colony_from_dict(d, col.world)
     assert again.intruder is None and again.nest.burrow()["fill"]
     assert isinstance(again.beetle_rng, random.Random)
+
+
+def inside(col, x0):
+    s = come(col, x0)
+    until(col, s, "in")
+    return s
+
+
+def tick(col, seconds, dt=0.5):
+    """The beetle, the alarm and the attackers, nothing else."""
+    for _ in range(int(seconds / dt)):
+        IN.step(col, dt)
+        AL.step(col, dt)
+        for a in list(col.workers):
+            if a.task == "attack":
+                AL.attack(a, dt, col)
+
+
+def brood(col, n, pile=1, stage="larva"):
+    col.brood[:] = [{"stage": stage, "age": 0.0, "pile": pile, "fed": 0.0, "hunger": 0.0,
+                     "neglect": 0.0} for _ in range(n)]
+
+
+def fighters(col, s, n):
+    """n attackers standing on the room's floor beside it."""
+    floor = AL._floor(col, s)
+    out = col.workers[:n]
+    for i, a in enumerate(out):
+        want = int(s.track.pts[2][0]) + C.ATTACK_SLOTS[i]
+        a.x, a.y = min(floor, key=lambda c: abs(c[0] - want))
+        a.task, a.timer, a.role = "attack", 1000.0, "idle"
+        s.foes.append(a)
+    return out
+
+
+def test_reaching_the_room_raises_the_alarm_and_ants_come(monkeypatch):
+    col, x0 = ready()
+    monkeypatch.setattr(C, "ATTACK_P", 1.0)
+    monkeypatch.setattr(C, "ATTACK_P_OLD", 1.0)
+    monkeypatch.setattr(C, "BEETLE_STRIKE_P", 0.0)
+    monkeypatch.setattr(C, "BEETLE_STAY_S", 1000.0)
+    s = inside(col, x0)
+    assert col.alarms
+    a = col.workers[0]
+    hx, hy = s.track.point(s.s)
+    floor = AL._floor(col, s)
+    a.x, a.y = min(floor, key=lambda c: abs(c[0] - hx))
+    a.task, a.role = "", "idle"
+    for _ in range(6):                          # the scent spreads
+        AL.step(col, C.ALARM_CHECK_S)
+    assert a.task == "attack" and a in s.foes
+    assert captions._step(a, col) == "attacking the beetle"
+    for _ in range(400):
+        if s.state != "in":
+            break
+        tick(col, 0.5)
+        a.timer = 100.0
+    assert s.state == "flee" and s.nerve <= 0
+    AL.attack(a, 0.5, col)
+    assert a.task == "home"
+
+
+def test_alarm_reaches_below_only_with_a_beetle_inside():
+    col, x0 = ready()
+    a = col.workers[0]
+    a.task, a.role = "", "idle"
+    a.y = col.world.surface[a.x] + C.ALARM_DEPTH + 5
+    assert not AL._can_react(col, a)
+    inside(col, x0)
+    assert AL._can_react(col, a)
+
+
+def test_caps_on_kills_and_brood(monkeypatch):
+    col, x0 = ready()
+    monkeypatch.setattr(C, "BEETLE_STRIKE_P", 1.0)
+    monkeypatch.setattr(C, "BEETLE_BITE_NERVE", 0.0)
+    brood(col, 10)
+    col.brood[0]["pile"] = 0
+    held = {"stage": "larva", "pile": 1}
+    col.workers[-1].held = held
+    s = inside(col, x0)
+    queen = col.queen.phase
+    n = len(col.workers)
+    fighters(col, s, 4)
+    tick(col, C.BEETLE_STAY_S - 1)
+    assert s.kills == C.BEETLE_KILLS_MAX == col.deaths_beetle == n - len(col.workers)
+    assert s.ate == C.BEETLE_BROOD_MAX == col.beetle_ate == col.dead_larvae
+    assert len(col.brood) == 10 - C.BEETLE_BROOD_MAX
+    assert any(b["pile"] == 0 for b in col.brood) and col.workers[-1].held is held
+    assert col.queen.phase == queen
+
+
+@pytest.mark.parametrize("way", ["timer", "gone", "not_a_foe", "leaving"])
+def test_every_way_out_of_the_attack(way):
+    col, x0 = ready()
+    s = inside(col, x0)
+    a = fighters(col, s, 1)[0]
+    if way == "timer":
+        a.timer = 0.1
+    elif way == "gone":
+        col.intruder = None
+    elif way == "not_a_foe":
+        s.foes.remove(a)
+    else:
+        IN.flee(col, s)
+    AL.attack(a, 0.5, col)
+    assert a.task == "home" and (way == "gone" or a not in s.foes)
+
+
+def test_deaths_beetle_round_trip():
+    col, _ = ready()
+    col.kill(col.workers[0], "beetle")
+    assert col.deaths_beetle == 1 and col.summary()["deaths_beetle"] == 1
+    assert col.stats()["deaths_beetle"] == 1
+    d = json.loads(json.dumps(state.colony_to_dict(col)))
+    assert state.colony_from_dict(d, col.world).deaths_beetle == 1
+    del d["deaths_beetle"]
+    assert state.colony_from_dict(d, col.world).deaths_beetle == 0

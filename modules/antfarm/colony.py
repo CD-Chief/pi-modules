@@ -469,6 +469,7 @@ class Colony:
         self.deaths_age = 0
         self.deaths_hunger = 0
         self.deaths_spider = 0
+        self.deaths_beetle = 0
         self.dead_eggs = 0
         self.dead_larvae = 0
         self.dead_pupae = 0
@@ -726,6 +727,8 @@ class Colony:
             self.deaths_age += 1
         elif cause == "spider":
             self.deaths_spider += 1
+        elif cause == "beetle":
+            self.deaths_beetle += 1
         else:
             self.deaths_hunger += 1
         x, y = fall(w, a.x, a.y)
@@ -1440,7 +1443,7 @@ class Colony:
                 "peak": self.peak, "laid": q.laid, "rooms": len(self.finished()),
                 "finds": self.finds, "deaths_age": self.deaths_age,
                 "deaths_hunger": self.deaths_hunger,
-                "deaths_spider": self.deaths_spider,
+                "deaths_spider": self.deaths_spider, "deaths_beetle": self.deaths_beetle,
                 "brood_lost": self.dead_eggs + self.dead_larvae + self.dead_pupae}
 
     def update(self, dt):
@@ -1670,7 +1673,7 @@ class Colony:
         born = [a for a in self.workers if a.role != "test"]
         surf = self.world.surface
         return {"deaths_age": self.deaths_age, "deaths_hunger": self.deaths_hunger,
-                "deaths_spider": self.deaths_spider,
+                "deaths_spider": self.deaths_spider, "deaths_beetle": self.deaths_beetle,
                 "cleaners": sum(1 for a in born if a.role == "clean"),
                 "refuse_in": len(refuse_inside(self)),
                 "midden": sum(1 for it in self.items if on_midden(it, surf)),
