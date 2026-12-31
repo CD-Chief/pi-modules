@@ -158,7 +158,7 @@ def open_climb(col, tries=20):
     for _ in range(tries):
         a = RM.plan_climb(col)
         if a is not None:
-            return dict(MO.record(col.nest, a["cells"]), room=a["room"], done=False)
+            return dict(a, done=False)
     return None
 
 
@@ -168,11 +168,13 @@ def test_open_climb_record():
     assert e is not None and not e["done"] and e["room"] == 1
     n = col.nest
     ys = sorted({y for _, y in e["cells"]}, reverse=True)
+    assert e["lip"]
     top = min(y for _, y in cells)
     assert e["cells"][0][1] == ys[0] == top - 1
     assert any(w.is_open(x, top) for x, y in e["cells"] if y == ys[0])
     assert all(y >= n.ground[x] for x, y in e["cells"])
-    assert e["plug"] and all(y < n.ground[x] + C.PLUG_ROWS for x, y in e["plug"])
+    assert e["plug"] and set(e["plug"]) <= set(e["cells"])
+    assert len({y for _, y in e["plug"]}) <= C.PLUG_ROWS
     assert e["x1"] - e["x0"] + 1 >= C.TUNNEL_W
     assert e["keep"] == (e["x0"] - C.EXIT_KEEP, e["x1"] + C.EXIT_KEEP)
     assert e["keep"][0] - n.keep[1] >= C.EXIT_GAP or n.keep[0] - e["keep"][1] >= C.EXIT_GAP
@@ -228,7 +230,11 @@ def climb_from(w, col, cells, seed, x=None):
     return RM.climb(col, x, top, own, random.Random(seed))
 
 
-def test_climbs_are_bent_connected_and_off_stone():
+def test_climbs_are_bent_connected_and_off_stone(monkeypatch):
+    climbs = []
+    real = MO.open_mouth
+    monkeypatch.setattr(MO, "open_mouth",
+                        lambda w, n_, c, rng: climbs.append(c) or real(w, n_, c, rng))
     n = 0
     for world in range(1, 5):
         w, col, cells = room_fixture(world, depth=24)
@@ -238,6 +244,7 @@ def test_climbs_are_bent_connected_and_off_stone():
             if a is None:
                 continue
             n += 1
+            a = {"cells": climbs[-1]}              # the climb, without its funnel
             assert not RM.straight(a["cells"])
             assert all(w.material(*c) != W.STONE for c in a["cells"])
             rows = {}
@@ -545,7 +552,7 @@ def open_exit_colony(monkeypatch, seed=1):
 def test_storm_plugs_and_unplugs_every_entrance(monkeypatch):
     w, col, e = open_exit_colony(monkeypatch)
     tops = SH.plug_tops(col.nest)
-    assert {x for x, _ in tops} >= {e["x0"], e["x1"], col.nest.x0}
+    assert {x for x, _ in tops} >= {x for x, _ in e["plug"]} | {col.nest.x0}
     assert len(tops) == C.SHAFT_W + len({x for x, _ in e["plug"]})
     all_inside(col)
     rain(col, 0.9)
@@ -677,3 +684,28 @@ def test_forager_leaving_a_mouth_heads_away_from_it(side):
     WK._run_forage(a, 0.1, col)
     assert a.task == "search"
     assert a.heading == (4 if side > 0 else 0)
+
+
+def test_ant_in_the_funnel_holds_the_plug_back(monkeypatch):
+    w, col, e = open_exit_colony(monkeypatch)
+    for a in col.workers:
+        a.x, a.y, a.task, a.carrying = col.queen.x, col.queen.y, "rest", None
+    assert SH.everyone_in(col)
+    high = min(y for _, y in e["plug"])
+    a = col.workers[0]
+    a.x, a.y = max((c for c in e["cells"] if c[1] < high), key=lambda c: c[1])
+    a.task, a.carrying = "rest", None
+    assert not SH.everyone_in(col)
+    a.x, a.y = col.queen.x, col.queen.y
+    assert SH.everyone_in(col)
+
+
+def test_new_mouth_round_trip_and_old_exit_without_lip():
+    w, col, cells = room_fixture()
+    e = open_climb(col)
+    col.nest.exits.append(e)
+    n2 = state.nest_from_dict(roundtrip(state.nest_to_dict(col.nest)))
+    assert n2.exits == col.nest.exits and isinstance(n2.exits[0]["lip"], tuple)
+    add_exit(col, col.nest.keep[1] + 150)
+    n3 = state.nest_from_dict(roundtrip(state.nest_to_dict(col.nest)))
+    assert "lip" not in n3.exits[1]

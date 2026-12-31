@@ -329,6 +329,12 @@ EXIT_RETRY_S = 600.0        # sim s before the next plan after a failed one
 ROOM_FRINGE = 3             # steps of loose open cells counted as part of a room
 EXIT_MOUND_DIST = (1, 2)    # spoil columns beyond the keep
 EXIT_MOUND_H = 3            # cone height above the old ground, rows
+MOUTH_DEPTH = (3, 4)        # rows from the lowest ground beside a climb down to its throat
+MOUTH_STEEP = 0.35          # sideways cells per row on the steep side of a mouth
+MOUTH_SHALLOW = (0.6, 1.5)  # the same on the shallow side, drawn per mouth
+MOUTH_W_MAX = 12            # a mouth row is never wider
+MOUTH_LIP_HIGH = (2, 3)     # spoil lip on the steep side, rows
+MOUTH_LIP_LOW = 1           # on the shallow side; never 0
 # Climbs (phase 11 block 9, provisional): extra entrances.
 CLIMB_SEG = (3, 6)          # rows between two lean draws
 CLIMB_LEAN = (0.6, 0.2, 0.2)  # weights: the main way, straight up, the other way

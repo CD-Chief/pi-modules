@@ -150,3 +150,71 @@ def test_save_that_needs_no_repair_keeps_its_mound():
     before = w.cells.copy()
     w2, c2 = reload(w, col)
     assert (w2.cells == before).all() and c2.washed == 0
+
+
+def straight_climb(w, n, x0, rows=14):
+    """A TUNNEL_W wide climb shifting one column every third row, bottom row first."""
+    bottom = max(n.ground[x] for x in range(x0, x0 + 10)) + rows
+    out = []
+    for r, y in enumerate(range(bottom, 0, -1)):
+        x = x0 + (r // 3) % 2
+        row = [(cx, y) for cx in range(x, x + C.TUNNEL_W) if y >= n.ground[cx]]
+        if not row:
+            break
+        out += row
+    return out
+
+
+def clear_stone(w):
+    w.cells[w.cells == W.STONE] = W.DIRT
+
+
+def check_mouth(w, n, e, climb):
+    g = n.ground
+    cells = set(e["cells"])
+    assert e["cells"][:len(climb)] == climb
+    assert all(y >= g[x] and w.material(x, y) != W.STONE for x, y in cells)
+    seen, todo = {climb[0]}, [climb[0]]
+    while todo:
+        x, y = todo.pop()
+        for c in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+            if c in cells and c not in seen:
+                seen.add(c)
+                todo.append(c)
+    assert seen == cells
+    wide = sum(1 for x, y in cells if y == g[x])
+    assert C.TUNNEL_W < wide <= C.MOUTH_W_MAX
+    assert set(e["plug"]) <= set(climb) and e["plug"]
+    assert max(e["lip"]) in range(C.MOUTH_LIP_HIGH[0], C.MOUTH_LIP_HIGH[1] + 1)
+    assert min(e["lip"]) == C.MOUTH_LIP_LOW
+    assert e["keep"] == (e["x0"] - C.EXIT_KEEP, e["x1"] + C.EXIT_KEEP)
+
+
+def test_mouths_are_crumbled_and_differ():
+    w, col = make()
+    clear_stone(w)
+    n = col.nest
+    climb = straight_climb(w, n, X)
+    shapes = set()
+    for seed in range(20):
+        e = MO.open_mouth(w, n, climb, random.Random(seed))
+        check_mouth(w, n, e, climb)
+        shapes.add(frozenset(e["cells"]))
+    assert len(shapes) >= 10
+
+
+def test_mouth_on_a_slope():
+    w, col = make()
+    clear_stone(w)
+    n = col.nest
+    base = n.ground[X]
+    ground = list(n.ground)
+    for x in range(X - 20, X + 30):
+        ground[x] = base + max(-3, min(3, (x - X - 4) // 3))
+        for y in range(base - 8, base + 8):
+            w.set_cell(x, y, W.DIRT if y >= ground[x] else W.AIR)
+        w.surface[x] = ground[x]
+    n.ground = ground
+    climb = straight_climb(w, n, X)
+    for seed in range(20):
+        check_mouth(w, n, MO.open_mouth(w, n, climb, random.Random(seed)), climb)

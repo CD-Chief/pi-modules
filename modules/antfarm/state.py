@@ -100,6 +100,8 @@ def _exit_to_dict(e):
     d["cells"] = [list(c) for c in e["cells"]]
     d["plug"] = [list(c) for c in e["plug"]]
     d["keep"] = list(e["keep"])
+    if "lip" in e:
+        d["lip"] = list(e["lip"])
     return d
 
 
@@ -108,6 +110,8 @@ def _exit_from_dict(d):
     e["cells"] = [tuple(c) for c in d["cells"]]
     e["plug"] = [tuple(c) for c in d["plug"]]
     e["keep"] = tuple(d["keep"])
+    if "lip" in d:
+        e["lip"] = tuple(d["lip"])
     return e
 
 

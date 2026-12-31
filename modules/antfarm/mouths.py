@@ -6,6 +6,7 @@ from . import config as C
 from . import food as FD
 from . import world as W
 from .ants import surface_normal, walkable
+from .nest import diggable
 
 
 def record(nest, cells):
@@ -19,6 +20,60 @@ def record(nest, cells):
     x0, x1 = min(x for x, _ in plug), max(x for x, _ in plug)
     return {"cells": cells, "plug": plug, "x0": x0, "x1": x1,
             "keep": (x0 - C.EXIT_KEEP, x1 + C.EXIT_KEEP)}
+
+
+def open_mouth(world, nest, cells, rng):
+    """An exit record with a crumbled funnel from an open climb (bottom row first), or
+    None. The throat, MOUTH_DEPTH rows under the lowest ground beside the climb's top,
+    holds the plug; above it one side widens steeply, the other shallowly. "cells" is the
+    climb, then the funnel from the bottom up, so the climb breaks through first."""
+    ground = nest.ground
+    cells = [(x, y) for x, y in cells if y >= ground[x]]
+    rows = {}
+    for x, y in cells:
+        rows.setdefault(y, []).append(x)
+    near = C.MOUTH_DEPTH[1] + C.PLUG_ROWS
+    xs = [x for x, y in cells if y < ground[x] + near]
+    if not xs:
+        return None
+    yt = max(ground[max(0, min(xs) - 2):min(C.GRID_W, max(xs) + 3)]) \
+        + rng.randint(*C.MOUTH_DEPTH)
+    if yt not in rows:
+        return None
+    wmax = C.MOUTH_W_MAX
+    flat = rng.choice((-1, 1))              # the shallow side
+    p = {flat: rng.uniform(*C.MOUTH_SHALLOW), -flat: C.MOUTH_STEEP}
+    lo, hi = min(rows[yt]), max(rows[yt])
+    top = min(ground[max(0, lo - wmax):min(C.GRID_W, hi + wmax + 1)])
+    have, extra = set(cells), []
+    for y in range(yt - 1, top - 1, -1):
+        grow = {s: int(p[s]) + (rng.random() < p[s] % 1) for s in (-1, 1)}
+        if y == yt - 1:
+            grow[flat] = max(1, grow[flat])
+        if hi - lo + 1 + grow[-1] + grow[1] <= wmax:
+            lo, hi = lo - grow[-1], hi + grow[1]
+        if y in rows:                       # never wider than wmax, the climb row kept
+            a, b = min(rows[y]), max(rows[y])
+            lo, hi = min(lo, a), max(hi, b)
+            lo = max(lo, b - wmax + 1)
+            hi = min(hi, lo + wmax - 1)
+        todo = [(x, y) for x in range(max(C.ROOM_EDGE, lo), min(C.GRID_W - C.ROOM_EDGE, hi + 1))
+                if (x, y) not in have and y >= ground[x] and diggable(world, x, y)]
+        while todo:                         # only cells joined to the mouth
+            joined = [(x, cy) for x, cy in todo
+                      if any(c in have for c in ((x - 1, cy), (x + 1, cy), (x, cy + 1)))]
+            if not joined:
+                break
+            have.update(joined)
+            extra += joined
+            todo = [c for c in todo if c not in have]
+    plug = [(x, y) for x, y in cells if yt <= y < yt + C.PLUG_ROWS]
+    cells = cells + extra
+    cols = [x for x, _ in plug] + [x for x, y in cells if y < ground[x] + C.PLUG_ROWS]
+    x0, x1 = min(cols), max(cols)
+    lips = {flat: C.MOUTH_LIP_LOW, -flat: rng.randint(*C.MOUTH_LIP_HIGH)}
+    return {"cells": cells, "plug": plug, "x0": x0, "x1": x1,
+            "keep": (x0 - C.EXIT_KEEP, x1 + C.EXIT_KEEP), "lip": (lips[-1], lips[1])}
 
 
 def cone(d):

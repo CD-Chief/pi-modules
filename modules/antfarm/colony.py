@@ -891,7 +891,7 @@ class Colony:
         a = RM.plan_climb(self)
         if a is None:
             return False
-        site = dict(MO.record(n, a["cells"]), room=a["room"], done=False)
+        site = dict(a, done=False)
         n.exits.append(site)
         n.work = [c for c in site["cells"] if diggable(self.world, *c)]
         if not n.work:

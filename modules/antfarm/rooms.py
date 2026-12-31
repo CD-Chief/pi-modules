@@ -333,11 +333,12 @@ def faces(world, nest, k=C.DIG_FACES, cache=None, rng=None):
             return grow_faces(world, r, cache, rng, k)
         return []
     out = []
+    ground = nest.ground
     for x, y in work:
         if not diggable(world, x, y):
             continue
-        if (world.is_open(x - 1, y) or world.is_open(x + 1, y)
-                or world.is_open(x, y - 1) or world.is_open(x, y + 1)):
+        if any(world.is_open(cx, cy) and cy >= ground[cx]      # dug from inside, not the grass
+               for cx, cy in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))):
             out.append((x, y))
             if len(out) >= k:
                 break
@@ -642,8 +643,8 @@ def _clear_of_things(col, keep):
 
 
 def plan_climb(col):
-    """An extra entrance from the top of a finished room: {"cells", "room"}, cells bottom
-    row first. Only climbs that reach the surface; None when EXIT_TRIES draws give none."""
+    """An extra entrance from the top of a finished room: an exit record (mouths.open_mouth)
+    with "room". Only climbs that reach the surface; None when EXIT_TRIES draws give none."""
     nest, rng = col.nest, col.rng
     keeps = [nest.keep] + [e["keep"] for e in nest.exits]
     tops = [t for t in exit_tops(col.world, nest) if t[0] <= C.EXIT_DEPTH]
@@ -663,10 +664,15 @@ def plan_climb(col):
         cells, why = climb(col, x, y, own[ri], rng)
         if why != "open" or straight(cells):
             continue
-        rec = MO.record(nest, cells)
-        if rec is None or not _clear_of_things(col, rec["keep"]):
+        rec = MO.open_mouth(col.world, nest, cells, rng)
+        if (rec is None or _near_keep(keeps, *rec["keep"])
+                or not _clear_of_things(col, rec["keep"])):
             continue
-        return {"cells": cells, "room": ri}
+        mouth = set(rec["cells"])
+        if any(_climb_room(col.world, nest.ground, x, y, mouth, own[ri])
+               for x, y in mouth.difference(cells)):
+            continue
+        return dict(rec, room=ri)
     return None
 
 
