@@ -32,7 +32,7 @@ All provisional, in `docs/owner-review.md`:
 - Phase 17 block 2 build (`--flood` also in winter) and plan (look B, always the lowest room, 10 percent of the room cells, nobody dies).
 - Phase 17 block 1 plan (look A, ants wade, only passing foragers drink).
 - Phase 15 block 4 plan (one laying pace shared by all queens, brood in each queen's room, any number of takeovers, so a colony may never end).
-- Phase 15 block 3 build (no tenders for an extra queen below 12 workers) and plan (two queens back per flight, three at most, a room each, also after the founding queen's death, hungry on arrival; her life stays).
+- Phase 15 block 3 build (no tenders for an extra queen below 12 workers) and plan (two queens back per flight, three at most, a room each).
 - Phase 15 block 2 build (a pile may lie under the food store to fit a queen's cocoon) and plan (brood look A, one winged ant per five workers from 50, no flight without them, leftovers fly later or die in autumn, extra eggs).
 - Phase 15 block 1 build (a chosen male flies 1.5 times as fast) and plan (flight first, colony summer plus daylight, numbers, take-off height, pairing only with strangers).
 - Phase 16 blocks 1 to 4: plan, build, review and fix choices.
