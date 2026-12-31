@@ -2,7 +2,7 @@
 
 Read first (500 words at most). Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (phase 17 block 2 fix 1).
+Updated 2026-12-31 (phase 17 block 2 review round 2).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Review round 2 of phase 17 block 2 (controlled flooding), the last of the phase. Round 1's one finding is fixed (5cb59d7): a brood heap crash (`KeyError`) on a room floor with a gap, older than the block. The live farm's code still has it until it is updated.
+Phase 17 is done on `dev`: block 2 review round 2 found nothing blocking (CI 52961622896); device check in `docs/owner-todo.md`. The live farm keeps the brood heap crash (fixed in 5cb59d7) until updated. Then phase 18, not planned yet.
 
 Phase 15 is done on `dev`, reviews clean (lifecycle run 52937119981 passes both season checks). The merge waits for the owner (run a soak on `dev` first).
 

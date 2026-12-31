@@ -144,26 +144,35 @@ None: this is the last block of phase 17. Then phase 18.
 
 ## Next steps
 
-Review round 2:
+No blocking findings. Phase 17 is done; next is phase 18 (old hollows and a burrower).
 
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/review-block docs/plans/phase-17-block-2.md
+/plan-next phase 18
 ```
 
-Or in the terminal (review and, if needed, fix):
+Or in the terminal (plan, build, review and fixes):
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-17-block-2.md -From review -OpusEffort medium
+pwsh scripts/run-block.ps1 -Phase "phase 18" -MaxBlocks 1 -OpusEffort medium
 ```
 
 Detached (no questions):
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-17-block-2.md -From review -OpusEffort medium -NoQuestions > .run-block/phase-17.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 18" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-18.log 2>&1 &
+```
+
+Merging `dev` into `main` is for the owner (it takes everything since phase 11 block 5 along; soak on `dev` first):
+
+```
+gh workflow run checks.yml --ref dev -f ref=dev -f job=soak
+```
+```
+git checkout main && git pull && git merge --no-ff dev -m "Merge dev into main" && git push origin main && git checkout dev
 ```

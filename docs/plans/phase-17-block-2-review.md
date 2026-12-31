@@ -9,3 +9,10 @@ Verdict: fix the findings above
 
 ### Fixes
 1. Fixed, 5cb59d7: a column the floor skips is bridged at the height of its higher neighbour, so saved rooms with a gap load and draw; `test_heap_on_a_floor_with_a_gap` (raised `KeyError` before).
+
+## Round 2, 2026-12-31, against main...HEAD (2c227e9)
+No findings.
+
+Checked and fine: round 1's finding is fixed (5cb59d7): the heap layout bridges a skipped floor column, so every column from end to end has a height, with a test for both sides. CI run 52961622896 on 2c227e9 passed (lint and the four test parts; run 52960619661 on bdbeff0 passed too). Read again for ways back into the flooded room: the room choices of resting and winged ants, the queen's move, pupae and brood moves, the beetle's refuge and burrow, refuse, digging plans, the level and share recompute, a loaded save and the end of a flood.
+
+Verdict: No blocking findings
