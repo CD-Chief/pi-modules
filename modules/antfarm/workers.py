@@ -257,17 +257,27 @@ def _room_index(col, i):
 
 def rest_cells(col, i):
     """Walkable cells of room i's chamber, its tunnel left out: floor, side walls and back
-    wall (0, or a room not finished: the founding chamber)."""
+    wall (0, or a room not finished: the founding chamber). The list is kept: do not change it."""
     i = _room_index(col, i)
     r = col.nest.rooms[i - 1] if i else None
+    src = col.nest.chamber if r is None else r["cells"]
+    world = col.world
+    kept = getattr(col, "_rest_cells", None)    # {room: answer}, until a cell changes
+    if kept is None or kept[0] is not world or kept[1] != world.version:
+        kept = col._rest_cells = (world, world.version, {})
+    hit = kept[2].get(i)
+    if hit is not None and hit[0] is src and hit[1] == len(src):
+        return hit[2]
     if r is None:
-        cells = col.nest.chamber
+        cells = src
     elif "seed" in r:
-        cells = chamber_cells(col.world, r)
+        cells = chamber_cells(world, r)
     else:                               # a room saved before grown rooms
-        cells = r["cells"][r.get("tunnel", 0):]
-    walk = col.world.walk
-    return [(x, y) for x, y in cells if walk[y * C.GRID_W + x]]
+        cells = src[r.get("tunnel", 0):]
+    walk = world.walk
+    out = [(x, y) for x, y in cells if walk[y * C.GRID_W + x]]
+    kept[2][i] = (src, len(src), out)
+    return out
 
 
 LOOK_KEYS = ("shape", "flip", "tone", "spot", "order", "stray", "stray_at")
