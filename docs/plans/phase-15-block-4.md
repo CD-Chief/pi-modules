@@ -138,7 +138,7 @@ None in phase 15. After the review: the merge waits for the owner.
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
 /review-block docs/plans/phase-15-block-4.md
