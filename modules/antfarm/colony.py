@@ -917,7 +917,7 @@ class Colony:
         idle = []
         filling = False
         for sp in n.spurs:
-            if not sp["done"] or sp.get("climb"):      # dead-end climbs stay open
+            if not sp["done"]:
                 continue
             if sp.get("fill"):
                 filling = True

@@ -288,3 +288,48 @@ def test_later_spur_may_dig_filled_cells(monkeypatch):
     w, col, sp, cells, before = pack_run(monkeypatch, 1.0)
     from modules.antfarm.nest import diggable
     assert all(diggable(w, *c) for c in cells)
+
+
+def test_old_climb_spur_is_packed_like_any_other(monkeypatch):
+    from modules.antfarm import roles as R
+    w, col, sp = done_spur(monkeypatch)
+    n = col.nest
+    n.spurs.remove(sp)
+    room = {tuple(c) for c in n.rooms[0]["cells"]}
+    top = min(y for _, y in room)
+    x0 = min(x for x, y in room if y == top)
+    cells = [(x, y) for y in range(top - 1, top - 9, -1) for x in range(x0, x0 + C.TUNNEL_W)]
+    for c in cells:
+        w.dig(*c)
+    climb = {"cells": cells, "room": 1, "done": True, "climb": True, "why": "room",
+             "used": -C.BACKFILL_IDLE_S}
+    n.spurs.append(climb)
+    n.work = []
+    monkeypatch.setattr(col, "spur_due", lambda: False)
+    monkeypatch.setattr(col, "exit_due", lambda: False)
+    monkeypatch.setattr(C, "BACKFILL_P", 1.0)
+    monkeypatch.setattr(C, "BACKFILL_GAP_S", 1.0)
+    monkeypatch.setattr(R, "pick_role", lambda a, stim, rng: "dig")
+    for a in col.workers:
+        a.role, a.task, a.life_d = "dig", "", 1e9
+    keep_open = set(room)
+    for r in n.rooms[1:]:
+        keep_open.update(tuple(c) for c in r["cells"])
+    for o in n.exits + [s for s in n.spurs if s is not climb]:
+        keep_open.update(tuple(c) for c in o["cells"])
+    keep_open = {c for c in keep_open if w.is_open(*c)}
+    col.t = 0.0
+    first = None
+    t = 0.0
+    while t < 6000.0 and climb in n.spurs:
+        col.food = C.FOOD_MAX
+        col.update(0.5)
+        t += 0.5
+        if first is None:
+            first = next((c for c in cells if not w.is_open(*c)), None)
+    assert climb not in n.spurs and col.backfills == 1
+    assert first[1] == top - 8                      # from the top down
+    assert all(w.material(*c) == W.SPOIL for c in cells if c not in keep_open)
+    assert all(w.is_open(*c) for c in keep_open)
+    for a in [col.queen] + col.workers:
+        assert not w.is_solid(a.x, a.y)
