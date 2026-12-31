@@ -2,7 +2,7 @@
 
 Read first (500 words at most). Detail: decisions.md.
 
-Updated 2026-12-31 (phase 15 block 1 built).
+Updated 2026-12-31 (phase 15 block 1 reviewed).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 15 block 1 (the flight day) is built on `dev`: review `docs/plans/phase-15-block-1.md`. For the review: the perf run with `--flight` (clear) shows tick p95 47 ms and nav_ms 15.7 s against 3.7 ms and 0.4 s in the rain baseline, draw not dearer (`docs/decisions.md`). Then winged brood (2), queens coming back (3), several laying queens (4).
+Phase 15 block 1 (the flight day) is done on `dev`, review round 1 clean (1 minor: a pair shot can show a queen already leaving alone). Device check: `--flight`, also for stutter. Next: winged brood (2), queens coming back (3), several laying queens (4).
 
 Phase 16 block 3 (big prey) is done on `dev`, review round 2 clean. 3 of 6 first hunts missed the 80 percent loads rule (`BIG_BITE` stays 0.006); the green caterpillar is faint against plants (device check).
 

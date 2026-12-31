@@ -137,17 +137,17 @@ Provisional (overnight), in `docs/owner-review.md`:
 /model opus
 ```
 ```
-/review-block docs/plans/phase-15-block-1.md
+/plan-next phase 15
 ```
 
-Or in the terminal (review and fixes):
+Or in the terminal (plan, build, review and fixes):
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-15-block-1.md
+pwsh scripts/run-block.ps1 -Phase "phase 15" -MaxBlocks 1 -OpusEffort medium
 ```
 
 Detached (no questions):
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-15-block-1.md -NoQuestions > .run-block/phase-15-block-1.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 15" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-15-block-2.log 2>&1 &
 ```
