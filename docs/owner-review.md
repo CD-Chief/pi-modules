@@ -1099,3 +1099,7 @@ Good to know: in one lab test wolf spiders almost never attacked *Lasius niger*,
 
 1. **What happens after a stalk that gives up?** The plan does not say. Options: try the same ant again at once, or leave it for this visit. Chose: leave it (`tried_prey`) and wait `SPIDER_REST_S` before looking again, so a spider cannot stalk one ant for ever. Depends: `modules/antfarm/spider.py`. Change later: small.
 2. **A turning spider stretched a leg past the plan's limit (1.17 times its length).** Options: allow it, turn slowly, or let front and rear legs exchange footholds. Chose the exchange: nothing moves on screen and every leg stays within 1.15. Depends: `modules/antfarm/gait.py`. Change later: small.
+
+## Phase 16 block 2 review (docs/plans/phase-16-block-2.md), 2026-12-31
+
+1. **The build's lifecycle run failed, and not on "levels off".** The plan allows only that failure. Run 52892543573 lost its first colony early and failed with "no rows with m_colony_n 1". Options: hold the block, or judge another run. Chose: judge a second full run (52895033444), which fails only "levels off" (mean 32.2, 3 raids, 4 spider deaths). Two shorter runs with and without the block match (no spider under 40 workers), so the early loss is not from this block. Depends: nothing in the code. Change later: none. Good to know: the lifecycle job takes its weather from the real clock, so two runs can differ widely, and its stats rotation can drop the first colony. If you want repeatable runs, that is a small fix (a fixed `--weather` or a seeded day in the workflow).

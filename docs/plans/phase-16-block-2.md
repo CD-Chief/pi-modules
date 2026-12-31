@@ -125,6 +125,7 @@ Provisional (overnight), in `docs/owner-review.md`:
 - The spider is driven off, never killed, in this block.
 - Brood carried deeper moves to block 4.
 - Build: a given up stalk leaves that ant alone for the visit; front and rear legs exchange footholds on a turn (provisional, overnight).
+- Review: the build's lifecycle run failed on an early lost colony; a second full run (52895033444, only "levels off") is judged instead (provisional, overnight).
 
 ## Next blocks
 
@@ -132,7 +133,7 @@ Provisional (overnight), in `docs/owner-review.md`:
 
 ## Next steps
 
-Review this block:
+Review done, no blocking findings. Plan the next block (3, big prey):
 
 ```
 /clear
@@ -141,17 +142,17 @@ Review this block:
 /model opus
 ```
 ```
-/review-block docs/plans/phase-16-block-2.md
+/plan-next phase 16
 ```
 
-Or review and fix in one run, in the terminal:
+Or plan, build, review and fix the next block in one run, in the terminal:
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-16-block-2.md
+pwsh scripts/run-block.ps1 -Phase "phase 16" -MaxBlocks 1 -OpusEffort medium
 ```
 
 Detached (no questions):
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-16-block-2.md -NoQuestions > .run-block/phase-16-block-2.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 16" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-16-block-3.log 2>&1 &
 ```
