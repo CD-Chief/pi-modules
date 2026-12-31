@@ -273,6 +273,7 @@ class Renderer:
         self.extra_pose_f = {}       # {room: frame} of the extra queens in view
         self.emerge_parts = {}       # (id(sprite), px) -> the front px of a callow sprite
         self.drawn_water = None      # the puddles composed last
+        self.drawn_flood = None      # and the flood's cells
         self.dew_painted = 0         # the dew step painted into the plant layer
         self.scene = None            # the sky layer: gradient and clouds, one cell per pixel
         self.sky_big = None          # the covered part of it scaled 2x, reused
@@ -877,6 +878,10 @@ class Renderer:
         if water != self.drawn_water:
             self.drawn_water = water
             changed = True
+        flood = self._flood_key()
+        if flood != self.drawn_flood:
+            self.drawn_flood = flood
+            changed = True
         if (view != self.drawn_view or badge is not self.drawn_badge
                 or caption is not self.drawn_caption):
             self.drawn_view = view
@@ -1007,7 +1012,38 @@ class Renderer:
                     and fy + sf_.get_height() > vy:
                 self.big.blit(sf_, (fx - vx, fy - vy))
         self._draw_puddles(rect)
+        self._draw_flood(rect)
         self.scene_builds += 1
+
+    def _flood_key(self):
+        col = self.colony
+        if col is None or not getattr(col, "flood_cells", None):
+            return None
+        return col.flood_rev, self.light
+
+    def _draw_flood(self, rect):
+        """The water in a flooded room: solid, the top pixel row light where open air is above
+        (phase 17 block 2). Under the ants, the brood and the refuse."""
+        if self._flood_key() is None:
+            return
+        cells, w = self.colony.flood_cells, self.world
+        vx, vy, vw, vh = rect
+        body, top = dim(PAL.WATER["body"], self.light), dim(PAL.WATER["top"], self.light)
+        S = C.SCALE
+        rows = {}
+        for x, y in cells:
+            if vx - S < S * x < vx + vw and vy - S < S * y < vy + vh:
+                rows.setdefault(y, []).append(x)
+        for y, xs in rows.items():
+            open_top = [x for x in xs if (x, y - 1) not in cells and w.is_open(x, y - 1)]
+            for colour, some, height in ((body, xs, S), (top, open_top, 1)):
+                some.sort()
+                first = 0
+                for i, x in enumerate(some):
+                    if i + 1 == len(some) or some[i + 1] != x + 1:
+                        self.big.fill(colour, (S * some[first] - vx, S * y - vy,
+                                               S * (x - some[first] + 1), height))
+                        first = i + 1
 
     def _water_key(self):
         col = self.colony
