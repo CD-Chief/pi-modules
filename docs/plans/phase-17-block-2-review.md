@@ -6,3 +6,6 @@
 Checked and fine: CI run 52956777956 on 6e8616e passed (lint and the four test parts). Lifecycle run 52956639304 with `--flood`: two floods, 13 brood carried, no hunger death, the colony ends of age and a new one starts; only "levels off" fails (mean 32.7), as the plan allows. The start rules, soak counter, share and cut-off search, the course and its giving up, save and load with old saves, the closed room in `finished()`, the queen's move (also to the founding chamber, target 0), carriers out and on the way in, winged ants, refuse on wet cells, no new digging sites, captions, drawing and its redraw key, `--flood`, stats, `tools/floods.py`, the lifecycle input, README, decisions and device check. Step 1 closes both minor findings of block 1. The screenshot in `.screenshots/phase-17-block-2/` matches look B of the demo.
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed, 5cb59d7: a column the floor skips is bridged at the height of its higher neighbour, so saved rooms with a gap load and draw; `test_heap_on_a_floor_with_a_gap` (raised `KeyError` before).

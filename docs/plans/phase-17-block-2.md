@@ -144,26 +144,26 @@ None: this is the last block of phase 17. Then phase 18.
 
 ## Next steps
 
-Fix the review's finding:
+Review round 2:
 
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/fix docs/plans/phase-17-block-2-review.md
+/review-block docs/plans/phase-17-block-2.md
 ```
 
-Or in the terminal (fix and next review):
+Or in the terminal (review and, if needed, fix):
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-17-block-2.md -From fix -OpusEffort medium
+pwsh scripts/run-block.ps1 docs/plans/phase-17-block-2.md -From review -OpusEffort medium
 ```
 
 Detached (no questions):
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-17-block-2.md -From fix -OpusEffort medium -NoQuestions > .run-block/phase-17.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-17-block-2.md -From review -OpusEffort medium -NoQuestions > .run-block/phase-17.log 2>&1 &
 ```
