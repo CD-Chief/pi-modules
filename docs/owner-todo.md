@@ -249,3 +249,7 @@ Things the owner does by hand.
 ## Phase 15 block 4: device check
 
 - On a copy of the farm only: `cp -a /home/pi/farm-data /tmp/laying && python3 main.py --persist --flight --data-dir /tmp/laying`. Watch: the returned queens lay in their own rooms with eggs, larvae and tenders around them; after the founding queen dies one takes over and the old body fades. Never `--flight` on `/home/pi/farm-data`.
+
+## Phase 17 block 1: device check
+
+- After the first spring days, on a copy of the farm: `cp -a /home/pi/farm-data /tmp/water && python3 main.py --persist --water --data-dir /tmp/water`. Watch: puddles in the dips and dew on the grass at once; foragers stop, show a drop at the mouth and go on. Do the puddles read as water on the real screen, and are the small dew drops visible? (Look A; others in `docs/design/phase-17-block-1.png`.)

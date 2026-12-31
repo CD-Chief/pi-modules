@@ -122,19 +122,19 @@ Block 2: controlled flooding (roadmap phase 17). It is the last of the phase.
 
 ## Next steps
 
-Build this block:
+Review this block:
 
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-17-block-1.md
+/review-block docs/plans/phase-17-block-1.md
 ```
 
-Or in the terminal (plan, build, review and fixes):
+Or in the terminal (review and fixes):
 
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 17" -MaxBlocks 1 -OpusEffort medium
