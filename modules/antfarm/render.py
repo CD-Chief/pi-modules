@@ -27,6 +27,7 @@ from . import brood as BR
 from . import poses
 from .brood import pile_layout
 from .food import store_layout, store_view
+from . import water as WA
 from .sprites import FLYER_PAD, WINGED_KINDS, SpriteBank, carry_pos, dim, drop_pos, pellet_pos, place_fine
 
 
@@ -271,6 +272,8 @@ class Renderer:
         self.queen_pose_f = None     # the queen's pose frame (poses.queen_frame)
         self.extra_pose_f = {}       # {room: frame} of the extra queens in view
         self.emerge_parts = {}       # (id(sprite), px) -> the front px of a callow sprite
+        self.drawn_water = None      # the puddles composed last
+        self.dew_painted = 0         # the dew step painted into the plant layer
         self.scene = None            # the sky layer: gradient and clouds, one cell per pixel
         self.sky_big = None          # the covered part of it scaled 2x, reused
         self.scene_builds = 0
@@ -550,6 +553,8 @@ class Renderer:
         ws = self.sway_ws if k is not None else 0.0
         fl.fill(COLORKEY)
         pal = self.palette
+        if k is None:
+            self.dew_painted = getattr(self.colony, "dew_step", 0)
         blade = [self._tone(c) for c in pal["blade"]]
         clover, hi = self._tone(pal["clover"]), self._tone(pal["clover_hi"])
         stalk = self._tone(pal["stalk"])
@@ -592,6 +597,8 @@ class Renderer:
                            (bx + sd * ln, by - rise), (bx + sd * ln * 0.4, by - rise + 3)]
                     pygame.draw.polygon(fl, hi if i % 2 else clover,
                                         [(round(a), round(c)) for a, c in pts])
+        if k is None:
+            self._paint_dew(fl, span, ox, y0)
         # Shrubs after the grass, so they stand in front of it (owner, 2026-12-23).
         ns = 0
         spots = []                   # frame points of the shrub leaves, for falling leaves
@@ -810,6 +817,9 @@ class Renderer:
             changed = True
         if self._flora_check(touched):
             changed = True
+        elif getattr(self.colony, "dew_step", 0) != self.dew_painted:
+            self._paint_flora()
+            changed = True
         elif moved and self.flora_span != (max(0, vx - FLORA_MARGIN),
                                            min(C.GRID_W * C.SCALE, vx + vw + FLORA_MARGIN)):
             self._paint_flora()      # the view left the painted part of the world
@@ -860,6 +870,10 @@ class Renderer:
             spidering = True
         if self.card_dirty:
             self.card_dirty = False
+            changed = True
+        water = self._water_key()
+        if water != self.drawn_water:
+            self.drawn_water = water
             changed = True
         if (view != self.drawn_view or badge is not self.drawn_badge
                 or caption is not self.drawn_caption):
@@ -990,7 +1004,54 @@ class Renderer:
             if fx < vx + vw and fy < vy + vh and fx + sf_.get_width() > vx \
                     and fy + sf_.get_height() > vy:
                 self.big.blit(sf_, (fx - vx, fy - vy))
+        self._draw_puddles(rect)
         self.scene_builds += 1
+
+    def _water_key(self):
+        col = self.colony
+        if col is None or self.season == "winter" or not getattr(col, "puddle_step", 0):
+            return None
+        return col.puddle_step, tuple(col.puddles), self.light
+
+    def _draw_puddles(self, rect):
+        """Water in the dips: above the surface row and cut into the ground, the lower rows
+        shorter and the top row light."""
+        key = self._water_key()
+        if key is None:
+            return
+        step, pools, light = key
+        vx, vy, vw, _ = rect
+        body, top = dim(PAL.WATER["body"], light), dim(PAL.WATER["top"], light)
+        above, below = (2, 3) if step > 2 else (1, 2)
+        for pool in pools:
+            x0, x1 = WA.span(pool, step)
+            left, width = C.SCALE * x0, C.SCALE * (x1 - x0 + 1)
+            if left >= vx + vw or left + width <= vx:
+                continue
+            x, y = left - vx, C.SCALE * int(self.world.surface[pool[0]]) - vy
+            self.big.fill(body, (x, y - above, width, above))
+            self.big.fill(top, (x + 1, y - above, width - 2, 1))
+            for d in range(below):
+                if width - 4 * d - 2 > 0:
+                    self.big.fill(body, (x + 2 * d + 1, y + d, width - 4 * d - 2, 1))
+
+    def _paint_dew(self, fl, span, ox, y0):
+        """The hanging drops on the shown grass, 2 px with a white spot."""
+        col = self.colony
+        if col is None or not getattr(col, "dew_step", 0) or self.season == "winter":
+            return
+        w = self.world
+        drop, hi = dim(PAL.WATER["dew"], self.light), dim(PAL.WATER["hi"], self.light)
+        for d in WA.dew_shown(col):
+            p = self.plants[d["plant"]]
+            b = p["blades"][d["blade"]]
+            bx = 2 * p["x"] + b["dx"]
+            if not span[0] <= bx <= span[1] or not PL.shown(w, p):
+                continue
+            x = round(WA.blade_x(p, d["blade"], d["px"])) - ox
+            y = 2 * int(w.surface[bx // 2]) + 1 - y0 - d["px"]
+            fl.fill(drop, (x, y, 2, 2))
+            fl.set_at((x, y), hi)
 
     def _roots_update(self):
         """Rebuild the root sprites that are stale or whose base row or tone changed. True
@@ -1484,9 +1545,10 @@ class Renderer:
                     s = bank.climb_sprite(a, a.climb_to > 0 or a.task == "milk")
                     left, top = round(fx) - 1 - s.get_width(), round(fy) - s.get_height() // 2
                     out.append((s, (left, top)))
-                    if a.task == "milk":
-                        out.append((bank.share_drop[max(0, min(C.LIGHT_LEVELS,
-                                                             round(self.light * C.LIGHT_LEVELS)))],
+                    if a.task == "milk" or a.sip > 0:
+                        drops = bank.water_drop if a.sip > 0 else bank.share_drop
+                        out.append((drops[max(0, min(C.LIGHT_LEVELS,
+                                                     round(self.light * C.LIGHT_LEVELS)))],
                                     (left + s.get_width() // 2 - 1, top - 3)))
                     continue
             if a.emerge > 0 and a.kind == "worker" and a.role != "test" and a.normal != (0, 0):

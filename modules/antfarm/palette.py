@@ -100,6 +100,10 @@ WIND = {
     "fluff_hi": (250, 250, 244),
 }
 
+# Phase 17 block 1: puddles (body, light top row) and dew (drop, white spot)
+WATER = {"body": _rgb("#6aa3cf"), "top": _rgb("#d4ebf8"),
+         "dew": _rgb("#a9d3ee"), "hi": _rgb("#ffffff")}
+
 SKY = {
     "night": _rgbs("#0b1030", "#1a2350"),
     "twilight": _rgbs("#1a2350", "#3a3d6a"),

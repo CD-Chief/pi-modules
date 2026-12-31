@@ -1213,7 +1213,11 @@ class SpriteBank:
         self.food = []
         self.seed_pellet = []
         self.share_drop = []        # 1 cell (2x2 px) of honeydew between two mouths (phase 9)
+        self.water_drop = []        # the same size, at the mouth of a drinking ant
         for lv in range(C.LIGHT_LEVELS + 1):
+            p = pygame.Surface((2, 2))
+            p.fill(dim(palette.WATER["top"], lv / C.LIGHT_LEVELS))
+            self.water_drop.append(p)
             lfc = {k: dim(v, lv / C.LIGHT_LEVELS) for k, v in fc.items()}
             self.food.append({k: to_surface(g, lfc) for k, g in fgrids.items()})
             p = pygame.Surface((3, 2))
@@ -1375,10 +1379,13 @@ class SpriteBank:
         return side[ant.frame % len(side)][((1, 0), 6 if up else 2)]
 
     def drop(self, ant, light=1.0):
-        """The honeydew drop at the mouth of an ant in a food share, or None."""
+        """The drop at the mouth: water while drinking, honeydew in a food share, else None."""
+        lv = max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))
+        if ant.sip > 0:
+            return self.water_drop[lv]
         if ant.share_t <= 0 or not ant.share_food:
             return None
-        return self.share_drop[max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))]
+        return self.share_drop[lv]
 
     def carried_body(self, ant):
         """A fresh body (ant colours) facing the carrier's way, or None."""
