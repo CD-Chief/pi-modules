@@ -1304,13 +1304,12 @@ class Colony:
     def _mound_top(self, x, nest):
         """Row of the first non-air cell of column x above nest.ground[x] when it is
         SPOIL, else None."""
-        w = self.world
-        y = 0
-        while y < nest.ground[x] and w.material(x, y) == W.AIR:
-            y += 1
-        if y >= nest.ground[x] or w.material(x, y) != W.SPOIL:
+        col = self.world.cells[:max(0, nest.ground[x]), x]
+        filled = col != W.AIR
+        if not filled.any():
             return None
-        return y
+        y = int(filled.argmax())
+        return y if col[y] == W.SPOIL else None
 
     def wash_step(self, dt):
         """In rain (eased rain >= WASH_RAIN) the wash timer runs at dt * rain; every
