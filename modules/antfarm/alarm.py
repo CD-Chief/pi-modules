@@ -70,6 +70,7 @@ def _react(col, a, sensed):
     col.alarmed.add(id(a))
     a.target = a.stand = None
     a.pause = 0
+    a.sip = 0.0
     puff(col, a.x, a.y, C.ALARM_RELAY * sensed)
     s, rng = opponent(col), col.spider_rng
     if s is not None and s.state != "flee" and len(s.foes) < C.ATTACK_MAX \

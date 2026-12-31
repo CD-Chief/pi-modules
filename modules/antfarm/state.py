@@ -38,7 +38,8 @@ ANT_DEFAULTS = {"age": 0.0, "small": False, "reserve": 1.0, "laid": 0, "eaten": 
                 "crop": 0.0, "share_t": 0.0, "share_food": False, "asks": 0,
                 "far": 0.0, "prey_left": 0.0, "walk_at": 0.0, "keen": False,
                 "climb": 0.0, "perch": -1, "climb_to": 0.0, "climb_t": 0.0,
-                "emerge": 0.0, "stand": None, "whom": 0}
+                "emerge": 0.0, "stand": None, "whom": 0,
+                "thirst": 0.0, "sip": 0.0}
 
 
 def _slots(cls):
@@ -412,7 +413,7 @@ NOT_COORD = {
             "hist", "hface", "vface", "age", "small", "task", "timer", "carrying", "role",
             "role_t", "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait",
             "reach", "side", "keen", "prev_n", "crop", "share_t", "share_food", "asks", "far", "prey_left",
-            "climb", "perch", "climb_to", "climb_t", "emerge", "whom"),
+            "climb", "perch", "climb_to", "climb_t", "emerge", "whom", "thirst", "sip"),
     "queen": ("phase", "side", "winged", "wing_frame", "extra", "delay", "t", "task_speed",
               "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause",
               "walk_at"),

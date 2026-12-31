@@ -4,9 +4,13 @@ import random
 
 import pytest
 
+from modules.antfarm import alarm as AL
+from modules.antfarm import captions, state
 from modules.antfarm import config as C
 from modules.antfarm import sky as SK
 from modules.antfarm import water as WA
+from modules.antfarm import workers as WK
+from modules.antfarm.ants import Ant
 from modules.antfarm.colony import Colony
 from modules.antfarm.world import World
 from modules.antfarm.weather import Weather
@@ -182,3 +186,110 @@ def test_water_follows_weather_surface_and_winter():
     col.winter = True
     look(col, wet=1.0, dew=1.0)
     assert not col.puddles and not col.water_at and col.dew_step == 0
+
+
+# Drinking
+
+def thirsty_ant(seed=42):
+    """A forager standing on the ground at the water, searching."""
+    w = World(seed)
+    col = Colony(w, random.Random(1))
+    look(col, wet=1.0)
+    x = col.puddles[0][0]
+    a = Ant("worker", x, int(w.surface[x]) - 1, 0, C.WORKER_SPEED, random.Random(2), w)
+    a.role, a.task, a.normal, a.thirst = "forage", "search", (0, -1), 0.8
+    col.workers.append(a)
+    return col, a
+
+
+def test_drink_starts_and_resets_thirst():
+    col, a = thirsty_ant()
+    state = col.rng.getstate()
+    assert WA.drink(a, col)
+    assert a.sip == pytest.approx(C.SIP_S[0] + (C.SIP_S[1] - C.SIP_S[0]) * 0.8)
+    assert a.thirst == 0.0 and col.sips == 1
+    assert col.rng.getstate() == state
+    assert [e["kind"] for e in col.events.items] == ["drink"]
+
+
+@pytest.mark.parametrize("attr,value", [("carrying", "seed"), ("thirst", 0.1), ("x", 0),
+                                        ("normal", (1, 0))])
+def test_no_drink(attr, value):
+    col, a = thirsty_ant()
+    setattr(a, attr, value)
+    assert not WA.drink(a, col)
+
+
+def test_crowd_rule():
+    col, a = thirsty_ant()
+    b = Ant("worker", a.x + C.SIP_GAP, a.y, 0, C.WORKER_SPEED, random.Random(3), col.world)
+    b.sip = 3.0
+    col.workers.append(b)
+    assert not WA.drink(a, col)
+    b.x = a.x + C.SIP_GAP + 1
+    b.y = int(col.world.surface[b.x]) - 1
+    assert WA.drink(a, col)
+
+
+def test_drinking_stands_still_and_the_trip_goes_on():
+    col, a = thirsty_ant()
+    col.nest = object()
+    a.timer, a.role_t = 100.0, 100.0
+    WA.drink(a, col)
+    pos, left = (a.x, a.y), a.sip
+    WK.update(a, 1.0, col)
+    assert (a.x, a.y) == pos and a.sip == pytest.approx(left - 1.0)
+    assert a.timer == 100.0 and a.task == "search" and a.carrying is None
+    for _ in range(12):
+        if a.sip > 0:
+            WK.update(a, 1.0, col)
+    assert a.sip == 0.0
+
+
+def test_climber_drinks_dew():
+    col, a = thirsty_ant()
+    look(col, dew=1.0)
+    col.nest = object()
+    i = next(i for i in range(len(col.stems)) if col.stem_cluster.get(i) is None)
+    a.task, a.perch, a.climb, a.climb_to = "climb", i, 0.0, 1.0
+    WK._run_climb(a, 10.0, col)
+    assert a.sip > 0 and a.thirst == 0.0
+
+
+def test_alarm_and_home_end_a_drink(monkeypatch):
+    col, a = thirsty_ant()
+    WA.drink(a, col)
+    AL._react(col, a, 1.0)
+    assert a.sip == 0.0
+    a.sip = 3.0
+    monkeypatch.setattr(WK, "pick_room", lambda *_: None)
+    WK.go_home(a, col)
+    assert a.sip == 0.0
+
+
+def test_save_keeps_thirst_and_sip():
+    col, a = thirsty_ant()
+    a.sip = 3.5
+    d = state.ant_to_dict(a)
+    b = state.ant_from_dict(d)
+    assert (b.thirst, b.sip) == (0.8, 3.5)
+    del d["thirst"], d["sip"]
+    b = state.ant_from_dict(d)
+    assert (b.thirst, b.sip) == (0.0, 0.0)
+
+
+def test_caption():
+    col, a = thirsty_ant()
+    WA.drink(a, col)
+    assert captions.caption(a, col) == ("Forager", "drinking")
+
+
+def test_thirst_harms_nobody():
+    col, a = thirsty_ant()
+    col.nest, col.water_at = object(), set()
+    a.task, a.share_t = "search", 1e9          # stands still: only the needs move
+    a.thirst, a.hunger = 1.0, 0.0
+    for _ in range(3000):
+        WK.update(a, 1.0, col)
+    assert a.thirst == 1.0 and a in col.workers
+    assert a.hunger == pytest.approx(3000 / (C.STARVE_D * C.LIFE_DAY_BASE))

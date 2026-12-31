@@ -5,6 +5,7 @@ from . import aphids as AP
 from . import brood as B
 from . import burrow as BR
 from . import config as C
+from . import water as WA
 from . import creatures as CR
 from . import food as FD
 from . import mouths as MO
@@ -20,7 +21,8 @@ from .rooms import chamber_cells, faces, grow_note
 
 
 def _snap(a):
-    return (a.x, a.y, a.dir, a.frame, a.carrying, a.share_t > 0, a.share_food)
+    return (a.x, a.y, a.dir, a.frame, a.carrying, a.share_t > 0, a.share_food,
+            a.sip > 0)
 
 
 def chamber_field(col):
@@ -65,6 +67,7 @@ def go_home(a, col):
     a.perch = -1
     a.climb_to = 0.0
     a.climb_t = 0.0
+    a.sip = 0.0
     pick_room(a, col)
 
 
@@ -100,12 +103,18 @@ def update(a, dt, col):
     if a.held is not None:
         a.held["age"] += dt * pace      # a carried pupa keeps ageing
     hunger_step(a, dt * pace)
+    a.thirst = min(1.0, a.thirst + dt * pace / C.THIRST_S)
     if a.share_t > 0:
         # In a share or an ask: stand still, head to head, until it ends.
         a.share_t -= dt
         if a.share_t <= 0:
             a.share_t = 0.0
             a.share_food = False
+        return _snap(a) != before
+    if a.sip > 0:
+        # Drinking: stand still; the trip timer waits.
+        a.sip = max(0.0, a.sip - dt)
+        a.frame = 0
         return _snap(a) != before
     if col.nest is None:
         return False
@@ -1124,6 +1133,9 @@ def _run_climb(a, dt, col):
                     a.climb_t = C.MILK_S
                 else:
                     a.climb_t = col.rng.uniform(*C.CLIMB_WAIT_S)
+                    if ci is None and a.carrying is None and col.dew_step > 0 \
+                            and a.thirst >= C.DRINK_AT:
+                        WA.sip(a, col)          # from a dew drop
         else:
             a.climb_t -= dt
             if a.climb_t <= 0:
@@ -1156,6 +1168,8 @@ def _run_trail(a, dt, col):
         return
     if a.follow(dt, world, rng, col.trails.grid) is None:
         _lost(a, col)
+        return
+    if WA.drink(a, col):
         return
     a.reach = max(a.reach, float(abs(a.x - entrance_x(col.nest))))
     if col.quarry is not None and _grab(a, col):
@@ -1245,6 +1259,8 @@ def _run_forage(a, dt, col):
             return
         Ant.update(a, dt, world, rng)
         a.reach = max(a.reach, float(abs(a.x - entrance_x(col.nest))))
+        if WA.drink(a, col):
+            return
         if a.far > 0:
             if a.reach < a.far:
                 # A scout on its way out passes food and trails by.

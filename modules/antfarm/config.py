@@ -420,6 +420,7 @@ CAM_EVENTS = {
     "home": (3.0, 60.0, 2),
     "exit": (6.0, 90.0, 2),
     "aphids": (3.0, 60.0, 3),
+    "drink": (3.0, 60.0, 3),      # phase 17 block 1
     "spider": (8.0, 90.0, 3),     # phase 16 block 1, provisional overnight
     "creature": (5.0, 90.0, 3),   # phase 11 block 3, provisional overnight
     "chase": (5.0, 60.0, 3),
@@ -703,6 +704,11 @@ DEW_MIX = 0xD0E5
 DEW_STEPS = 4
 DEW_LOW_P = 0.6              # share of tufts with a drop an ant reaches
 DEW_LOW_PX = (4, 8)          # its height up the blade, frame px
+THIRST_S = 864.0             # sim s from not thirsty to fully thirsty
+DRINK_AT = 0.4               # thirst from which an ant at water drinks
+SIP_S = (4.0, 10.0)          # sim s of a drink, longer the thirstier
+SIP_GAP = 4                  # columns between two ants drinking above ground
+SIP_EVENT_S = 60.0           # at most one camera event in this long
 DEW_DRY_ELEV = 12.0          # phase 17 block 1: the dew is gone once the sun is this high
 DEW_COVER = 0.6              # more cloud than this and no dew forms
 DEW_FORM_S = 7200.0          # sim s from dry to full dew

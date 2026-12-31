@@ -123,6 +123,7 @@ def _recruit(col, task):
         a.task = task
         a.target = None
         a.timer = -1.0
+        a.sip = 0.0
 
 
 def _send_home(col, task):

@@ -41,6 +41,8 @@ def _step(a, col):
     task = a.task
     if task == "grip":
         return BITING[col.quarry.kind] if col.quarry is not None else None
+    if a.sip > 0:
+        return "drinking"
     if a.share_t > 0:
         if task == "feed":
             return "feeding the larvae"

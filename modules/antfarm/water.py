@@ -118,6 +118,7 @@ def dew_shown(col):
 
 def step(col, dt):
     """Once a sim second: the puddle and dew steps, the dips and water_at."""
+    col.sip_t = max(0.0, col.sip_t - dt)
     col.water_wait -= dt
     if col.water_wait > 0.0:
         return
@@ -151,3 +152,29 @@ def step(col, dt):
         wet.update(d["col"] for d in dew_shown(col)
                    if d["low"] and PL.shown(w, plants[d["plant"]]))
     col.water_at = wet
+
+
+def sip(a, col):
+    """Start a drink: longer the thirstier. No random draw."""
+    a.sip = C.SIP_S[0] + (C.SIP_S[1] - C.SIP_S[0]) * a.thirst
+    a.thirst = 0.0
+    a.frame = 0
+    col.sips += 1
+    if col.sip_t <= 0.0:
+        col.sip_t = C.SIP_EVENT_S
+        col.events.emit("drink", a.x, a.y, a)
+
+
+def drink(a, col):
+    """A thirsty ant at water on the ground starts to drink, unless another drinks within
+    SIP_GAP columns, so they spread along the edge. True when it starts."""
+    surface = col.world.surface
+    if a.carrying is not None or a.thirst < C.DRINK_AT or a.x not in col.water_at \
+            or a.normal != (0, -1) or a.y != surface[a.x] - 1:
+        return False
+    for b in col.workers:
+        if b is not a and b.sip > 0 and abs(b.x - a.x) <= C.SIP_GAP and b.climb <= 0 \
+                and b.y < surface[b.x]:
+            return False
+    sip(a, col)
+    return True

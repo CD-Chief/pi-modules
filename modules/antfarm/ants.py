@@ -88,7 +88,8 @@ class Ant:
                  "task", "timer", "target", "carrying", "role", "role_t",
                  "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait", "prev_n",
                  "reach", "side", "crop", "share_t", "share_food", "asks", "far", "prey_left", "keen",
-                 "climb", "perch", "climb_to", "climb_t", "emerge", "stand", "whom")
+                 "climb", "perch", "climb_to", "climb_t", "emerge", "stand", "whom",
+                 "thirst", "sip")
 
     def __init__(self, kind, x, y, heading, base_speed, rng, world=None):
         self.kind = kind
@@ -130,6 +131,8 @@ class Ant:
         self.emerge = 0.0       # sim s left standing still after hatching
         self.share_t = 0.0      # sim s left standing still in a share or an ask
         self.share_food = False  # the share passes food (False: an empty ask)
+        self.thirst = 0.0       # 0 to 1: wants water (phase 17 block 1)
+        self.sip = 0.0          # sim s left standing still to drink
         self.asks = 0           # nestmates it may still ask on this trip to eat
         self.keen = False       # a keen digger: takes up digging far more readily (phase 10 block 5)
         self.climb = 0.0        # frame px up its stem (0 on the ground, phase 11 block 2)
