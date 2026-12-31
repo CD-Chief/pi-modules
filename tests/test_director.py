@@ -27,9 +27,9 @@ def run(d, events, t0, t1, alive=always):
 def test_starts_wide_and_first_event():
     d, e = Director(), Events()
     assert d.step(0.0, e, always) == wide_target() and d.kind == "wide"
-    ev(e, "hatch", 50, 100, 31.0)
+    ev(e, "dig", 50, 100, 31.0)            # hatch now cuts in at once (preempt), so not hatch
     run(d, e, 0.5, 31.0)
-    assert d.kind == "hatch" and d.target() == (3, 101, 201)
+    assert d.kind == "dig" and d.target() == (3, 101, 201)
     assert e.items == []
 
 

@@ -146,6 +146,26 @@ LAY_MIN_RESERVE = 0.3
 FEED_MIN_RESERVE = 0.05
 PILE_STAND = (3, 6)         # cells in from the pile anchor where the queen stands
 PILE_W = 20                 # screen pixels
+
+# phase 11 block 8, brood look
+COCOON_TONES = (0.0, 0.4, 0.8)      # silk shade mixes (index kept in a brood item's "tone")
+COCOON_SHAPE_PICK = (0, 0, 1, 2, 3, 4, 5)   # shape 0 twice: today's cocoon stays common
+BROOD_REACH = 7             # px, a worker's height: the top of a heap above the floor
+HEAP_NEAR = 14              # cells in from the pile anchor that the pupa centre may use
+BROOD_STRAY_P = 1 / 7       # share of larvae that lie on their own
+HEAP_SPREAD = {"pupa": 6, "larva": 10, "egg": 3}   # px, gauss spread times an item's spot
+LARVA_OFF = 20              # px from the pupa centre towards the entry
+EGG_OFF = 8                 # px beyond the pupa heap's wall-side edge
+BROOD_ANIM_MAX = 3          # items moving at once
+BROOD_ANIM_CHECK_S = 0.5
+WRIGGLE_RATE = 1 / 40       # per s, a larva starts a wriggle
+WRIGGLE_HUNGRY = 3          # times the rate for a hungry larva
+WRIGGLE_S = 1.2
+ANIM_SWAP_S = 0.3
+TWITCH_RATE = 1 / 900       # per s, a pupa twitches on its own
+TWITCH_NEAR_P = 0.25        # chance per pass of a worker within TWITCH_NEAR cells
+TWITCH_NEAR = 3
+TWITCH_S = 0.6
 LAY_S = (6.0, 10.0)
 TEND_S = (8.0, 20.0)
 
@@ -199,6 +219,11 @@ SIDE_KEEP = 0.8             # chance a forager keeps its side of the entrance on
 # Food on the surface (phase 5 block 1). Kind: (loads, spawn weight, what a forager carries).
 FOOD_KINDS = {"seed": (1, 0.40, "seed"), "insect": (6, 0.25, "prey"),
               "honeydew": (8, 0.35, "crop")}
+# Big prey (phase 16 block 3): a body that crawls, is bitten to death and lies as a food item.
+# Kind: (loads, half its length in cells, cells per sim s, coming weight). Apart from
+# FOOD_KINDS, so spawns and taps never pick one. All provisional (overnight).
+BIG_PREY = {"caterpillar": (16, 8, 1.0, 0.6), "grub": (12, 5, 0.4, 0.4),
+            "worm": (20, 11, 0.6, 1.0)}     # the worm only when wet
 # Food spawns over the whole surface (phase 8 fix 3) at the density it had within 80 cells
 # of the entrance: 8 items and one spawn per 200 sim s per FOOD_REF_SPAN cells.
 FOOD_REF_SPAN = 161         # the old spawn span, 2 x 80 + 1 cells
@@ -242,8 +267,14 @@ PHER_RECHECK_S = 30.0
 PHER_LEAVE_S = 600.0        # mean sim s before a follower of liberty 1 drifts off
 PHER_FOLLOW_S = 120.0       # search time a follower is given at least
 IDLE_S = (10.0, 40.0)
-SETTLE_SAMPLE = 6          # floor cells an ant arriving at its room weighs for a resting spot
-SETTLE_R = 3               # columns either side (and 2 rows) counted as crowding a spot
+SETTLE_SAMPLE = 14         # chamber cells an ant arriving at its room weighs for a resting spot
+SETTLE_R = 5               # columns either side counted as crowding a spot
+SETTLE_RY = 3              # rows either side counted as crowding a spot
+HEAP_CLEAR = (3, 4)        # columns before and past the brood heap where nobody rests
+BROOD_UP = 4               # rows a nurse's place on the back wall lies over a brood item
+BROOD_HEAD = 3             # rows over that place that must be chamber too (room for the body)
+PLACE_GAP = (3, 3)         # columns and rows another ant's place must be away for one to be free
+HOME_REST = 0.4            # the queen's room's share when a resting ant picks a room
 SETTLE_MAX_S = 30.0        # sim s an ant walks to its spot before resting where it is
 
 # Hunger, death and the midden (phase 3 block 3). Days are colony days.
@@ -256,6 +287,7 @@ DUMP_P = 0.03               # drop chance per sim s outside, alone
 DUMP_NEAR_P = 0.5           # drop chance per sim s near dropped refuse
 MIDDEN_NEAR = 3             # cells
 DUMP_MAX_S = 120.0          # sim s outside before dropping anyway
+FALLEN_CARRY_S = 10.0       # a body picked up outside is carried this long first
 DRY_D = 3.0                 # a body draws dried after this
 # Food passed mouth to mouth (phase 9 block 1). Sim seconds, cells and food units.
 SHARE_CHECK_S = 1.0         # how often the contact pass runs
@@ -294,15 +326,29 @@ ROOM_EDGE = 3               # columns kept from the screen edges
 ROOM_TOP = 12               # chamber top rows below the surface, at least
 ROOM_CLAY = 2               # rows kept above the clay start
 EXIT_AT = (40, 55)          # born workers for the first and the second extra entrance
-EXIT_MAX = 2                # extra entrances
-EXIT_W = 2                  # shaft width
-EXIT_DEPTH = 30             # rows from the surface to the room top, at most
-EXIT_GAP = 30               # columns between an exit's keep and any other entrance's keep
+EXIT_MAX = 3                # extra entrances
+EXIT_DEPTH = 46             # rows from the surface to the room top, at most
+EXIT_GAP = 22               # columns between an exit's keep and any other entrance's keep
 EXIT_KEEP = 1               # keep columns each side of an exit
-EXIT_TRIES = 12             # room tops tried per plan
-EXIT_SLANT = ROOM_SLANT     # shaft rows per sideways step
+EXIT_TRIES = 40             # room tops tried per plan
+EXIT_RETRY_S = 600.0        # sim s before the next plan after a failed one
+ROOM_FRINGE = 3             # steps of loose open cells counted as part of a room
 EXIT_MOUND_DIST = (1, 2)    # spoil columns beyond the keep
 EXIT_MOUND_H = 3            # cone height above the old ground, rows
+MOUTH_DEPTH = (3, 4)        # rows from the lowest ground beside a climb down to its throat
+MOUTH_STEEP = 0.35          # sideways cells per row on the steep side of a mouth
+MOUTH_SHALLOW = (0.6, 1.5)  # the same on the shallow side, drawn per mouth
+MOUTH_W_MAX = 12            # a mouth row is never wider
+MOUTH_LIP_HIGH = (2, 3)     # spoil lip on the steep side, rows
+MOUTH_LIP_LOW = 1           # on the shallow side; never 0
+LOOSE_P = 0.15              # chance a pellet is dropped further out
+LOOSE_DIST = (5, 12)        # columns past the keep for such a pellet
+# Climbs (phase 11 block 9, provisional): extra entrances.
+CLIMB_SEG = (3, 6)          # rows between two lean draws
+CLIMB_LEAN = (0.6, 0.2, 0.2)  # weights: the main way, straight up, the other way
+CLIMB_EVERY = (1, 4)        # rows per sideways step
+CLIMB_LEN = 48              # rows plus sideways columns, at most
+CLIMB_ROOF = 4              # rows under the ground where the entrance and heap checks happen
 ROOM_PATH_MAX = 220         # estimated walk from the entrance to a far end (140 until 2026-12-23: wider chambers)
 DIG_ROOM_STIM = 0.6
 ROOM_STOP = 0.6             # a growing room is finished once crowding falls under this
@@ -324,6 +370,7 @@ PILE_CAP = 12               # brood items per pile before nurses use the next ch
 
 # Queen death and the end of a colony (phase 3 block 5).
 QUEEN_LIFE_D = (365.0, 730.0)   # owner: raise later when more is going on
+HEIR_AFTER_D = 1.0         # colony days between the queen's death and the takeover (overnight)
 END_S = 3600.0              # sim s the end card shows
 HISTORY_MAX = 100           # colonies kept in colonies.jsonl
 
@@ -373,12 +420,26 @@ CAM_EVENTS = {
     "home": (3.0, 60.0, 2),
     "exit": (6.0, 90.0, 2),
     "aphids": (3.0, 60.0, 3),
+    "drink": (3.0, 60.0, 3),      # phase 17 block 1
+    "flood": (11.0, 120.0, 3),    # phase 17 block 2, provisional overnight
+    "hollow": (11.0, 120.0, 3),   # phase 18 block 1: a break-in, provisional overnight
+    "spider": (8.0, 90.0, 3),     # phase 16 block 1, provisional overnight
     "creature": (5.0, 90.0, 3),   # phase 11 block 3, provisional overnight
     "chase": (5.0, 60.0, 3),
+    "raid": (11.0, 60.0, 3),      # phase 16 block 2: the spider's first leap
+    "hunt": (9.0, 90.0, 3),       # phase 16 block 3: the third ant on a big prey
+    "felled": (7.0, 60.0, 3),     # it is dead
+    "beetle": (9.0, 90.0, 3),     # phase 16 block 4: it starts to dig
+    "breakin": (12.0, 60.0, 3),   # it reaches the room
+    "swarm": (11.0, 180.0, 2),    # phase 15 block 1: the flight day
+    "pair": (10.0, 60.0, 3),
+    "return": (10.5, 90.0, 3),     # phase 15 block 3: a queen joins the nest
+    "heir": (9.0, 90.0, 3),        # phase 15 block 4: she takes over
 }
 CAM_EVENTS_MAX = 24
 CAM_MERGE_CELLS = 24     # same kind this close in cells, on both axes, is one event
-CAM_PREEMPT = ("end", "arrive", "drop", "storm")   # cut in without waiting for the hold
+CAM_PREEMPT = ("end", "arrive", "drop", "storm", "hatch", "raid", "breakin",
+               "swarm")   # cut in without waiting for the hold
 
 # The auto director (sim s unless noted)
 CAM_HOLD_S = 20.0        # a shot lasts at least this
@@ -389,6 +450,16 @@ CAM_REPEAT_S = 300.0     # a kind shot this recently scores CAM_REPEAT_K times a
 CAM_REPEAT_K = 0.25
 CAM_DIRECT_S = 0.5       # sim s between director steps
 CAM_FOLLOW_BOX = 0.5     # middle part of the view a followed ant may move in
+CAM_FOLLOW_ZOOM = 3      # following one ant with a caption (phase 13)
+CAM_FOLLOW_S = (60.0, 120.0)
+CAM_FOLLOW_FIRST_S = 120.0   # no follow this soon after a start
+CAM_FOLLOW_GAP_S = 600.0     # nor this soon after the last one ended
+CAM_FOLLOW_ANT_BOX = 0.2     # recentre when the followed ant leaves this middle part
+CAM_FOLLOW_REST_S = 12.0     # a resting ant ends the follow after this long
+CAM_FOLLOW_LOST_S = 4.0      # a dead ant's place is held this long
+CAM_FOLLOW_CUT = ("end", "arrive", "drop", "storm")   # the only cuts into a follow
+CAPTION_MIN_S = 2.0          # a caption stays at least this long
+CAPTIONS_MAX = 32            # cached caption surfaces
 
 # Rounded edges (phase 4 block 3): the ground is drawn at 2 px per cell from an edge layer.
 EDGE_LINE = True         # option D: a darker wall line on the tunnel side; False gives option C
@@ -527,7 +598,123 @@ LADYBIRD_FLY_PX = 20.0              # frame px per sim s in flight
 BEETLE_AVOID = 6                    # cells ahead of a beetle where a searcher turns
 CREATURE_WIDTHS = {"springtail": 9, "woodlouse": 25, "ladybird": 16, "beetle": 32}  # frame px
 
+# The hunting spider's look and gait (phase 16 block 1, look A of the demo), frame px.
+# hips: x from the body centre, front to back; feet: where each foot rests; thigh and shin:
+# leg parts; ride: hip height over the ground; step: body travel per swing; hip_row and
+# centre: the body grid's row and column at the hip point.
+SPIDER_LOOK = {"hips": (6, 4, 1, -1), "feet": (21, 11, -8, -17), "thigh": 13, "shin": 16,
+               "ride": 6, "step": 9.0, "lift": 5.0, "hip_row": 5, "centre": 12}
+GAIT_SWING_S = 0.22      # a foot swings at least this fast, real s
+GAIT_REACH = 0.85          # a foot lands within this share of thigh plus shin from its hip
+GAIT_SPOT_SCAN = 40        # px searched for a landing place (past a 12 cell mouth)
+GAIT_NEED = 0.45         # a group steps once a foot is this share of a step from its place
+GAIT_EASE_S = 0.12       # body height and tilt follow the ground over this
+GAIT_TILT_MAX = 30.0     # degrees
+GAIT_TILT_STEP = 7.5
+GAIT_LEAP_PX = 7.0           # height of a leap
+
+# The hunting spider (phase 16 block 1: it only walks); every number provisional (overnight).
+SPIDER_ON = True
+SPIDER_MIN_WORKERS = 40
+SPIDER_FIRST_S = (3600.0, 10800.0)    # sim s before the first after a start or load
+SPIDER_GAP_S = (18000.0, 36000.0)   # sim s between two visits
+SPIDER_SPEED = (10.0, 16.0)         # cells per sim s, a new one for each run
+SPIDER_RUN_S = (1.5, 4.0)
+SPIDER_STOP_S = (1.0, 6.0)
+SPIDER_EDGE = 30                    # cells past the world's edge where it starts and ends
+SPIDER_NEAR = 60                    # cells from the entrance where the camera is told
+SPIDER_AVOID = 14                   # cells ahead where a searcher turns (front feet reach 11)
+SPIDER_MIX = 0x5B1D
+
+# Hunting (phase 16 block 2); every number provisional (overnight).
+SPIDER_SEE = 40                     # cells on either side in which it picks prey
+SPIDER_LOOK_S = 0.5
+SPIDER_STALK_SPEED = 5.0            # cells per sim s
+SPIDER_STALK_S = 8.0
+SPIDER_LEAP = 13                    # cells from the prey where it leaps
+SPIDER_LEAP_S = 0.33
+SPIDER_CATCH_P = 0.4
+SPIDER_LEAPS_MAX = 3
+SPIDER_KILLS_MAX = 2
+SPIDER_EAT_S = (12.0, 25.0)
+SPIDER_REST_S = (8.0, 20.0)         # before it looks for prey again
+SPIDER_STRIKE_S = 5.0               # how often it strikes back at a biter
+
+# The alarm (phase 16 block 2); every number provisional (overnight).
+ALARM_R0 = 8.0                      # cells: a new puff's reach
+ALARM_GROW = 3.0                    # cells per sim s
+ALARM_R = 30.0
+ALARM_HALF_S = 12.0                 # its strength halves in this
+ALARM_FLOOR = 0.05                  # a weaker puff is gone
+ALARM_SENSE = 0.15
+ALARM_RELAY = 0.6                   # an ant's own puff, times what it sensed
+ALARM_APART = 8.0                   # no new puff this near a young one
+ALARM_YOUNG_S = 5.0
+ALARM_MAX = 12
+ALARM_CHECK_S = 0.5
+ALARM_DEPTH = 12                    # rows under the surface an ant still senses it
+ALARM_RUN_S = (6.0, 15.0)
+ALARM_PACE = 1.8
+ALARM_TURN_S = 0.6
+
+# Big prey (phase 16 block 3); every number provisional (overnight). The table is BIG_PREY.
+BIG_ON = True
+BIG_MIN_WORKERS = 25
+BIG_FIRST_S = (1800.0, 5400.0)      # sim s before the first after a start or load
+BIG_GAP_S = (5400.0, 10800.0)       # sim s between two
+BIG_NEAR = 30                       # cells from the entrance it keeps at least when it comes
+BIG_STAY_S = 1200.0                 # sim s after which it digs in, unless bitten
+BIG_DIG_S = 6.0                     # sim s to come up and to dig in
+BIG_WET_S = 3600.0                  # sim s after rain in which a worm may come
+BIG_MIX = 0xB169
+BIG_FOES = 10                       # ants biting at once
+BIG_GRIP_P = 0.7                    # an ant passing by grabs on, one roll per ant and prey
+BIG_GRIP_S = 180.0
+BIG_BITE = 0.006                    # life per biting ant and sim s
+BIG_HEAL = 0.012                    # life back per sim s
+BIG_HOLD_S = 45.0                   # sim s after the last bite before it crawls on
+BIG_THRASH_S = 4.0
+BIG_THRASH_P = 0.5                  # chance it throws one biter off
+BIG_SLOTS = (1.0, -1.0, 0.6, -0.6, 0.2, -0.2, 0.8, -0.8, 0.4, -0.4)    # shares of half
+BIG_THROW = (4, 9)                  # cells outside the body where a thrown ant lands
+BIG_ALONE_S = 3.0                   # biting this long with too few, an ant fetches help
+BIG_ENOUGH = 6
+BIG_REPORT_S = 6.0                  # sim s between two ants leaving for help
+
+# Defence against the spider (phase 16 block 2); every number provisional (overnight).
+ATTACK_P_OLD = 0.6                  # an ant of DIG_AGE_D or more attacks with this chance
+ATTACK_P = 0.25
+ATTACK_MAX = 10
+ATTACK_S = 25.0
+ATTACK_SLOTS = (6, -6, 9, -9, 3, -3, 12, -12, 15, -15)     # columns from the spider
+ATTACK_LEAVE = 20                   # a fleeing spider farther than this is let go
+BITE_REACH = 10                     # columns
+BITE_ROWS = 4
+BITE_NERVE = 0.03                   # per biting ant and sim s
+BITE_FRAME_S = 0.3                  # a biting ant's frame flips this often
+SPIDER_TURN_S = 0.6
+SPIDER_FLEE_SPEED = 16.0            # cells per sim s
+SPIDER_STRIKE_P = 0.25
+
 # Wind (phase 11 block 4); every number provisional (overnight, owner review)
+PUDDLE_W = (4, 24)           # phase 17 block 1: width of a dip that holds water, columns
+PUDDLE_FROM = 0.4            # soil wetness at and below which the dips are dry
+PUDDLE_FULL = 0.9            # and from which they are full
+PUDDLE_STEPS = 6
+PUDDLE_WASTE = 3             # waste items on a dip that keep it dry
+DEW_MIX = 0xD0E5
+DEW_STEPS = 4
+DEW_LOW_P = 0.6              # share of tufts with a drop an ant reaches
+DEW_LOW_PX = (4, 8)          # its height up the blade, frame px
+THIRST_S = 864.0             # sim s from not thirsty to fully thirsty
+DRINK_AT = 0.4               # thirst from which an ant at water drinks
+SIP_S = (4.0, 10.0)          # sim s of a drink, longer the thirstier
+SIP_GAP = 4                  # columns between two ants drinking above ground
+SIP_EVENT_S = 60.0           # at most one camera event in this long
+DEW_DRY_ELEV = 12.0          # phase 17 block 1: the dew is gone once the sun is this high
+DEW_COVER = 0.6              # more cloud than this and no dew forms
+DEW_FORM_S = 7200.0          # sim s from dry to full dew
+DEW_DRY_S = 7200.0           # sim s from full dew to dry
 SWAY_MIN = 0.3                      # wind from which plants sway; under it they draw as today
 SWAY_WIND_STEP = 0.25               # the wind is rounded to this for the sway frames
 SWAY_FRAMES = 4                     # cached flora frames in a sway cycle
@@ -544,3 +731,186 @@ FLUFF_PX_S = (30.0, 1.5)
 LEAF_STAY_S = 40.0                  # a settled leaf stays, then fades
 LEAF_FADE_S = 20.0
 SETTLED_MAX = 12
+
+
+# World traits (phase 11 block 6, provisional overnight): each world rolls these once from its seed
+TRAITS_ON = True
+TRAIT_EXIT_WEIGHTS = (1, 3, 3, 2)   # weights for 0, 1, 2, 3 extra entrances
+TRAIT_EXIT_FIRST = (30, 60)         # born workers when the first entrance opens
+TRAIT_EXIT_STEP = (10, 25)          # born workers between entrances
+TRAIT_CLIMB_P = (0.02, 0.06)        # searcher climb chance per stem visit
+TRAIT_FOLLOW_CLIMB = (0.4, 1.0)     # trail follower climb chance per stem visit
+TRAIT_PANTRY_BASE = (4, 7)          # pantry heap bottom row
+TRAIT_PANTRY_HW = (10, 14)          # pantry half width
+TRAIT_GALLERY_DEPTH = (30, 60)      # rows below the surface where halls turn to galleries
+TRAIT_GROW_EXP = (3.5, 5.0)         # steepness of the pull toward the planned ellipse
+# phase 11 block 7, provisional overnight
+TRAIT_LAY_PACE = (0.85, 1.2)        # times the open-colony laying interval
+TRAIT_SCOUT_P = (0.08, 0.18)        # chance a trip is a scout trip
+TRAIT_TRIP_LEN = (0.85, 1.2)        # times the search time of a trip
+TRAIT_KEEN_SHARE = (0.2, 0.4)       # share of hatched workers that are keen diggers
+
+# phase 12 block 1, worker poses (draw only, provisional overnight)
+POSE_CHECK_S = 0.5        # s between looks for ants that start a pose
+POSE_MAX = 4              # animated poses at once (a groom counts 2)
+POSE_RATE = 1 / 30        # per s, per standing eligible ant
+POSE_KIND_W = (("idle", 3), ("clean", 2))
+POSE_LOW_P = 0.15         # per check, a resting floor ant settles low
+POSE_LOW_MAX = 6          # low rests at once
+POSE_LOW_S = (8.0, 30.0)  # s a low rest lasts
+GROOM_CELLS = 9           # farthest columns apart for a groom pair
+GROOM_P = 0.05            # per check, a resting floor ant with a partner starts grooming
+POSE_MARGIN_PX = 16       # frame px around the view where poses may start
+
+# phase 12 block 3, surface (provisional overnight)
+SP_CROUCH_S = 0.4         # s before its hop that a resting springtail crouches
+LB_OPEN_S = 0.5           # s before it flies that a waiting ladybird opens its wing cases
+APHID_SHIFT_MAX = 1       # shifted aphids per cluster
+APHID_SHIFT_RATE = 1 / 8  # per s, per cluster in view, an aphid shifts a pixel
+APHID_SHIFT_S = (1.0, 2.0)  # s a shift lasts
+
+# phase 12 block 2, queen and brood (provisional overnight)
+EMERGE_S = 6.0            # sim s a new worker stands still while it comes out of its cocoon
+HATCH_CAM_S = 900.0       # sim s between hatch events for the director
+QPOSE_RATE = 1 / 40       # per s, a resting queen starts cleaning her antenna
+NURSE_CELLS = 6           # farthest columns ahead of a callow for a nurse that tears the silk
+
+# Snow and leaves (phase 14 block 3)
+SNOW_PX = (3, 7)              # snow depth per column, frame px
+SNOW_STEP_P = 0.35            # chance per column that the depth steps by one
+FLAKE_FALL_PX_S = 40.0        # screen px a real second
+FLAKE_WIND_PX_S = 30.0        # sideways px a real second at wind 1
+FLAKE_SIZE = 2
+FLAKE_SWAY_PX_S = 8.0         # a flake's own side to side drift
+FALLEN_PER_400 = 30           # lying autumn leaves per 400 columns
+FALLEN_PX = (6, 3)            # a lying leaf, frame px (option B)
+LEAF_FALL_GAP_S = 8.0         # real s between two falling leaves from the shrubs
+
+# Season look (phase 14 block 2)
+FLOWERS_PER_400 = 30          # spring flowers per 400 columns
+FLOWER_H = (6, 26)            # stalk length, frame px
+FLOWER_WHITE = 0.6            # share of white flowers, the rest yellow
+
+# Seasons (phase 14 block 1)
+SEASONS_ON = True
+SEASON_DAYS = (("spring", 82), ("summer", 148), ("autumn", 86), ("winter", 49))  # colony days
+SEASON_START_D = 82.0       # day of the year at colony time 0: the first day of summer
+LAY_STOP_D = 30.0           # laying stops and larvae are held this long before winter
+WINTER_PACE = 0.1           # hunger, ageing and brood run at this share in winter
+WINTER_REST = 6.0           # rests are this many times longer in winter
+
+# The beetle's burrow (phase 16 block 4)
+BURROW_R = 3                        # cells: radius of the disc it digs
+BURROW_LEN = (12, 80)               # cells from the surface to the break-in
+BURROW_NEAR = (12, 110)             # columns from the entrance where it may start
+BURROW_ANGLE = (35, 70)             # degrees below the ground
+BURROW_HEAP = 14                    # cells that come out as grains
+BURROW_GAP_S = 6.0                  # sim s between two packed cells
+BURROW_STIM = 0.6                   # dig stimulus while a cell is offered
+BURROW_OPEN_S = 3600.0              # sim s after which it closes by itself
+
+# The digging beetle (phase 16 block 4)
+BEETLE_ON = True
+BEETLE_MIN_WORKERS = 50
+BEETLE_FIRST_S = (10800.0, 25200.0)  # sim s before the first after a start or load
+BEETLE_GAP_S = (43200.0, 86400.0)    # sim s between two visits
+BEETLE_TRIES = 40                    # lines tried, one a sim second
+BEETLE_RETRY_S = 1800.0              # wait when none of them fits
+BEETLE_MIX = 0xBEE7
+BEETLE_LEN = 15                      # cells
+BEETLE_SPEED = 9.0                   # cells per sim s on the grass
+BEETLE_DIG = 1.0                     # cells per sim s through soft soil
+BEETLE_BITE_S = 1.5                  # it digs in bites
+BEETLE_CRAWL = 3.0                   # cells per sim s in the room
+BEETLE_FLEE_SPEED = 12.0
+BEETLE_STAY_S = 90.0
+BEETLE_KILLS_MAX = 1
+BEETLE_BROOD_MAX = 3
+BEETLE_EAT_S = 15.0
+BEETLE_STRIKE_S = 8.0
+BEETLE_STRIKE_P = 0.25
+BEETLE_PUFF_S = 10.0                 # alarm scent at its head this often inside
+BEETLE_BITE_NERVE = 0.01             # per biting ant and sim s
+BEETLE_FIGHT_S = 60.0                # an ant gives up after this
+BEETLE_FEAR = 40                     # rows below its room in which brood is carried off
+BEETLE_CARRIERS = 8
+
+# The flight day (phase 15 block 1); every number provisional (overnight). Times are sim s.
+# Winged brood (phase 15 block 2, all numbers provisional)
+WINGED_ON = True
+WINGED_MIN_WORKERS = 50
+WINGED_FOOD = 1.5                   # colony food needed to choose a larva
+WINGED_SHARE = 0.22                 # winged ants a year per born worker ...
+WINGED_MAX = 24                     # ... at most
+WINGED_GAP_D = 2.0                  # colony days between two choices
+WINGED_CHECK_S = 60
+WINGED_LARVA_D = {"queen": 24.0, "male": 18.0}
+WINGED_EATS = {"queen": 3, "male": 1}
+WINGED_ROAM_P = 0.05                # chance of another room when a rest is over
+WINGED_DEMO = (3, 5)                # --winged: queens, males waiting at once
+
+FLIGHT_ON = True
+FLIGHT_FROM_D = 40              # colony day of summer from which the flight may start
+FLIGHT_DAY = 0.8                # daylight needed (0 to 1, clouds not counted)
+FLIGHT_LATE_D = 70                  # summer day from which winged brood no longer holds it
+FLIGHT_WAIT_S = (600.0, 5400.0)     # of allowed time before it starts
+FLIGHT_MIX = 0xF1E5
+FLIGHT_QUEENS = (5, 8)
+FLIGHT_MALES = (10, 16)
+FLIGHT_GUESTS = (12, 18)        # males from elsewhere
+FLIGHT_OUT_S = (4.0, 9.0)       # between two coming out
+FLIGHT_LOST_S = 240.0           # still in the nest after this: taken away
+FLIGHT_DEMO_GAP_S = 10.0        # --flight: from one flight to the next
+FLIGHT_STEMS = 3
+FLIGHT_STEM_MIN = 100           # px long a stem must be
+FLIGHT_NEAR = 75                # columns from the entrance a stem may stand
+FLIGHT_PERCH = (50.0, 110.0)    # px up a blade a queen takes off from
+FLIGHT_BEAT_S = (3.0, 6.0)      # beating her wings before take-off
+FLIGHT_SPEED = (24.0, 34.0)     # px a sim s
+FLIGHT_BOX = (160, (60, 210))   # px to each side of the entrance, px up from the surface
+FLIGHT_SWARM_UP = 60            # rows above the surface the camera looks at the swarm
+FLIGHT_GUEST_S = (2.0, 5.0)
+FLIGHT_COURT_S = (15.0, 40.0)
+FLIGHT_MATE_S = (8.0, 14.0)
+FLIGHT_QUEEN_S = 150.0          # in the air without a mate: she leaves
+FLIGHT_MALE_S = (90.0, 180.0)
+FLIGHT_MAX_S = 900.0
+FLIGHT_BEAT_FPS = 12            # wing beat frames a second (drawing)
+
+# Queens that come back (phase 15 block 3)
+RETURN_MAX = 2                      # queens that come back per flight
+EXTRA_QUEENS_MAX = 3                # extra queens living at once
+RETURN_NEAR = (8, 20)               # columns past the keep where she lands
+RETURN_RESERVE = 0.7                # her reserve on arrival, so nurses come soon
+COURT_EXTRA = 2                     # tenders by an extra queen
+
+# Controlled flooding (phase 17 block 2), all provisional overnight
+FLOOD_WORKERS = 50                  # born workers a colony needs
+FLOOD_DEMO_WORKERS = 20             # with --flood
+FLOOD_RAIN_S = 3600                 # s of full rain that fill the soil
+FLOOD_DRY = 0.5                     # lost per dry second
+FLOOD_SHARE = 0.10                  # most of the room cells under water
+FLOOD_MIN_ROWS = 2                  # fewer rows: no flood
+FLOOD_WET = 2                       # rows the water takes without waiting for queen and brood
+FLOOD_ROW_S = 90                    # sim s per row
+FLOOD_WAIT_S = 900                  # blocked this long: it soaks away
+FLOOD_STAND_S = (900, 3600)         # least and most sim s it stands
+FLOOD_SOAK_S = 7200                 # sim s to soak away
+FLOOD_TRY_S = 60                    # sim s between looks whether one starts
+FLOOD_CARRIERS = 4                  # ants carrying brood out
+
+# Old hollows (phase 18 block 1), all provisional overnight
+HOLLOWS_ON = True                     # new worlds get them
+HOLLOW_N = (0, 5)                     # hollows of a world
+HOLLOW_KINDS = ("root", "burrow", "cave")
+HOLLOW_NEAR = 120                     # columns from the queen's landing column, at most
+HOLLOW_DEPTH = (30, 70)               # rows under the surface for the middle; no cell above 30
+HOLLOW_GAP = 12                       # columns or rows between two hollows
+HOLLOW_TRIES = 40                     # places tried for one
+HOLLOW_SEEDS = (2, 4)
+HOLLOW_MIX = 0x401E
+HOLLOW_EXPLORERS = 4
+HOLLOW_EXPLORE_S = (40.0, 80.0)
+HOLLOW_LOOK_S = (1.5, 5.0)
+HOLLOW_AGAIN_S = 60.0                 # sim s before one more ant goes for the seeds
+HOLLOW_ROOM_CELLS, HOLLOW_ROOM_COLS = 90, 14     # smaller opened hollows stay plain holes

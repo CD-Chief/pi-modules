@@ -10,14 +10,23 @@ from modules.base import Module
 from runner import openmeteo, savefile, sun
 
 from . import config as C
+from . import flight as FL
+from . import winged as WG
 from . import food as FD
 from . import palette
+from . import traits as TR
 from . import workers as WK
+from . import spider as SP
+from . import bigprey as BP
+from . import flood as FO
+from . import hollows as HO
+from . import intruder as IN
 from . import state
 from . import camera as camera_mod
 from .camera import Camera
 from .colony import Colony
 from .director import Director
+from .follow import build_caption
 from .sky import Sky, daylight
 from .render import Renderer, build_badge
 from .weather import Weather
@@ -49,6 +58,8 @@ class AntFarm(Module):
         self.summary = None      # the ended colony's numbers while the card shows
         self.camera = None       # in memory only; a restart starts on auto
         self.badges = {}         # zoom step -> manual badge surface
+        self.captions = {}       # (role, step) -> follow caption surface
+        self.follows_seen = 0    # director follows at the last stats record
         self.cam_seen = (0, 0)   # camera touches and backs at the last stats record
         self.director = None     # in memory only; a restart starts on a wide shot
         self.weather = None      # simulated or live weather, not saved
@@ -66,7 +77,7 @@ class AntFarm(Module):
             location = sun.default_location(sun.local_offset_hours())
         clock = sun.SkyClock(self.settings.get("sky_at"), self.settings.get("sky_speed", 1.0))
         self.camera = Camera()
-        self.director = Director()
+        self.director = Director(self.seed)
         self._build_world()
         self.director.reset(self.colony)
         self.camera.set_target(*self.director.target())
@@ -77,10 +88,13 @@ class AntFarm(Module):
         if self.weather is None:      # a new world keeps the weather and the sky
             self.fetcher = self._live_source(loc, clock)
             self.weather = Weather(self.seed, self.settings.get("weather_fixed"),
-                                   live=self.fetcher, lat=location[0])
-        self.sky = Sky(self.seed, location, clock, weather=self.weather)
+                                   live=self.fetcher, lat=location[0],
+                                   water=self.settings.get("water", False))
+        self.sky = Sky(self.seed, location, clock, weather=self.weather,
+                       water=self.settings.get("water", False))
         self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony,
-                                     trails=self.settings.get("trails", False))
+                                     trails=self.settings.get("trails", False),
+                                     season=self.settings.get("season"))
 
     def _live_source(self, loc, clock):
         """A started live weather fetcher, or None when live weather is off."""
@@ -106,12 +120,29 @@ class AntFarm(Module):
                 (self.world, self.colony, self.sim_time), (self.end_left, self.summary) = got
                 self.seed = self.world.seed
                 self.resumed = True
+                if self.settings.get("spider"):
+                    SP.demo(self.colony)
+                if self.settings.get("hunt"):
+                    BP.demo(self.colony, self.settings["hunt"])
+                if self.settings.get("beetle"):
+                    IN.demo(self.colony)
+                if self.settings.get("flood"):
+                    FO.demo(self.colony)
+                if self.settings.get("hollow"):
+                    HO.demo(self.colony)
+                if self.settings.get("flight"):
+                    FL.demo(self.colony)
+                if self.settings.get("winged"):
+                    WG.demo(self.colony)
                 name = "save" if src == "save" else "save.prev"
                 print(f"resumed from {name}, sim time {self.sim_time:.0f} s")
                 self._realign_clock()
         if not self.resumed:
             self.sim_time = 0.0
             self.new_world(self.seed)
+        how = "new" if getattr(self.colony, "traits_saved", None) is None else \
+            ("saved" if self.colony.traits_saved else "rolled on load")
+        logging.getLogger("farm").info("traits %s (%s)", TR.line(self.colony.traits), how)
 
     def _realign_clock(self):
         """Events are stamped on start_t + t but the director ages them on sim_time. A
@@ -132,8 +163,27 @@ class AntFarm(Module):
         self.world = World(seed)
         rng = random.Random(seed ^ 0x5A17)
         self.colony = Colony(self.world, rng, self.settings.get("test_workers", 0))
+        if C.HOLLOWS_ON:
+            HO.place(self.world, self.colony.queen.lx)
+            self.world.dirty.clear()         # no renderer yet: the first one builds it all
+        self.colony.traits = TR.roll(seed) if C.TRAITS_ON else TR.base()
+        self.colony.traits_saved = None
         self.colony.number = number
         self.colony.start_t = self.sim_time
+        if self.settings.get("spider"):
+            SP.demo(self.colony)
+        if self.settings.get("hunt"):
+            BP.demo(self.colony, self.settings["hunt"])
+        if self.settings.get("beetle"):
+            IN.demo(self.colony)
+        if self.settings.get("flood"):
+            FO.demo(self.colony)
+        if self.settings.get("hollow"):
+            HO.demo(self.colony)
+        if self.settings.get("flight"):
+            FL.demo(self.colony)
+        if self.settings.get("winged"):
+            WG.demo(self.colony)
         self.rng = self.colony.rng
         self.end_left = 0.0
         self.summary = None
@@ -144,7 +194,8 @@ class AntFarm(Module):
         self._feed_weather()
         if self.sky is not None:
             self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony,
-                                     trails=self.settings.get("trails", False))
+                                     trails=self.settings.get("trails", False),
+                                     season=self.settings.get("season"))
 
     def history_path(self):
         return os.path.join(os.path.dirname(os.path.abspath(self.save_path)), "colonies.jsonl") \
@@ -212,10 +263,12 @@ class AntFarm(Module):
         """The colony sees the weather (it moves only when the sky refreshes, on draw)."""
         w = self.weather
         if w is not None and self.colony is not None:
-            sun = None
+            sun = day = None
             if self.sky is not None:
-                sun = daylight(self.sky.elev) * (1 - w.cover)
-            self.colony.set_weather(w.state, w.strength, w.rain, w.wind, w.temp, sun)
+                day = daylight(self.sky.elev)
+                sun = day * (1 - w.cover)
+            self.colony.set_weather(w.state, w.strength, w.rain, w.wind, w.temp, sun, day,
+                                    w.wet, self.sky.dew if self.sky is not None else 0.0)
         if w is not None and self.fetcher is not None and w.src != self.wx_src:
             log = logging.getLogger("farm")
             if w.src == "live":
@@ -229,7 +282,10 @@ class AntFarm(Module):
             return
         col = self.colony
         target = self.director.step(self.sim_time, col.events,
-                                    lambda a: a is col.queen or a in col.workers or a is col.creature, col)
+                                    lambda a: a is col.queen or a in col.workers or a is col.creature
+                                    or a is col.spider or a is col.quarry
+                                    or a is col.intruder or a in col.flyers
+                                    or a in col.winged or a in col.extra_queens, col)
         if self.camera is not None:
             self.camera.set_target(*target)
 
@@ -246,7 +302,22 @@ class AntFarm(Module):
             badge = self.badges.get(cam.zoom)
             if badge is None:
                 badge = self.badges[cam.zoom] = build_badge(cam.zoom)
-        return self.renderer.draw(surface, view, badge)
+        ant, caption = None, None
+        d = self.director
+        if (cam.mode == "auto" and self.summary is None and d is not None
+                and d.kind == "follow" and d.ant is not None):
+            ant, caption = d.ant, self._caption(d.caption)
+        return self.renderer.draw(surface, view, badge, ant, caption)
+
+    def _caption(self, text):
+        if text is None:
+            return None
+        surf = self.captions.get(text)
+        if surf is None:
+            if len(self.captions) >= C.CAPTIONS_MAX:
+                self.captions.clear()
+            surf = self.captions[text] = build_caption(*text)
+        return surf
 
     def _drop_pending(self):
         if self.drop_at is None:
@@ -297,10 +368,12 @@ class AntFarm(Module):
     def _cam_stats(self):
         cam, r = self.camera, self.renderer
         d = self.director
-        shots = 0
+        shots, follows = 0, 0
         if d is not None:
             shots, self.shots_seen = d.shots - self.shots_seen, d.shots
+            follows, self.follows_seen = d.follows - self.follows_seen, d.follows
         director = {"cam_kind": d.kind if d is not None else "wide", "cam_shots": shots,
+                    "cam_follows": follows,
                     "cam_events": len(self.colony.events.items) if self.colony else 0}
         if cam is None:
             return {"cam_mode": "auto", "cam_zoom": 1, "cam_touches": 0, "cam_back": 0,
@@ -338,6 +411,9 @@ class AntFarm(Module):
         return {
             "sim_time": round(self.sim_time, 3),
             "seed": self.seed,
+            "season": c.get("season", "summer"),
+            "season_d": c.get("season_d", 0.0),
+            "year": c.get("year", 1),
             "dirty_cells": len(self.world.dirty) if self.world else 0,
             "sun_elev": round(self.sky.elev, 1) if self.sky else 0.0,
             "light": self.sky.light if self.sky else 1.0,
@@ -377,6 +453,40 @@ class AntFarm(Module):
             "opened": c.get("opened", 0),
             "deaths_age": c.get("deaths_age", 0),
             "deaths_hunger": c.get("deaths_hunger", 0),
+            "deaths_spider": c.get("deaths_spider", 0),
+            "deaths_beetle": c.get("deaths_beetle", 0),
+            "flights": c.get("flights", 0),
+            "flyers": c.get("flyers", 0),
+            "mated": c.get("mated", 0),
+            "winged": c.get("winged", 0),
+            "winged_brood": c.get("winged_brood", 0),
+            "winged_out": c.get("winged_out", 0),
+            "winged_lost": c.get("winged_lost", 0),
+            "queens": c.get("queens", 0),
+            "queens_back": c.get("queens_back", 0),
+            "queens_lost": c.get("queens_lost", 0),
+            "heirs": c.get("heirs", 0),
+            "raids": c.get("raids", 0),
+            "routs": c.get("routs", 0),
+            "defenders": c.get("defenders", 0),
+            "alarms_n": c.get("alarms_n", 0),
+            "big_n": c.get("big_n", 0),
+            "big_kills": c.get("big_kills", 0),
+            "big_away": c.get("big_away", 0),
+            "biters": c.get("biters", 0),
+            "beetles": c.get("beetles", 0),
+            "beetle": c.get("beetle", 0),
+            "burrow": c.get("burrow", 0),
+            "beetle_ate": c.get("beetle_ate", 0),
+            "rescued": c.get("rescued", 0),
+            "hollows": c.get("hollows", 0),
+            "hollows_open": c.get("hollows_open", 0),
+            "hollow_rooms": c.get("hollow_rooms", 0),
+            "hollow_in": c.get("hollow_in", 0),
+            "flood": c.get("flood", 0),
+            "floods": c.get("floods", 0),
+            "flood_wet": c.get("flood_wet", 0),
+            "flood_carried": c.get("flood_carried", 0),
             "cleaners": c.get("cleaners", 0),
             "refuse_in": c.get("refuse_in", 0),
             "midden": c.get("midden", 0),
@@ -393,6 +503,8 @@ class AntFarm(Module):
             "pantry_cells": c.get("pantry_cells", 0),
             "exits": c.get("exits", 0),
             "exit_fails": c.get("exit_fails", 0),
+            "climb_ends": c.get("climb_ends", 0),
+            "mouth_n": c.get("mouth_n", 0),
             "rest_stack": c.get("rest_stack", 0),
             "pose_flips": c.get("pose_flips", 0),
             "relaxed": c.get("relaxed", 0),
@@ -402,6 +514,10 @@ class AntFarm(Module):
             "reach_max": c.get("reach_max", 0),
             "forage_far": c.get("forage_far", 0),
             "out_n": c.get("out_n", 0),
+            "sips": c.get("sips", 0),
+            "drinking": c.get("drinking", 0),
+            "puddles": c.get("puddles", 0),
+            "dew": c.get("dew", 0.0),
             "shares": c.get("shares", 0),
             "share_food": c.get("share_food", 0.0),
             "share_others": c.get("share_others", 0.0),

@@ -8,7 +8,7 @@ class StatsWriter:
     def __init__(self, path, max_bytes=5_000_000, keep=3):
         self.path = path
         self.max_bytes = max_bytes
-        self.keep = keep
+        self.keep = keep        # rotated files kept; None never rotates
 
     def _rotated(self, i):
         base, ext = os.path.splitext(self.path)
@@ -26,7 +26,8 @@ class StatsWriter:
 
     def write(self, record):
         os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
-        if os.path.exists(self.path) and os.path.getsize(self.path) >= self.max_bytes:
+        if (self.keep is not None and os.path.exists(self.path)
+                and os.path.getsize(self.path) >= self.max_bytes):
             self._rotate()
         line = json.dumps(record, separators=(",", ":"))
         with open(self.path, "a", encoding="utf-8") as f:

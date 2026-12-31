@@ -129,3 +129,14 @@ def test_save_round_trip_keeps_prey_left(opened):
     assert d["prey_fed"] == 3 and d["prey_food"] == 0.04
     b = ST.ant_from_dict(ST.ant_to_dict(a))
     assert b.prey_left == 0.0123
+
+
+def test_carrier_feeds_from_its_own_place(opened):
+    w, col = opened
+    col.brood.append(larva())
+    a = carrier(col, w)
+    for _ in range(300):
+        run(a, col, 1)
+        if a.share_food:
+            break
+    assert a.share_food and a.stand == (a.x, a.y)

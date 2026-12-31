@@ -8,6 +8,10 @@ Renumbered 2026-12-09 (owner): the living surface became phase 8, so threats is 
 
 Renumbered again 2026-12-09 (owner, evening): phase 8 ends after its grass block and fix 3 (food across the surface); food sharing is phase 9, nest digging phase 10, the rest of the living surface (trees, aphids with climbing, creatures, wind) phase 11, threats phase 12, zoom 0.5 last. Plans written before this use the old numbers.
 
+Reordered 2026-12-25 (owner): after phase 12 come following an ant (13), seasons (14), winged ants and more queens (15), threats (16), zoom 0.5 last. Plans written before this call threats phase 13.
+
+Reordered 2026-12-30 (owner: start on threats): phase 14 fixes 1 and 2, threats (16), winged ants (15), then the proposed phases 17 (water) and 18 (old hollows and a burrower), zoom 0.5 last. Phase numbers stay as they are.
+
 Background reading for planning: `docs/research.md` (ant behaviour, open-source sims, drawing ants; unverified, so check a claim before a plan depends on it).
 
 Ground rules for every phase:
@@ -180,7 +184,7 @@ Goal: trees, aphids, creatures and wind on the wide surface of phase 8.
   - Climbing (in block 2): stems, blades, trunks and branches are walkable for an ant that chooses to climb (a searching forager, an ant going to aphids), with sprites facing up and down. An ant can stand on a blade or a branch and come back down. Climbing is rare, mostly exploring foragers; whatever is up a blade or tree is found by an ant that climbs and meets it (owner, 2026-12-09).
   - Climbing joins aphids (owner, 2026-12-09): with nothing up the grass to find yet, climbing on its own shows little. Climbing comes with the aphids block, kept rare; a climb camera shot only if climbs are rare enough.
 - Passing creatures (block 3): now and then a beetle, springtail, ladybird or woodlouse crosses the surface; some can become prey. Threats stay in phase 12.
-- Built (blocks 1 to 4), phase check block 5; personality blocks 6 and 7 (owner, 2026-12-23); merge waits for the owner.
+- Built (blocks 1 to 4), phase check block 5; personality blocks 6 and 7, brood look block 8 (owner, 2026-12-23); natural exits block 9 (owner, 2026-12-25; block 9 built, `docs/plans/phase-11-block-9.md`); merge waits for the owner.
 - Wind (block 4): grass and leaves sway with the weather's wind (phase 7), and leaves and seeds blow across the surface.
 - Load: the farm is already above the 10 percent CPU target in rain (16 to 18 percent measured 2026-12-09). Every block measures CPU, draw and tick time, and RSS on a headless run against today's numbers, and the phase must not make the farm heavier. Moving things (sway, leaves, creatures) use cached frames and update only near the camera.
 
@@ -192,22 +196,128 @@ Goal: trees, aphids, creatures and wind on the wide surface of phase 8.
   - Wind: grass and shrubs sway with the live wind (cached frames); in wind a few leaves and seed fluff drift across and settle; settled leaves fade.
   - Load: up to 10 percent more CPU or draw time than before the phase is allowed; record it. Past that, cut the feature back.
 - World personality (blocks 6 and 7, owner, 2026-12-23): every world should differ in many ways; randomness is the point of the farm. Each world rolls its own traits once, at creation, from its seed, within ranges the lifecycle check passes, and saves them (new additive key `traits`). A save without traits (the live farm) rolls them once on load from its seed and keeps them, so the owner's farm gets a personality too, without a restart of the world. Rooms, tunnels and ants already there stay; new traits only steer what happens next.
-  - Block 6, nest and surface traits: extra entrances (0 to 3 per world, each opening at its own rolled colony size, at a random suitable room rather than always the shallowest; limits loosened so the live nest can get one, 46/22 worked for `EXIT_DEPTH` / `EXIT_GAP`); climbing (a rolled climb chance, and trail followers climb with a chance, not always); pantry heap size; chamber shape (gallery and hall weights, `GROW_EXP` within the range the nests judge accepts). The nests judge then checks traits make nests differ; try `JACCARD_MAX` back at 0.5.
-  - Block 7, colony traits (balance: live-save check and CI lifecycle): growth pace (queen laying rate within safe bounds), forage boldness (scout share, trip length), dig eagerness. The lifecycle judge's levels rule loosened (owner): halves may differ up to 30 percent; mean, peak, hunger deaths and dead larvae rules stay.
+  - Block 6 built (2026-12-23), nest and surface traits: extra entrances (0 to 3 per world, each opening at its own rolled colony size, at a random suitable room rather than always the shallowest; limits loosened so the live nest can get one, 46/22 worked for `EXIT_DEPTH` / `EXIT_GAP`); climbing (a rolled climb chance, and trail followers climb with a chance, not always); pantry heap size; chamber shape (gallery and hall weights, `GROW_EXP` within the range the nests judge accepts). The nests judge then checks traits make nests differ; try `JACCARD_MAX` back at 0.5.
+  - Block 7 built (2026-12-23), colony traits (balance: live-save check and CI lifecycle): growth pace (queen laying rate within safe bounds), forage boldness (scout share, trip length), dig eagerness. The lifecycle judge's levels rule loosened (owner): halves may differ up to 30 percent; mean, peak, hunger deaths and dead larvae rules stay.
   - Traits shown nowhere on screen; printed in `farm.log` at start and by a small `tools/traits.py <save>`.
   - Owner answers, 2026-12-23: wind load accepted as it is (CPU 11.3 to 12.7 percent of one core; the 10 percent rule was relative); climbing kept (16 percent of trips is fine); lifecycle levels rule loosened as above.
+- Brood look (block 8, owner, 2026-12-23; look approved, `docs/design/brood-look.png`, option D, drawn by `docs/design/brood-look-sheet.py`): today's packed rows and the pupa pyramid look too orderly, and the cocoon sprite reads as a brick.
+  - Low heaps like the food heap: one heap on the flattest stretch of the chamber floor, pupae in the middle, larvae beside, eggs in a small clump at one end; about 1 in 7 larvae lies on its own where a nurse set it down. Pupa rooms: one low loose heap.
+  - Nothing deeper than an ant on the floor can reach (7 px, a worker's height); every item rests with its middle on the floor or on brood below, only its ends may hang over (nothing floats). Items settle by a drop and roll rule (roll off a high spot to the lower side).
+  - Varied cocoons: six shapes (today's, plump, long, young without the dark tip, tilted up, tilted down), either way round, a few silk shades; larvae face either way. Each item keeps its shape, side, shade and spot until a nurse moves it (no jitter); the carried cocoon keeps its look.
+  - A little life: larvae lift their heads and wriggle now and then (more when hungry, settle when fed); a cocoon twitches when a nurse passes or picks a neighbour up, very rarely on its own. A few at a time, two-frame swaps.
+- Natural exits (block 9, owner, 2026-12-25): extra entrances are found by digging, not stamped. On the live farm the stamped exit (phase 11 block 6, `rooms.exit_shaft`) came out a ruler-straight 2-wide diagonal (one fixed slant), ran up through an old 6-row spoil heap as a chimney, and its mouth sits at the foot of that spoil wall: 17 to 18 foragers stayed knotted at the mouth for at least 120 sim s (copy of the live save, 2026-12-25).
+  - When the colony's traits say an exit is due (`exit_at`, unchanged), a digger in a finished room near the surface starts an ordinary upward side tunnel with the normal tunnel rules (wobble, lean, the usual width), shaped by stones and soil. If it breaks the surface it becomes an entrance; if it meets stone or clay or runs too long it stops and stays a dead-end side tunnel (so whether a world gets 0, 1 or 2 extra entrances is real chance).
+  - The breakthrough stops at the real ground (the old ground line, `nest.ground`), never up through a spoil heap; its spoil goes beside the mouth, never on it; no spoil dump of any entrance lands on the keep columns of another entrance.
+  - Saves: an existing exit stays as dug; on load, spoil standing more than a mound step above the old ground on or right beside any entrance's mouth is levelled to a low cone, so a blocked mouth opens.
+  - How we will know: a headless run on a copy of the live save (the knotted exit) clears the knot; three seeded worlds grown to the exit sizes show wobbly exits or dead-end attempts, no straight shafts; ants pass every mouth.
 Done when: trees stand on the surface with roots; ants climb to aphids and milk them; creatures and blowing leaves show up now and then; the lifecycle and soak checks still pass; CPU and memory no higher than before.
 
-## Phase 12: Threats, alarm and defence
+## Phase 12: Small animations (owner, 2026-12-23)
+
+Goal: small animations for everything, so the farm looks alive close up. Each block starts with a moving demo (HTML, about 15 fps) for the owner to approve.
+
+- Block 1 look approved (owner, 2026-12-23): `docs/design/phase-12-block-1.gif` (still `phase-12-block-1-still.png`, drawn by `docs/design/phase-12-anim-sheet.py`): antenna up, forward and tapping; cleaning with the front leg over the antenna and a head dip; resting low on the floor with legs tucked (never floating); grooming a nestmate by head bobs; ants out of step with each other. Blocks: 1 workers (built 2026-12-23), 2 queen and brood (emerging callow), 3 surface.
+- Block 2 look approved (owner, 2026-12-23): `docs/design/phase-12-block-2.gif` (still `phase-12-block-2-still.png`, drawn by `docs/design/phase-12-anim-sheet-2.py`): queen laying (gaster draws in twice, tip dips, an egg set down); queen cleaning (front leg over the antenna, head dip); tenders grooming her at gaster and head, out of step; a callow coming out (a nurse bites the cocoon's end, the pale head shows, it pulls out a little at a time with its legs kicking, the nurse backs off, the empty case stays for the midden, it stands finding its feet, then only the antenna moves; about 6 s). The director cuts to a hatching now and then, with a cooldown like the creature cuts, not to every one.
+- Block 3 built on `dev` (2026-12-23). Look approved (owner, 2026-12-23): `docs/design/phase-12-block-3.gif` (still `phase-12-block-3-still.png`, drawn by `docs/design/phase-12-anim-sheet-3.py`): walking legs for all four creatures, each at its own pace (today they glide with still legs); idle moves: springtail antenna twitch and a crouch before a hop, woodlouse antennae feeling ahead, ladybird tipping up the back of its wing cases with the pale wing showing (fully open before it flies off its stem), beetle antennae sweeping; aphids shift a pixel now and then, a honeydew drop when stroked.
+- Workers: antennae waving while standing, self-cleaning (front legs over the antennae, a head rub), grooming each other, settling low when resting, jaws working when digging or feeding a nestmate.
+- Queen: self-cleaning, the gaster pulsing when she lays, a tender grooming her. Built on `dev` (block 2, 2026-12-23).
+- Brood: a new adult working its way out of its cocoon, a nurse pulling at the silk (block 8 of phase 11 brings the wriggle and twitch). Built on `dev` (block 2, 2026-12-23).
+- Surface: aphids shifting their legs, the ladybird flicking its wing cases, beetle and woodlouse antennae.
+- Cost: short frame swaps on cached sprites, only near the camera, a few at once; every block measures CPU, draw and RSS (perf tool) against the phase start.
+
+Done when: idle, cleaning and grooming animations show on workers and the queen, a callow emerges from its cocoon, surface creatures and aphids move a little; CPU and draw time within 10 percent of the phase start.
+
+## Phase 13: Following an ant (owner, 2026-12-25)
+
+Built 2026-12-26 (block 1, the whole phase); review next.
+
+Goal: now and then the camera follows one ant for a minute or two and a short caption on screen says what it is doing right now.
+
+- The director picks an ant (a forager on a trip, a digger, a nurse carrying brood) and follows it, then goes back to its usual cuts; touch still takes over.
+- A caption names the job and the step, in plain words (for example "Forager: carrying food home", "Nurse: moving a larva"), and changes when the ant's task changes.
+- Look approved (owner, 2026-12-26): option E from `docs/design/phase-13-captions-dirt.png` (drawn by `docs/design/phase-13-caption-sheet-2.py`): a turf clod bottom left, ragged soil edges drawn in cells with a soft shadow, speckles and a pebble, grass tufts on its top edge, the job word in cream and the step in pale text on one line. The followed ant gets a cream outline (`docs/design/phase-13-captions-outline.png`, drawn by `docs/design/phase-13-outline-shot.py` and `phase-13-caption-sheet-3.py`): 1 screen px cream ring with a 1 px dark ring outside it, only outside the ant and what it carries (the leg gaps stay), from the zoomed sprite's mask, cached per sprite frame and zoom, drawn after the zoom. No manual badge while following.
+- Cost: the caption is cached text, redrawn only when it changes.
+
+Done when: the director follows single ants now and then with a caption that tracks the ant's task; CPU and draw time within 10 percent of the phase start.
+
+## Phase 14: Seasons (owner, 2026-12-25)
+
+Blocks: 1 season clock and winter behaviour (built 2026-12-26, `docs/plans/phase-14-block-1.md`), 2 season palettes (built 2026-12-26, `docs/plans/phase-14-block-2.md`), 3 snow, frost and leaves (built 2026-12-26, `docs/plans/phase-14-block-3.md`).
+
+Goal: a colony year with seasons, so growth comes in yearly waves.
+
+- Seasons run on the colony clock: a colony year (365 colony days) is about 3.7 real days (decided by Claude for the owner, 2026-12-25, from "just continue"). The real calendar was the other choice.
+- In winter the queen stops laying, foragers stay in, the brood rests (check *Lasius niger* overwintering at a source: brood held over as larvae).
+- Look approved (owner, 2026-12-26): `docs/design/phase-14-seasons.png` (drawn by `docs/design/phase-14-season-sheet.py`): spring fresh light greens with small white and yellow flowers and a brighter sky; summer as now; autumn gold grass, rust and orange clover and shrub leaves, fallen leaves on the soil and a few blowing; winter grey-blue sky with flakes, frost on the upper edges of plants, a ragged snow layer 3 to 7 cells deep on the soil, plants grey-olive, nobody outside. Palette sets per season, swapped at a season change. Season lengths (owner: winter half a real day): spring about 20, summer 36, autumn 21, winter 12 real hours.
+- Weather keeps following the real local weather, but its look follows the colony season: real rain shows as snow in colony winter, plus frost and autumn leaves on the phase 11 trees.
+
+- Carry-over from the phase 13 review (owner, 2026-12-26), in the first block: a nurse on its way to the queen that stops to share with a nestmate is captioned "sharing food with a nestmate" unless the queen is within `SHARE_DX`, `SHARE_DY` (today it says "feeding the queen"; `modules/antfarm/captions.py`).
+
+Done when: a long fast-forward run shows the yearly waves and the colony survives its winters; the lifecycle and soak checks pass.
+
+### Phase 14 fixes (owner, 2026-12-30)
+
+- Fix 1, readable nest (built and reviewed 2026-12-31, `docs/plans/phase-14-fix-1.md`): nurses get their own places round the brood, ants rest on the back wall and side walls, working ants are drawn over idle ones.
+- Fix 2, entrances (built 2026-12-31, `docs/plans/phase-14-fix-2.md`). The live nest shows three pale stubs that look like entrances abandoned halfway. They are the dead-end climbs of phase 11 block 9: all three tries of this world failed ("entrance", "long", "room"), dead-end climbs are never packed, and three tries is the limit, so this nest can never get a second entrance.
+  - Dig only a climb whose planned route reaches the surface; a route that fails in planning costs no try and is tried again later. This replaces the block 9 rule that a dead end uses up its attempt.
+  - Pack the old dead-end climbs with spoil like other unused tunnels, and give worlds that used up their tries on dead ends new ones.
+  - Dug from inside, as now: a gallery is dug upward, the last soil is broken through, and the first pellets land round the new hole. No source found yet for how *Lasius niger* opens extra entrances (one search, 2026-12-30): check before planning. Only the founding queen digs from outside.
+  - Irregular mouths: uneven width, one lip higher than the other, a crumbled funnel instead of a clean slot, loose pellets, different for every entrance. Demo first. Must still take the rain plug.
+
+## Phase 15: Winged ants, the mating flight and more queens (owner, 2026-12-25)
+
+Goal: a grown colony raises winged queens and males that fly out on one warm summer day, and some new queens come back as extra queens.
+
+- How it works in life: new winged queens and males leave together and mate in the air with ants of other nests; a mated queen drops, sheds her wings and starts a nest. The old queen mated once and keeps the sperm for life, so she never mates again.
+- In the farm: no other colonies on screen (owner, 2026-12-25). On the flight day males from elsewhere fly in from off screen; our winged queens and males climb out, take off, and mate in the air. Most new queens fly away; a few drop, shed their wings and are taken back into the nest as extra queens, each laying.
+- Several queens: the brood and tenders split between them. *Lasius niger* colonies usually keep one queen, so more than one is a liberty for the display (owner wants several queens).
+- Look approved (owner, 2026-12-26): `docs/design/phase-15-winged.gif` (still `phase-15-winged-still.png`, drawn by `docs/design/phase-15-winged-sheet.py`): the winged queen is the game's founding queen (`QUEEN_WINGED_FINE_TEXT`); a new winged male (`MALE_TEXT` in the sheet), slim, about worker length, small head with a big eye, long antennae, wings past the gaster; in flight legs tucked and two wings beating up, level, down (a faint blur), level, hinged at the thorax. Take-off: a queen climbs a grass blade, beats her wings at the tip, flies off with a wobble, males follow. Males fly in from the edge at different heights, one joins a queen in the air. Back home: a mated queen glides down, lands, pulls off her wings (`WINGS_ITEM_FINE_TEXT` left on the ground) and walks into the nest.
+
+- Blocks (planned 2026-12-31): 1 the flight day, nothing raised yet; 2 winged brood, raised in spring and waiting in the rooms; 3 mated queens come back as extra queens; 4 they lay, brood and tenders split.
+
+Done when: a grown colony holds a flight in colony summer, some queens come back and lay; the lifecycle and soak checks pass.
+- Block 1 (the flight day) is built on `dev` (2026-12-31). Block 2 (winged brood) is built (`docs/plans/phase-15-block-2.md`). Block 3 (queens that come back) is built on `dev` (`docs/plans/phase-15-block-3.md`); block 4 (they lay, and one takes over when the founding queen dies) is built on `dev` too (`docs/plans/phase-15-block-4.md`). The phase is built.
+
+## Phase 16: Threats, alarm and defence
 
 Goal: rare attacks, panic and defence.
 
-- Attackers with different behaviour: a hunting spider on the surface, a ground beetle digging in, a raid by rival ants.
+- Attackers with different behaviour: a hunting spider on the surface, a ground beetle digging in. No rival colonies (owner, 2026-12-25).
 - Alarm pheromone released when an ant is attacked; it spreads and fades fast. Ants that sense it switch to alarm mode: fast erratic running, some rush to the attacker, nurses carry brood deeper.
 - Fights and losses; bodies go to the midden.
+- Built 2026-12-31: block 1 (the spider walks), block 2 (hunting, alarm, defence, bodies; brood carried deeper moved to block 4).
 - Larger workers for defence: Lasius niger has no true majors (workers vary only a little in size), so this comes with the species switch or as a slightly larger worker class. Owner decision at planning.
 
+- Owner, 2026-12-30:
+  - Spider first. Its legs are jointed and move by themselves, not drawn frames: each foot stays planted on the ground while the body moves on, then lifts and steps to a new spot, legs taking turns.
+  - Threats only appear once the colony has a certain size.
+  - Bigger prey that fights back: it is swarmed, dies, and is taken apart and carried home piece by piece. This is also the more varied food.
+- Block 1 (the spider's body and gait, harmless for now) is built on `dev` (2026-12-31), blocks 2 and 3 too, block 4 (the ground beetle) as well. Then phase 15 (winged ants).
+- Proposed by Claude, open until planning:
+  - Legs: eight legs of two segments; the joint is worked out from hip and foot (two-bone inverse kinematics), feet find the real ground height, two groups of four alternate (built in block 1).
+  - Limits: nothing before 40 workers, one threat at a time, a few losses per raid at most, none in winter.
+  - Blocks: 1 spider body and gait, 2 hunting, alarm and defence, 3 big prey (caterpillar, beetle grub, earthworm) with the food balance check, 4 the ground beetle digging in.
+
 Done when: in a long fast-forward run, raids are rare, alarm spreads and calms down, and the colony survives most attacks.
+
+## Phase 17: Water (owner idea, 2026-12-30; details proposed by Claude)
+
+Goal: ants drink, and heavy rain can flood a small part of the nest.
+
+- Block 1, drinking: dew drops on blades in the morning and small puddles in dips after rain, which dry up; ants stop to drink. No deaths from thirst. Built and reviewed 2026-12-31: `docs/plans/phase-17-block-1.md`.
+- Block 2, controlled flooding: only in a long heavy rain, only from about 50 workers, at most once a colony year. Water runs in and stands in the lowest room, never above a fixed share of the nest and never in the last dry room; workers carry the brood up; it soaks away within hours. The queen cannot drown. Planned 2026-12-31: `docs/plans/phase-17-block-2.md`. Built 2026-12-31, review open: `docs/plans/phase-17-block-2.md`.
+
+Done when: ants drink at dew and puddles; a flood fills at most its share, brood is moved, and the colony survives in the lifecycle check.
+
+## Phase 18: Old hollows and a burrower (owner idea, 2026-12-30; details proposed by Claude)
+
+Goal: things to find underground.
+
+- Block 1, hollows: a new world gets 0 to 5 sealed holes in the soil (old root channels, an empty burrow, a small cave). The colony does not know of them; diggers break in by chance, explore, and may use one as a room. Some hold a find, such as seeds or an old husk. Planned and built 2026-12-31: `docs/plans/phase-18-block-1.md`.
+- Block 2, a burrower: now and then an earthworm or mole cricket digs through the soil and leaves a tunnel that slowly falls in, or that the ants take over when it crosses the nest. Never through the queen's room.
+- New worlds only; the live farm gets no hollows (owner, 2026-12-30).
+
+Done when: in seeded worlds some colonies break into a hollow and use it and others never find one; lifecycle and soak pass.
 
 ## Zoom out to 0.5 (owner, 2026-12-09: last on the road)
 
@@ -221,14 +331,12 @@ Done when: pinch and the director reach 0.5; CPU, draw time and RSS at 0.5 stay 
 
 ## Later and parked
 
-- Seasons in colony time, and weather by season (owner, 2026-12-11; parked, the alternative to the growth ramp in phase 9 block 2): a colony year (365 colony days, about 3.7 real days) has seasons; in winter the queen stops laying, foragers stay in, and the brood rests, so growth comes in yearly waves. Weather keeps following the real local weather, but its look depends on the colony season, as in Animal Crossing: real rain shows as snow in colony winter, plus season-only touches (frost, autumn leaves with the phase 11 trees). To decide when planned: seasons on the colony clock (fast, every few real days) or on the real calendar (matches outside, but a winter of three real months with no brood). Check *Lasius niger* overwintering (diapause, brood held over as larvae) at a source.
+- Seasons: now phase 14 (owner, 2026-12-25).
 - Owner's camera ideas (phase 3 block 5 planning; the action camera is now phase 4; the wider world is now phase 8): a wider world with sideways scrolling, maybe up for trees; an action camera that follows something interesting or goes where an event is about to happen; moving the camera with a finger.
 - Species switch (for example a species with real majors, such as Camponotus or Pheidole).
 - Module switcher: more modules and a way to switch between them.
 - Queen brain: an optional smarter `decide()` behind the same hook.
 - Founding chamber variety: small random changes per world (chamber width and depth, shaft lean, a lumpy floor). Workers' digging in phase 3 brings the real variety: local digging rules, so each nest grows differently (owner, 2026-12-07).
 - Ideas from Terraria (owner, 2026-12-07; rounded edges by auto-tiling moved to phase 4): a darker back wall in dug space; light fading with depth; water as cells that flow and settle (rain soaking in, flooded tunnels, fits phase 7); trees and plants on the surface with roots in the soil (now phase 8).
-- Ceiling walking: ants walk on tunnel ceilings, with upside-down sprites; allows a ring-shaped mound on both sides of the entrance and a plug just above the chamber (owner, 2026-12-07).
+- Ceiling walking (dropped, owner 2026-12-25: walls are enough): ants walk on tunnel ceilings, with upside-down sprites; allows a ring-shaped mound on both sides of the entrance and a plug just above the chamber (owner, 2026-12-07).
 - A busier surface (owner, 2026-12-07; foragers from phase 3 block 2 are the first step; aphids, creatures and wind are now phase 8): aphid clusters on grass stems that ants tend and milk for honeydew (phase 5); other small creatures crossing now and then, such as beetles, springtails, a ladybird or a woodlouse, some becoming prey (phase 5) or threats (phase 8); grass that sways with the wind and leaves and seeds blowing across (phase 6).
-- Winged ants and the nuptial flight: a grown colony raises winged males and queens in summer that fly out on one warm day (owner, 2026-12-09: later).
-- More than one queen (owner, 2026-12-09: later).

@@ -1,7 +1,8 @@
 """Worker roles by a response-threshold rule (no pygame). decide() is the one colony hook."""
 from . import config as C
-from .brood import wants_food
+from .brood import wants_now
 from .rooms import has_work
+from .seasons import indoors
 
 TASKS = ("nurse", "dig", "forage", "clean")
 
@@ -24,15 +25,24 @@ def on_midden(it, surface):
             and it["y"] < surface[it["x"]])
 
 
+def outings(col):
+    """Nobody has to stay in: a cleaner may go out for a body."""
+    return not (indoors(col) or getattr(col, "rain_plug", False))
+
+
 def refuse_inside(col):
     """Refuse below the surface the cleaners should carry out: not yet dumped, or any
-    once the nest is open (refuse waiting at the corner while sealed)."""
+    once the nest is open (refuse waiting at the corner while sealed). Also the bodies
+    the spider left outside near the nest (fallen), while nobody has to stay in."""
     w, n = col.world, col.nest
     opened = n is not None and n.opened
+    out = opened and outings(col)
+    wet = getattr(col, "flood_cells", ())
     return [it for it in col.items
             if it["kind"] in C.REFUSE and not it.get("queen", False)
-            and it["y"] >= w.surface[it["x"]]
-            and (opened or not it.get("dumped", False))]
+            and (it["x"], it["y"]) not in wet
+            and ((it["y"] >= w.surface[it["x"]] and (opened or not it.get("dumped", False)))
+                 or (out and it.get("fallen", False)))]
 
 
 def decide(colony):
@@ -47,21 +57,28 @@ def decide(colony):
         elif share > 0:
             if any(age_days(a) >= C.OPEN_AGE_D for a in workers):
                 dig = share
+        elif n.burrow() is not None and colony.fill_target() is not None:
+            dig = max(C.BURROW_STIM, C.DIG_ROOM_STIM if has_work(colony.world, n) else 0.0)
         elif has_work(colony.world, n):
             dig = C.DIG_ROOM_STIM
         elif n.spurs and colony.fill_target() is not None:
             dig = C.BACKFILL_STIM
-    hungry = sum(1 for b in colony.brood if wants_food(b))
+    winter = getattr(colony, "winter", False)
+    hungry = sum(1 for b in colony.brood if wants_now(b, winter))
     nurses = sum(1 for a in workers if a.role == "nurse")
     nurse = min(1.0, hungry / (C.NURSE_LARVAE * max(1, nurses)))
-    if n is not None and getattr(n, "opened", False) and q.phase == "colony":
-        nurse = max(nurse, max(0.0, (C.QUEEN_FEED_AT - q.reserve) / C.QUEEN_FEED_AT))
+    if n is not None and getattr(n, "opened", False):
+        for x in [q] + list(getattr(colony, "extra_queens", ())):
+            if x.phase == "colony":
+                nurse = max(nurse, (C.QUEEN_FEED_AT - x.reserve) / C.QUEEN_FEED_AT)
     forage = 0.0
     if n is not None and getattr(n, "opened", False):
         forage = max(C.FORAGE_BASE, 1.0 - colony.food / C.FOOD_MAX)
-        if getattr(colony, "shelter", False):
+        if indoors(colony):
             forage = 0.0
     clean = min(1.0, len(refuse_inside(colony)) / C.CLEAN_N) if n is not None else 0.0
+    if winter:
+        dig = forage = clean = 0.0
     return {"nurse": nurse, "dig": dig, "forage": forage, "clean": clean}
 
 

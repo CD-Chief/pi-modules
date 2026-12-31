@@ -59,7 +59,7 @@ def test_never_grows(tmp_path):
 
 
 def test_keeps_growing(tmp_path):
-    res = fails_only(run_rows(grow=lambda d: 20 + d // 8), tmp_path, "levels off")
+    res = fails_only(run_rows(grow=lambda d: 20 + d // 3), tmp_path, "levels off")
     assert res["grows"]
 
 
@@ -102,3 +102,68 @@ def test_rotated_parts_are_read_oldest_first(tmp_path):
         (tmp_path / name).write_text("".join(json.dumps(r) + "\n" for r in chunk))
     assert L.load(str(tmp_path / "stats.jsonl")) == rows
     assert L.main(["lifecycle.py", str(tmp_path / "stats.jsonl")]) == 0
+
+
+def test_levels_rule_is_30_percent(tmp_path):
+    def rows(first):          # first half of the window, second half 80
+        return run_rows(grow=lambda d: first if d < 335 else 80)
+    code, res = result(rows(60), tmp_path)      # 25 percent apart
+    assert res["levels off"]
+    code, res = result(rows(52), tmp_path)      # 35 percent apart
+    assert not res["levels off"]
+
+
+def season_rows(crash=False, winter_eggs=False, regrow=True, spring=True):
+    """run_rows with one winter from day 200 to 249."""
+    rows = run_rows()
+    for r in rows:
+        if r.get("m_colony_n") != 1:
+            continue
+        d = int(r["m_queen_age_d"])
+        r["m_season"] = "summer"
+        if 200 <= d < 250:
+            r["m_season"] = "winter"
+            r["m_workers"] = 20 if crash and d > 220 else 50
+            r["m_laid"] = 80 + (d - 200 if winter_eggs else 0)
+        elif d >= 250:
+            r["m_season"] = "spring" if spring else "winter"
+            if not regrow:
+                r["m_workers"] = 50
+    return rows
+
+
+def test_a_good_winter_passes(tmp_path):
+    code, res = result(season_rows(), tmp_path)
+    assert res["survives winter"] and res["yearly waves"] and len(res) == 10, res
+
+
+def test_a_crash_in_winter(tmp_path):
+    fails_only(season_rows(crash=True), tmp_path, "survives winter")
+
+
+def test_laying_in_winter(tmp_path):
+    fails_only(season_rows(winter_eggs=True), tmp_path, "yearly waves")
+
+
+def test_no_regrowth(tmp_path):
+    fails_only(season_rows(regrow=False), tmp_path, "yearly waves")
+
+
+def test_no_complete_winter(tmp_path):
+    res = fails_only(season_rows(spring=False), tmp_path, "survives winter")
+    assert not res["yearly waves"]
+
+
+def test_an_heir_counts_as_the_end(tmp_path):
+    rows = run_rows(ends=False, second=False)
+    for i in range(1, 30):              # a new queen, younger, with few workers
+        rows.append(dict(rows[-1], m_queen="colony", m_queen_age_d=100.0 + i,
+                         m_workers=0, m_heirs=1))
+    code, res = result(rows, tmp_path)
+    assert res["the colony ends"] and res["a new world starts"] and res["levels off"], res
+    assert code == 0
+    assert L.window(rows)[-1]["m_queen_age_d"] < 420
+    for r in rows:
+        r.pop("m_heirs", None)
+    res = fails_only(rows, tmp_path, "the colony ends")
+    assert not res["a new world starts"]

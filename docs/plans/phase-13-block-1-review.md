@@ -1,0 +1,9 @@
+# Phase 13 block 1 review
+
+## Round 1, 2026-12-26, against main...HEAD (6630f8f)
+1. [minor] modules/antfarm/captions.py:41, a nurse walking to the queen (task `queen`) that stops to share with a nestmate on the way is captioned "feeding the queen", with the queen somewhere else (`share.step` pairs any below-ground worker, this one included). The code follows the plan's table row exactly and the words are fixed, so changing it is an owner choice: show "sharing food with a nestmate" unless the queen is within `SHARE_DX`, `SHARE_DY`.
+2. [minor] .screenshots/phase-13-block-1/load.png, the "ant with a load" shot carries honeydew in the crop, which draws nothing, so no screenshot shows the outline round a carried load. A scratch render in this review (seed, prey, body) shows the outline round each load, so no code change is needed.
+
+Checked and fine: CI push run 51879983285 passed (7e09513, the block's last build commit; the commit after it is docs only). The step words match the plan's table row by row. The director keeps to the plan's start, length, early end, cut and gap rules and draws only from its own rng. The renderer marks only the followed ant's blits (ant first, loads and drop included), rebuilds on a follow change, redraws on a caption change and returns False on a still scene; the caption and outline caches are bounded. Manual mode and the end card show neither caption nor outline. `follow.py` is a straight port of `option_e`, `clod`, `_walk` and `ring`, and the screenshots match the approved sheets (turf clod bottom left, cream ring with a dark ring outside). Perf from the build's one run: follow 4.943 ms and CPU 11.52 against plain zoom 3 5.299 and 11.7; the usual numbers are within 5 percent of phase 12 block 3. README, roadmap, decisions, owner-todo and owner-review are updated.
+
+Verdict: No blocking findings

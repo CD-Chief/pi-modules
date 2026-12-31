@@ -15,17 +15,46 @@ def entrance(nest):
 
 
 def loads(kind):
-    return C.FOOD_KINDS[kind][0]
+    big = C.BIG_PREY.get(kind)
+    return big[0] if big else C.FOOD_KINDS[kind][0]
+
+
+def span(it):
+    """(first, last) column of an item: its x, or what is left of a big prey's body, from the
+    tail towards the head."""
+    big = C.BIG_PREY.get(it["kind"])
+    if big is None:
+        return it["x"], it["x"]
+    n, half = big[0], big[1]
+    length = max(1, round((2 * half + 1) * it["left"] / n))
+    tail = it["x"] - it["dir"] * half
+    head = tail + it["dir"] * (length - 1)
+    lo, hi = sorted((tail, head))
+    return max(0, lo), min(C.GRID_W - 1, hi)
+
+
+def _columns(it):
+    """Every column of an item's full length (the index keys)."""
+    big = C.BIG_PREY.get(it["kind"])
+    half = big[1] if big else 0
+    return range(max(0, it["x"] - half), min(C.GRID_W - 1, it["x"] + half) + 1)
+
+
+def _near(it, x):
+    """Whether column x is closer than FOOD_GAP to the item."""
+    lo, hi = span(it)
+    return max(lo - x, x - hi, 0) < C.FOOD_GAP
 
 
 def step(col, dt):
     """Count down to the next spawn, spawn under the cap, spoil old items. Spawning waits
     until a nest exists (its entrance is the centre). Returns True when items changed."""
     changed = False
-    if col.nest is not None:
+    if col.nest is not None and not getattr(col, "winter", False):   # no spawns in winter
         col.food_next -= dt
         if col.food_next <= 0:
-            spawned = sum(1 for it in col.foods if not it.get("dropped"))
+            spawned = sum(1 for it in col.foods
+                          if not it.get("dropped") and it["kind"] not in C.BIG_PREY)
             if spawned < C.FOOD_ITEMS_MAX and spawn(col):
                 changed = True
             col.food_next += col.rng.expovariate(1.0 / C.FOOD_EVERY_S)
@@ -50,7 +79,8 @@ def reindex(col):
     """Rebuild col.food_at, {x: [items]}, from col.foods. Runtime only, never saved."""
     at = {}
     for it in col.foods:
-        at.setdefault(it["x"], []).append(it)
+        for x in _columns(it):
+            at.setdefault(x, []).append(it)
     col.food_at = at
     col.food_key = (id(col.foods), len(col.foods))
 
@@ -59,7 +89,8 @@ def _index_add(col, it):
     if getattr(col, "food_key", None) != (id(col.foods), len(col.foods) - 1):
         reindex(col)
         return
-    col.food_at.setdefault(it["x"], []).append(it)
+    for x in _columns(it):
+        col.food_at.setdefault(x, []).append(it)
     col.food_key = (id(col.foods), len(col.foods))
 
 
@@ -94,7 +125,7 @@ def drop(col, x, y):
         return None
     if sum(1 for it in col.foods if it.get("dropped")) >= C.FOOD_DROP_MAX:
         return None
-    if any(abs(it["x"] - x) < C.FOOD_GAP for it in col.foods):
+    if any(_near(it, x) for it in col.foods):
         return None
     if not world.is_open(x, 0):
         return None
@@ -121,7 +152,7 @@ def spawn(col):
         x = rng.randint(lo, hi)
         if nest.in_keep(x):
             continue
-        if any(abs(it["x"] - x) < C.FOOD_GAP for it in col.foods):
+        if any(_near(it, x) for it in col.foods):
             continue
         if not world.is_open(x, 0):
             continue
@@ -136,6 +167,15 @@ def spawn(col):
     return None
 
 
+def lay_prey(col, kind, x, direction):
+    """A dead big prey with its middle at column x, facing direction: a full food item."""
+    it = {"kind": kind, "x": x, "y": int(col.world.surface[x]) - 1, "left": loads(kind),
+          "t": 0.0, "dir": direction}
+    col.foods.append(it)
+    _index_add(col, it)
+    return it
+
+
 def touching(col, x, y):
     """The item within FOOD_TOUCH of (x, y), looked up in the column index. The index is
     rebuilt when col.foods was replaced or resized outside this module (tests, loads)."""
@@ -144,7 +184,12 @@ def touching(col, x, y):
     at = col.food_at
     for cx in range(x - C.FOOD_TOUCH, x + C.FOOD_TOUCH + 1):
         for it in at.get(cx, ()):
-            if abs(it["y"] - y) <= C.FOOD_TOUCH:
+            if it["kind"] in C.BIG_PREY:
+                lo, hi = span(it)
+                if (lo - C.FOOD_TOUCH <= x <= hi + C.FOOD_TOUCH and 0 <= x < C.GRID_W
+                        and abs(int(col.world.surface[x]) - 1 - y) <= C.FOOD_TOUCH):
+                    return it
+            elif abs(it["y"] - y) <= C.FOOD_TOUCH:
                 return it
     return None
 
@@ -152,7 +197,11 @@ def touching(col, x, y):
 def take(col, item):
     """One load off the item (removed at 0); returns what the forager carries."""
     item["left"] -= 1
-    if item["left"] <= 0:
+    big = item["kind"] in C.BIG_PREY
+    if item["left"] <= 0 and big:
+        col.foods.remove(item)
+        reindex(col)
+    elif item["left"] <= 0:
         col.foods.remove(item)
         lst = col.food_at.get(item["x"]) if hasattr(col, "food_at") else None
         if lst is not None and item in lst:
@@ -162,7 +211,7 @@ def take(col, item):
             col.food_key = (id(col.foods), len(col.foods))
         else:
             reindex(col)
-    return C.FOOD_KINDS[item["kind"]][2]
+    return "prey" if big else C.FOOD_KINDS[item["kind"]][2]
 
 
 def lift(col):
@@ -197,10 +246,11 @@ def store_count(food, cap=C.STORE_PELLETS):
 def store_view(col):
     """(pellet count, pantry index) of the store heap: the pantry heap once it is finished."""
     i = col.pantry() if col.nest is not None else 0
-    return store_count(col.food, C.PANTRY_PELLETS if i else C.STORE_PELLETS), i
+    b = col.traits["pantry_base"]
+    return store_count(col.food, b * (b + 1) // 2 if i else C.STORE_PELLETS), i
 
 
-def _pantry_layout(nest, n, i):
+def _pantry_layout(nest, n, i, pb=None):
     """The pantry heap: a pyramid centred on the middle of the longest flat run of the
     floor (nearest the floor's mean x on a tie). The rooms are ragged, so the base holds as
     many pellets as the run fits (at most PANTRY_ROWS[0]) and each row above is one
@@ -223,7 +273,7 @@ def _pantry_layout(nest, n, i):
                 best = (key, y, x, hi)
     _, y, lo, hi = best
     centre = lo + hi + 1                  # twice the run's middle, in px (2 px a cell)
-    base = max(1, min(C.PANTRY_ROWS[0], (2 * (hi - lo + 1) - STORE_W["S"]) // C.STORE_STEP + 1))
+    base = max(1, min(pb or C.PANTRY_ROWS[0], (2 * (hi - lo + 1) - STORE_W["S"]) // C.STORE_STEP + 1))
     limit = 2 * chamber_top(nest, i)
     bottom = 2 * y + 2
     out = []
@@ -246,13 +296,13 @@ def _pantry_layout(nest, n, i):
     return out
 
 
-def store_layout(nest, n, i=0):
+def store_layout(nest, n, i=0, pb=None):
     """[(kind, left, top)] in screen pixels for n pellets: rows of STORE_ROWS from the near
     end of the founding chamber floor (the end opposite the brood pile), bottom row first.
     Rows that do not fit the floor or the chamber are cut, from the top. i a finished
     pantry: its own pyramid heap instead."""
     if i:
-        return _pantry_layout(nest, n, i)
+        return _pantry_layout(nest, n, i, pb)
     floor, side = pile_floor(nest, 0)
     nx, ny = min(floor, key=lambda c: c[0] * side)
     xs = [c[0] for c in floor]

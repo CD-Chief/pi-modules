@@ -179,3 +179,86 @@ Things the owner does by hand.
 - Sapling crown behind tall grass (zoom 1 and 2); a climber on its blade and a milking drop; each creature kind seen once in the world.
 - Leaves in wind: smooth enough at one move per 0.3 s (`DRIFT_STEP_S` in `config.py`; 0.2 smoother, costs more draw time)? CPU in wind on the device (`python3 tools/health.py`).
 - Merge, after the review and the phase 10 merge: `git checkout main && git merge --no-ff dev -m "Merge dev into main"`.
+
+## Phase 11 block 7: device checks
+
+- Other worlds (`python3 main.py --seed 1 --new-world`, and so on) to see slow and fast layers, bold and shy foragers. Or a lifecycle dispatch with another seed if the input is added.
+
+## Phase 11 block 8: device checks
+
+- Brood heap and wriggle on the farm at zoom 3 or 4: heaps low and loose, cocoons in several shapes and tones, a larva lifting its head now and then, a cocoon twitching when a nurse passes. Look at the founding chamber when the store is full (little floor left for brood).
+
+## Phase 12 block 1: device checks
+
+- Worker poses on the farm at zoom 3 or 4: antenna up and tapping, cleaning, resting low, grooming; not too busy. Tune `POSE_MAX`, `POSE_RATE`, `POSE_LOW_P` in `config.py` if it is.
+
+## Phase 12 block 2: device checks
+
+- Queen's chamber at zoom 3 or 4: laying pulse, cleaning, tenders out of step, a callow coming out; a hatch cut now and then, not too often. Tune `QPOSE_RATE`, `HATCH_CAM_S`, `EMERGE_S`, `NURSE_CELLS` in `config.py` if it is too busy or too rare.
+
+## Phase 12 block 3: device checks
+
+- Surface at zoom 3 or 4: creature legs and idle moves (springtail twitch and crouch, woodlouse and beetle antennae, ladybird lifting its wing cases), aphids shifting a pixel now and then, a honeydew drop under an aphid while an ant strokes them. Tune `APHID_SHIFT_RATE`, `SP_CROUCH_S`, `LB_OPEN_S` in `config.py` if it is too busy or too rare.
+
+## Phase 11 block 9: device checks
+
+- After the farm is updated (phase 14 fix 2), at zoom 3 or 4: an extra entrance dug from inside with a crumbled, uneven mouth and one higher spoil lip, no knot of ants; a storm plugs its throat and it is dug open again; over some days the old dead-end climbs are packed with soil (slowly, and only once no ant has used them for 5 colony days).
+
+## Phase 13 block 1: device checks
+
+- After the farm is updated, wait for a follow (first about 2 minutes after a start, if ants are at work): is 60 to 120 s right, does the pan feel smooth, do the words read well at arm's length.
+
+## Phase 14 block 1: device checks
+
+- The first winter on the farm: nobody outside, ants resting in the deep rooms, laying and foraging again in spring. The sky and plants change with the season (block 2); snow and leaves are in too (block 3).
+- Watch a season change on the farm: sky and plants change together, and no old colours are left when the wind blows.
+
+## Phase 14 block 3: device checks
+
+- In winter: snow over the entrances, flakes when it rains outside, tapped food lies on the snow. In autumn: leaves fall from the shrubs, not too many.
+
+## Phase 16 block 1: device check
+
+- `python3 main.py --new-world --spider --data-dir /tmp/spider`: a spider walks past the nest again and again. Zoom to 3 and look at the walk: feet stay put while the body moves, and it comes to rest when it stops.
+
+## Phase 16 block 2: device check
+
+- `--spider` now costs ants: never use it with `/home/pi/farm-data`. A new world has too few ants, so use a copy of the farm: `cp -a /home/pi/farm-data /tmp/raid && python3 main.py --persist --spider --data-dir /tmp/raid`. In winter all ants are indoors, so do it after the first spring days. Watch: the stalk and leap, ants running and rushing the spider, the spider fleeing, a cleaner carrying a body away. Are the losses and the pace of a visit right?
+
+## Phase 16 block 3: device check
+
+- Use a copy of the farm, after the first spring days (all ants are indoors in winter): `cp -a /home/pi/farm-data /tmp/hunt && python3 main.py --persist --hunt caterpillar --data-dir /tmp/hunt` (also `grub`, `worm`). Watch: the body crawls, ants grab it, some are thrown off, one runs home for help, it dies and gets shorter as it is carried home. Are the size, the speed and the pace right?
+- Files: `modules/antfarm/bigprey.py`, `bigprey_look.py`, `render.py`.
+
+## Phase 16 block 4: device check
+
+- After the first spring days (all ants are indoors in winter), on a copy of the farm: `cp -a /home/pi/farm-data /tmp/dig && python3 main.py --persist --beetle --data-dir /tmp/dig`. The beetle costs ants and brood: never use `--beetle` with `/home/pi/farm-data`. Watch: it walks up, digs, breaks into a room, nurses carry brood down, ants bite it, it backs out nose first and the ants pack the burrow. Are the size, the pace and the losses right? Is the dark body visible against the soil?
+
+## Phase 15 block 1: device check
+
+- After the first spring days (nobody goes out in winter), on a copy of the farm: `cp -a /home/pi/farm-data /tmp/flight && python3 main.py --persist --flight --data-dir /tmp/flight`. Watch: winged ants walk out, queens climb blades, beat their wings and take off, males fly in from the edges, pairs fly together, all leave. Are the size, the pace and the number right? Does the farm stay smooth?
+
+## Phase 15 block 2: device check
+
+- On a copy of the farm: `cp -a /home/pi/farm-data /tmp/winged && python3 main.py --persist --winged --data-dir /tmp/winged` (never `--winged` on `/home/pi/farm-data`). Zoom into the rooms: queens' larvae and cocoons are clearly bigger than workers', winged ants wait in the rooms, move now and then and are fed. Are they easy to spot?
+
+## Phase 15 block 3: device check
+
+- After the first spring days, on a copy of the farm: `cp -a /home/pi/farm-data /tmp/queens && python3 main.py --persist --flight --data-dir /tmp/queens` (never `--flight` on `/home/pi/farm-data`). Watch: up to two queens a flight glide down near the entrance, shed their wings on the grass and walk into a room each; nurses feed and tend them. Is the landing smooth, and do they look right in their rooms?
+
+## Phase 15 block 4: device check
+
+- On a copy of the farm only: `cp -a /home/pi/farm-data /tmp/laying && python3 main.py --persist --flight --data-dir /tmp/laying`. Watch: the returned queens lay in their own rooms with eggs, larvae and tenders around them; after the founding queen dies one takes over and the old body fades. Never `--flight` on `/home/pi/farm-data`.
+
+## Phase 17 block 1: device check
+
+- After the first spring days, on a copy of the farm: `cp -a /home/pi/farm-data /tmp/water && python3 main.py --persist --water --data-dir /tmp/water`. Watch: puddles in the dips and dew on the grass at once; foragers stop, show a drop at the mouth and go on. Do the puddles read as water on the real screen, and are the small dew drops visible? (Look A; others in `docs/design/phase-17-block-1.png`.)
+
+## Phase 17 block 2: device check (flood)
+
+- `cp -a /home/pi/farm-data /tmp/flood && python3 main.py --persist --flood --data-dir /tmp/flood`: the lowest room empties (brood carried up if it lies there) and water rises a row every 90 s. Judge the look on the real screen. The check flag also floods in winter.
+
+## Phase 18 block 1: device check (old hollows)
+
+- On a copy of the farm: `cp -a /home/pi/farm-data /tmp/hollow && python3 main.py --persist --hollow --data-dir /tmp/hollow`: a burrow appears beside a room, ten seconds later it is broken into and ants explore it.
+- A new world: `python3 main.py --new-world --data-dir /tmp/hollow-new`: sealed hollows are dusty and darker than the nest. Judge the look on the real screen (look A; others in `docs/design/phase-18-block-1.png`).

@@ -12,7 +12,7 @@ def foragers(monkeypatch, seed=1, every=20.0):
     # Long runs at 20 s days: no deaths of age, or the finds stop.
     monkeypatch.setattr(C, "WORKER_LIFE_D", (1e6, 1e6))
     monkeypatch.setattr(C, "FOOD_EVERY_S", every)
-    monkeypatch.setattr(C, "CLIMB_P", 0.0)          # these tests' premise has no aphids
+    col.traits["climb_p"] = 0.0                     # these tests' premise has no aphids
     monkeypatch.setattr(C, "APHID_DEW_S", 1e12)
     col.aphid_dew = [0.0] * len(col.aphid_dew)
     col.food = 0.0
@@ -21,6 +21,7 @@ def foragers(monkeypatch, seed=1, every=20.0):
     for a in col.workers:
         a.role, a.role_t, a.task, a.carrying, a.crop = "forage", 1e9, "", None, 0.0
         a.life_d = 1e6
+        a.emerge = 0.0           # a fresh hatch would stand still for EMERGE_S
     return w, col
 
 
@@ -226,6 +227,8 @@ class _TripCol:
         self.workers = [None] * n
         self.rng = random.Random(seed)
         self.scouts = 0
+        from modules.antfarm import traits as TR
+        self.traits = TR.base()
         self.nest = _Nest(cx)
 
 
@@ -254,9 +257,9 @@ def test_trip_draws():
 def test_scout_far_capped_by_edge(monkeypatch):
     """Entrance 100 cells from the left edge: a scout to the left has no room and is no
     scout trip; to the right its distance is drawn in SCOUT_FAR."""
-    monkeypatch.setattr(C, "SCOUT_P", 1.0)
     monkeypatch.setattr(C, "SIDE_KEEP", 1.0)
     col = _TripCol(60, 5, cx=100)
+    col.traits["scout_p"] = 1.0
     a = WK.Ant("worker", 0, 0, 0, 1.0, col.rng)
     for _ in range(50):
         a.side = -1
@@ -349,3 +352,25 @@ def test_searcher_walks_out_of_the_shaft(monkeypatch):
             break
     assert a.task == "search" and WK.above_ground(w, a)
     assert a.reach == 77.0 and a.timer <= 500.0 and a.timer > 400.0
+
+
+def test_trip_len_scales_search_time():
+    col = _TripCol(60, 7)
+    col.traits["trip_len"] = 2.0
+    col.traits["scout_p"] = 0.0
+    a = WK.Ant("worker", 0, 0, 0, 1.0, col.rng)
+    lo, hi = C.SEARCH_S
+    ts = []
+    for _ in range(300):
+        WK.new_trip(a, col)
+        ts.append(a.timer)
+    assert min(ts) >= 2 * lo and max(ts) <= 2 * hi and max(ts) > hi
+
+
+def test_scout_p_zero_gives_no_scouts():
+    col = _TripCol(60, 7)
+    col.traits["scout_p"] = 0.0
+    a = WK.Ant("worker", 0, 0, 0, 1.0, col.rng)
+    for _ in range(500):
+        WK.new_trip(a, col)
+    assert col.scouts == 0

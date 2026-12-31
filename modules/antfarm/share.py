@@ -4,6 +4,7 @@ Once a sim second, workers below ground meet the nestmates beside them. An ant w
 honeydew in its crop feeds the hungriest one it touches; a hungry ant on its way to eat
 asks one it touches. Each ant only senses the ants next to it."""
 from . import config as C
+from . import winged as WG
 
 
 def _face(a, b):
@@ -33,7 +34,7 @@ def transfer(col, d, r):
     d.crop -= got
     r.hunger = max(0.0, r.hunger - got / C.MEAL_FOOD)
     kept = 0.0
-    if d.crop >= C.SHARE_MIN and r.role != "forage" and r.carrying != "crop":
+    if d.crop >= C.SHARE_MIN and r.role not in ("forage", "winged") and r.carrying != "crop":
         kept = min(d.crop, C.CROP_KEEP)
         d.crop -= kept
         r.crop += kept
@@ -59,9 +60,11 @@ def step(col, dt):
     if col.nest is None:
         return False
     surf = col.world.surface
-    ants = [a for a in col.workers
-            if a.role != "test" and a.share_t <= 0 and a.held is None
-            and a.task not in ("plug", "unplug") and a.y >= surf[a.x]]
+    waiting = col.winged if getattr(col, "winged", None) and WG.fed(col) else ()
+    ants = [a for a in [*col.workers, *waiting]
+            if a.role != "test" and a.share_t <= 0 and a.held is None and a.emerge <= 0
+            and a.task not in ("plug", "unplug", "alarm", "attack",
+                               "grip", "report", "rescue") and a.y >= surf[a.x]]
     if len(ants) < 2:
         return False
     sx, sy = C.SHARE_DX, C.SHARE_DY

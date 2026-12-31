@@ -114,6 +114,7 @@ from test_forage import foragers  # noqa: E402
 
 
 def one_forager(monkeypatch, dx=40, kind="insect"):
+    monkeypatch.setattr(C, "EMERGE_S", 0.0)       # not about the hatch hold
     w, col = foragers(monkeypatch, every=1e12)
     col.foods = []
     col.food_next = 1e12
@@ -433,6 +434,7 @@ def _far_trail(monkeypatch):
     if it["x"] - cx < 480:
         w, col, a, it, cx = one_forager(monkeypatch, dx=-500)
     a.reach, a.far, a.trail_wait = 0.0, 0.0, 1e9
+    a.speed = C.WORKER_SPEED          # the fixture's speed jitter sets the trip time home
     col.rng = random.Random(SEED_FAR)
     trip(col, a, limit=4000.0)
     g = col.trails.grid

@@ -126,8 +126,9 @@ def _look(state, strength, rain_left):
 
 
 class Weather:
-    def __init__(self, seed, fixed=None, live=None, lat=None):
+    def __init__(self, seed, fixed=None, live=None, lat=None, water=False):
         self.seed = seed
+        self.water = water       # --water: hold the soil wet
         self.lat = lat
         self.temp = None
         self.temp_src = "sim"
@@ -199,6 +200,8 @@ class Weather:
                 self.wet = _clamp(self.wet + self.rain * dt / C.WET_UP_S)
             else:
                 self.wet = _clamp(self.wet - dt / C.WET_DRY_S)
+        if self.water:
+            self.wet = 1.0
         self.last = when
         return old != (self.state, self.strength, self.cover, self.gloom, self.rain,
                        self.wind, self.wet)

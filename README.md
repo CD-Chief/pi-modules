@@ -15,6 +15,18 @@ python3 main.py --speed 100          # sim runs 100x faster
 SDL_VIDEODRIVER=dummy python3 main.py --ticks 100000 --speed 1000   # headless fast-forward
 SDL_VIDEODRIVER=dummy python3 main.py --seed 42 --screenshot .screenshots/terrain.png
 python3 tools/stats.py data/antfarm/stats.jsonl                     # summary of tuning data
+python3 tools/raids.py data/antfarm/save.json                       # spider raids on a copy of a save, never written
+python3 tools/hunts.py data/antfarm/save.json --kind grub             # big prey hunts, same rules
+python3 main.py --hunt caterpillar --new-world --data-dir /tmp/hunt    # that prey comes again and again (check)
+python3 tools/digins.py data/antfarm/save.json --visits 2              # beetle visits on a copy of a save, never written
+python3 main.py --persist --beetle --data-dir /tmp/dig                 # a beetle digs in again and again (check, on a copy)
+python3 main.py --persist --flight --data-dir /tmp/flight             # winged ants fly again and again, some queens return (check, on a copy)
+python3 main.py --persist --winged --data-dir /tmp/winged               # winged brood and waiting ants (check, on a copy)
+python3 main.py --persist --water --data-dir /tmp/water                 # puddles and dew at once (check, on a copy)
+python3 main.py --persist --flood --data-dir /tmp/flood                 # the lowest room floods at once (check, on a copy)
+python3 tools/floods.py data/antfarm/save.json --home                   # one flood on a copy of a save, never written
+python3 main.py --persist --hollow --data-dir /tmp/hollow               # an old burrow is broken into (check, on a copy)
+python3 tools/hollows.py data/antfarm/save.json                         # one break-in on a copy of a save, never written
 ```
 
 From a desktop session on the Pi, fullscreen needs:
@@ -39,6 +51,13 @@ day 34. One colony day is 864 sim seconds (about 14 real minutes at the normal s
 lies in one pile at the far end of the chamber. `--brood-speed 50` makes the brood grow 50 times
 faster, for checks and screenshots only (the queen cannot keep up with her routine at that pace,
 and the setting is not saved).
+
+A grown colony raises winged queens and males that fly out on one summer day. Up to two of
+the mated queens come down again near the entrance, pull off their wings and walk into a free
+room each (at most three such queens), where the nurses feed and tend them. Two colony days
+later they lay too. All queens share one laying pace, so the colony does not grow faster, and
+each queen's eggs and larvae stay in her own room. One colony day after the founding queen
+dies, the queen who has been there longest takes her place.
 
 When the first nanitic is a colony day old, the nanitics dig through the plug from below and
 push the soil out beside the entrance; the nest is open and the queen goes on laying while her
@@ -70,7 +89,7 @@ with a random size and slant, so every nest takes its own shape (at most 8 new c
 3 solid cells between chambers, clear of stone, the edges, the surface and the clay).
 Diggers dig the planned tunnel and chamber cell by cell and carry each pellet out to the
 mound. Brood is sorted by stage: nurses carry pupae (12 per chamber) to the nearest finished
-new chamber, where the workers come out; eggs and larvae stay with the queen. Resting and
+new chamber, where the workers come out; eggs and larvae stay with the queen who laid them. Resting and
 eating workers spread over all finished chambers; food is still brought to the first one.
 A pile too tall for its chamber widens so it stays below the chamber's ceiling.
 
@@ -95,10 +114,11 @@ check. The spoil mound wears down: every 120 sim seconds one settled grain above
 ground goes from the highest column (not in the entrance's keep, nor under an ant or item,
 nor while grains fall), so a big mound clears over many hours.
 
-A colony ends. The queen lives 1 to 2 colony years (`QUEEN_LIFE_D`) unless she starves
-first. She leaves her body in the chamber (the cleaners leave it there) and no more eggs
-are laid; the brood left is raised while workers live. When nothing is alive (no queen,
-worker or brood) the simulation stops and a card shows the colony's numbers (the queen's
+A colony ends with its last queen. A queen lives 1 to 2 colony years (`QUEEN_LIFE_D`) unless
+she starves first. She leaves her body in the chamber (the cleaners leave it there). With another
+queen in the nest or on her way in, that queen takes over, the old body fades and the colony goes
+on, so with a flight each summer it may last for years. Without one no more eggs are laid and the
+brood left is raised while workers live. When nothing is alive (no queen, worker or brood) the simulation stops and a card shows the colony's numbers (the queen's
 cause and life, workers raised, most workers at once, eggs laid, chambers dug, food
 brought in, deaths of old age and of hunger, brood lost) for an hour of sim time, with a countdown in minutes; the sky goes on. Then a new world starts
 with a new seed and a new queen flying in, and the colony number goes up. Each ended colony's
@@ -193,6 +213,29 @@ strongest for at least 20 s, eases to the next, follows a moving ant, and shows 
 for 30 s after every three close-ups or when nothing is happening. A later phase adds an event
 kind with one row in `CAM_EVENTS` (`config.py`) and one `col.events.emit(kind, x, y, ant)` call.
 
+Now and then (first about two minutes after a start, then at most every ten) the director follows
+one working forager, digger or nurse for one to two minutes, with a cream outline round it. A
+caption at the bottom left names its job and what it is doing; touching the screen takes over.
+
+## Seasons
+
+A colony year is 365 colony days on the colony clock (about 3.7 real days): spring 82, summer
+148, autumn 86, winter 49. A colony starts on the first day of summer. From 30 days before
+winter the queen stops laying and larvae do not pupate. In winter nobody goes out, the ants rest
+in the deeper rooms, no food appears, and hunger, ageing and brood run at a tenth (the queen's
+age does not slow). In spring the held larvae pupate and laying starts again. The constants are
+the "Seasons" group in `modules/antfarm/config.py`. Stats keys: `m_season`, `m_season_d`,
+`m_year`.
+
+The sky (day only), grass, clover, rosettes and shrubs take the season's colours in one step, and
+small flowers stand in the grass in spring. `python3 main.py --season winter` holds a season's
+look for screenshots and checks; the colony keeps its own season.
+
+In colony winter snow lies on the soil and closes the entrances, plants carry frost, real rain
+falls as snowflakes, and aphids and surface litter are out of sight (food you tap lies on the
+snow). In colony autumn coloured leaves lie on the soil and fall from the shrubs, also in calm
+weather.
+
 ## Tuning data
 
 Every run appends one JSON line per stats interval to `<data_dir>/<module>/stats.jsonl`
@@ -222,7 +265,8 @@ GitHub Actions (`.github/workflows/checks.yml`) runs lint and the full test suit
 to `dev` and `main`, and the 1,000,000 tick soak every night at 03:17 UTC on `dev`, on every push
 to `main`, and on demand from the Actions tab ("Run workflow"). It uses Debian Bookworm's own
 packages on an ARM runner, so the Python, pygame and numpy versions match the Pi. Each soak keeps
-its stats file for 14 days as a download.
+its stats file for 14 days as a download. A `--ticks` run keeps every stats row in one file;
+the running display rotates it.
 
 The lifecycle check runs on demand only: `gh workflow run checks.yml --ref dev -f ref=dev -f
 job=lifecycle` runs the whole life of seed 42 at the real pace (6,000,000 ticks, about 690
@@ -230,7 +274,8 @@ colony days, up to 3 hours), then `python3 tools/lifecycle.py life-data/antfarm/
 judges it and the job fails if any check fails: the first colony grows (peak 40 or more),
 levels off (mean 45 to 75 workers from day 250 to the queen's death, halves within 15
 percent, a window of 60 days at least), has no hunger spiral, stays under the safety limit,
-its queen dies of age, it ends and a new world starts. The tool reads rotated stats parts
+its queen dies of age, it ends and a new world starts; with seasons it also survives each
+winter and grows again in the spring after it. The tool reads rotated stats parts
 too and prints one PASS or FAIL line per check.
 
 ```

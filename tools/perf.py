@@ -44,6 +44,8 @@ def build(args):
     from modules import load_module
     pygame.init()
     screen = pygame.display.set_mode((800, 480))
+    from modules.antfarm import config
+    config.SEASONS_ON = False     # the test save is in winter; keep numbers comparable
     save_path = None
     if args.save:
         # a mature colony from a save file (plain JSON or .gz), copied so it is never written
@@ -57,8 +59,9 @@ def build(args):
     settings = {"seed": args.seed, "save_path": save_path, "new_world": save_path is None,
                 "data_dir": "data",
                 "sky_at": args.at, "sky_speed": 1.0, "weather_fixed": args.weather,
-                "weather_live": False, "brood_speed": args.brood_speed,
-                "touch": {"gestures": "fallback"}, "location": None}
+                "weather_live": False, "brood_speed": args.brood_speed, "season": args.season,
+                "touch": {"gestures": "fallback"}, "location": None, "spider": args.spider,
+                "flight": args.flight}
     module = load_module("antfarm", settings)
     module.start()
     return pygame, screen, module
@@ -104,6 +107,29 @@ def paced(module, screen, seconds, tick_ms, draws, zoom_of):
     return 100 * (time.process_time() - cpu0) / wall if wall > 0 else 0.0
 
 
+def follow_part(args, module, screen):
+    """A plain zoom 3 view on a working ant, then the director following the same ant."""
+    from modules.antfarm.director import ant_point
+    out = {"draw3_med": 0.0, "cpu3_pct": 0.0, "drawf_med": 0.0, "cpuf_pct": 0.0}
+    col, cam = module.colony, module.camera
+    ant = module.director.pick(col)
+    if ant is None:
+        return out
+    secs = max(1.0, args.seconds / 4)
+    for draw_key, cpu_key in (("draw3_med", "cpu3_pct"), ("drawf_med", "cpuf_pct")):
+        if draw_key == "draw3_med":
+            cam.set_view(3, *ant_point(ant, col))
+        else:
+            cam.to_auto()
+            module.director.start_follow(ant, module.sim_time, col)
+            cam.set_target(*module.director.target())
+        draws = []
+        cpu = paced(module, screen, secs, [], draws, lambda: cam.zoom)
+        out[draw_key] = round(statistics.median(ms for _, ms in draws), 3) if draws else 0.0
+        out[cpu_key] = round(cpu, 2)
+    return out
+
+
 def run(args):
     from modules.antfarm import config as C
     pygame, screen, module = build(args)
@@ -120,6 +146,7 @@ def run(args):
     d2 = []
     paced(module, screen, max(1.0, args.seconds / 2), [], d2, lambda: cam.zoom)
     d2 = [ms for _, ms in d2]
+    follow = follow_part(args, module, screen)
     st = module.stats()
     out = {
         "grid": f"{C.GRID_W}x{C.GRID_H}",
@@ -131,6 +158,7 @@ def run(args):
         "draw2_med": round(statistics.median(d2), 3) if d2 else 0.0,
         "draw2_p95": round(pct(d2, 0.95), 3),
         "cpu_pct": round(cpu, 2),
+        **follow,
         "rss_mb": round(rss_mb(), 1),
         "peak_mb": round(peak_mb(), 1),
         "nav_ms": st.get("nav_ms", 0.0),
@@ -152,6 +180,12 @@ def main(argv=None):
     p.add_argument("--at", default="2026-06-21T12:00:00")
     p.add_argument("--save", default=None,
                    help="start from this save (json or json.gz) instead of a new world")
+    p.add_argument("--season", default=None, choices=("spring", "summer", "autumn", "winter"),
+                   help="hold this season's look")
+    p.add_argument("--spider", action="store_true",
+                   help="a hunting spider walks past the nest all the time")
+    p.add_argument("--flight", action="store_true",
+                   help="winged ants fly from the nest all the time")
     p.add_argument("--json", default=None)
     args = p.parse_args(argv)
     out = run(args)

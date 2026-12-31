@@ -7,6 +7,7 @@ import random
 
 from . import aphids as AP
 from . import config as C
+from .seasons import indoors
 from . import food as FD
 
 CREATURE_MIX = 0xC2EA
@@ -101,7 +102,7 @@ def step(col, dt):
         return
     c = col.creature
     if c is None:
-        if col.shelter or col.rain_plug:
+        if indoors(col) or col.rain_plug:
             return
         col.creature_wait -= dt
         if col.creature_wait <= 0:
@@ -200,16 +201,24 @@ def _chase(col, c):
             return
 
 
-def _avoid(col, c):
+def avoid(col, c, reach):
+    """Searchers outside within reach cells ahead of c turn away, once each; returns how many
+    turned now. Shared with the spider."""
     surf = col.world.surface
+    n = 0
     for a in col.workers:
         if a.task not in ("search", "out") or a.y >= surf[a.x] or id(a) in c.tried:
             continue
         ahead = (a.x - c.x) * c.dir
-        if 0 < ahead <= C.BEETLE_AVOID and abs(a.y - c.y) <= 2:
+        if 0 < ahead <= reach and abs(a.y - c.y) <= 2:
             c.tried.add(id(a))
             a.heading = (a.heading + 4) % 8
-            col.avoids += 1
+            n += 1
+    return n
+
+
+def _avoid(col, c):
+    col.avoids += avoid(col, c, C.BEETLE_AVOID)
 
 
 def catch(a, col):

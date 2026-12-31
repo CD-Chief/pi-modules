@@ -41,12 +41,34 @@ def parse_args(argv=None):
                    help="headless --ticks or --screenshot runs load and write the save")
     p.add_argument("--brood-speed", type=float, default=1.0,
                    help="brood grows this many times faster, for checks and screenshots")
+    p.add_argument("--spider", action="store_true",
+                   help="a hunting spider walks past the nest at once (checks)")
+    p.add_argument("--beetle", action="store_true",
+                   help="a beetle digs into the nest at once, again and again (checks)")
+    p.add_argument("--flood", action="store_true",
+                   help="the lowest room floods at once, on a farm of 20 or more workers "
+                        "(checks, on a copy only)")
+    p.add_argument("--hollow", action="store_true",
+                   help="an old burrow with seeds is broken into beside a finished room, once "
+                        "(checks, on a copy only)")
+    p.add_argument("--flight", action="store_true",
+                   help="winged ants fly from the nest at once, again and again; "
+                        "some queens come back (checks, on a copy only)")
+    p.add_argument("--winged", action="store_true",
+                   help="winged brood and waiting ants at once (checks, on a copy only)")
+    p.add_argument("--hunt", default=None, choices=("caterpillar", "grub", "worm"),
+                   help="a big prey of this kind comes at once, again and again (checks)")
+    p.add_argument("--water", action="store_true",
+                   help="hold puddles and dew, both at once (screenshots, checks)")
     p.add_argument("--trails", action="store_true",
                    help="draw the trail pheromone over the farm (checks)")
     p.add_argument("--camera", default=None,
                    help="Z,X,Y: hold the camera at zoom Z on frame point X,Y (screenshots, checks)")
     p.add_argument("--weather", default=None, choices=("clear", "cloudy", "rain", "wind", "sim"),
                    help="hold this weather, or sim to skip the live weather")
+    p.add_argument("--season", default=None, choices=("spring", "summer", "autumn", "winter"),
+                   help="hold this season's look (screenshots, checks); the colony keeps its "
+                        "own season")
     args = p.parse_args(argv)
     args.camera_at = None
     if args.camera is not None:
@@ -68,9 +90,12 @@ def parse_args(argv=None):
 class Recorder:
     """Writes one stats record per module stats_interval of sim time."""
 
-    def __init__(self, module, path, speed, tps, brightness=None, persist=False):
+    def __init__(self, module, path, speed, tps, brightness=None, persist=False,
+                 keep_all=False):
         self.module = module
         self.writer = StatsWriter(path)
+        if keep_all:                # a bounded run is judged from its first row
+            self.writer.keep = None
         self.speed = speed
         self.tps = tps
         self.interval = float(getattr(module, "stats_interval", 60.0))
@@ -249,6 +274,15 @@ def main(argv=None):
     settings["brood_speed"] = args.brood_speed
     settings["camera_at"] = args.camera_at
     settings["trails"] = args.trails
+    settings["water"] = args.water
+    settings["spider"] = args.spider
+    settings["hunt"] = args.hunt
+    settings["beetle"] = args.beetle
+    settings["flood"] = args.flood
+    settings["hollow"] = args.hollow
+    settings["flight"] = args.flight
+    settings["winged"] = args.winged
+    settings["season"] = args.season
     settings["weather_fixed"] = None if args.weather == "sim" else args.weather
     settings["weather_live"] = (args.weather is None and args.ticks is None
                                 and not args.screenshot and args.at is None
@@ -288,7 +322,7 @@ def main(argv=None):
         dimmer = make_dimmer(settings, args, headless)
         rec = Recorder(module, path, args.speed, args.tps,
                        brightness=(lambda: dimmer.backlight.level) if dimmer else None,
-                       persist=persist)
+                       persist=persist, keep_all=args.ticks is not None)
         rec.live = args.ticks is None and not args.screenshot
         if args.ticks is not None:
             until = None

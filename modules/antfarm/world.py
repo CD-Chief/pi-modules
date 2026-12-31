@@ -9,6 +9,7 @@ import numpy as np
 from . import config as C
 
 AIR, GRASS, TOPSOIL, DIRT, CLAY, STONE, TUNNEL, SPOIL = range(8)
+HOLLOW = 9                # a sealed hollow (phase 18); 8 is edges.LINE
 
 # Number of colour variants per material (shade values stay below this).
 VARIANTS = {AIR: 1, GRASS: 2, TOPSOIL: 2, DIRT: 3, CLAY: 2, STONE: 2, TUNNEL: 1, SPOIL: 3}
@@ -16,7 +17,7 @@ VARIANTS = {AIR: 1, GRASS: 2, TOPSOIL: 2, DIRT: 3, CLAY: 2, STONE: 2, TUNNEL: 1,
 # Spoil keeps the shade of the layer it came from.
 SPOIL_SHADE = {GRASS: 0, TOPSOIL: 0, DIRT: 1, CLAY: 2}
 SPOIL_DIG = 100           # dig() returns SPOIL_DIG + shade for spoil
-DIGGABLE = (GRASS, TOPSOIL, DIRT, CLAY, SPOIL)
+DIGGABLE = (GRASS, TOPSOIL, DIRT, CLAY, SPOIL, HOLLOW)
 
 
 class World:
@@ -35,6 +36,7 @@ class World:
         self.shade = self._make_shade(rng)
         self.version = 0
         self.surface_rev = 0
+        self.hollows = []         # old hollows (hollows.py)
         self._make_hard()
         self._derive()
 
@@ -82,13 +84,16 @@ class World:
         self.walk = bytearray(C.GRID_W * C.GRID_H)
         self._build_walk()
         self.dirty = set()
+        self.hollow_open = {c for h in self.hollows if h["open"] for c in h["cells"]}
+        self.breaches = []        # indices of hollows broken into, for hollows.step
 
     def to_state(self):
         def pack(a):
             return base64.b64encode(zlib.compress(a.tobytes(), 6)).decode("ascii")
         return {"w": C.GRID_W, "h": C.GRID_H, "seed": self.seed,
                 "surface": list(self.surface), "cells": pack(self.cells),
-                "shade": pack(self.shade), "version": self.version}
+                "shade": pack(self.shade), "version": self.version,
+                "hollows": [_hollow_to_dict(h) for h in self.hollows]}
 
     @classmethod
     def from_state(cls, d):
@@ -116,6 +121,7 @@ class World:
         w.version = d["version"]
         w.surface_rev = 0
         w.origin = 0
+        w.hollows = [_hollow_from_dict(h) for h in d.get("hollows", [])]
         w._make_hard()
         w._derive()
         return w
@@ -322,15 +328,45 @@ class World:
 
     def dig(self, x, y):
         """Turn soil or spoil into TUNNEL. Returns the old material (SPOIL_DIG + shade
-        for spoil), or None if refused."""
+        for spoil), or None if refused. A sealed hollow dug at, or dug beside, opens whole
+        (digging its own cell returns None)."""
         if not self.in_bounds(x, y):
             return None
         old = int(self.cells[y, x])
         if old not in DIGGABLE:
             return None
+        if old == HOLLOW:
+            self._open_hollow((x, y), (x, y))
+            return None
         shade = int(self.shade[y, x])
         self.set_cell(x, y, TUNNEL)
+        for c in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+            if self.in_bounds(*c) and self.cells[c[1], c[0]] == HOLLOW:
+                self._open_hollow(c, (x, y))
         return SPOIL_DIG + shade if old == SPOIL else old
+
+    def _open_hollow(self, cell, by):
+        """The sealed hollow holding cell opens whole, broken into from by."""
+        for i, h in enumerate(self.hollows):
+            if not h["open"] and cell in h["cells"]:
+                for c in h["cells"]:
+                    self.set_cell(*c, TUNNEL)
+                self.hollow_open.update(h["cells"])
+                h["open"], h["by"] = True, by
+                self.breaches.append(i)
+                return
+
+
+def _hollow_to_dict(h):
+    return dict(h, cells=[list(c) for c in h["cells"]], seeds=[list(c) for c in h["seeds"]],
+                husk=None if h["husk"] is None else list(h["husk"]),
+                by=None if h["by"] is None else list(h["by"]))
+
+
+def _hollow_from_dict(h):
+    return dict(h, cells=[tuple(c) for c in h["cells"]], seeds=[tuple(c) for c in h["seeds"]],
+                husk=None if h["husk"] is None else tuple(h["husk"]),
+                by=None if h["by"] is None else tuple(h["by"]))
 
 
 def spoil_shade(old):

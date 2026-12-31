@@ -110,7 +110,8 @@ def test_shrubs_painted_into_the_flora_layer(screen):
     assert found
     arr = pygame.surfarray.array3d(r.flora)
     assert (arr != np.array(key)).any()
-    # grass stands in front: where it overlaps a shrub, the pixel is a blade colour
+    # shrubs stand in front of the grass (owner, 2026-12-23): every leaf pixel of a
+    # shrubs-only paint keeps its colour with the grass painted too
     plants = r.plants
     r.plants = []
     r._paint_flora()
@@ -121,10 +122,10 @@ def test_shrubs_painted_into_the_flora_layer(screen):
     leafarr = np.zeros(bare.shape[:2], bool)
     for c in leaves:
         leafarr |= (bare == np.array(c)).all(axis=2)
-    over = leafarr & (full != bare).any(axis=2)
-    assert over.any()
-    for x, y in zip(*np.nonzero(over)):
-        assert rgb(full[x, y]) in blades | {key}
+    assert leafarr.any()
+    assert (full[leafarr] == bare[leafarr]).all()
+    # and the grass is still there next to them
+    assert (full != bare).any()
 
 
 def root_pixel(r, sh, i):

@@ -1,0 +1,13 @@
+# Review phase 14 fix 2
+
+Plan: `docs/plans/phase-14-fix-2.md`.
+
+## Round 1, 2026-12-31, against main...HEAD (c714c23)
+
+1. [minor] modules/antfarm/colony.py:924, the old dead-end climbs follow the plan's idle rule, but on the live nest they may stay open for a very long time. Ants walk into them: in a 3000 sim s run on a copy of the live save (seasons off) the 140 cell climb held an ant in 5 of 100 samples and the 44 cell one in 3, and the longest idle time sampled was 1359 of the 4320 sim s needed. They are due at once after an update outside winter (their `used` time is old), at 5 percent per room check, until the first visit. In winter nothing is packed and visits still reset the time; the live colony's winter began at t 517536. So "none packed" in the build run has two causes, ant visits and winter. The code does what step 2 says. If the owner wants them gone, start packing an old climb without the idle wait (`fill_target` already keeps clear of ants).
+2. [minor] modules/antfarm/colony.py:924, the idle test counts every cell of a spur, also cells it shares with a room, which `fill_target` never packs. On the live save 22 of the 24 cells of one climb are cells of room 2, so ants resting there keep it "used" (47 of 100 samples) and its 2 own cells are never packed. Count only the cells that could be packed.
+3. [minor] tests/test_mouths.py:200, both mouth tests call `clear_stone` first, so the plan's "none on stone" assertion cannot fail. Keep a few stone cells beside the climb.
+
+Checked and fine: CI push runs 52875063240 (b9bf27b, the built block) and 52875805240 (c714c23, HEAD) passed. Nests run 52875746210 (b9bf27b) failed "workers", "irregular" and "grows", all from world 2, whose queen died of old age and whose colony never reached 60 (peak 56, new queen after). The same job on 3c5edc2, the commit before this block (run 52879322907), fails the same three checks with workers [60, 0, 60], so it is not from this block; "exits" passes in both (straight 0, `mouth_n` 0). Room fringe, draw again on a dead end, no try used by a failed plan, `exit_wait` and `lip` saved with defaults, mouth record, throat plug and the funnel in `everyone_in`, spoil before and after the breakthrough, lips in `level` and `exit_drop_x`, and the `faces` addition match the plan and the decisions row. No open way round the throat plug, since rooms lie at least `ROOM_TOP` rows down. The screenshot matches demo B in width and funnel shape; snow covers most of the lips, which tests cover. The lower `food_in_d` of the build run is not compared with an earlier run; the run ended in winter. The longest `plan_climb` (18.5 ms) and the docs of step 5 are in place.
+
+Verdict: No blocking findings

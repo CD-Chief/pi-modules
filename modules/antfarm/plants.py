@@ -11,6 +11,9 @@ from . import world as W
 
 SEED_MIX = 0x9A57
 SHRUB_MIX = 0x5B3D   # shrubs use their own stream, so the grass of a seed stays the same
+FLOWER_MIX = 0x3F10   # and so do the spring flowers
+SNOW_MIX = 0x5709     # snow depth
+FALLEN_MIX = 0x1EAF   # lying autumn leaves
 SHRUB_TRIES = 40
 SHRUB_FORMS = ("bush", "sapling", "twigs")
 EDGE_STEPS = 8      # points on each quadratic edge
@@ -86,6 +89,52 @@ def make(seed):
     for x in _slots(rng, _count(C.PLANT_LOW_PER_400)):
         out.append(_clover(rng, x) if rng.random() < 0.5 else _rosette(rng, x))
     return out
+
+
+def flowers(seed):
+    """Spring flowers of a world, the same for the same seed; their own random stream. One
+    per equal slot across the world: column, stalk length (frame px), colour (0 white,
+    1 yellow)."""
+    rng = random.Random(seed ^ FLOWER_MIX)
+    lo, hi = C.PLANT_EDGE + 4, C.GRID_W - C.PLANT_EDGE - 4
+    count = _count(C.FLOWERS_PER_400)
+    width = (hi - lo) / count
+    return [{"x": int(lo + (i + rng.random()) * width), "h": rng.randint(*C.FLOWER_H),
+             "c": 0 if rng.random() < C.FLOWER_WHITE else 1} for i in range(count)]
+
+
+def snow(seed):
+    """Snow depth in frame px per column, a slow random walk from its own stream."""
+    rng = random.Random(seed ^ SNOW_MIX)
+    lo, hi = C.SNOW_PX
+    d, out = (lo + hi) // 2, []
+    for _ in range(C.GRID_W):
+        if rng.random() < C.SNOW_STEP_P:
+            d = max(lo, min(hi, d + rng.choice((-1, 1))))
+        out.append(d)
+    return out
+
+
+def fallen(seed):
+    """Lying autumn leaves, the same for the same seed; their own random stream. One per equal
+    slot across the world: column and colour (0 to 3)."""
+    rng = random.Random(seed ^ FALLEN_MIX)
+    lo, hi = C.PLANT_EDGE + 4, C.GRID_W - C.PLANT_EDGE - 4
+    count = _count(C.FALLEN_PER_400)
+    width = (hi - lo) / count
+    return [{"x": int(lo + (i + rng.random()) * width), "c": rng.randrange(4)}
+            for i in range(count)]
+
+
+def fallen_shown(world, f):
+    """True while the surface cells of the leaf's three columns are solid."""
+    return all(world.is_solid(x, int(world.surface[x])) for x in range(f["x"], f["x"] + 3))
+
+
+def flower_shown(world, f):
+    """True while the top cell of the flower's column is grass."""
+    x = f["x"]
+    return int(world.cells[world.surface[x], x]) == W.GRASS
 
 
 def _bezier(p0, c, p1, steps, start=0):

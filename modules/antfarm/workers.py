@@ -1,20 +1,28 @@
 """Born workers: tasks by role (no pygame). Test workers keep their random walk."""
+import random
+
 from . import aphids as AP
 from . import brood as B
+from . import burrow as BR
 from . import config as C
+from . import water as WA
 from . import creatures as CR
 from . import food as FD
+from . import mouths as MO
+from . import queens as QN
+from . import seasons as SE
 from . import trails as TR
 from . import world as W
 from .ants import DX, Ant, quantise, walkable
 from .nav import arrived
 from .nest import fall, next_plug, stand_cells
-from .roles import on_midden, refuse_inside
-from .rooms import faces, grow_note
+from .roles import on_midden, outings, refuse_inside
+from .rooms import chamber_cells, faces, grow_note
 
 
 def _snap(a):
-    return (a.x, a.y, a.dir, a.frame, a.carrying, a.share_t > 0, a.share_food)
+    return (a.x, a.y, a.dir, a.frame, a.carrying, a.share_t > 0, a.share_food,
+            a.sip > 0)
 
 
 def chamber_field(col):
@@ -24,9 +32,32 @@ def chamber_field(col):
 
 
 def pick_room(a, col):
-    """A finished chamber at random (0, the founding one, included)."""
+    """A finished chamber, drawn by size over the ants already there or on the way (0, the
+    founding one, included; the queen's room weighs HOME_REST). In winter one of the
+    deepest half (and one more)."""
     pan = col.pantry()
-    a.room = col.rng.choice([0] + [i for i in col.finished() if i != pan])
+    rooms = [0] + [i for i in col.finished() if i != pan]
+    if getattr(col, "winter", False):
+        nest = col.nest
+        rooms.sort(key=lambda i: max(y for _, y in (nest.rooms[i - 1]["floor"] if i
+                                                    else nest.floor)))
+        rooms = rooms[-(len(rooms) // 2 + 1):]
+    if col.nest is None:
+        a.room = col.rng.choice(rooms)
+        return
+    there = dict.fromkeys(rooms, 0)
+    for b in col.workers:
+        if b is not a and b.task in ("home", "settle", "rest") and b.room in there:
+            there[b.room] += 1
+    h = col.home()
+    theirs = QN.piles(col)[1:]
+    weights = [len(rest_cells(col, i)) * (C.HOME_REST if i == h or i in theirs else 1.0)
+               / (1 + there[i])
+               for i in rooms]
+    if sum(weights) > 0:
+        a.room = col.rng.choices(rooms, weights)[0]
+    else:
+        a.room = col.rng.choice(rooms)
 
 
 def go_home(a, col):
@@ -36,6 +67,7 @@ def go_home(a, col):
     a.perch = -1
     a.climb_to = 0.0
     a.climb_t = 0.0
+    a.sip = 0.0
     pick_room(a, col)
 
 
@@ -62,17 +94,27 @@ def hunger_step(a, dt):
 
 def update(a, dt, col):
     """Run one worker's task. True when anything drawn changed."""
+    if a.emerge > 0:
+        a.emerge = max(0.0, a.emerge - dt)      # a new worker stands still while it comes out
+        return False
     before = _snap(a)
     a.role_t -= dt
+    pace = getattr(col, "pace", 1.0)    # winter slows hunger and ageing
     if a.held is not None:
-        a.held["age"] += dt             # a carried pupa keeps ageing
-    hunger_step(a, dt)
+        a.held["age"] += dt * pace      # a carried pupa keeps ageing
+    hunger_step(a, dt * pace)
+    a.thirst = min(1.0, a.thirst + dt * pace / C.THIRST_S)
     if a.share_t > 0:
         # In a share or an ask: stand still, head to head, until it ends.
         a.share_t -= dt
         if a.share_t <= 0:
             a.share_t = 0.0
             a.share_food = False
+        return _snap(a) != before
+    if a.sip > 0:
+        # Drinking: stand still; the trip timer waits.
+        a.sip = max(0.0, a.sip - dt)
+        a.frame = 0
         return _snap(a) != before
     if col.nest is None:
         return False
@@ -89,11 +131,28 @@ def update(a, dt, col):
     elif a.task in ("plug", "unplug"):
         from . import shelter as SH
         (SH.run_plug if a.task == "plug" else SH.run_unplug)(a, dt, col)
+    elif a.task == "alarm":
+        from . import alarm as AL
+        AL.run(a, dt, col)
+    elif a.task == "attack":
+        from . import alarm as AL
+        AL.attack(a, dt, col)
+    elif a.task == "rescue":
+        from . import intruder as IN
+        IN.run_rescue(a, dt, col)
+    elif a.task == "explore":
+        from . import hollows as HO
+        HO.run(a, dt, col)
+    elif a.task in ("grip", "report"):
+        from . import bigprey as BP
+        (BP.run_grip if a.task == "grip" else BP.run_report)(a, dt, col)
     else:
         if a.task == "":
             START[a.role](a, col)
         if a.task:
             RUN[a.role](a, dt, col)
+    if a.task not in ("feed", "tend", "prey"):
+        a.stand = None
     return _snap(a) != before
 
 
@@ -178,32 +237,157 @@ def room_floor(col, i):
     return [(x, y) for x, y in floor if walk[y * C.GRID_W + x]]
 
 
-def rest_spot(a, col):
-    """The least crowded of SETTLE_SAMPLE floor cells of the ant's room (ties at random):
-    crowding counts workers resting or settling within SETTLE_R columns and 2 rows, then
-    those on the cell itself."""
-    floor = room_floor(col, a.room)
-    if not floor:
-        return (a.x, a.y)
-    rng = col.rng
-    picks = rng.sample(floor, min(C.SETTLE_SAMPLE, len(floor)))
-    spots = []
-    for b in col.workers:
+def _room_index(col, i):
+    """i when it names a finished room, else 0 (the founding chamber)."""
+    rooms = col.nest.rooms
+    return i if 0 < i <= len(rooms) and rooms[i - 1]["done"] else 0
+
+
+def rest_cells(col, i):
+    """Walkable cells of room i's chamber, its tunnel left out: floor, side walls and back
+    wall (0, or a room not finished: the founding chamber)."""
+    i = _room_index(col, i)
+    r = col.nest.rooms[i - 1] if i else None
+    if r is None:
+        cells = col.nest.chamber
+    elif "seed" in r:
+        cells = chamber_cells(col.world, r)
+    else:                               # a room saved before grown rooms
+        cells = r["cells"][r.get("tunnel", 0):]
+    walk = col.world.walk
+    return [(x, y) for x, y in cells if walk[y * C.GRID_W + x]]
+
+
+LOOK_KEYS = ("shape", "flip", "tone", "spot", "order", "stray", "stray_at")
+
+
+def heap(col, i):
+    """[(item, left, top)] of pile i, laid out again only when what it depends on changed.
+    Copies of the brood with their own looks: the places never depend on whether the farm
+    was drawn (the drawn looks are not the simulation's), so a loaded save runs the same."""
+    nest = col.nest
+    key = (col.pantry(), tuple(
+        (b["stage"], B.pile_of(b, nest), B.larva_size(b) if b["stage"] == "larva" else 0,
+         b.get("caste"))
+        for b in col.brood))
+    hit = getattr(col, "_heap", None)
+    if hit is None or hit[0] != key:
+        items = [{k: v for k, v in b.items() if k not in LOOK_KEYS} for b in col.brood]
+        B.dress(items, random.Random(col.world.seed))
+        hit = col._heap = (key, B.pile_layout(items, nest))
+    return [e for e in hit[1] if B.pile_of(e[0], nest) == i]
+
+
+def _heap_span(col, i):
+    """(first, last) column of the item edges of pile i, None without brood."""
+    xs = [left // 2 for _, left, _ in heap(col, i)]
+    return (min(xs), max(xs)) if xs else None
+
+
+def _off_heap(col, i, cells):
+    """The cells clear of pile i's heap: the air over the brood is left to the nurses."""
+    span = _heap_span(col, i)
+    if span is None:
+        return cells
+    lo, hi = span[0] - C.HEAP_CLEAR[0], span[1] + C.HEAP_CLEAR[1]
+    return [c for c in cells if not lo <= c[0] <= hi]
+
+
+def _places(a, col):
+    """The cells other resting and working ants take."""
+    out = []
+    for b in [*col.workers, *getattr(col, "winged", ())]:
         if b is a:
             continue
-        if b.task == "rest":
-            spots.append((b.x, b.y))
-        elif b.task == "settle" and b.target is not None:
-            spots.append(tuple(b.target))
-    best, best_n = [], None
-    for x, y in picks:
-        n = (sum(1 for sx, sy in spots if abs(sx - x) <= C.SETTLE_R and abs(sy - y) <= 2),
-             sum(1 for s in spots if s == (x, y)))
-        if best_n is None or n < best_n:
-            best, best_n = [(x, y)], n
-        elif n == best_n:
-            best.append((x, y))
-    return rng.choice(best)
+        if b.task == "settle":
+            if b.target is not None:
+                out.append(tuple(b.target))
+        elif b.task in ("rest", "court"):
+            out.append((b.x, b.y))
+        elif b.task in ("feed", "tend", "prey"):
+            out.append(b.stand if b.stand is not None else (b.x, b.y))
+    return out
+
+
+def _crowding(places, x, y):
+    return (sum(1 for sx, sy in places
+                if abs(sx - x) <= C.SETTLE_R and abs(sy - y) <= C.SETTLE_RY),
+            sum(1 for s in places if s == (x, y)))
+
+
+def rest_spot(a, col, i=None):
+    """The least crowded of SETTLE_SAMPLE cells of room i (the ant's room), ties at random,
+    away from the brood heap: crowding counts the places of resting and working ants within
+    SETTLE_R columns and SETTLE_RY rows, then those on the cell itself."""
+    i = _room_index(col, a.room if i is None else i)
+    cells = rest_cells(col, i)
+    if not cells:
+        return (a.x, a.y)
+    cells = _off_heap(col, i, cells) or cells
+    rng = col.rng
+    picks = rng.sample(cells, min(C.SETTLE_SAMPLE, len(cells)))
+    places = _places(a, col)
+    counts = [_crowding(places, x, y) for x, y in picks]
+    best = min(counts)
+    return rng.choice([c for c, n in zip(picks, counts) if n == best])
+
+
+def brood_spot(a, col, i):
+    """The ant's place round pile i: on the back wall BROOD_UP rows over an item, a free one
+    at random (none free: a resting spot); in a low room the least crowded floor cell beside
+    the heap. Without brood, where it stands."""
+    i = _room_index(col, i)
+    items = heap(col, i)
+    if not items:
+        return (a.x, a.y)
+    cells = set(rest_cells(col, i))
+    over = set()
+    for b, left, top in items:
+        x, y = (left + B.sprite_size(b)[0] // 2) // 2, top // 2 - C.BROOD_UP
+        if (x, y) in cells and (x, y - C.BROOD_HEAD) in cells:
+            over.add((x, y))
+    places = _places(a, col)
+    if over:
+        dx, dy = C.PLACE_GAP
+        free = [o for o in sorted(over)
+                if not any(abs(sx - o[0]) <= dx and abs(sy - o[1]) <= dy for sx, sy in places)]
+        return col.rng.choice(free) if free else rest_spot(a, col, i)
+    floor = room_floor(col, i)
+    floor = _off_heap(col, i, floor) or floor
+    if not floor:
+        return (a.x, a.y)
+    lo, hi = _heap_span(col, i)
+    rank = {c: (_crowding(places, *c), max(lo - c[0], c[0] - hi, 0)) for c in floor}
+    best = min(rank.values())
+    return col.rng.choice([c for c in floor if rank[c] == best])
+
+
+def _face_brood(a, col, i):
+    """Face the pile; on the back wall, head down to a larva."""
+    _face(a, col.pile_anchor(i)[0])
+    if a.normal == (0, 0):
+        a.dir = a.heading = 2
+
+
+def _to_stand(a, dt, col, i):
+    """Walk to the ant's own place round pile i (chosen on the first call). True once it
+    stands there, or where it is when it cannot get closer."""
+    if a.stand is None:
+        a.stand = tuple(brood_spot(a, col, i))
+    if (a.x, a.y) != a.stand:
+        if a.walk_to(dt, col.world, col.rng, a.stand[0], a.stand[1], a.speed) is not None:
+            return False
+        a.stand = (a.x, a.y)
+    _face_brood(a, col, i)
+    return True
+
+
+def _brood_pile(a, col):
+    """The pile a nurse works at: the one it walked to (target (i, -1)), else home."""
+    t = a.target
+    if t is not None and t[1] == -1 and 0 <= t[0] <= len(col.nest.rooms):
+        return t[0]
+    return col.home()
 
 
 def _rest(a, col):
@@ -212,10 +396,12 @@ def _rest(a, col):
     a.pause = 0
     a.target = None
     a.timer = col.rng.uniform(*C.IDLE_S)
+    if getattr(col, "winter", False):
+        a.timer *= C.WINTER_REST
 
 
 def _go_rest(a, dt, col):
-    """Walk to the chamber, settle on a quiet floor cell, then rest IDLE_S. Returns True
+    """Walk to the chamber, settle on a quiet cell, then rest IDLE_S. Returns True
     when the rest is over."""
     if a.task == "home":
         f = room_field(col, a.room)
@@ -244,7 +430,7 @@ def _run_idle(a, dt, col):
 # Dig: open the plug from below, then dig the planned chamber and carry the spoil out.
 
 def _start_dig(a, col):
-    if col.rain_plug:                   # no spoil trips while the rain plug is in
+    if col.rain_plug or getattr(col, "winter", False):   # no spoil trips in rain plug or winter
         go_home(a, col)
         return
     c = next_plug(col.world, col.nest)
@@ -252,6 +438,14 @@ def _start_dig(a, col):
         a.target = c
         a.task = "go"
         return
+    b = col.nest.burrow()
+    if b is not None and b["fill"]:
+        c = col.fill_target()
+        if c is not None:
+            a.target = c
+            a.task = "pack"
+            a.timer = -1.0
+            return
     fs = faces(col.world, col.nest, C.DIG_FACES, col.grow_cache, col.rng)
     if not fs:
         c = col.fill_target()
@@ -313,10 +507,10 @@ def _run_pack(a, dt, col):
     if a.timer > 0:
         return
     if col.fill_target() == (x, y):
-        world.set_cell(x, y, W.SPOIL, world.fill_shade(x, y))
-        col.lift()
-        col.fill_wait = C.BACKFILL_GAP_S
-        col.version += 1
+        b = col.nest.burrow()
+        ours = b is not None and (x, y) in b["cells"]
+        BR.pack(col, x, y)
+        col.fill_wait = C.BURROW_GAP_S if ours else C.BACKFILL_GAP_S
     done(a, col)
 
 
@@ -355,7 +549,7 @@ def _run_dig(a, dt, col):
             grow_note(nest, col.grow_cache, x, y)
             a.carrying = W.spoil_shade(old)
             e = col.exit_digging()
-            if e is not None and (x, y) in e["cells"]:
+            if e is not None and (x, y) in e["cells"] and MO.broken(world, nest, e):
                 a.target = (col.exit_drop_x(e), -1)
             else:
                 a.target = (col.drop_x(nest), -1)
@@ -376,13 +570,39 @@ def _run_dig(a, dt, col):
 # Nurse: fill the crop at the store, feed the larvae at the pile and the queen, then tend and rest.
 
 def hungry_larvae(col):
-    return any(b["stage"] == "larva" and (b["fed"] < 1.0 or b.get("hunger", 0.0) > 0.0)
-               for b in col.brood)
+    winter = getattr(col, "winter", False)
+    return any(B.wants_now(b, winter) for b in col.brood)
+
+
+def queen_of(col, i):
+    """The queen a worker's `whom` names: 0 the founding one, else the extra queen of room i,
+    or None when she is gone."""
+    if not i:
+        return col.queen
+    return next((q for q in getattr(col, "extra_queens", ()) if q.room == i), None)
+
+
+def _wants_food(q):
+    return q is not None and q.phase == "colony" and q.reserve < C.QUEEN_FEED_AT
+
+
+def hungry_queen(col):
+    """Of the queens who want food the one with the least reserve, ties the founding queen
+    first; None."""
+    queens = [col.queen] + list(getattr(col, "extra_queens", ()))
+    return min((q for q in queens if _wants_food(q)), key=lambda q: q.reserve, default=None)
 
 
 def queen_hungry(col):
-    q = col.queen
-    return q.phase == "colony" and q.reserve < C.QUEEN_FEED_AT
+    return hungry_queen(col) is not None
+
+
+def _to_queen(a, col):
+    """Off to feed the hungriest queen."""
+    q = hungry_queen(col)
+    a.task = "queen"
+    a.timer = C.FEED_MAX_S
+    a.whom = 0 if q is col.queen else q.room
 
 
 def _start_nurse(a, col):
@@ -409,13 +629,30 @@ def _fill(a, dt, col):
     a.task = "pile"
 
 
+def _beetle(col):
+    """A beetle is digging or inside: nobody carries brood back."""
+    s = getattr(col, "intruder", None)
+    return s is not None and s.state in ("dig", "in")
+
+
+def _flooded_home(col):
+    """The queen's pile is still in a flooded room: nobody carries brood to it."""
+    f = getattr(col, "flood", None)
+    return f is not None and f["room"] == col.home()
+
+
 def _take_pupa(a, col):
-    """After tending: carry the oldest pupa of the home pile to the nearest finished room with
-    room in its pile. False when there is none to move."""
+    """After tending: carry the oldest pupa of a queen's pile to the nearest finished room with
+    room in its pile (into a queen's room only from the home pile). False when there is none to move, or a beetle is about."""
+    if _beetle(col) or _flooded_home(col):
+        return False
     i = col.pupa_target()
     if i is None:
         return False
-    pupae = [b for b in col.brood if b["stage"] == "pupa" and B.pile_of(b, col.nest) == col.home()]
+    piles = QN.piles(col)
+    if i in piles:
+        piles = piles[:1]       # nothing goes back and forth between queens' rooms
+    pupae = [b for b in col.brood if b["stage"] == "pupa" and B.pile_of(b, col.nest) in piles]
     if not pupae:
         return False
     b = max(pupae, key=lambda b: b["age"])
@@ -430,26 +667,33 @@ def _take_pupa(a, col):
 
 def _take_brood(a, col):
     """After tending, carry one egg, larva or pupa (CARRY_MAX in flight at most):
-    (a) an egg off the home pile, or a larva off it that is not on the warm room while
-    warm, goes to the home pile (the queen moved, or the warmth ended);
+    (a) an egg off every queen's pile, or a larva off them that is not on the warm room
+    while warm, goes to the queen's pile with the fewest brood (a queen moved or died, or
+    the warmth ended);
     (b) while warm, with room on the warm room (WARM_CAP), the oldest pupa else larva
     goes up to it;
     (c) while not warm, pupae on the warm room go to a pupa room else home.
-    False when there is nothing to move."""
+    False when there is nothing to move, or a beetle is about."""
+    if _beetle(col) or _flooded_home(col):
+        return False
     if sum(1 for w in col.workers if w.carrying == "brood") >= C.CARRY_MAX:
         return False
     nest, h, wr = col.nest, col.home(), col.warm_room()
     up = col.warm and wr is not None
     dest = None
     pool = []
+    piles = QN.piles(col)
     for b in col.brood:
         st, p = b["stage"], B.pile_of(b, nest)
-        if st == "egg" and p != h:
+        if st == "egg" and p not in piles:
             pool.append(b)
-        elif st == "larva" and p != h and not (up and p == wr):
+        elif st == "larva" and p not in piles and not (up and p == wr):
             pool.append(b)
     if pool:
-        dest = h
+        n = [sum(1 for b in col.brood if B.pile_of(b, nest) == i)
+             + sum(1 for w in col.workers if w.held is not None and w.target
+                   and w.target[0] == i) for i in piles]
+        dest = piles[n.index(min(n))]
     elif up:
         n = sum(1 for b in col.brood if B.pile_of(b, nest) == wr)
         n += sum(1 for w in col.workers if w.held is not None and w.target and w.target[0] == wr)
@@ -484,12 +728,13 @@ def _take_brood(a, col):
 
 def feed_pile(a, col):
     """The pile a nurse walks to: with a crop and hungry larvae, the pile of the larva
-    first in feed_order; else the home pile."""
+    first in feed_order; else one of the queens' piles, by her liberty (fixed per ant)."""
     if a.crop >= C.SHARE_MIN:
         order = B.feed_order(col.brood)
         if order:
             return B.pile_of(order[0], col.nest)
-    return col.home()
+    piles = QN.piles(col)
+    return piles[min(len(piles) - 1, max(0, int(a.liberty / C.PHER_LIBERTY_MAX * len(piles))))]
 
 
 def _hold_feed(a, col, kind):
@@ -499,7 +744,7 @@ def _hold_feed(a, col, kind):
     a.share_food = True
     if kind == "larva":
         col.nurse_feeds += 1
-        _face(a, col.pile_anchor(a.target[0] if a.target else None)[0])
+        _face_brood(a, col, _brood_pile(a, col))
     else:
         col.queen_feeds += 1
 
@@ -513,8 +758,7 @@ def _after_feed(a, col):
             a.task = "fill"
             return
     elif queen_hungry(col):
-        a.task = "queen"
-        a.timer = C.FEED_MAX_S
+        _to_queen(a, col)
         return
     a.task = "tend"
     a.timer = col.rng.uniform(*C.TEND_S)
@@ -522,9 +766,9 @@ def _after_feed(a, col):
 
 def _run_queen(a, dt, col):
     """Walk to the queen and give her a meal from the crop, face to face."""
-    q = col.queen
+    q = queen_of(col, a.whom)
     a.timer -= dt
-    if a.crop < C.SHARE_MIN or not queen_hungry(col) or a.timer <= 0:
+    if a.crop < C.SHARE_MIN or not _wants_food(q) or a.timer <= 0:
         a.task = "tend"
         a.timer = col.rng.uniform(*C.TEND_S)
         return
@@ -560,6 +804,8 @@ def _run_feed(a, dt, col):
     if a.crop < C.SHARE_MIN or a.timer <= 0 or not hungry_larvae(col):
         _after_feed(a, col)
         return
+    if not _to_stand(a, dt, col, _brood_pile(a, col)):
+        return
     _hold_feed(a, col, "larva")
 
 
@@ -580,18 +826,29 @@ def _danger(col):
                for b in col.brood)
 
 
-def _can_court(col):
-    cap = court_cap(col)
-    if cap <= 0 or _danger(col):
-        return False
-    return sum(1 for x in col.workers if x.task == "court") < cap
+def _court_for(col):
+    """The queen with a free place for one more tender, as `whom`: the founding queen first,
+    then the extra queens in order; None."""
+    if _danger(col):
+        return None
+    n = {}
+    for x in col.workers:
+        if x.task == "court":
+            n[x.whom] = n.get(x.whom, 0) + 1
+    if n.get(0, 0) < court_cap(col):
+        return 0
+    if len(col.workers) >= C.COURT_PER:
+        for q in getattr(col, "extra_queens", ()):
+            if q.phase == "colony" and n.get(q.room, 0) < C.COURT_EXTRA:
+                return q.room
+    return None
 
 
-def court_slot(col, k):
-    """The cell of slot k round the queen, on her row: 0 her head side near, 1 behind her
+def court_slot(col, k, q=None):
+    """The cell of slot k round queen q (None: the founding queen), on her row: 0 her head side near, 1 behind her
     near, 2 head side far, 3 behind far. A cell that is not walkable takes the nearest
     walkable one within 2 columns, else None."""
-    q = col.queen
+    q = col.queen if q is None else q
     head = 1 if q.dir == 0 else -1
     d = C.COURT_DX[k // 2]
     x0 = q.x + (head if k % 2 == 0 else -head) * d
@@ -606,12 +863,12 @@ def court_slot(col, k):
 def _run_court(a, dt, col):
     """A tender stands in its slot round the queen facing her, grooming (a one-tick frame
     twitch every GROOM_S), and feeds her when she is hungry and its crop has food."""
-    q = col.queen
+    q = queen_of(col, a.whom)
     a.timer -= dt
-    if a.timer <= 0 or _danger(col) or col.queen.phase != "colony":
+    if a.timer <= 0 or _danger(col) or q is None or q.phase != "colony":
         go_home(a, col)
         return
-    if a.crop >= C.SHARE_MIN and queen_hungry(col):
+    if a.crop >= C.SHARE_MIN and _wants_food(q):
         a.task = "queen"
         a.timer = C.FEED_MAX_S
         return
@@ -619,9 +876,9 @@ def _run_court(a, dt, col):
     for x in col.workers:
         if x is a:
             break
-        if x.task == "court":
+        if x.task == "court" and x.whom == a.whom:
             rank += 1
-    slot = court_slot(col, rank) if rank < C.COURT_N[1] else None
+    slot = court_slot(col, rank, q) if rank < C.COURT_N[1] else None
     if slot is not None and (a.x, a.y) != slot:
         if a.walk_to(dt, col.world, col.rng, slot[0], slot[1], a.speed) is not None:
             return
@@ -647,14 +904,13 @@ def _run_nurse(a, dt, col):
         f = col.pile_field(i)
         if arrived(col.world, f.dist, a.x, a.y):
             _face(a, col.pile_anchor(i)[0])
+            a.target = (i, -1)
             if a.crop >= C.SHARE_MIN and hungry_larvae(col):
-                a.target = (i, -1)
                 a.task = "feed"
                 a.timer = C.FEED_MAX_S
                 col.events.emit("feed", a.x, a.y, a)
             elif a.crop >= C.SHARE_MIN and queen_hungry(col):
-                a.task = "queen"
-                a.timer = C.FEED_MAX_S
+                _to_queen(a, col)
             else:
                 a.task = "tend"
                 a.timer = col.rng.uniform(*C.TEND_S)
@@ -665,18 +921,23 @@ def _run_nurse(a, dt, col):
     elif a.task == "tend":
         a.timer -= dt
         if a.timer <= 0 and not _take_brood(a, col) and not _take_pupa(a, col):
-            if _can_court(col):
+            whom = _court_for(col)
+            if whom is not None:
+                a.whom = whom
                 a.task = "court"
                 a.timer = col.rng.uniform(*C.COURT_S)
                 a.trail_wait = col.rng.uniform(*C.GROOM_S)
             else:
                 go_home(a, col)
+        if a.task == "tend" and a.timer > 0:
+            _to_stand(a, dt, col, _brood_pile(a, col))
     elif a.task == "move":
         i = a.target[0]
         f = col.pile_field(i)
         if arrived(col.world, f.dist, a.x, a.y):
             b = a.held
             b["pile"] = i
+            B.undress(b)
             col.brood.append(b)
             col.brood_rev += 1
             if a.carrying == "brood":
@@ -735,7 +996,7 @@ def above_ground(world, a):
 
 
 def _start_forage(a, col):
-    if col.nest.opened and not col.shelter and not col.rain_plug:
+    if col.nest.opened and not SE.indoors(col) and not col.rain_plug:
         a.task = "out"
         a.timer = 0.0                   # no trip running: task out draws one
     else:
@@ -770,9 +1031,9 @@ def new_trip(a, col):
         a.side = rng.choice((1, -1))
     elif rng.random() >= C.SIDE_KEEP:
         a.side = -a.side
-    a.timer = rng.uniform(*C.SEARCH_S)
+    a.timer = rng.uniform(*C.SEARCH_S) * col.traits["trip_len"]
     a.far = 0.0
-    if rng.random() < C.SCOUT_P:
+    if rng.random() < col.traits["scout_p"]:
         a.timer *= rng.uniform(*C.SCOUT_TIME)
         col.scouts += 1
         # A scout passes food by until it is this far out, capped by the room on its side.
@@ -813,7 +1074,7 @@ def _start_climb(a, col, i):
 
 def _try_climb(a, col, following):
     """At the foot of a shown stem (a.x is a column with stems). A trail follower climbs
-    when the stem has a cluster with honeydew; a searcher rolls CLIMB_P once per visit to
+    when the stem has a cluster with honeydew; a searcher rolls the climb_p trait once per visit to
     the column. True when a climb started."""
     ids = [i for i in col.stem_at[a.x] if AP.shown(col.world, col.stems[i])]
     if not ids:
@@ -823,12 +1084,19 @@ def _try_climb(a, col, following):
                and col.aphid_dew[col.stem_cluster[i]] >= 1.0]
         if not ids:
             return False
+        if a.perch == a.x:
+            return False                # rolled on this visit already
+        a.perch = a.x
+        fc = col.traits["follow_climb"]
+        if fc < 1.0 and (fc <= 0 or col.rng.random() >= fc):
+            return False
         _start_climb(a, col, ids[0])
         return True
     if a.perch == a.x:
         return False                    # rolled on this visit already
     a.perch = a.x
-    if C.CLIMB_P <= 0 or col.rng.random() >= C.CLIMB_P:
+    p = col.traits["climb_p"]
+    if p <= 0 or col.rng.random() >= p:
         return False
     with_c = [i for i in ids if i in col.stem_cluster]
     _start_climb(a, col, with_c[0] if with_c else col.rng.choice(ids))
@@ -874,6 +1142,9 @@ def _run_climb(a, dt, col):
                     a.climb_t = C.MILK_S
                 else:
                     a.climb_t = col.rng.uniform(*C.CLIMB_WAIT_S)
+                    if ci is None and a.carrying is None and col.dew_step > 0 \
+                            and a.thirst >= C.DRINK_AT:
+                        WA.sip(a, col)          # from a dew drop
         else:
             a.climb_t -= dt
             if a.climb_t <= 0:
@@ -892,6 +1163,11 @@ def _run_climb(a, dt, col):
             a.perch = a.x               # still this visit: no second roll
 
 
+def _grab(a, col):
+    from . import bigprey as BP
+    return BP.touch(a, col)
+
+
 def _run_trail(a, dt, col):
     """Follow a trail up its strength, at the usual stop-start pace, until food is touched,
     the trail is lost, the ant drifts off or its time runs out."""
@@ -902,7 +1178,11 @@ def _run_trail(a, dt, col):
     if a.follow(dt, world, rng, col.trails.grid) is None:
         _lost(a, col)
         return
+    if WA.drink(a, col):
+        return
     a.reach = max(a.reach, float(abs(a.x - entrance_x(col.nest))))
+    if col.quarry is not None and _grab(a, col):
+        return
     item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
     if item is not None:
         a.carrying = FD.take(col, item)
@@ -931,14 +1211,19 @@ def _run_prey(a, dt, col):
     the larvae from prey_left (share_food marks that it stands there). Done when the bit is
     eaten (the crumb goes to the store, a husk lies at the pile), the time is out, or no
     larva wants food (the rest goes to the store as a normal unload)."""
-    f = col.pile_field()
     if not a.share_food:
-        if arrived(col.world, f.dist, a.x, a.y):
-            _face(a, col.pile_anchor()[0])
+        if a.stand is None:
+            f = col.pile_field()
+            if not arrived(col.world, f.dist, a.x, a.y):
+                a.seek(dt, col.world, col.rng, f.dist, a.speed)
+                return
+        if _to_stand(a, dt, col, col.home()):
             a.share_food = True
             col.events.emit("feed", a.x, a.y, a)
-        else:
-            a.seek(dt, col.world, col.rng, f.dist, a.speed)
+            return
+        a.timer -= dt
+        if a.timer <= 0 or not hungry_larvae(col):
+            go_home(a, col)         # keeps carrying prey
         return
     a.frame = 0
     a.timer -= dt
@@ -966,7 +1251,10 @@ def _run_forage(a, dt, col):
             new_trip(a, col)            # a new trip: side and time drawn on leaving
         if above_ground(world, a) and not col.nest.in_keep(a.x):
             a.task = "search"
+            x0, x1 = col.nest.near_entrance(a.x)     # away from the mouth it left, never back in
             a.heading = 0 if a.side > 0 else 4
+            if (x0, x1) != (col.nest.x0, col.nest.x1):   # off an extra exit's lip
+                a.heading = 0 if a.x > (x0 + x1) / 2 else 4
             return
         f = out_field(col, a.side)
         a.seek(dt, world, rng, f.dist, a.speed)
@@ -980,6 +1268,8 @@ def _run_forage(a, dt, col):
             return
         Ant.update(a, dt, world, rng)
         a.reach = max(a.reach, float(abs(a.x - entrance_x(col.nest))))
+        if WA.drink(a, col):
+            return
         if a.far > 0:
             if a.reach < a.far:
                 # A scout on its way out passes food and trails by.
@@ -988,6 +1278,8 @@ def _run_forage(a, dt, col):
                     go_home(a, col)
                 return
             a.far = 0.0
+        if col.quarry is not None and _grab(a, col):
+            return
         item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
         if item is not None:
             a.carrying = FD.take(col, item)
@@ -1075,7 +1367,7 @@ def _run_forage(a, dt, col):
 # near refuse already dropped); while sealed, to the chamber floor's shaft end.
 
 def _start_clean(a, col):
-    if refuse_inside(col) and not col.shelter:
+    if refuse_inside(col) and not SE.indoors(col):
         a.task = "fetch"
     else:
         go_home(a, col)
@@ -1093,7 +1385,7 @@ def refuse_field(col):
             elif walkable(world, x, y - 1):
                 out.append((x, y - 1, 0))
         return out
-    return col.nav.field(("refuse", col.refuse_rev), sources)
+    return col.nav.field(("refuse", col.refuse_rev, outings(col)), sources)
 
 
 def corner_field(col):
@@ -1141,10 +1433,14 @@ def _run_clean(a, dt, col):
             col.refuse_rev += 1
             k = it["kind"]
             a.carrying = ("body_s" if it.get("small", False) else "body") if k == "body" else k
-            a.task = ("out" if nest.opened and not col.shelter and not col.rain_plug
+            a.task = ("out" if nest.opened and not SE.indoors(col) and not col.rain_plug
                       else "corner")
             if a.task == "out":
                 col.events.emit("refuse", a.x, a.y, a)
+                if it.get("fallen", False) and above_ground(world, a):
+                    a.task = "dump"     # carried a way off before it may drop it again
+                    a.timer = -C.FALLEN_CARRY_S
+                    a.heading = 0 if a.x >= entrance_x(nest) else 4
         else:
             a.seek(dt, world, rng, f.dist, a.speed)
     elif a.task == "out":
@@ -1158,7 +1454,7 @@ def _run_clean(a, dt, col):
         if not above_ground(world, a):
             # Wandered back down the entrance: dropping happens only above ground, so
             # walk out again (or to the chamber corner while sheltering or plugged).
-            a.task = "corner" if col.shelter or col.rain_plug else "out"
+            a.task = "corner" if SE.indoors(col) or col.rain_plug else "out"
             return
         cx = entrance_x(nest)
         if abs(a.x - cx) > forage_range(col):
@@ -1170,6 +1466,8 @@ def _run_clean(a, dt, col):
         if (above_ground(world, a) and not nest.in_keep(a.x)
                 and abs(a.x - cx) <= forage_range(col)):
             a.timer += dt
+            if a.timer < 0:
+                return
             p = C.DUMP_NEAR_P if near_midden(col, a.x, a.y) else C.DUMP_P
             if a.timer >= C.DUMP_MAX_S or rng.random() < p * dt:
                 _drop_refuse(a, col)

@@ -5,6 +5,7 @@ storm a few workers fill the top plug cell of every shaft column once everyone i
 and dig it open again PLUG_HOLD_S sim s after the shelter ends.
 """
 from . import config as C
+from . import flight as FL
 from . import world as W
 from . import workers as WK
 from .nest import next_plug, plug_open_column, stand_cells
@@ -42,13 +43,20 @@ def storm(col):
 
 
 def everyone_in(col):
-    """No born worker or queen above ground, no worker standing in a plug top cell and no
-    digger carrying spoil out."""
+    """No born worker or queen above ground or in a mouth above its plug, no worker standing
+    in a plug top cell and no digger carrying spoil out."""
     w = col.world
     tops = set(plug_tops(col.nest))
-    for a in [col.queen] + _born(col):
+    for e in col.nest.open_exits():
+        if e["plug"]:
+            high = min(y for _, y in e["plug"])
+            tops.update((x, y) for x, y in e["cells"] if y < high)
+    for a in [col.queen] + col.extra_queens + _born(col):
         if (a.y < w.surface[a.x] or (a.x, a.y) in tops
                 or (a.task == "carry" and a.carrying is not None)):
+            return False
+    for f in col.flyers:        # winged ants still in the nest or over a mouth
+        if f.state in ("out", "down", "shed") or FL.in_mouth(col, f):
             return False
     return True
 
@@ -59,6 +67,12 @@ def recall(col):
     w = col.world
     for a in _born(col):
         if a.role == "forage" and a.task in ("out", "search", "trail", "climb", "milk"):
+            WK.go_home(a, col)
+        elif a.task in ("grip", "report", "rescue"):
+            WK.go_home(a, col)
+        elif a.task in ("alarm", "attack") and WK.above_ground(w, a):
+            WK.go_home(a, col)
+        elif a.role == "clean" and a.task == "fetch" and WK.above_ground(w, a):
             WK.go_home(a, col)
         elif a.role == "clean" and a.task == "dump" and WK.above_ground(w, a):
             WK._drop_refuse(a, col)
@@ -102,13 +116,14 @@ def _recruit(col, task):
     if n <= 0:
         return
     ex, ey = _place(col)
-    free = [a for a in born if a.carrying is None and a.held is None
+    free = [a for a in born if a.carrying is None and a.held is None and a.emerge <= 0
             and a.task not in ("eat", "plug", "unplug")]
     free.sort(key=lambda a: max(abs(a.x - ex), abs(a.y - ey)))
     for a in free[:n]:
         a.task = task
         a.target = None
         a.timer = -1.0
+        a.sip = 0.0
 
 
 def _send_home(col, task):

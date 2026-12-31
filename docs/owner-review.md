@@ -738,3 +738,636 @@ Logs: `.run-block/logs/overnight-20261222-2243` (git-ignored). Full suite: CI on
 - Files: `modules/antfarm/traits.py` (new), `config.py`, `colony.py`, `state.py`, `__init__.py`, `rooms.py`, `workers.py`, `food.py`, `tools/traits.py` (new), `tools/nests.py`, `tests/conftest.py`, `tests/test_traits.py` (new), `tests/test_exits.py`, `tests/test_climb.py`, `tests/test_room_grow.py`, `tests/test_pantry.py`.
 - Work to change later: ranges are one config line each; turning traits off is `TRAITS_ON = False`; a trait dropped later is one key in `traits.py`.
 - Demo: none (no new look). Provisional (overnight).
+
+## Build phase 11 block 6 (`docs/plans/phase-11-block-6.md`), 2026-12-23
+
+- Question: how a loaded save tells "rolled on load" from "saved" for the log line, and how tests that turned climbing off keep doing so.
+- Options seen: a transient attribute on the colony (`traits_saved`, not saved) or a saved flag; tests patch a config constant or the colony's trait.
+- Chosen: a transient `traits_saved` attribute; tests set `col.traits["climb_p"] = 0.0`. Nothing new on screen.
+- Files: `modules/antfarm/state.py`, `__init__.py`, `tests/test_forage.py`, `tests/test_keen.py`.
+- Work to change later: small. Provisional (overnight). No demo.
+
+## Overnight run summary, 2026-12-23 19:22 to 19:47 (25 min)
+
+Stopped: /build docs/plans/phase-11-block-6.md left uncommitted changes. Resume by hand: claude --resume 5e9a72ba-1dda-4c55-9566-6ad347223e61
+
+Commits:
+
+- ee19ea4 Phase 11 block 6: decisions, status, owner review, roadmap
+- 3428d94 Tests turn climbing off through the climb_p trait
+- b2f6761 Nests judge: JACCARD_MAX back to 0.5
+- 89072db Pantry and chamber shape by trait: heap base, width, gallery depth, grow exponent per room
+- dc82b08 Climbing by trait: searcher and follower chances, one follower roll per visit
+- 8223645 Extra entrances by trait: exit_at list, rooms tried in random order, looser limits
+- 0f10b33 Add world traits: roll, save, load, log and tool
+- 7b2aac3 Add world traits: roll, save, load, log and tool
+
+Logs: `.run-block/logs/overnight-20261223-1922` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
+
+## Plan, docs/plans/phase-11-block-7.md, 2026-12-23
+
+- Question: which colony traits, and in what ranges, give growth pace, forage boldness and dig eagerness per world?
+- Options seen: growth by the open-colony laying interval, or by the level rules (`BROOD_PER_WORKER`, `LAY_MARGIN_D`); boldness by scout share and search time, or also `SCOUT_FAR` / `SCOUT_TIME`; eagerness by keen share, or by the dig thresholds.
+- Chosen: `lay_pace` 0.85 to 1.2 (times `LAY_OPEN_D`, claustral laying unchanged), `scout_p` 0.08 to 0.18, `trip_len` 0.85 to 1.2 (times `SEARCH_S`), `keen_share` 0.2 to 0.4 (new hatches only). Why: narrow ranges round today's values, none of them sets the colony's level that the lifecycle rules judge, and multipliers add no colony rng draws.
+- Files: `modules/antfarm/config.py`, `traits.py`, `colony.py`, `workers.py`, `state.py`, tests.
+- Work to change later: small (config ranges; saved worlds keep their rolled values unless the key is removed from the save). Provisional (overnight). No demo.
+
+## Phase 11 block 7 build, docs/plans/phase-11-block-7.md, 2026-12-23
+
+- Question: ranges for the colony traits.
+- Options: wider or narrower ranges; traits on level constants (rejected, the lifecycle judges them).
+- Chose, provisional (overnight): `lay_pace` 0.85 to 1.2, `scout_p` 0.08 to 0.18, `trip_len` 0.85 to 1.2, `keen_share` 0.2 to 0.4. Narrow around today's values, safest.
+- Files: `config.py` (`TRAIT_*`), `traits.py`, `colony.py`, `workers.py`, `state.py`.
+- Change later: small, edit the ranges (new worlds only; saved traits win). Demo: none.
+- Build choice beyond the plan: none.
+
+## Plan, docs/plans/phase-11-block-8.md, 2026-12-23
+
+- Question: where in the chamber does the brood heap sit? The approved sheet (option D) puts it on the flattest floor, but nurses stand 3 to 6 cells from the pile anchor.
+- Options seen: (a) heap on the flattest floor anywhere in the chamber, and move the anchor and nurses there (changes walks, a balance check); (b) heap on the flattest stretch within 14 cells of the anchor, nurses unchanged; eggs on a fixed wall side, larvae on the entry side.
+- Chosen: (b), provisional (overnight). Why: same look, no balance change, no live-save run, and the anchor stays where feeding already works.
+- Files: `modules/antfarm/brood.py` (layout), `config.py` (`HEAP_NEAR`, offsets).
+- Work to change later: small (a config number for the window; option (a) is a block with a live-save check).
+- Demo: `docs/design/brood-look.png` (D and pupa room panels).
+
+## Plan, docs/plans/phase-11-block-8.md, 2026-12-23 (life)
+
+- Question: how do the wriggle and twitch look and how often? The sheet is still; the roadmap asks for a few at a time, two-frame swaps.
+- Options seen: a drawn wriggle frame per larva size, or a 1 px offset for all; rates from rare to busy.
+- Chosen, provisional (overnight): larvae get a drawn second frame (head end 1 px up), cocoons a 1 px twitch; wriggle 1 per 40 s per larva (3x when hungry), twitch 1 per 900 s alone, 1 in 4 when a worker passes within 3 cells, always when a neighbour is picked up; at most 3 at a time.
+- Files: `modules/antfarm/sprites.py` (`LARVA_UP_FINE_TEXT`), `brood.py` (`anim_pick`), `render.py`, `config.py`.
+- Work to change later: small (config rates; redraw the frames in sprites.py).
+- Demo: none yet; the build's screenshot `.screenshots/phase-11-block-8/anim.png` shows the frames.
+
+## Phase 11 block 8 build (docs/plans/phase-11-block-8.md), 2026-12-23
+
+- Question: the founding chamber is 17 cells (34 px) and the full store leaves the brood about 10 px of floor. Options: (a) leave the store span out and stack the brood there (built); (b) let the brood share the floor with the store; (c) cap the store span by the pellets present. Chose (a): safest, nothing overlaps. Provisional (overnight). Files: `modules/antfarm/brood.py` `_layout_one`. Change later: small (one guard). Demo: `docs/design/brood-look.png`, screenshots `.screenshots/phase-11-block-8/heap.png`.
+- Question: test deviations (see decisions row): room pile test now uses the lowest floor; 12 items need 40 cells for two layers. Chose to change the tests, not the plan's geometry. Provisional (overnight).
+
+## Overnight run summary, 2026-12-23 20:08 to 21:25 (76 min)
+
+Phases up to 11 done (the -EndPhase limit); later phases not started. This run: docs/plans/phase-11-block-6.md (review round 1 clean); docs/plans/phase-11-block-7.md (review round 1 clean); docs/plans/phase-11-block-8.md (review round 1 clean); phase 11 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- ca4570d Review phase 11 block 8 round 1: no blocking findings
+- ab7d386 Phase 11 block 8: decisions, status, owner notes
+- cb39b98 Brood look: wriggle and twitch, picked by anim_pick, swapped in the renderer
+- 75fb3c4 Brood look: low loose heap layout replaces packed rows and pupa pyramid
+- 358eb4d Brood look keys: dress, look rng, re-dress points, saved keys
+- aa1527c Brood look keys: dress, look rng, re-dress points, saved keys
+- ffd0c0d Fix sprite grid test (repair)
+- a15d2b4 Fix sprite grid test for the cocoon tuple
+- bfa4362 Brood look: six cocoon shapes, tones, flipped larvae, wriggle frames
+- bf66784 Plan phase 11 block 8: brood look (low heaps, varied cocoons, wriggle and twitch)
+- 28948c8 Review phase 11 block 7 round 1: no blocking findings
+- d67348b Phase 12 block 3 look: surface creatures and aphids demo (owner approved)
+- 37b1b8f Phase 12 block 2 look: queen and brood demo (owner approved)
+- 3766322 Phase 12 block 2 look sheet script (queen and brood demo, draft)
+- 78b5db8 Phase 12 block 1 look: worker animations demo (owner approved)
+- d76cc99 Status: phase 11 block 7 built
+- 4253207 Roadmap: brood look block, small animations phase (threats now phase 13)
+- cfc7301 Phase 11 block 7: decisions, owner review, todo
+- 58de99c Lifecycle levels rule: halves may differ 30 percent
+- d9702e0 Colony traits: laying pace, scout share, trip length, keen share
+- 5dcdef5 Status: under 500 words
+- 748c70e Status: shorter
+- 2fd98aa Status: phase 11 block 7 planned
+- 77c2da6 Phase 11 block 7 plan: colony traits and the lifecycle levels rule
+- 90e3a31 Phase 11 block 6 plan: next steps
+- 45d25f1 Review phase 11 block 6 round 1: no blocking findings
+
+Logs: `.run-block/logs/overnight-20261223-2008` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
+
+## Plan phase 12 block 1, docs/plans/phase-12-block-1.md, 2026-12-23
+
+- Question: how often and on which ants the approved worker poses show (the look itself is approved: `docs/design/phase-12-block-1.gif`).
+- Options seen: (a) draw-only poses picked by the renderer on a few standing ants in view, capped; (b) poses as sim tasks (clean, groom) that take time from work; (c) every resting ant always low.
+- Chosen: (a), provisional (overnight). At most 4 animated at once (`POSE_MAX`), each standing born worker starts one about every 30 s (`POSE_RATE`, idle 3 to cleaning 2), resting floor ants go low with chance 0.15 per half second check, at most 6 low, 8 to 30 s each; grooming between two resting ants on one floor row 6 to 9 columns apart (`GROOM_P` 0.05). Test workers, nanitics, the queen (block 2) and the back wall get none. Jaws while digging or sharing left out (not in the demo). Why: no balance change, no save change, the cheapest to tune (config numbers only).
+- Files that depend on it: `modules/antfarm/poses.py`, `modules/antfarm/config.py` (phase 12 block 1 group), `modules/antfarm/render.py`.
+- Work to change later: numbers in config, a few minutes; making poses sim tasks would be a new block with a live-save check.
+- Demo: `docs/design/phase-12-block-1.gif` (approved look); the build's screenshot `.screenshots/phase-12-block-1/poses.png`.
+
+## Plan phase 12 block 2, docs/plans/phase-12-block-2.md, 2026-12-23
+
+- Question: how the approved queen and brood look (`docs/design/phase-12-block-2.gif`) runs in the game: how the callow stays put while it comes out, how often the director cuts to a hatch, and the rates.
+- Options seen: (a) a 6 s sim hold after each hatch (new saved key `emerge`, default 0) so the new worker stands where it came out; (b) a draw-only emergence with no hold (the real ant walks off in the first tick, so the picture would lie); (c) a nurse walking to the cocoon as a sim task (new task, live-save check).
+- Chosen: (a), provisional (overnight). Hatch cut at most every 900 sim s and as a preempting cut so it lands while the callow is coming out (today the cut waits out the current 20 to 30 s hold and misses it); queen cleaning about every 40 s of rest (`QPOSE_RATE` 1/40); laying pulse in the last 1.27 s before each egg, read from her timer; tenders loop the 4 s grooming sequence from a random offset; a nurse only when an idle standing worker is within 6 columns ahead of the callow, and it does not back off (draw-only poses never move ants). Why: smallest sim change that keeps the picture honest; everything else is config numbers.
+- Files that depend on it: `modules/antfarm/ants.py`, `state.py`, `colony.py`, `workers.py` (the hold), `config.py` (phase 12 block 2 group, `CAM_PREEMPT`), `poses.py`, `render.py`, `sprites.py`.
+- Work to change later: numbers in config, minutes; dropping the hold is one line in `workers.update` plus the renderer test; the saved `emerge` key can stay.
+- Demo: `docs/design/phase-12-block-2.gif` (approved look); the build's screenshot `.screenshots/phase-12-block-2/queen.png`.
+
+## Plan phase 12 block 3, docs/plans/phase-12-block-3.md, 2026-12-23
+
+- Question: how the approved surface look (`docs/design/phase-12-block-3.gif`) runs in the game: how aphids can move at all, what drives the creature leg frames, and the rates.
+- Options seen: (a) aphids drawn as small blits instead of painted into the flora layer, so one can shift and a drop can show; (b) repaint the flora layer on each shift (the most expensive draw path, and 8 sway frames); (c) an overlay on top of the painted aphid (the old pixels stay and smear). Legs: (a) real-clock frames at the sheet's pace while walking; (b) frames by distance travelled (the slow woodlouse would barely move its legs).
+- Chosen: (a) and (a), provisional (overnight). One shifted aphid per cluster at a time, about every 8 s, 1 to 2 s each; a honeydew drop under the aphid nearest a stroking ant in the second half of its stroke; springtail crouch in the last 0.4 s of a rest, antenna twitch otherwise; ladybird wing cases lift now and then while it waits and open fully in the last 0.5 s and in flight; woodlouse and beetle antennae loop while they walk. Why: draw only, no sim or save change, numbers in config.
+- Files that depend on it: `modules/antfarm/sprites.py`, `palette.py` (ladybird wing colour), `poses.py`, `config.py` (phase 12 block 3 group), `render.py`.
+- Work to change later: numbers in config, minutes; putting aphids back into the flora layer is a revert of step 3.
+- Demo: `docs/design/phase-12-block-3.gif` (approved look); the build's screenshot `.screenshots/phase-12-block-3/surface.png`.
+
+## Overnight run summary, 2026-12-23 21:41 to 23:25 (104 min)
+
+Phases up to 12 done (the -EndPhase limit); later phases not started. This run: phase 11 done (run the long tests, then merge dev into main); docs/plans/phase-12-block-1.md (review round 2 clean); docs/plans/phase-12-block-2.md (review round 2 clean); docs/plans/phase-12-block-3.md (review round 1 clean); phase 12 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- 4341064 Review phase 12 block 3 round 1: no blocking findings
+- 68557f3 Status: CI green for phase 12 block 3
+- b033265 Fix render test: aphid blits are not ants
+- 8caaf1e Phase 12 block 3: perf, decisions, status, owner todo
+- d8b87c9 Renderer: creature pose frames, aphids as blits with shift and drop
+- 7013646 Creature and aphid frames: creature_frame, aphid_shift, aphid_drop
+- 8501cca Creature pose grids and frame sprites
+- 0747e68 Status: shorter open owner decisions
+- 657558a Phase 12 block 3 plan: surface creatures and aphids
+- 747cbae Review phase 12 block 2 round 2: no blocking findings
+- 99fc596 Phase 12 block 2 fix 1: review notes, decisions, status
+- 99cf2b8 Fix seeded tests at the cause: hatch hold off in the far-trail and keen fixtures, old seed and spur count restored
+- 389bfc8 Review phase 12 block 2 round 1: one blocking finding
+- 7b61a9c Status: CI green for phase 12 block 2
+- ea8620c Fix CI: classify emerge, free ants in the forage fixture, keen and far-trail fixtures after the rng shift
+- 200a1b8 Phase 12 block 2: decisions, status, roadmap, owner todo
+- 1861aee Colony keeps the hatch cut time as a class default, director test uses a dig event
+- b2610ed Renderer draws the queen poses, tenders, nurses and the callow coming out
+- dbe0f85 Queen, tender, nurse and emergence frames
+- 3aeddf2 New workers hold still while they come out, hatch cut with a cooldown
+- 9279039 Queen pose and callow sprites, pose names kept apart
+- 10132ea Plan phase 12 block 2: queen and brood animations, callow emergence
+- 72019c8 Review phase 12 block 1 round 2: no blocking findings
+- 0b323ae Phase 12 block 1 fix 1: review fixes, status, decisions
+- 120e9de Groomer keeps its facing on base sprite frames
+- ba27df2 Review phase 12 block 1 round 1: one blocking finding
+- 953917d Phase 12 block 1: decisions, status, device check
+- 185a7f0 Renderer draws worker poses on its own clock and rng
+- 93e76ec Pose picker: standing workers wave, clean, rest low and groom
+- a053c55 Worker pose sprites and sprite_for pose argument
+- 3d0c417 Plan phase 12 block 1: worker poses (antennae, cleaning, resting low, grooming)
+
+Logs: `.run-block/logs/overnight-20261223-2141` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
+
+## Plan phase 11 block 9, docs/plans/phase-11-block-9.md, 2026-12-25
+
+Demo: `docs/design/phase-11-block-9.png` (six climbs, panels 3 and 6 are dead ends), made by `docs/design/phase-11-block-9-sheet.py`. Not approved yet.
+
+1. **When the path is decided.** Options: walk the whole path when the climb starts, blind to where it ends, then dig it; or choose each cell while digging. Chose the first: same look, no new saved state. Change later: a new block.
+2. **Width.** Options: 4 cells, the usual tunnel width, or 2 as the stamped exits were. Chose 4, as your note says "the usual width". It makes about twice the spoil, in a low, wide cone. Change later: one constant, minutes.
+3. **What a dead end costs.** Options: it uses up its `exit_at` entry, or the colony tries again until one opens. Chose the first, so a world can really end with no extra entrance. Change later: one line.
+4. **Dead ends afterwards.** Options: they stay open for good, or are packed with soil when unused, as ordinary side passages are. Chose to keep them, as your note says they stay. Change later: one line.
+5. **Odds.** With a length limit of 48, about 3 in 4 climbs opened over nine test worlds, and 27 of 50 on the old colony. A climb also stops near another entrance (22 columns), near another room, or under a spoil heap. Lower `CLIMB_LEN` for more dead ends.
+6. **Levelled spoil on load.** Options: remove it, or spread it further out. Chose to remove it; it is counted as washed away. On the old colony that is 25 cells.
+
+Files that depend on it: `modules/antfarm/mouths.py` (new), `rooms.py`, `colony.py`, `state.py`, `config.py`, `tools/nests.py`.
+
+## Build phase 11 block 9, docs/plans/phase-11-block-9.md, 2026-12-25
+
+Decided by Claude for the owner (2026-12-25).
+
+1. **When loading levels the founding entrance's heap.** Options: A, only when the save needs repair (some extra exit has cells above the old ground); B, never; C, on every load, as the plan said. Chose A: an ordinary mound beside the founding entrance already stands above the cone (5 rows where 2 is the limit), so C would cut it after every restart. Normal saves load unchanged. Depends: `on_load` in `modules/antfarm/mouths.py`. Change later: a few lines.
+
+## Plan phase 13 block 1, docs/plans/phase-13-block-1.md, 2026-12-26
+
+Demo: no new one. The look is what you approved on 2026-12-26: `docs/design/phase-13-captions-dirt.png` (option E) and `docs/design/phase-13-captions-outline.png` (cream).
+
+1. **How often and how long.** Options: about every 5, 10 or 30 minutes; a fixed or a varied length. Chose 60 to 120 s, at least 10 minutes apart, the first about 2 minutes after a start, and only from a wide shot. Why: "now and then" and "a minute or two" in your note. Change later: constants in `config.py`, minutes.
+2. **Zoom and pan.** Options: zoom 2, 3 or 4; hold the ant dead centre or let it move a little. Chose zoom 3, as on the sheets, with the camera moving when the ant leaves the middle fifth of the view. Change later: two constants, minutes.
+3. **When it ends early.** Options: always the full time, or stop when the ant dies or rests. Chose to stop 4 s after a death and after 12 s of rest. Change later: two constants, minutes.
+4. **What may cut in.** Options: the same events as any shot, or fewer. Chose the queen arriving, food you drop, a storm and the end of the colony; a hatching waits. Change later: one line.
+5. **Which ants.** Chose foragers, diggers and nurses, as in the roadmap; cleaners are not picked. Change later: a few lines.
+6. **The words.** The full list is the table in step 1 of the plan, for example "Forager carrying prey home", "Digger carrying soil out", "Nurse moving a cocoon", "Cleaner carrying out a dead nestmate". "Feeding the larvae" replaces the sheet's "feeding a larva", because one stop can feed several. Change later: minutes per phrase.
+
+Files that depend on it: `modules/antfarm/captions.py` and `follow.py` (new), `director.py`, `config.py`, `render.py`, `__init__.py`.
+
+## Overnight run summary, 2026-12-26 01:40 to 01:58 (17 min)
+
+Phases up to 13 done (the -EndPhase limit); later phases not started. This run: phase 12 done (run the long tests, then merge dev into main); docs/plans/phase-13-block-1.md (review round 1 clean); phase 13 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- 40e2add Review phase 13 block 1: no blocking findings
+- 6630f8f Docs: phase 13 block 1 CI run
+- 2e7e85e Docs: phase 15 winged look approved
+- 7e09513 Show the followed ant and its caption; measure it in the perf tool
+- c84dfd2 Design: phase 15 winged ants sheet
+- 6bff85f Draw the follow caption and the outline round the followed ant
+- 160928e Add the follow shot to the director
+- e43c149 Docs: phase 14 seasons look approved
+- 26b8fb7 Add caption words for a followed ant
+- 1e04d17 Design: phase 14 seasons look sheet
+- 8faaf3e Plan phase 13 block 1: the director follows one ant, with a caption
+
+Logs: `.run-block/logs/overnight-20261226-0140` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
+
+## Plan phase 14 block 1, docs/plans/phase-14-block-1.md, 2026-12-26
+
+Demo: no new one, nothing drawn changes in this block. The approved look is `docs/design/phase-14-seasons.png`, built in blocks 2 and 3.
+
+1. **When a colony's year starts.** Options: first day of spring, first day of summer, or a random day. Chose summer: young queens found nests in summer, and the first winter comes at colony day 234, when there are workers. Your farm is then in autumn now, with its first winter about 13 running hours after the update. Change later: one constant, minutes; it also shifts the season of a running farm.
+2. **When laying stops.** Options: at the first day of winter, or some weeks before. Chose 30 colony days (about 7 real hours) before winter, when larvae also stop turning into pupae. The colony then goes into winter with larvae only, as in life. Change later: one constant, minutes.
+3. **How much the cold slows.** Options: nothing, only hunger, or hunger, ageing and brood together. Chose all three at a tenth; at full speed 60 workers would eat six times what the store holds. The queen's age keeps its normal pace. Change later: one constant, then a new lifecycle run.
+4. **Going out in winter.** Options: nobody, or hungry ants may go. Chose nobody, as your roadmap note says. Food you tap in winter lies there until it spoils, and dead ants are carried out in spring. Change later: a few lines.
+5. **Order of the blocks.** Options: look first or behaviour first. Chose behaviour first, so the snow never lies on busy foragers. Until blocks 2 and 3 are in, winter still looks like summer; you may want to wait with updating the farm. Change later: not needed.
+
+Files that depend on it: `modules/antfarm/seasons.py` (new), `config.py`, `colony.py`, `brood.py`, `workers.py`, `roles.py`, `food.py`, `creatures.py`, `tools/lifecycle.py`.
+
+## Review phase 14 block 1, docs/plans/phase-14-block-1.md, 2026-12-26
+
+**The lifecycle run fails "levels off" with seasons.** CI run 52005365424 (seed 42): mean workers 27.6 from day 250 to 391 (the check needs 45 to 75), halves 23.6 and 31.6, peak 49. The other nine checks pass: all 22 workers live through winter, none starve, and there are 36 by day 401. The last run before seasons (51430336857, 2026-12-23, older code, so later blocks may account for part of the gap) had mean 60.9 and peak 91. No worker hatches from about day 220 to about day 300, and the check's window starts in that dip.
+
+Options: keep code and limit as they are (this check stays red on lifecycle runs); give season runs their own limits in `tools/lifecycle.py`; or soften the seasons so the colony stays bigger (for example a smaller `LAY_STOP_D`). Chose to keep both unchanged, as the plan says, until you have seen the numbers. Recommended next: decide whether a colony of about 20 to 40 workers is what you want to watch. If yes, change the check's limits; if not, change the season constants.
+
+Depends on it: `tools/lifecycle.py`, `modules/antfarm/config.py` ("Seasons" group). Change later: limits are a few lines and a test; a season constant is one line plus a new lifecycle run. Demo: none.
+
+## Plan phase 14 block 2, docs/plans/phase-14-block-2.md, 2026-12-26
+
+Demos: `docs/design/phase-14-block-2-seasons.png` (your approved season colours, now drawn by the real renderer) and `docs/design/phase-14-block-2-flowers.png` (the flower options, at zoom 1 and 3).
+
+1. **How the spring flowers look.** Options: A, one pixel, as on the approved sheet; B, a 2 pixel square; C, four petals and a middle. Chose C: A almost disappears at zoom 1, and C reads as a flower at zoom 3. They stand on short stalks in the grass, about 90 across the world, 60 percent white and the rest yellow. The sheet also had dots on blade tips; those are left out, because they look like stray pixels. Change later: a few lines for the shape, one constant for the number.
+2. **Exact colours per plant part.** Options: recolour by brightness as the sheet did, or fixed colours per part. Chose fixed colours taken from the sheet's ramps, so grass and shrub leaves can differ cleanly in autumn. Change later: hex values in `palette.py`, minutes.
+3. **How a season changes.** Options: in one step, or a slow fade over some hours. Chose one step, as the roadmap says; it happens about once a day. Change later: about half a block, with a performance check.
+4. **What `--season` does.** Options: only the look, or also what the colony does. Chose only the look, so a screenshot run cannot disturb a colony. Change later: a few lines.
+
+Files that depend on it: `modules/antfarm/palette.py`, `sky.py`, `render.py`, `plants.py`, `config.py`, `__init__.py`, `main.py`, `tools/perf.py`.
+
+## Plan phase 14 block 3, docs/plans/phase-14-block-3.md, 2026-12-26
+
+Demos, options side by side: `docs/design/phase-14-block-3-winter.png` (snow depth A and B) and `docs/design/phase-14-block-3-autumn.png` (leaf size A and B), both at zoom 1 and 3.
+
+1. **How deep the snow is.** Options: A, 3 to 7 px, as drawn on your approved picture; B, 3 to 7 cells, as the text beside it says, twice as deep. Chose A, because the picture is what you approved. Change later: one constant, minutes.
+2. **Snow over the entrances.** Options: close them, or leave a hole. Chose closed, as on the approved picture; nobody goes out in winter. Change later: a few lines.
+3. **Leaves on the ground.** Options: A, 4 by 2 px, close to the approved sheet; B, 6 by 3 px. Chose B, about 30 per 400 columns: A almost disappears between the grass at zoom 1. Change later: the number is a constant, the size a line.
+4. **When leaves fall.** Options: only in wind, as now, or also in calm weather. Chose also in calm weather, one about every 8 s, from the shrubs in view; otherwise autumn on a still day shows none in the air. Change later: one constant.
+5. **What the snow hides.** Options: hide or show aphids, dead ants, wings and food on the ground. Chose to hide aphids and litter, and to show food on top of the snow, so food you tap does not vanish. They are only not drawn; they are still there in spring. Change later: a few lines.
+6. **When it snows.** Options: only when it really rains, or a few flakes all winter. Chose only with real rain, as the roadmap says; a dry day shows lying snow without flakes. Change later: a few lines, with a performance check.
+
+Files that depend on it: `modules/antfarm/plants.py`, `render.py`, `wind.py`, `palette.py`, `config.py`.
+
+## Overnight run summary, 2026-12-26 20:10 to 21:59 (109 min)
+
+Phases up to 14 done (the -EndPhase limit); later phases not started. This run: phase 13 done (run the long tests, then merge dev into main); docs/plans/phase-14-block-1.md (review round 1 clean); docs/plans/phase-14-block-2.md (review round 1 clean); docs/plans/phase-14-block-3.md (review round 1 clean); phase 14 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- bd02e2a Review phase 14 block 3: no findings
+- c2e2e5e Docs: phase 14 block 3 CI result
+- 96671aa Docs: phase 14 block 3 built
+- b46cef7 Fallen and falling autumn leaves
+- 302c0e4 Snowflakes in winter rain; aphids and surface litter under the snow
+- 6a6434d Winter snow on the soil and frost on the plants
+- d303c50 Plan phase 14 block 3: snow, frost and autumn leaves
+- 7474633 Docs: shorten status
+- f97ac17 Review phase 14 block 2: no blocking findings
+- 3ad0f1d Docs: phase 14 block 2 CI result, shorten status
+- a85487d Add --season to the perf tool; docs for phase 14 block 2
+- 67f32cb Add spring flowers in the grass
+- ec6badc Draw the colony's season and add --season
+- 16def43 Add season palettes and season day skies
+- b4b4b48 Plan phase 14 block 2: season palettes and spring flowers
+- 607c967 Review phase 14 block 1: no blocking findings
+- 8a17693 Docs: shorten status
+- 56dac52 Docs: phase 14 block 1 CI and lifecycle runs
+- ab054a7 Expect the season keys in the colony stats
+- d36b07d Docs: phase 14 block 1 built
+- e654eb3 Judge winters and yearly waves in the lifecycle tool, document seasons
+- 8e07a23 Keep the colony in and resting deep through winter
+- 666a46d Stop laying before winter, hold larvae over and slow the colony in the cold
+- af5ed22 Add the season clock to the colony
+- 7669685 Say feeding the queen only when the nurse is beside her
+- 40f9121 Plan phase 14 block 1: season clock and winter behaviour
+
+Logs: `.run-block/logs/overnight-20261226-2010` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
+
+## Plan phase 14 fix 2, docs/plans/phase-14-fix-2.md, 2026-12-31
+
+Demo: `docs/design/phase-14-fix-2.png` (three entrances per option, side by side).
+
+1. **Look of the mouth.** Options: A, today's clean slot; B, a crumbled mouth 6 to 12 cells wide, one side steep and one shallow, one lip higher; C, a wide crater, 15 to 20 cells. Chose B: clearly uneven, but still an ant's hole and not a pit. Depends: `modules/antfarm/mouths.py`, the `MOUTH_*` constants in `config.py`. Change later: constants, small; entrances already dug keep their shape.
+2. **Why the live nest never opened an entrance.** Open cells at a room's edge that belong to no room stopped nearly every climb. Options: count them as part of their room, or only draw more climbs. Chose the first: on a copy of your farm a plan then succeeds 72 percent of the time, against 0 now. Depends: `modules/antfarm/rooms.py`. Change later: small.
+3. **When a failed plan is tried again.** Options: every 30 s, every 10 minutes, or only when the nest changes. Chose 10 sim minutes: cheap, and soon enough. Depends: `EXIT_RETRY_S`. Change later: one constant.
+4. **Where the soil goes before the breakthrough.** Options: beside the spot where the hole will come (today), or on the founding mound. Chose the founding mound, so the first pellets round the new hole appear when it opens, as you described. Depends: `modules/antfarm/workers.py`. Change later: one line.
+
+No source was found for how *Lasius niger* opens extra entrances (three searches in all); digging up from inside stays an assumption.
+
+## Review phase 14 fix 2, docs/plans/phase-14-fix-2.md, 2026-12-31
+
+1. **Old dead-end climbs may not get packed.** Ants walk into them, so 5 colony days without a visit is rare, and nothing is packed in winter (review findings 1 and 2). Options: keep the planned rule (same as other spurs); start packing an old climb without the idle wait; a shorter wait for climbs. Kept the planned rule for now, graded minor: nothing changes and it is easy to add later. Depends: `Colony.fill_check`. Change later: a few lines and one test. No demo.
+2. **The nests job fails since the seasons.** World 2's queen dies of old age before the colony reaches 60 workers, with and without this fix (CI runs 52875746210 and 52879322907). Options: lower `WORKERS_MIN` in `tools/nests.py`; longer queen lives; leave it until the "levels off" decision (phase 14 block 1). Left as it is: it is the same question about colony size with seasons. Depends: `tools/nests.py`, `QUEEN_LIFE_D`. Change later: one constant. No demo.
+
+## Overnight run summary, 2026-12-31 00:35 to 01:54 (79 min)
+
+Phases up to 14 done (the -EndPhase limit); later phases not started. This run: docs/plans/phase-14-fix-2.md (review round 1 clean); phase 14 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- 72ba442 Review phase 14 fix 2: no blocking findings
+- c714c23 Docs: trim status
+- d9c9b65 Docs: phase 14 fix 2 CI and nests run
+- b9bf27b Docs: phase 14 fix 2 built
+- 6e29744 Antfarm: spoil goes round a new hole only after it breaks through, lips of uneven height
+- c851555 Antfarm: crumbled mouths with a plugged throat and uneven lips
+- ddf4811 Antfarm: old dead-end climbs are packed like other spurs
+- d9508e1 Antfarm: dig only climbs that reach the surface, loose edge cells count as the room
+- 695ad63 Plan phase 14 fix 2: entrances that open, packed dead ends, crumbled mouths
+
+Logs: `.run-block/logs/overnight-20261231-0035` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
+
+## Plan phase 16 block 1, docs/plans/phase-16-block-1.md, 2026-12-31
+
+Demo: `docs/design/phase-16-spider.gif` (three looks on one gait, with a worker for scale; still `phase-16-spider-still.png`).
+
+1. **Which spider.** Options: A, a wolf spider, brown and banded with long strong legs, about three ants wide with its legs; B, a jumping spider, stout, short legs, pale marks; C, an ant hunter (*Zodarion*), small, dark, thin legs. Chose A: its jointed legs show best at zoom 1 to 3, and a wolf spider hunts on the ground by running, which suits block 2. Depends: `SPIDER_LOOK` in `config.py`, `SPIDER_TEXT` in `sprites.py`, `SPIDER` in `palette.py`. Change later: small, B and C are ready in the demo script with their numbers.
+2. **What it does before hunting is built.** Options: only a demo, not in the farm; or a harmless visitor that crosses the surface while ants turn away. Chose the visitor: you can judge the walk on the real screen before it starts to kill. Depends: `modules/antfarm/spider.py`. Change later: `SPIDER_ON = False` turns it off.
+3. **When it comes.** Options: from 40 workers (proposed in the roadmap) or later; more or less often. Chose 40 workers and 1 to 2.5 hours between visits, none in winter or heavy rain. Depends: `SPIDER_MIN_WORKERS`, `SPIDER_GAP_S`. Change later: constants; block 2 looks at the gap again once visits cost ants.
+
+## Build phase 16 block 1, docs/plans/phase-16-block-1.md, 2026-12-31
+
+1. **What `--spider` skips.** The plan says the demo skips the worker count, but its perf run uses `--weather rain`, where the rain shelter would keep the spider away. Options: skip only the worker count and nest; or skip every condition but `SPIDER_ON` and a living colony. Chose the second: it is a check switch only, and the farm without the flag is unchanged. Depends: `allowed` in `modules/antfarm/spider.py`. Change later: one line. Screenshots: `.screenshots/phase-16-block-1/`.
+
+## Plan phase 16 block 2, docs/plans/phase-16-block-2.md, 2026-12-31
+
+Demo: `docs/design/phase-16-block-2.gif` (one raid, the alarm shown in three ways, side by side; still `phase-16-block-2-still.png`).
+
+1. **How the alarm shows.** Options: A, only the ants show it, running wildly or rushing at the spider; B, a faint haze that spreads and fades; C, drops of acid from the defenders. Chose A: the scent is invisible in life and the running reads well. Depends: `modules/antfarm/alarm.py`, `render.py`. Change later: small, B and C are drawn in the demo script and can be added on top.
+2. **How often, and how many ants it may cost.** Options: block 1's 1 to 2.5 hours between visits, or longer. At that pace one ant a visit would add about half as many deaths as old age causes. Chose 5 to 10 hours and at most 2 dead ants a visit: about 10 visits and 10 to 20 deaths a colony year, against about 85 of old age in the live farm's first year. Depends: `SPIDER_GAP_S`, `SPIDER_KILLS_MAX`, `SPIDER_CATCH_P`. Change later: constants.
+3. **Larger workers for defence.** Options: a slightly larger worker class, or none. Chose none: *Lasius niger* has no soldiers. Older workers attack more often than young ones (an assumption, no source found). Depends: `ATTACK_P_OLD`, `ATTACK_P`. Change later: medium, larger workers need their own sprites.
+4. **Can the ants kill the spider?** Options: yes, or it always escapes. Chose escape: a dead spider is a big meal and belongs with the big prey and its food balance in block 3. Depends: `modules/antfarm/spider.py`. Change later: planned for block 3 if you want it.
+5. **Brood carried deeper.** The roadmap lists it under alarm. Options: now, or with the beetle that digs in. Chose block 4: a spider on the surface never reaches the brood. Depends: nothing yet. Change later: small.
+
+Good to know: in one lab test wolf spiders almost never attacked *Lasius niger*, so a spider that hunts them is a liberty for the display.
+
+## Phase 16 block 2 build (docs/plans/phase-16-block-2.md), 2026-12-31
+
+1. **What happens after a stalk that gives up?** The plan does not say. Options: try the same ant again at once, or leave it for this visit. Chose: leave it (`tried_prey`) and wait `SPIDER_REST_S` before looking again, so a spider cannot stalk one ant for ever. Depends: `modules/antfarm/spider.py`. Change later: small.
+2. **A turning spider stretched a leg past the plan's limit (1.17 times its length).** Options: allow it, turn slowly, or let front and rear legs exchange footholds. Chose the exchange: nothing moves on screen and every leg stays within 1.15. Depends: `modules/antfarm/gait.py`. Change later: small.
+
+## Phase 16 block 2 review (docs/plans/phase-16-block-2.md), 2026-12-31
+
+1. **The build's lifecycle run failed, and not on "levels off".** The plan allows only that failure. Run 52892543573 lost its first colony early and failed with "no rows with m_colony_n 1". Options: hold the block, or judge another run. Chose: judge a second full run (52895033444), which fails only "levels off" (mean 32.2, 3 raids, 4 spider deaths). Two shorter runs with and without the block match (no spider under 40 workers), so the early loss is not from this block. Depends: nothing in the code. Change later: none. Good to know: the lifecycle job takes its weather from the real clock, so two runs can differ widely, and its stats rotation can drop the first colony. If you want repeatable runs, that is a small fix (a fixed `--weather` or a seeded day in the workflow).
+
+## Plan phase 16 block 3, docs/plans/phase-16-block-3.md, 2026-12-31
+
+Demo: `docs/design/phase-16-block-3.gif` (the three animals crawling, swarmed and carried off, and two ways of taking one apart; still `phase-16-block-3-still.png`).
+
+1. **Which animals.** Options: a green caterpillar, a white beetle grub, an earthworm, or only one of them. Chose all three: they share one way of drawing, a chain of segments that follows the ground, so each costs little. The worm comes only within an hour of rain. Depends: `BIG_PREY` in `config.py`, `bigprey_look.py`. Change later: a weight of 0 takes one out.
+2. **How it is taken apart.** Options: A, it gets shorter piece by piece from the head end; B, the whole body shrinks. Chose A: you can see that pieces are missing. Depends: `bigprey_look.py`, `FD.span` in `food.py`. Change later: small, B is in the demo script.
+3. **How often, and from what size.** Options: as rare as the spider, or more often. Chose one every 1.5 to 3 hours from 25 workers, none in winter. The farm already brings in about four times what it eats, so the extra food (about 2 percent) hardly matters. Depends: `BIG_GAP_S`, `BIG_MIN_WORKERS`. Change later: constants.
+4. **Does it kill ants?** Options: a few losses, or it only throws them off. Chose throwing off: the spider already costs up to 2 ants a visit. Depends: `bigprey.py`. Change later: small.
+5. **Can the ants kill the spider now?** Block 2 left this open for this block. Options: yes, as a big meal, or it still escapes. Chose escape: a dead spider needs its own body and pieces, and it would end the raids' tension. Depends: nothing. Change later: medium, the dead body can use this block's food items.
+
+## Phase 16 block 3 build, docs/plans/phase-16-block-3.md, 2026-12-31
+
+- Question: what does `BIG_NEAR` (30 cells from the entrance) mean? Options: the closest a new prey comes, or the farthest. Chosen: the closest (the plan also says "inside the forage range", which only fits that). Files: `modules/antfarm/bigprey.py` (`spawn`), `config.py`. Change: one line. Demo: `docs/design/phase-16-block-3.gif`.
+- Question: the hunt check misses "at least 80 percent of a killed prey's loads taken within 900 sim s" in 3 of 6 hunts (the first of each kind: 3/16, 4/12, 3/20; the second ones 100 percent; all 6 killed). Options: keep the constants and let the review and a device check judge; lower `BIG_BITE` (tried 0.0045: only 2 of 6 killed); warm up the tool longer; make carriers come more. Chosen: keep `BIG_BITE` 0.006, no other change, no further runs. Files: `config.py`, `tools/hunts.py`. Change: small for a constant or the warm-up, medium if recruitment needs work.
+
+## Fix phase 16 block 3, docs/plans/phase-16-block-3-review.md, 2026-12-31
+
+- Question: Behind a mouth: where does a prey come when open mouths on both sides leave less than `BIG_NEAR` of room? Options: no prey then (a grown farm could stop seeing any); behind a mouth as before; closer than `BIG_NEAR`, between the entrance and the mouth. Chosen: closer, where ants walk. Files: `modules/antfarm/bigprey.py` (`_sides`). Change: a few lines. Demo: none.
+
+## Plan phase 16 block 4, docs/plans/phase-16-block-4.md, 2026-12-31
+
+Demo: `docs/design/phase-16-block-4.gif` (one visit with three beetles side by side: digging in, the fight, brood carried off, the burrow packed; still `phase-16-block-4-still.png`).
+
+1. **Which beetle.** Options: A, a stout ground beetle with a violet edge; B, a slender rove beetle with its tail up; C, the small beetle that already passes by, made longer. Chose A: you asked for a ground beetle, and it is clearly another animal than the small one. Depends: `BEETLE_TEXT` in `sprites.py`, `INTRUDER` in `palette.py`. Change later: small, B and C are in the demo script.
+2. **How it gets in.** Options: through its own burrow, or by the entrance, which it makes wider. Chose the burrow: the entrance, its plug and its exits stay as they are. It ends in the first room it meets, never the queen's room or the store. Depends: `modules/antfarm/burrow.py`. Change later: large.
+3. **How often, and what it may cost.** Options: as often as the spider (every 5 to 10 hours) or rarer. Chose every 12 to 24 hours from 50 workers, none in winter: about 3 to 5 visits a colony year, each at most 1 ant and 3 brood. Depends: `BEETLE_GAP_S`, `BEETLE_MIN_WORKERS`, `BEETLE_KILLS_MAX`, `BEETLE_BROOD_MAX`. Change later: constants.
+4. **Can the ants kill it?** Options: yes, as a big meal, or it always escapes. Chose escape, as with the spider. Depends: `modules/antfarm/intruder.py`. Change later: medium, a dead body could use the big prey's food items.
+5. **What happens to the burrow.** Options: the ants pack it, they keep it as a new entrance, or it falls in by itself. Chose packing, and it falls in after an hour if they did not finish; the grass grows back. Depends: `burrow.py`, `fill_target` in `colony.py`. Change later: medium for a new entrance.
+
+## Phase 16 block 4 build (docs/plans/phase-16-block-4.md), 2026-12-31
+
+- Question: how near its place beside the crawling beetle must an ant be to bite? Options: exactly on it (the plan's words, but it almost never gets there while the beetle moves), within 2 columns, stop the beetle while bitten. Chosen: within 2 columns (`SLOT_SLACK` in `alarm.py`), the smallest change. Easy to change.
+- To judge (no choice made, nothing tuned): in 4 test visits the beetle ate no brood (the nurses had it out before its first meal at 15 s, or the room held none); the ants pack the burrow but its last cells closed by the 1 hour deadline; a tick costs 16 to 58 ms on average while it digs (6 to 7 ms otherwise). Constants: `BEETLE_EAT_S`, `BURROW_GAP_S`, `BEETLE_BITE_S` in `config.py`.
+- Demo: `docs/design/phase-16-block-4.gif` (look A built).
+
+## Overnight run summary, 2026-12-31 01:54 to 06:01 (247 min)
+
+Phases up to 16 done (the -EndPhase limit); later phases not started. This run: docs/plans/phase-16-block-1.md (review round 2 clean); docs/plans/phase-16-block-2.md (review round 1 clean); docs/plans/phase-16-block-3.md (review round 2 clean); docs/plans/phase-16-block-4.md (review round 1 clean); phase 16 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- 563a89f Review phase 16 block 4: no blocking findings
+- 3dd78c8 Docs: trim status
+- bb7aff5 Docs: trim status
+- fb7e19f Docs: phase 16 block 4 lifecycle run id
+- ae28fa7 Docs: phase 16 block 4 CI runs
+- ebf99a2 Beetle: dig-in check tool, docs
+- 83ba2b5 Beetle: drawn as the stout ground beetle, nose first both ways
+- e68c05d Beetle: nurses carry the brood to a deeper room
+- 67392b9 Beetle: ants drive it out; it strikes back and eats brood
+- acf6bc7 Beetle visit: it walks up, digs in, crawls in the room and backs out
+- 266f828 Beetle burrow: a line into a room, packed by the ants or by itself
+- 6465d85 Plan phase 16 block 4: a ground beetle digs in, the brood goes deeper
+- edb7fab Review phase 16 block 3 round 2: no blocking findings
+- 4998621 Docs: phase 16 block 3 review fixes
+- b72e668 Big prey: a biter keeps its place; no prey behind an open mouth
+- 376bb42 Review phase 16 block 3: one blocking finding
+- 7107bc1 Docs: phase 16 block 3 CI runs
+- 75837af Phase 16 block 3 step 5: hunt check tool and docs
+- 1cd44ad Phase 16 block 3 step 4: draw the big prey, alive and lying as food
+- bde5cb1 Phase 16 block 3 step 3: ants swarm the prey, fetch help and kill it
+- e02b5ba Phase 16 block 3 steps 1 and 2: food items with a length, and the living prey
+- c9a2d85 Plan phase 16 block 3: big prey, swarmed and carried home
+- 76c2d15 Review phase 16 block 2: no blocking findings
+- ea1a5d2 Docs: phase 16 block 2 build CI runs
+- 82d752c Phase 16 block 2 step 6: raid check tool and docs
+- fd8ef7f Phase 16 block 2 step 5: draw the leap, the catch and the end card row
+- 56e89b6 Phase 16 block 2 step 4: cleaners carry off the spider's bodies
+- dce49b9 Phase 16 block 2 step 3: ants defend and drive the spider off
+- 7a4bb17 Phase 16 block 2 step 2: the alarm spreads and fades
+- 4476275 Phase 16 block 2 step 1: the spider stalks, leaps and eats
+- ee7eb54 Plan phase 16 block 2: the spider hunts, alarm and defence
+- 82c52d9 Review phase 16 block 1: no blocking findings
+- 7ffd419 Docs: phase 16 block 1 fix CI result
+- 75d7177 Docs: phase 16 block 1 fix
+- 59129e7 Phase 16 block 1 fix: spider legs land on the rim of a wide mouth
+- c7a1303 Review phase 16 block 1: one blocking finding
+- 52c8cb0 Docs: phase 16 block 1 CI result
+- 3fd75f4 Tests: the hungry-worker winter test does not depend on the shared colony's loads
+- 173d01e Docs: trim status
+- a701fa4 Phase 16 block 1: perf switch and docs
+- 4927d03 Antfarm: draw the spider with planted jointed legs, --spider shows one
+- e89e08e Antfarm: a hunting spider crosses the surface, harmless for now
+- aa242fe Antfarm: gait of an eight-legged walker
+- 6e52a7c Plan phase 16 block 1: spider body and gait
+
+Logs: `.run-block/logs/overnight-20261231-0154` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
+
+## Plan phase 15 block 1, docs/plans/phase-15-block-1.md, 2026-12-31
+
+Demo: `docs/design/phase-15-winged.gif` (the look you approved on 2026-12-26; still `phase-15-winged-still.png`). No new demo.
+
+1. **What comes first.** Options: the flight itself, with winged ants that simply come out of the nest; or raising them from brood first. Chose the flight: you see it soonest and it changes nothing in the colony. Raising is block 2, queens coming back block 3, several laying queens block 4. Depends: `modules/antfarm/flight.py`. Change later: small, block 2 only replaces where the winged ants come from.
+2. **What makes the flight day.** Options: real warmth outside (20 C), or colony summer with real daylight and no rain. Chose the second: with live weather in a cold month the first would never let them fly. Depends: `FL.allowed`, `FLIGHT_FROM_D`, `FLIGHT_DAY`. Change later: small.
+3. **How many, how often.** Chose 5 to 8 queens and 10 to 16 males of ours, 12 to 18 males from elsewhere, once a colony year (about 3.7 real days) from 50 workers. Options: fewer, or several flights a summer. Depends: `FLIGHT_QUEENS`, `FLIGHT_MALES`, `FLIGHT_GUESTS`, `FLIGHT_MIN_WORKERS`. Change later: constants, but several flights a summer need a change to `flight_year`.
+4. **Where a queen takes off.** Options: the tip of the blade as in the demo, or part of the way up. Chose 50 to 110 px up: the real blades are up to 260 px, a climb of about 43 s to the tip. Depends: `FLIGHT_PERCH`. Change later: constant.
+5. **Who pairs with whom.** Options: any male, or only males from elsewhere. Chose only those from elsewhere, as you described it; our own males fly off. Depends: `flight.py`. Change later: small.
+
+## Build phase 15 block 1, docs/plans/phase-15-block-1.md, 2026-12-31
+
+1. **How a male reaches a queen.** Options: fly at his own speed (24 to 34 px a sim s, sometimes slower than her, so some pairs never meet) or faster while he chases. Chose 1.5 times as fast. Depends: `CHASE` in `modules/antfarm/flight.py`. Change later: one number. Demo: none; see `--flight`.
+
+## Plan phase 15 block 2, docs/plans/phase-15-block-2.md, 2026-12-31
+
+Demo: `docs/design/phase-15-block-2.png`, three looks for the winged brood side by side. The plan builds A.
+
+1. **How the winged brood looks.** Options: A queens' larvae and cocoons clearly bigger, males' as the workers'; B as A with darker male cocoons; C queens' only a little bigger. Chose A: you can spot the queens, and males' cocoons are close to workers' in size. Depends: `sprites.py`, `SIZES` in `brood.py`. Change later: small, two sprites and their sizes.
+2. **How many, and from what size.** Chose about one winged ant for five workers (16 with 73 workers, at most 24), one in three a queen, from 50 workers, in spring only. Options: more for a fuller swarm, or a lower limit so a smaller colony flies too. Depends: `WINGED_*` in `config.py`. Change later: constants, but more of them means fewer workers in summer.
+3. **A year without winged brood.** Options: no flight, or the made-up ants of block 1 as a stand-in. Chose no flight, so what you see is what the colony raised. If the farm is updated after its spring, the first flight comes a colony year later (up to 3.7 real days). `--flight` still shows one on a copy. Depends: `FL.allowed`. Change later: small.
+4. **Rain on the flight day, and leftovers.** Options: those kept in are lost, or fly later. Chose: they fly on another day of the same summer; from autumn on nobody feeds them and they die. This changes "once a year" from block 1. Depends: `flight.py`, `winged.py`. Change later: small.
+5. **Making up for the workers lost.** Options: winged brood takes the place of worker brood, or the queen may lay extra. Chose extra eggs, still under the limit of 120. Depends: `brood_ok`. Change later: one line.
+
+## Build phase 15 block 2, docs/plans/phase-15-block-2.md, 2026-12-31
+
+1. **A queen's cocoon beside the food store.** In a short founding chamber the 14 px cocoon did not fit on the floor left clear of the store, and laying out the pile crashed. Options: let the pile use the floor under the store when its widest item no longer fits beside it, or make the queen's cocoon 10 px like a worker's widest. Chose the first: the approved size stays, and nothing moves for worker brood. Depends: `_layout_one` in `modules/antfarm/brood.py`. Change later: small. Demo: `docs/design/phase-15-block-2.png`.
+
+## Plan phase 15 block 3, docs/plans/phase-15-block-3.md, 2026-12-31
+
+Demo: the landing panel of `docs/design/phase-15-winged.gif`, the look you approved on 2026-12-26. No new demo.
+
+1. **How many come back.** Options: one, two or more per flight; a limit on how many live in the nest or none. Chose at most two per flight and three extra queens at a time, the first that mate: the camera is already on them, and every flight brings some. Depends: `RETURN_MAX`, `EXTRA_QUEENS_MAX`. Change later: constants.
+2. **Where they live.** Options: beside the founding queen, or each in a room of her own. Chose a room each, the largest free one: you can tell them apart, and in block 4 each gets her own brood. Without a free room she flies away. Depends: `free_room` in `queens.py`. Change later: medium once block 4 is built.
+3. **When the founding queen is dead.** Options: nobody returns, or they return all the same. Chose the second, so that block 4 can let one take over. Depends: `takes` in `queens.py`. Change later: one line.
+4. **Hungry on arrival, two tenders each.** Options: arrive full and be left alone for weeks, or arrive at 0.7. Chose 0.7, so you see nurses feed them at once; it costs up to 0.2 food per queen. Depends: `RETURN_RESERVE`, `COURT_EXTRA`. Change later: constants.
+5. **Your farm's queen will not see the flight.** She dies at colony day 717; the colony's next possible flight is on day 770 (she raises the winged ants in the spring before it). Options: a longer life (`QUEEN_LIFE_D`, now 365 to 730 days; you said to raise it when more is going on), or a returned queen takes over. Chose the second, in block 4, and left the number alone. If you want her to live longer too, it is one constant for new worlds; the living queen's age limit is in the save. Until block 4 is on the farm, the colony still ends as before when she dies.
+
+## Phase 15 block 3 build (docs/plans/phase-15-block-3.md), 2026-12-31
+
+- **Tenders in a very small colony.** The plan says an extra queen may have two tenders "under the same `COURT_PER` rule". Options: none below 12 workers (as for the founding queen), or one per 12 workers up to two. Chose the first. Depends: `_court_for` in `workers.py`. Change later: one line. Demo: none.
+
+## Plan phase 15 block 4, docs/plans/phase-15-block-4.md, 2026-12-31
+
+Demo: none new. The poses are the approved ones of the founding queen; on the end card "The queen" becomes "The last queen" when another had taken over.
+
+1. **How fast several queens lay.** Options: each at the full pace, or one pace shared by all. Chose the shared pace: the colony grows as before and the food needs no new tuning; you see eggs in up to four rooms, but not more eggs. Depends: `QN.layers`, the gap in `Queen._sealed`. Change later: one line, but full pace needs new long checks.
+2. **Where the brood lies.** Options: everything on the founding queen's pile as today, or each queen's eggs and larvae in her own room. Chose the second, as you described it (brood and tenders split). Cocoons still go to the other rooms. No egg remembers its mother. Depends: `QN.piles`, `workers.py`. Change later: small.
+3. **A colony that may never end.** Options: any number of takeovers, a limit on them, or the colony ends with the founding queen. Chose any number: with a flight each summer new queens keep coming, so the end card and a new world may become rare (a colony that loses all its queens, or starves, still ends). If you want an end, a limit on takeovers is one constant. Depends: `QN.heir`, `Colony.ended`. Change later: small.
+4. **Who takes over, and when.** Options: at once or after a pause; the longest-serving, the youngest or the best fed. Chose the longest-serving, one colony day (about 14 minutes) after the death. Depends: `HEIR_AFTER_D`, `QN.heir`. Change later: small.
+
+## Overnight run summary, 2026-12-31 06:01 to 09:40 (219 min)
+
+Phases up to 15 done (the -EndPhase limit); later phases not started. This run: docs/plans/phase-15-block-1.md (review round 1 clean); docs/plans/phase-15-block-2.md (review round 1 clean); docs/plans/phase-15-block-3.md (review round 1 clean); docs/plans/phase-15-block-4.md (review round 2 clean); phase 15 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- 181ece9 Review phase 15 block 4 round 2: no blocking findings
+- 0e95e43 Next steps: review on Sonnet
+- c9d0e2d Status: phase 15 block 4 fix 1
+- 11e00a3 Test a joined queen is counted once while still flying
+- f245bbc A --ticks run keeps every stats row
+- b847ddb Review phase 15 block 4: the lifecycle run loses the first winter
+- aa9a196 Status: lifecycle run id
+- c1a75d1 Heirs in the stats, docs for the laying queens
+- fd9e8ac Laying pose of extra queens, takeover camera shot, end card
+- c1c14f1 An extra queen takes over when the founding queen dies
+- 778561e Brood stays in each queen's room, nurses work at every pile
+- 3105889 Extra queens lay in their rooms at a shared pace
+- 8388ba1 Plan phase 15 block 4: the extra queens lay and one takes over
+- 906ba68 Review phase 15 block 3: no blocking findings
+- 2e9096b Docs: trim status
+- 4853fdd Docs: trim status
+- 64b3fc2 Queen numbers, docs for the returning queens
+- 2c3cdcb Draw returned queens and let the camera follow them down
+- 1bcd8ea Nurses feed and tend the extra queens
+- bc59dc9 Extra queens walk into their rooms, rest, walk, age and die there
+- 12afdf6 Queens come down from the flight, shed their wings and join the colony
+- a6657ff Plan phase 15 block 3: queens that come back
+- 56c01d5 Review phase 15 block 2: no blocking findings
+- c394c92 Docs: trim status
+- 1b3888c Status: lifecycle run id
+- 776b0d6 Test: a waiting ant that sets out was already drawn
+- 272d842 Add --winged, winged stats and docs
+- b6aff0b Draw winged brood and the ants waiting in the rooms
+- 9f66668 The flight takes the winged ants that waited
+- ea47717 Winged ants come out and wait fed in the rooms
+- 6fdfd9a Raise some spring larvae as winged queens and males
+- f71b9b5 Plan phase 15 block 2: winged brood
+- 6a7bc25 Review phase 15 block 1: no blocking findings
+- cb580c7 Add the --flight check, flight stats and docs
+- 03d6194 Draw the winged ants and let the camera watch the swarm and a pair
+- 45723c1 Add winged queen and male sprites with beating wings
+- 9c414da Take off, meet males from elsewhere in the air and fly away
+- 4b5ba6c Start the flight day and let winged ants walk out of the nest
+- 5d9e541 Plan phase 15 block 1: the flight day
+
+Logs: `.run-block/logs/overnight-20261231-0601` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
+
+## Plan phase 17 block 1, docs/plans/phase-17-block-1.md, 2026-12-31
+
+Demo: `docs/design/phase-17-block-1.png` (three looks as rows; a full puddle, a drying one, dew at dawn), drawn by `docs/design/phase-17-block-1-sheet.py`.
+
+1. **Look of the water.** Options: A, clear blue water cut a little into the ground, small dew drops; B, the same but dark water; C, a thin clear film with bigger dew. Chose A: B looks like a hole in the soil, C hardly shows behind the ants. Depends: `palette.WATER`, `render.py`. Change later: small, colours and two numbers.
+2. **Ants and deep water.** Options: puddles one cell deep that ants wade through, or deeper ones they walk around. Chose wading: every world has about ten such dips, and walking needs no change. Depends: `water.pools`. Change later: deeper water is a block of its own.
+3. **Who drinks, and what thirst does.** Options: foragers that come past water; or ants that set out to look for it, or carry it home. Chose the first, with no effect of thirst at all. In a trial about 70 ants drank 160 to 180 times in 20 minutes, so there is enough to see. Depends: `WA.drink`, `THIRST_S`, `DRINK_AT`. Change later: small.
+4. **When there is dew.** Options: the real sunrise, or the colony's own day and season. Chose the real sun: calm, clear mornings, gone by about 09:00 in midsummer and 13:00 in midwinter, none in the colony's winter. If you are never up that early in summer, a later end is one number. Depends: `DEW_DRY_ELEV`, `DEW_DRY_S`. Change later: constants.
+5. **How long puddles last.** Chose just under 2 hours after the rain, tied to the drying of the soil. Options: longer, with their own clock. Depends: `PUDDLE_FROM`, `PUDDLE_FULL`. Change later: constants.
+
+## Plan phase 17 block 2, docs/plans/phase-17-block-2.md, 2026-12-31
+
+Demo: `docs/design/phase-17-block-2.png` (three looks as rows; the water coming in, at its height, soaking away), drawn by `docs/design/phase-17-block-2-sheet.py`. It shows the small test nest, with a larger share of water than the real 10 percent.
+
+1. **Look of the water in the nest.** Options: A, clear and see-through; B, clear and solid, the same as the puddles; C, muddy and see-through. Chose B: A turns grey over the brown wall, C hardly reads as water. Depends: `render.py`, `palette.WATER`. Change later: small.
+2. **Which room floods.** Options: always the lowest room, as in the roadmap; or the lowest room with brood in it, so that the carrying is seen every time. Chose the lowest: water does not stand higher up while a deeper room is dry. The price: in four saves of your farm the lowest room had no brood, so in many floods only the resting ants leave. Depends: `flood.lowest`. Change later: small.
+3. **What counts as a long heavy rain.** Options: a storm of 45 minutes, or an amount of rain. Chose the amount (60 minutes of full rain, or about 200 minutes of drizzle), because your live weather almost never reaches storm strength: with the first rule you would hardly ever see a flood. Depends: `FLOOD_RAIN_S`, `FLOOD_DRY`. Change later: constants.
+4. **How much and how long.** Chose at most 10 percent of the room cells (in the live nest 8 of the 24 rows of the lowest room), about 2.5 to 3.5 hours in all, 2 of them soaking away. Depends: `FLOOD_SHARE`, `FLOOD_ROW_S`, `FLOOD_STAND_S`, `FLOOD_SOAK_S`. Change later: constants.
+5. **Losses.** Options: nobody dies, or a few eggs are lost now and then. Chose nobody: the water waits until the queen and the brood are out. Depends: `flood.step`. Change later: small.
+
+## Build, docs/plans/phase-17-block-2.md, 2026-12-31
+
+- Question: should `--flood` also show a flood in winter? The plan's start rules refuse winter, but its "Done when" says `--flood` shows one at once on a farm of 20 or more workers, and the farm was in winter at the time of the check.
+- Options: (a) the check flag ignores winter, (b) keep winter for the flag too and test it in another season.
+- Chosen: (a). It only changes the check flag; a normal flood still never starts in winter.
+- Depends on it: `modules/antfarm/flood.py` (`allowed`), `tests/test_flood.py`.
+- To change: one line and one test line.
+- Demo: none.
+
+## Overnight run summary, 2026-12-31 09:41 to 12:14 (154 min)
+
+Phases up to 17 done (the -EndPhase limit); later phases not started. This run: docs/plans/phase-17-block-1.md (review round 1 clean); docs/plans/phase-17-block-2.md (review round 2 clean); phase 17 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- 2c9d11a Review phase 17 block 2 round 2: no blocking findings
+- 2c227e9 Phase 17 block 2: review on Sonnet in next steps
+- bdbeff0 Phase 17 block 2 review round 1: fix noted
+- 5cb59d7 Brood heap: bridge a column the room floor skips
+- 6a86ba1 Status: shorter
+- f99aa25 Review phase 17 block 2: brood heap crash on a gapped floor
+- 6e8616e Status: shorter
+- 3d048ab Phase 17 block 2: lifecycle run id, soak crash noted
+- d3e2f5f Phase 17 block 2 docs: decisions, status, device check
+- 42a18e4 Flood: the --flood check also floods in winter
+- 255c5f3 Flood: the search for cut off rooms leaves out the sky
+- 95fff3f Flood: --flood flag, stats, check tool and lifecycle input
+- d7220b5 Draw the water in a flooded room
+- 41d89bc Flood: the queen, the brood and the resting ants leave the room
+- 4a8d82e Flood: rise, stand, soak away, and save it
+- 8fbc63f Flood: when it starts and where the water can go
+- e67646d Water flag shows dew in wind too, tests for a drink on a trip and in the plug
+- 4baa6d7 Plan phase 17 block 2: controlled flooding
+- 2c5f2af Review phase 17 block 1: no blocking findings
+- 38793ae Queen pose stand-in ants have the sip field
+- bfc00e0 Phase 17 block 1 docs: decisions, status, device check
+- 7412573 Drinking and water stats, --water in the README
+- 4f7b8b6 Draw the puddles, the dew and the drop at a drinking ant's mouth
+- 630bc47 Thirsty foragers stop and drink at puddles and dew
+- 3ff80f5 Puddles in the dips and dew spots on the grass
+- c428896 Dew and soil wetness reach the colony, --water holds both
+- 0364aad Plan phase 17 block 1: dew times checked against the sun
+- 9cb1a6b Plan phase 17 block 1: ants drink at dew and puddles
+
+Logs: `.run-block/logs/overnight-20261231-0941` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
+
+## Plan phase 18 block 1, docs/plans/phase-18-block-1.md, 2026-12-31
+
+Demo: `docs/design/phase-18-block-1.png` (three looks as rows, the fourth row after the break-in; root channel, old burrow, cave), drawn by `docs/design/phase-18-block-1-sheet.py`.
+
+1. **Look of a sealed hollow.** Options: A, visible, dusty and darker than the nest; B, visible in the colour of the nest; C, hidden, only a faint shadow in the soil. Chose A: you can watch the diggers come close, and it is clear that nobody lives there. B looks like a lost piece of nest, with C you only notice at the break-in. Depends: `edges.py`, `palette.WORLD["hollow"]`. Change later: colours are small, C is a small change in `edges.py`.
+2. **Where they lie.** Options: anywhere in the world, or near the place where the queen lands. Chose near (120 columns, 30 to 70 rows deep): anywhere means a break-in in fewer than 1 of 10 worlds, near in about half (estimated). Depends: `HOLLOW_NEAR`, `HOLLOW_DEPTH`. Change later: constants, for worlds made afterwards.
+3. **Use as a room.** Options: always when it is large enough, by chance, or never. Chose always for burrows and caves, never for thin root channels. An extra queen may live in one, the founding queen stays in her halls. It does not count towards the 10 rooms. Depends: `HO.adopt`. Change later: small.
+4. **Finds.** Chose 2 to 4 seeds, which go to the store, or an old husk, which cleaners carry out; some hollows are empty. Too little food to matter. Depends: `HO.place`, `HOLLOW_SEEDS`. Change later: small.
+5. **The beetle.** Chose that its burrow never hits a hollow: the burrow falls in and would close the hollow again. Depends: `burrow._cover`. Change later: small.
+6. **Your farm.** It gets none, as you decided. When its colony ends, the next one starts in a new world and does get hollows. If you do not want that: `HOLLOWS_ON` in `config.py`.
+
+## Review phase 18 block 1, docs/plans/phase-18-block-1-review.md, 2026-12-31
+
+1. **Nests run 52967192151 fails on world 3 (29 workers); the known fail was world 2.** Options: A, treat it as the same known fail (early colonies starve at founding), not blocking; B, block this phase until founding starvation is fixed. Chose A: with hollows off seed 3 runs the same (833 stats rows), and the same starvation is in run 52879322907 from before this block. Worth a look of its own: in this run 3 of the 6 colonies of the three worlds starved at founding (world 2's first, world 3's first two), and the outcome depends on the time of day the run starts. Depends: no code. Change later: a fix of its own. Demo: none.

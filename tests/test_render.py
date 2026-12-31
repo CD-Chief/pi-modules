@@ -472,7 +472,8 @@ def test_queen_body_draws(screen):
     r.draw(screen)
     it = [i for i in col.items if i.get("queen")][0]
     assert any(s is r.bank.queen_body_fresh[it["dir"]] for s, _ in r.blit_list)
-    assert len(r.blit_list) == len(col.items)       # the dead queen is not drawn as an ant
+    aph = r._aphid_sprites()
+    assert len([b for b in r.blit_list if b[0] not in aph]) == len(col.items)   # the dead queen is not drawn as an ant
     col.refuse_step(C.DRY_D * C.LIFE_DAY_S)
     col.version += 1
     r.draw(screen)
@@ -780,3 +781,51 @@ def test_share_drop_drawn(screen):
     col.version += 1
     r.draw(screen)
     assert len(r.blit_list) == n
+
+
+def test_brood_wriggle_changes_a_frame_only_at_a_swap(screen, monkeypatch):
+    w, col = _sealed_with_brood()
+    col.brood = [{"stage": "larva", "age": 0.0, "fed": 0.0, "pile": 0, "hunger": 0.0}]
+    col.version += 1
+    r = make(w, colony=col)
+    t = [0.0]
+    r.mono = lambda: t[0]
+    monkeypatch.setattr(C, "WRIGGLE_RATE", 1e9)       # a wriggle starts at the first check
+    assert r.draw(screen)                              # builds the pile
+    t[0] = 1.0
+    assert r.draw(screen)                              # a wriggle starts: the up frame
+    assert r.anim_sig
+    b, left, top = r.pile_pos[0]
+    drawn = [pos for s, pos in r.blit_list if s is r.bank.brood_sprite(b, r.light, up=True)]
+    assert drawn == [(left, top - 1)]
+    t[0] = 1.1
+    assert not r.draw(screen)                          # no swap yet: nothing redrawn
+    t[0] = 1.35
+    assert r.draw(screen)                              # back to frame 0
+    monkeypatch.setattr(C, "WRIGGLE_RATE", 0.0)
+    t[0] = 5.0
+    r.draw(screen)
+    t[0] = 6.0
+    assert not r.draw(screen) and not r.anim_sig
+
+
+@pytest.mark.parametrize("feeder_first", (True, False))
+def test_feeding_ant_is_drawn_over_resting(screen, feeder_first):
+    import random
+
+    from modules.antfarm.ants import Ant
+    from modules.antfarm.colony import Colony
+    w = W.World(1)
+    x, y = 200, w.surface[200] - 1
+    col = Colony(w, random.Random(1))
+    col.queen.x, col.queen.y = 10, 10
+    feeder = Ant("worker", x, y, 0, C.WORKER_SPEED, random.Random(2), w)
+    rester = Ant("worker", x, y, 4, C.WORKER_SPEED, random.Random(3), w)
+    feeder.task, rester.task = "feed", "rest"
+    col.workers[:] = [feeder, rester] if feeder_first else [rester, feeder]
+    order = list(col.workers)
+    r = make(w, colony=col)
+    r.draw(screen)
+    surfs = [s for s, _ in r.blit_list]
+    assert surfs.index(r.bank.sprite_for(feeder)) > surfs.index(r.bank.sprite_for(rester))
+    assert col.workers == order

@@ -88,7 +88,8 @@ class Ant:
                  "task", "timer", "target", "carrying", "role", "role_t",
                  "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait", "prev_n",
                  "reach", "side", "crop", "share_t", "share_food", "asks", "far", "prey_left", "keen",
-                 "climb", "perch", "climb_to", "climb_t")
+                 "climb", "perch", "climb_to", "climb_t", "emerge", "stand", "whom",
+                 "thirst", "sip")
 
     def __init__(self, kind, x, y, heading, base_speed, rng, world=None):
         self.kind = kind
@@ -111,6 +112,7 @@ class Ant:
         self.task = ""
         self.timer = 0.0
         self.target = None
+        self.stand = None       # its own cell round the brood while feeding or tending
         self.carrying = None    # None, an int spoil shade, "prey", "crop" or refuse
         self.role = "test"      # test, idle, nurse, dig, forage, clean
         self.role_t = 0.0       # sim s until the next re-pick
@@ -118,6 +120,7 @@ class Ant:
         self.life_d = 0.0       # lifespan in colony days (0 for test workers)
         self.held = None        # a carried pupa (brood dict)
         self.room = 0           # the chamber it rests in (0 founding, i rooms[i - 1])
+        self.whom = 0           # the queen it works for: 0 the founding one, else an extra queen's room
         self.liberty = 0.0      # 0 to PHER_LIBERTY_MAX: how readily it ignores a trail
         self.trail_t = 0.0      # sim s since it took its load
         self.trail_wait = 0.0   # sim s before it may choose to follow again
@@ -125,8 +128,11 @@ class Ant:
         self.far = 0.0          # scout: cells out before it takes food; 0 means not a scout (phase 9 fix 2)
         self.side = 0           # +1 or -1: the side of the entrance it forages (0 unset)
         self.crop = 0.0         # food units of honeydew in its crop (phase 9)
+        self.emerge = 0.0       # sim s left standing still after hatching
         self.share_t = 0.0      # sim s left standing still in a share or an ask
         self.share_food = False  # the share passes food (False: an empty ask)
+        self.thirst = 0.0       # 0 to 1: wants water (phase 17 block 1)
+        self.sip = 0.0          # sim s left standing still to drink
         self.asks = 0           # nestmates it may still ask on this trip to eat
         self.keen = False       # a keen digger: takes up digging far more readily (phase 10 block 5)
         self.climb = 0.0        # frame px up its stem (0 on the ground, phase 11 block 2)

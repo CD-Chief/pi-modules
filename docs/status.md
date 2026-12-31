@@ -1,33 +1,42 @@
 # Status
 
-Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md. Review files in docs/plans/ win over this page.
+Read first (500 words at most). Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-23 (phase 11 block 6 planned).
+Updated 2026-12-31 (phase 18 block 1 review round 1 fixed).
 
 ## Where we are
 
-`main` is at 8ab46ef: phases 1 to 8 done and reviewed. Phases 9 (food sharing), 10 (nest digging) and 11 (living surface, part 2) are on `dev`; phase 10 is done and its merge waits for the owner. Phase 9 fix 4 left the lifecycle levels rule failing (halves 29 percent, peak 121; known, owner item). Older detail: `docs/decisions.md`, git log.
+`main` (8a6e9bf) has phases 1 to 11 block 5. Phase 11 blocks 6 to 8 are reviewed on `dev`, not merged.
 
-Live farm: on 8939346 (2026-12-11), see `docs/live-farm.md`.
-
-## Phase 11 (done, merge waits for the owner)
-
-Shrubs with roots (4 per world), aphid clusters that ants climb to and milk, passing creatures (springtail, woodlouse, ladybird, beetle) and wind (sway, leaves and fluff). Saved keys: block 2's ant and colony keys, read with defaults. Block 5: leaves move on a fixed step (`DRIFT_STEP_S` 0.3), three missing creature tests written. Perf against fa8c6ba (rain / wind): draw1 -2.6 / +7.9 percent, draw2 +10.1 / +15.1 (0.2 s step: +27.7), CPU +2.6 / +12.3 (0.2: +10.0); wind is still over the 10 percent rule, numbers in decisions.md. CI: push run 51319142162 green; soak 51320186558 green; lifecycle 51320180718 failed only the levels rule (halves differ 25 percent, 33 before the phase; known).
-Open minors: draw2 noise in block 1, climbs 16 percent of trips (limit 10), beetle turns same-way ants, wind perf over the rule, no in-world creature or climber screenshot. Device checks: `docs/owner-todo.md`. The merge to `main` waits for the owner, after phase 10's.
+Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 2026-12-25), see `docs/live-farm.md`.
 
 ## Next
 
-1. Phase 11 block 6, nest and surface traits: planned, `docs/plans/phase-11-block-6.md`; build it. Then block 7 (colony traits, lifecycle rule).
-2. Owner: merge phases 10 and 11 to `main`, device checks in `docs/owner-todo.md`. Phase 12 only when the owner asks.
+Phase 18 block 1 (old hollows): review round 1 findings fixed: `/review-block docs/plans/phase-18-block-1.md`. Nests run 52967192151 fails on world 3 (29 workers), not from hollows. Then block 2 (a burrower).
+
+Phase 17 is done on `dev`, reviews clean; device check in `docs/owner-todo.md`. The live farm has the brood heap crash (fixed in 5cb59d7) until updated.
+
+Phase 15 is done on `dev`, reviews clean; the merge waits for the owner (soak on `dev` first).
+
+Phase 16 is done on `dev`, reviews clean; device check in `docs/owner-todo.md`.
+
+Known CI fails, both owner decisions: lifecycle "levels off" (mean 32.4, run 52868103477) and nests world 2 under 60 workers (run 52875746210).
+
+- Merge of phases 10, 11, 13 waits for the owner. No soak yet on phase 11 block 9.
 
 ## Open owner decisions
 
-- Phase 11 block 6 (provisional, overnight): traits dict saved per world, ranges for exits, climbing, pantry and chambers, traits off in tests, `JACCARD_MAX` 0.5; see `docs/owner-review.md`.
+All provisional, in `docs/owner-review.md`:
 
-- Settled 2026-12-23: wind load accepted, climbing kept at 16 percent, lifecycle levels rule loosened to 30 percent (block 7).
-- Phase 11 blocks 1 to 4 (provisional, overnight): shrubs and roots, aphids and `CLIMB_P` 0.04, creature rules, sway and leaves; see `docs/owner-review.md`.
-- Phase 10 block 7 fix 1 (provisional, overnight): nests judge `JACCARD_MAX` 0.6 and a finer signature instead of more nest variety; see `docs/owner-review.md`.
+- Phase 18 block 1 review (nests world 3 fail not blocking).
+- Phase 18 block 1 plan (look A, hollows near the landing place, burrows and caves become rooms, seeds or a husk inside).
+- Phase 17 block 2 build (`--flood` also in winter) and plan (look B, always the lowest room, 10 percent of the room cells, nobody dies).
+- Phase 17 block 1 plan (look A, ants wade, only passing foragers drink).
+- Phase 15 block 4 plan (one laying pace shared by all queens, brood in each queen's room, any number of takeovers, so a colony may never end).
+- Phase 15 block 3 build (no tenders for an extra queen below 12 workers) and plan (two queens back per flight, three at most, a room each).
+- Phase 15 block 2 build (a pile may lie under the food store to fit a queen's cocoon) and plan (brood look A, one winged ant per five workers from 50, no flight without them, leftovers fly later or die in autumn, extra eggs).
+- Phase 15 block 1 build (a chosen male flies 1.5 times as fast) and plan (flight first, colony summer plus daylight, numbers, take-off height, pairing only with strangers).
+- Phase 16 blocks 1 to 4: plan, build, review and fix choices.
+- Phase 14 fix 2 and blocks 1 to 3; phase 13 block 1; phases 12 and 11, all blocks; phase 10 block 7 fix 1.
 
-All in `docs/owner-review.md` (older phase 9 and 10 choices too).
-
-Saved data: format 1, additive keys only, read with defaults; fields by block in `docs/decisions.md`; phase 9 to 11 keys are not on `main` yet.
+Saved data: format 1, additive keys only (phase 18 block 1: world `hollows`, cell value 9, spur `hollow`, task `explore`; older code cannot draw cell value 9), read with defaults; fields by block in `docs/decisions.md`; keys since phase 9 are not on `main` yet. Older code cannot load a big-prey body (gone in 43 minutes).

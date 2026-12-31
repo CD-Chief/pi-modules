@@ -26,17 +26,28 @@ class Nest:
         self.work = []            # cells left to dig for the room being dug
         self.home = 0             # the queen's pile: 0 the founding chamber, i the room rooms[i - 1]
         self.home_to = None       # the pile she is walking to, or None
-        self.exits = []           # extra entrances (rooms.plan_exit dicts)
-        self.spurs = []           # dead-end side passages (rooms.plan_spur dicts)
+        self.exits = []           # extra entrances (mouths.record dicts)
+        self.spurs = []           # dead-end side passages (rooms.plan_spur dicts and dead-end climbs)
 
     def in_keep(self, x):
-        """True for a column of the founding keep or of any exit's keep (planned or open)."""
+        """True for a column of the founding keep, of any exit's keep (planned or open) or of
+        the beetle's burrow."""
         if self.keep[0] <= x <= self.keep[1]:
+            return True
+        b = self.burrow()
+        if b is not None and b["keep"][0] <= x <= b["keep"][1]:
             return True
         for e in self.exits:
             if e["keep"][0] <= x <= e["keep"][1]:
                 return True
         return False
+
+    def burrow(self):
+        """The beetle's burrow record in spurs, or None."""
+        for sp in self.spurs:
+            if sp.get("beetle"):
+                return sp
+        return None
 
     def open_exits(self):
         return [e for e in self.exits if e.get("done")]

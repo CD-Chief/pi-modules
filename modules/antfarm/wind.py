@@ -9,7 +9,7 @@ import pygame
 
 from . import camera
 from . import config as C
-from .palette import WIND
+from .palette import FALLEN, WIND
 
 TAU = 2 * math.pi
 LEAF_SIZE, SETTLED_SIZE = (7, 4), (7, 3)
@@ -63,13 +63,15 @@ class Sprites:
     def __init__(self):
         self.cache = {}
 
-    def get(self, light):
+    def get(self, light, autumn=False):
+        """(leaves, fluff, settled): settled holds one list of fade steps per leaf colour; in
+        autumn a settled leaf keeps its own colour."""
         i = _light_idx(light)
-        got = self.cache.get(i)
+        got = self.cache.get((i, autumn))
         if got is None:
             f = i / C.LIGHT_LEVELS
             leaves = []
-            for c in WIND["leaf"]:
+            for c in FALLEN if autumn else WIND["leaf"]:
                 s = pygame.Surface(LEAF_SIZE)
                 s.fill(KEY)
                 s.set_colorkey(KEY)
@@ -81,17 +83,23 @@ class Sprites:
             for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2), (-1, -1), (1, -1), (-1, 1), (1, 1)):
                 fl.set_at((2 + dx, 2 + dy), _dim(WIND["fluff"], f))
             fl.set_at((2, 2), _dim(WIND["fluff_hi"], f))
-            settled = []
-            for a in FADE_ALPHA:
-                s = pygame.Surface(SETTLED_SIZE)
-                s.fill(KEY)
-                s.set_colorkey(KEY)
-                pygame.draw.ellipse(s, _dim(WIND["settled"], f), (0, 0) + SETTLED_SIZE)
-                if a < 255:
-                    s.set_alpha(a)
-                settled.append(s)
-            got = self.cache[i] = (leaves, fl, settled)
+            settled = [self._faded(_dim(c, f)) for c in (FALLEN if autumn else (WIND["settled"],))]
+            if not autumn:
+                settled *= len(leaves)
+            got = self.cache[(i, autumn)] = (leaves, fl, settled)
         return got
+
+    def _faded(self, color):
+        steps = []
+        for a in FADE_ALPHA:
+            s = pygame.Surface(SETTLED_SIZE)
+            s.fill(KEY)
+            s.set_colorkey(KEY)
+            pygame.draw.ellipse(s, color, (0, 0) + SETTLED_SIZE)
+            if a < 255:
+                s.set_alpha(a)
+            steps.append(s)
+        return steps
 
 
 class Drift:
@@ -107,6 +115,26 @@ class Drift:
         self.next_at = None
         self.fade = {}
         self.sprites = Sprites()
+        self.season = "summer"
+        self.spots = []          # autumn: frame points of shrub leaves a leaf can fall from
+        self.inview = (None, None, [])
+
+    def set_season(self, name):
+        """Clear the drift when winter comes or autumn ends."""
+        if name != self.season and (name == "winter" or self.season == "autumn"):
+            self.items = []
+            self.fade = {}
+            self.next_at = None
+        self.season = name
+        if name != "autumn":
+            self.spots = []
+
+    def _spots_in(self, view):
+        if self.inview[0] is not self.spots or self.inview[1] != view:
+            vx, vy, vw, vh = view
+            got = [p for p in self.spots if vx <= p[0] < vx + vw and vy <= p[1] < vy + vh]
+            self.inview = (self.spots, view, got)
+        return self.inview[2]
 
     def air(self):
         return sum(1 for it in self.items if it[2] != "settled")
@@ -175,12 +203,16 @@ class Drift:
             drop = {id(it) for it in sett[:len(sett) - C.SETTLED_MAX]}
             self.items = [it for it in self.items if id(it) not in drop]
             redraw = True
-        if wind >= C.DRIFT_MIN:
+        spots = self._spots_in(view) if self.season == "autumn" else []
+        if self.season != "winter" and (spots or wind >= C.DRIFT_MIN):
             if self.next_at is None:
-                self.next_at = now + self._gap(wind)
+                self.next_at = now + self._next_gap(wind, spots)
             if now >= self.next_at and self.air() < C.DRIFT_MAX:
-                self._spawn(world, view)
-                self.next_at = now + self._gap(wind)
+                if spots:
+                    self._fall(spots)
+                else:
+                    self._spawn(world, view)
+                self.next_at = now + self._next_gap(wind, spots)
         else:
             self.next_at = None
         self.fade = {k: v for k, v in self.fade.items() if any(id(it) == k for it in self.items)}
@@ -188,6 +220,16 @@ class Drift:
 
     def _gap(self, wind):
         return C.DRIFT_GAP_S * self.rng.uniform(0.5, 1.5) / max(wind, 0.1)
+
+    def _next_gap(self, wind, spots):
+        if spots:
+            return C.LEAF_FALL_GAP_S * self.rng.uniform(0.5, 1.5) / (1 + 2 * wind)
+        return self._gap(wind)
+
+    def _fall(self, spots):
+        x, y = self.rng.choice(spots)
+        self.items.append([float(x), float(y), "leaf", self.rng.randrange(len(FALLEN)),
+                           self.rng.uniform(0, TAU), 0.0])
 
     def _spawn(self, world, view):
         vx, vy, vw, vh = view
@@ -200,13 +242,17 @@ class Drift:
             return
         lo, hi = max(vy, top - 150), max(vy, top - 20)
         y = self.rng.uniform(min(lo, hi), hi)
-        kind = "fluff" if self.rng.random() < C.FLUFF_SHARE else "leaf"
-        self.items.append([vx - 6.0, y, kind, self.rng.randrange(3), self.rng.uniform(0, TAU), 0.0])
+        if self.season == "autumn":
+            kind, colors = "leaf", len(FALLEN)
+        else:
+            kind, colors = "fluff" if self.rng.random() < C.FLUFF_SHARE else "leaf", 3
+        self.items.append([vx - 6.0, y, kind, self.rng.randrange(colors),
+                           self.rng.uniform(0, TAU), 0.0])
 
     def draw(self, target, view, light):
         vx, vy, vw, vh = view
         now = self.mono()
-        leaves, fluff, settled = self.sprites.get(light)
+        leaves, fluff, settled = self.sprites.get(light, self.season == "autumn")
         out = []
         for x, y, kind, ci, _, t in self.items:
             if not (vx - 8 <= x <= vx + vw and vy - 8 <= y <= vy + vh):
@@ -216,7 +262,7 @@ class Drift:
             elif kind == "fluff":
                 s = fluff
             else:
-                s = settled[self._fade_step([0, 0, 0, 0, 0, t], now)]
+                s = settled[ci][self._fade_step([0, 0, 0, 0, 0, t], now)]
             out.append((s, (int(x) - vx - s.get_width() // 2, int(y) - vy - s.get_height() // 2)))
         if out:
             target.blits(out, False)
