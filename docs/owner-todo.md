@@ -253,3 +253,7 @@ Things the owner does by hand.
 ## Phase 17 block 1: device check
 
 - After the first spring days, on a copy of the farm: `cp -a /home/pi/farm-data /tmp/water && python3 main.py --persist --water --data-dir /tmp/water`. Watch: puddles in the dips and dew on the grass at once; foragers stop, show a drop at the mouth and go on. Do the puddles read as water on the real screen, and are the small dew drops visible? (Look A; others in `docs/design/phase-17-block-1.png`.)
+
+## Phase 17 block 2: device check (flood)
+
+- `cp -a /home/pi/farm-data /tmp/flood && python3 main.py --persist --flood --data-dir /tmp/flood`: the lowest room empties (brood carried up if it lies there) and water rises a row every 90 s. Judge the look on the real screen. The check flag also floods in winter.

@@ -305,7 +305,7 @@ Done when: in a long fast-forward run, raids are rare, alarm spreads and calms d
 Goal: ants drink, and heavy rain can flood a small part of the nest.
 
 - Block 1, drinking: dew drops on blades in the morning and small puddles in dips after rain, which dry up; ants stop to drink. No deaths from thirst. Built and reviewed 2026-12-31: `docs/plans/phase-17-block-1.md`.
-- Block 2, controlled flooding: only in a long heavy rain, only from about 50 workers, at most once a colony year. Water runs in and stands in the lowest room, never above a fixed share of the nest and never in the last dry room; workers carry the brood up; it soaks away within hours. The queen cannot drown. Planned 2026-12-31: `docs/plans/phase-17-block-2.md`.
+- Block 2, controlled flooding: only in a long heavy rain, only from about 50 workers, at most once a colony year. Water runs in and stands in the lowest room, never above a fixed share of the nest and never in the last dry room; workers carry the brood up; it soaks away within hours. The queen cannot drown. Planned 2026-12-31: `docs/plans/phase-17-block-2.md`. Built 2026-12-31, review open: `docs/plans/phase-17-block-2.md`.
 
 Done when: ants drink at dew and puddles; a flood fills at most its share, brood is moved, and the colony survives in the lifecycle check.
 

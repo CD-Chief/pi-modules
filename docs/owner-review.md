@@ -1310,3 +1310,12 @@ Demo: `docs/design/phase-17-block-2.png` (three looks as rows; the water coming 
 3. **What counts as a long heavy rain.** Options: a storm of 45 minutes, or an amount of rain. Chose the amount (60 minutes of full rain, or about 200 minutes of drizzle), because your live weather almost never reaches storm strength: with the first rule you would hardly ever see a flood. Depends: `FLOOD_RAIN_S`, `FLOOD_DRY`. Change later: constants.
 4. **How much and how long.** Chose at most 10 percent of the room cells (in the live nest 8 of the 24 rows of the lowest room), about 2.5 to 3.5 hours in all, 2 of them soaking away. Depends: `FLOOD_SHARE`, `FLOOD_ROW_S`, `FLOOD_STAND_S`, `FLOOD_SOAK_S`. Change later: constants.
 5. **Losses.** Options: nobody dies, or a few eggs are lost now and then. Chose nobody: the water waits until the queen and the brood are out. Depends: `flood.step`. Change later: small.
+
+## Build, docs/plans/phase-17-block-2.md, 2026-12-31
+
+- Question: should `--flood` also show a flood in winter? The plan's start rules refuse winter, but its "Done when" says `--flood` shows one at once on a farm of 20 or more workers, and the farm was in winter at the time of the check.
+- Options: (a) the check flag ignores winter, (b) keep winter for the flag too and test it in another season.
+- Chosen: (a). It only changes the check flag; a normal flood still never starts in winter.
+- Depends on it: `modules/antfarm/flood.py` (`allowed`), `tests/test_flood.py`.
+- To change: one line and one test line.
+- Demo: none.

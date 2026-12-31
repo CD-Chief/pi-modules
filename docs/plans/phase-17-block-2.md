@@ -136,6 +136,7 @@ Provisional (overnight), in `docs/owner-review.md`:
 - Always the lowest room, so brood is carried only in some floods.
 - "Long heavy rain" is an amount: 60 minutes of full rain or 200 minutes of drizzle.
 - 10 percent of the room cells, about 2.5 to 3.5 hours, nobody dies.
+- `--flood` also floods in winter (chosen in the build).
 
 ## Next blocks
 
@@ -143,19 +144,19 @@ None: this is the last block of phase 17. Then phase 18.
 
 ## Next steps
 
-Build this block:
+Review this block:
 
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-17-block-2.md
+/review-block docs/plans/phase-17-block-2.md
 ```
 
-Or in the terminal (build, review and fixes):
+Or in the terminal (review and fixes):
 
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-17-block-2.md -OpusEffort medium

@@ -2,7 +2,7 @@
 
 Read first (500 words at most). Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (phase 17 block 2 planned).
+Updated 2026-12-31 (phase 17 block 2 built).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Build phase 17 block 2 (controlled flooding), the last of the phase: `docs/plans/phase-17-block-2.md`. Block 1 (ants drink) is done, review clean; its two minor findings are step 1 of block 2 (until then add `--weather clear` to its device check).
+Review phase 17 block 2 (controlled flooding), the last of the phase: `docs/plans/phase-17-block-2.md`. Review judges its lifecycle run.
 
 Phase 15 is done on `dev`, reviews clean (lifecycle run 52937119981 passes both season checks). The merge waits for the owner (run a soak on `dev` first).
 
@@ -26,7 +26,7 @@ Known CI fails, both owner decisions: lifecycle "levels off" (mean 32.4, run 528
 
 All provisional, in `docs/owner-review.md`:
 
-- Phase 17 block 2 plan (look B, always the lowest room, rain counted as an amount, 10 percent of the room cells for about 3 hours, nobody dies).
+- Phase 17 block 2 build (`--flood` also floods in winter) and plan (look B, always the lowest room, rain counted as an amount, 10 percent of the room cells for about 3 hours, nobody dies).
 - Phase 17 block 1 plan (look A, ants wade, only passing foragers drink, dew by the real sun, puddles about 2 hours).
 - Phase 15 block 4 plan (one laying pace shared by all queens, brood in each queen's room, any number of takeovers, so a colony may never end).
 - Phase 15 block 3 build (no tenders for an extra queen below 12 workers) and plan (two queens back per flight, three at most, a room each, also after the founding queen's death, hungry on arrival; her life stays).
@@ -36,4 +36,4 @@ All provisional, in `docs/owner-review.md`:
 - Phase 14 fix 2 and blocks 1 to 3.
 - Phase 13 block 1, phase 12 blocks 1 to 3, phase 11 blocks 1 to 9, phase 10 block 7 fix 1.
 
-Saved data: format 1, additive keys only, read with defaults; fields by block in `docs/decisions.md`; keys since phase 9 are not on `main` yet. Older code cannot load a big-prey body (phase 16 block 3), gone after about 43 minutes.
+Saved data: format 1, additive keys only, read with defaults; fields by block in `docs/decisions.md`; keys since phase 9 are not on `main` yet (phase 17 block 2: `flood`, `flood_year`, `floods`, `flood_carried`). Older code cannot load a big-prey body (phase 16 block 3), gone after about 43 minutes.
