@@ -356,9 +356,9 @@ class Queen(Ant):
                         break
             self._rest(rng)
 
-    def _start_walk(self, world, rng, col):
+    def _start_walk(self, world, rng, col, floor=None):
         """From rest, colony phase: every QUEEN_WALK_EVERY_S a short slow walk along her
-        chamber floor. The first rest only sets the time. True when a walk starts."""
+        chamber floor (an extra queen: the floor of her room). The first rest only sets the time. True when a walk starts."""
         if self.walk_at <= 0:
             self.walk_at = self.sealed_t + rng.uniform(*C.QUEEN_WALK_EVERY_S)
             return False
@@ -367,7 +367,7 @@ class Queen(Ant):
         self.walk_at = self.sealed_t + rng.uniform(*C.QUEEN_WALK_EVERY_S)
         dx = rng.randint(*C.QUEEN_WALK_CELLS)
         cells = []
-        for x, y in col.room_floor():
+        for x, y in col.room_floor() if floor is None else floor:
             if abs(x - self.x) == dx and world.walk[y * C.GRID_W + x]:
                 cells.append((x, y))
         if not cells:
@@ -784,19 +784,25 @@ class Colony:
         q = self.queen
         if q.phase in ("flying", "dead"):
             return False
+        cause = self.queen_toll(q, dt)
+        if cause:
+            self.kill_queen(cause)
+        return bool(cause)
+
+    def queen_toll(self, q, dt):
+        """Age and upkeep of one queen over dt: "age" or "starved" when she dies of it,
+        else ""."""
         q.age += dt
         days = dt / C.LIFE_DAY_S
         # Upkeep counts base days: --brood-speed does not make her hungrier.
         q.reserve = max(0.0, q.reserve - C.QUEEN_UPKEEP_D * dt * self.pace / C.LIFE_DAY_BASE)
         if q.age / C.LIFE_DAY_S >= q.life_d:
-            self.kill_queen("age")
-            return True
+            return "age"
         if q.reserve < C.QUEEN_LOW:
             x = (C.QUEEN_LOW - q.reserve) / C.QUEEN_LOW
             if B.chance(self.rng, C.QUEEN_DIE_D * x * x, days):
-                self.kill_queen("starved")
-                return True
-        return False
+                return "starved"
+        return ""
 
     def add_husk(self):
         cells = self.pile_stand() or [(self.queen.x, self.queen.y, 0)]
@@ -827,7 +833,9 @@ class Colony:
         self.items = [it for it in self.items
                       if not (on_midden(it, surf)
                               and it.get("t", 0.0) >= C.DECAY_D[it["kind"]] * C.LIFE_DAY_S)
-                      and not (it["kind"] == "wings" and it.get("t", 0.0) >= wings)]
+                      and not (it["kind"] == "wings" and it.get("t", 0.0) >= wings)
+                      and not (it.get("extra")      # an extra queen's body: the colony goes on
+                               and it.get("t", 0.0) >= C.DECAY_D["body"] * C.LIFE_DAY_S)]
         dumped = [it for it in self.items if on_midden(it, surf)]
         if len(dumped) > C.REFUSE_MAX:
             dumped.sort(key=lambda it: -it.get("t", 0.0))
@@ -951,7 +959,7 @@ class Colony:
         if not n.spurs:
             return
         busy = set()
-        for a in [self.queen] + self.workers:
+        for a in self.bodies():
             busy.add((a.x, a.y))
         for it in self.items:
             busy.add((it["x"], it["y"]))
@@ -999,7 +1007,7 @@ class Colony:
             for o in n.spurs:
                 if o is not sp:
                     prot.update(o["cells"])
-        busy = {(a.x, a.y) for a in [self.queen] + self.workers}
+        busy = {(a.x, a.y) for a in self.bodies()}
         items = {(it["x"], it["y"]) for it in self.items}
         guard = False
         found = None
@@ -1135,10 +1143,11 @@ class Colony:
             return
         h = self.home()
         row = max(y for _, y in self.room_floor(h))
+        taken = QN.rooms_taken(self)
         best = None
         for i in self.finished():
             r = n.rooms[i - 1]
-            if i == h or r.get("shape") != "hall":
+            if i == h or i in taken or r.get("shape") != "hall":
                 continue
             far = r.get("far_y", r["floor_y"])
             if far - row >= C.HOME_DEEPER and (best is None or (-far, r["path"], i) < best[0]):
@@ -1315,7 +1324,7 @@ class Colony:
 
     def _free_fn(self, nest):
         """A column test: not a keep column and no ant, item or food item on it."""
-        busy = {a.x for a in [self.queen] + self.workers}
+        busy = {a.x for a in self.bodies()}
         busy.update(it["x"] for it in self.items)
         busy.update(f["x"] for f in self.foods)
 
@@ -1422,8 +1431,8 @@ class Colony:
         """Move ants and items out of solid cells, one row up at a time."""
         w = self.world
         changed = False
-        walkers = [f for f in self.flyers if f.state in FL.ON_FOOT + ("shed",)] + self.winged
-        for a in [self.queen] + self.workers + walkers:
+        walkers = [f for f in self.flyers if f.state in FL.ON_FOOT + ("shed",)]
+        for a in self.bodies() + walkers:
             if w.is_solid(a.x, a.y):
                 while a.y > 0 and w.is_solid(a.x, a.y):
                     a.y -= 1
@@ -1438,11 +1447,17 @@ class Colony:
             changed = True
         return changed
 
+    def bodies(self):
+        """Every ant living in the nest: the queen, workers, waiting winged ants and extra
+        queens."""
+        return [self.queen] + self.workers + self.winged + self.extra_queens
+
     # The end of a colony
 
     def ended(self):
         """Nothing is alive: the queen is dead and no born worker, brood item, waiting winged
-        ant or carried pupa is left (brood left alone rots or starves by itself)."""
+        ant or carried pupa is left (brood left alone rots or starves by itself). Extra queens
+        that cannot lay do not keep a colony going (phase 15 block 4 changes this)."""
         return (self.queen.phase == "dead" and not self.brood and not self.winged
                 and not any(a.role != "test" or a.held is not None for a in self.workers))
 
@@ -1531,6 +1546,8 @@ class Colony:
         if out:
             self.hatch(out)
         if WG.step(self, dt):
+            changed = True
+        if QN.step(self, dt):
             changed = True
         if q.shed_at is not None:
             self.items.append({"kind": "wings", "x": q.shed_at[0], "y": q.shed_at[1]})

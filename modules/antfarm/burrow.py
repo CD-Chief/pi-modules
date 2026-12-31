@@ -170,7 +170,7 @@ def pack(col, x, y):
 
 def _fall_cell(col, b, force):
     """The next cell that falls in by itself; ants hold it open until `force`."""
-    busy = set() if force else {(a.x, a.y) for a in [col.queen] + col.workers}
+    busy = set() if force else {(a.x, a.y) for a in col.bodies()}
     for c in b["cells"]:
         c = tuple(c)
         if col.world.is_open(*c):

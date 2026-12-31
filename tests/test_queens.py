@@ -4,9 +4,11 @@ import random
 
 import pytest
 
+from modules.antfarm import brood as B
 from modules.antfarm import config as C
 from modules.antfarm import flight as FL
 from modules.antfarm import queens as QN
+from modules.antfarm import rooms as RM
 from modules.antfarm import shelter as SH
 from modules.antfarm import state
 from modules.antfarm import world as W
@@ -22,12 +24,15 @@ def seasons_on(monkeypatch, seasons_off):
 
 
 def add_rooms(col, widths):
-    """Finished flat rooms beside the founding chamber, one floor width each."""
+    """Finished flat rooms in a row beside the founding chamber, one floor width each."""
     n, w = col.nest, col.world
     base = max(y for _, y in n.chamber)
     x = max(cx for cx, _ in n.chamber) + 1
     for i, width in enumerate(widths):
-        y = base + 3 * i
+        y = base
+        for cx in (x - 2, x - 1):          # the passage from the room before
+            w.dig(cx, y)
+            w.dig(cx, y - 1)
         floor = [(x + k, y) for k in range(width)]
         cells = floor + [(cx, y - 1) for cx, _ in floor]
         for c in cells:
@@ -160,3 +165,116 @@ def test_saved_and_loaded_and_an_old_save():
         del d[k]
     old = state.colony_from_dict(d, col.world)
     assert old.extra_queens == [] and old.queens_back == old.queens_lost == 0
+
+
+def arrive(col, n=1):
+    """n queens back from a flight, standing on the grass."""
+    fly(col, n)
+    assert run(col, 120, until=lambda: col.flight is None and len(col.extra_queens) == n)
+    return col.extra_queens
+
+
+def live(col, seconds, dt=0.1, until=None):
+    for _ in range(int(seconds / dt)):
+        QN.step(col, dt)
+        if until is not None and until():
+            return True
+    return until is None
+
+
+def in_room(col, q):
+    return (q.x, q.y) in {(x, y - up) for x, y in col.room_floor(q.room) for up in (0, 1)}
+
+
+def test_she_walks_in_and_stays_in_her_room():
+    col = make()
+    q, = arrive(col)
+    assert live(col, 300, until=lambda: q.phase == "colony")
+    assert in_room(col, q) and q.task == "rest" and col.brood == []
+    seen = set()
+    for _ in range(20000):
+        QN.step(col, 0.1)
+        seen.add(q.task)
+        assert in_room(col, q)
+    assert seen == {"rest", "walk"} and col.brood == [] and q.laid == 0
+
+
+@pytest.mark.parametrize("cause", ["age", "starved"])
+def test_she_dies_and_her_body_fades(cause, monkeypatch):
+    col = make()
+    q, = arrive(col)
+    if cause == "age":
+        q.life_d = 0.0
+    else:
+        q.reserve = 0.0
+        monkeypatch.setattr(C, "QUEEN_DIE_D", 1e9)
+    assert live(col, 100, until=lambda: not col.extra_queens)
+    assert q.cause == cause and col.queens_lost == 1
+    body, = [it for it in col.items if it.get("extra")]
+    assert body["queen"] and body["kind"] == "body"
+    col.refuse_step(C.DECAY_D["body"] * C.LIFE_DAY_S - 1)
+    assert body in col.items
+    col.refuse_step(C.BROOD_STEP_S)
+    assert body not in col.items
+
+
+def test_home_move_skips_her_room_and_room_need_counts_her(monkeypatch):
+    col = make()
+    monkeypatch.setattr(C, "HOME_MOVE_N", 1)
+    monkeypatch.setattr(C, "HOME_DEEPER", 0)
+    for r in col.nest.rooms:
+        r["shape"] = "hall"
+    for a in col.workers:
+        a.role = "idle"
+    need = RM.room_need(col)
+    q, = arrive(col)
+    assert RM.room_need(col) == need + C.ROOM_QUEEN
+    col.nest.rooms = col.nest.rooms[:q.room]
+    for i, r in enumerate(col.nest.rooms):
+        r["done"] = i + 1 == q.room
+    col.home_check(C.ROOM_CHECK_S)
+    assert col.nest.home_to is None
+
+
+@pytest.mark.parametrize("who", ["queen", "winged"])
+def test_a_passage_with_her_in_it_is_not_packed(who):
+    col = make()
+    q, = arrive(col)
+    cell = col.room_floor(1)[0]
+    far = (cell[0] + 1, cell[1])
+    col.nest.spurs.append({"cells": [far], "done": True, "fill": True, "used": 0.0,
+                           "beetle": True})
+    col.world.dig(*far)
+    q.x, q.y = far
+    if who == "winged":
+        col.extra_queens.remove(q)
+        col.winged.append(q)
+    assert col.fill_target() is None and col.nest.spurs
+
+
+def test_queen_check_draws_as_before():
+    col = make()
+    col.queen.reserve, col.queen.life_d = 0.05, 1e9
+    rng = random.Random()
+    rng.setstate(col.rng.getstate())
+    reserve, dt = col.queen.reserve, 1.0
+    for _ in range(500):
+        reserve = max(0.0, reserve - C.QUEEN_UPKEEP_D * dt * col.pace / C.LIFE_DAY_BASE)
+        x = (C.QUEEN_LOW - reserve) / C.QUEEN_LOW
+        if B.chance(rng, C.QUEEN_DIE_D * x * x, dt / C.LIFE_DAY_S):
+            break
+        col.queen_check(dt)
+    assert col.rng.getstate() == rng.getstate() and col.queen.reserve == reserve
+
+
+def test_a_saved_and_a_running_colony_stay_the_same():
+    col = make(workers=0)
+    arrive(col, 2)
+    live(col, 5)
+    d = json.loads(json.dumps(state.colony_to_dict(col)))
+    other = state.colony_from_dict(d, col.world)
+    for _ in range(600):
+        QN.step(col, 0.5)
+        QN.step(other, 0.5)
+    a, b = state.colony_to_dict(col), state.colony_to_dict(other)
+    assert a["extra_queens"] == b["extra_queens"] and a["rng"] == b["rng"]

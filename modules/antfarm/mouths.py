@@ -140,7 +140,7 @@ def _settle_down(col, lo, hi):
         while y + 1 < C.GRID_H and not walkable(w, x, y):
             y += 1
         return y
-    for a in [col.queen] + col.workers:
+    for a in col.bodies():
         if hanging(a.x, a.y):
             a.y = down(a.x, a.y)
             a.normal = surface_normal(w, a.x, a.y)

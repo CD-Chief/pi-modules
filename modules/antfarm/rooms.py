@@ -68,7 +68,8 @@ def crowd(col):
 
 def room_need(col):
     born = sum(1 for a in col.workers if a.role != "test")
-    return C.ROOM_QUEEN + C.ROOM_ANT * born + C.ROOM_BROOD * len(col.brood)
+    queens = 1 + len(getattr(col, "extra_queens", ()))
+    return C.ROOM_QUEEN * queens + C.ROOM_ANT * born + C.ROOM_BROOD * len(col.brood)
 
 
 def chamber(x_edge, y_floor, s, wdt, h):

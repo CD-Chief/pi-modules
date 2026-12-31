@@ -2,6 +2,8 @@
 the entrance, shed their wings and walk into a free room each, where the ants feed and tend
 them. They do not lay (block 4). No pygame. Cells are x, y."""
 from . import config as C
+from .nav import arrived
+from .nest import fall
 
 LANDING = ("down", "shed")      # flyer states on the way in (flight.py)
 
@@ -86,3 +88,57 @@ def join(col, f):
     col.refuse_rev += 1
     col.queens_back += 1
     col.events.emit("return", q.x, q.y, q)
+
+
+def step(col, dt):
+    """One update of the extra queens: the walk in, rests and short walks, age and hunger.
+    True when something drawn changed. Draws from col.rng."""
+    if not col.extra_queens:
+        return False
+    changed = False
+    for q in list(col.extra_queens):
+        before = q._snap()
+        if q.phase == "enter":
+            _enter(col, q, dt)
+        else:
+            _live(col, q, dt)
+        if q._snap() != before:
+            changed = True
+        cause = col.queen_toll(q, dt)
+        if cause:
+            _die(col, q, cause)
+            changed = True
+    return changed
+
+
+def _enter(col, q, dt):
+    f = col.pile_field(q.room)
+    if arrived(col.world, f.dist, q.x, q.y):
+        q.phase = "colony"
+        q._rest(col.rng)
+    else:
+        q.seek(dt, col.world, col.rng, f.dist, q.speed)
+
+
+def _live(col, q, dt):
+    """Never Queen.update: its rest lays eggs."""
+    w, rng = col.world, col.rng
+    q.sealed_t += dt
+    q.timer -= dt
+    if q.task == "walk":
+        tx, ty = q.target
+        if q.timer <= 0 or q.walk_to(dt, w, rng, tx, ty, C.QUEEN_WALK_SPEED) is None:
+            q._rest(rng)
+    elif q.timer <= 0 and not q._start_walk(w, rng, col, col.room_floor(q.room)):
+        q.dir = 4 if q.dir == 0 else 0
+        q.heading = q.dir
+        q.timer = rng.uniform(*C.SEALED_REST_S)
+
+
+def _die(col, q, cause):
+    """An extra queen dies and leaves a queen's body; it fades, since the colony goes on."""
+    col.extra_queens.remove(q)
+    q.phase, q.cause = "dead", cause
+    x, y = fall(col.world, q.x, q.y)
+    col.add_refuse("body", x, y, False, dir=0 if q.hface > 0 else 4, queen=True, extra=True)
+    col.queens_lost += 1
