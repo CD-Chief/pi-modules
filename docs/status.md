@@ -2,7 +2,7 @@
 
 Read first (500 words at most). Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (phase 17 block 2 built).
+Updated 2026-12-31 (phase 17 block 2 review round 1).
 
 ## Where we are
 
@@ -12,9 +12,9 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Review phase 17 block 2 (controlled flooding), the last of the phase: `docs/plans/phase-17-block-2.md`. Review judges lifecycle run 52956639304 (with floods).
+Fix phase 17 block 2 (controlled flooding), the last of the phase: review round 1 in `docs/plans/phase-17-block-2-review.md`, one blocking finding. The flood itself is clean (CI 52956777956 passed; lifecycle run 52956639304 with floods fails only "levels off").
 
-**Crash to fix:** nightly soak 52951889052 on `dev` before this block (4baa6d7): `KeyError` in `brood._mid_rest` (pile layout, from `rest_spot`). Not from block 2, not fixed; for the review.
+**Crash to fix (the finding):** `KeyError` in `brood._mid_rest` when a room floor skips a column (nightly soak 52951889052, `dev` at 38793ae). Older than block 2; the live farm's code has it too.
 
 Phase 15 is done on `dev`, reviews clean (lifecycle run 52937119981 passes both season checks). The merge waits for the owner (run a soak on `dev` first).
 
