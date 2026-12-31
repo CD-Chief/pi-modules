@@ -320,14 +320,19 @@ Goal: things to find underground.
 Done when: in seeded worlds some colonies break into a hollow and use it and others never find one; lifecycle and soak pass.
 - Block 2 built 2026-12-31: an earthworm digs through the soil of a new world now and then; `docs/plans/phase-18-block-2.md`.
 
-## Phase 19: Crossing entrances and a food pile you can see (owner, 2026-12-31)
+## Phase 19: Crossing entrances and real food in the nest (owner, 2026-12-31)
 
-Next after phase 18. Two blocks, on the live farm too. Evidence from a copy of the farm's save (3e53cba, 60 workers, 2 entrances).
+Next after phase 18. Three blocks, on the live farm too. Evidence from a copy of the farm's save (3e53cba, 60 workers, 2 entrances).
 
 - Block 1, crossing entrances (owner): ants wandering on the surface walk over an entrance, down one wall and up the other, instead of stopping there. Measured over 1226 sim s: 1,176 arrivals at an entrance from outside, 0 crossed, 1,171 turned back, 5 went in. Likely causes to check: a searcher a cell below the ground switches to task `out`, whose field (`workers.out_field`) leads to the nearest ground, the side it came from, and `_run_forage` then turns its heading away from the mouth; an ant on a trail (`_run_trail`) turns back as well, perhaps because trails are only laid above ground. Ants going home or out to forage keep using the entrance as now. Check: the same count, with most wandering ants crossing at both entrances.
-- Block 2, a food pile you can see (owner: food comes in but nothing piles up). The store is full (3.0 of `FOOD_MAX` 3.0), yet the live pantry draws 1 pellet: `food._pantry_layout` fits the heap to the longest flat floor run, 3 cells there, and this world's heap is 10 pellets at most. About two thirds of the food brought in is lost to the full store (`food_over` 302, `food_in` 145). Wanted: a heap that lies on a ragged floor, fills a good part of the pantry when full, grows and shrinks visibly, and shows what was brought (seeds, honeydew, prey). Proposed by Claude, owner to decide: also a bigger store, so more of the food counts (it ran empty in the last days of the second winter); that changes balance and needs a live-save check. A design sheet with looks first.
+- Block 2, real food in the nest (owner: what is picked up is what is brought and stored; pellets are too simplified). Today food is one number (`col.food`, at most `FOOD_MAX` 3.0, 0.02 a load, so a full store is 150 loads) and the heap is a fixed pattern of pellets that does not depend on what came in. On the live farm it draws 1 pellet, since `food._pantry_layout` needs a flat floor run (3 cells there). About two thirds of the food brought in is lost to the full store (`food_over` 302, `food_in` 145).
+  - Wanted: each piece an ant carries in is put down in the food room as that piece (a seed, a caterpillar or insect bit), rests on the ragged floor and on other pieces, and is saved with its kind, place and what is left of it. Ants eat from real pieces, which shrink and go; the store is the sum of the pieces. The save's stored number becomes pieces on load.
+  - Proposed by Claude: the limit is the space in the food room, not `FOOD_MAX`; when it fills up the ants dig a second food room. The live pantry (about 84 cells) is too small for 150 pieces.
+  - Honeydew is liquid and carried in the crop. Open, owner to choose: kept in the swollen bellies of a few ants that stay in the food room (as real honeypot ants do), or as drops in the room.
+- Block 3, breaking food down (owner: ants can break food into smaller pieces so it fits). Small finds are carried in whole, by several ants when heavy. What does not fit the entrance or the tunnel is cut up where it lies; what fits is cut up in the food room. Every cut shows on the piece, and the pieces add up to the find. Husks go to the refuse as now.
+- Blocks 2 and 3 change the food balance (more of what is found counts): lifecycle on CI and a live-save check. Watch tick time and save size with a few hundred pieces. A design sheet with looks first.
 
-Done when: ants cross both entrances of the live farm, and its pantry shows a clear heap that changes with the store.
+Done when: ants cross both entrances of the live farm; a find can be followed from the ground to the food room and seen there until it is eaten; big finds are seen being cut up; the pile grows and shrinks with the seasons.
 
 ## Zoom out to 0.5 (owner, 2026-12-09: last on the road)
 
