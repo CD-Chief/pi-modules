@@ -525,6 +525,12 @@ def _layout_one(brood, nest, i, pantry):
         for p in (2 * x, 2 * x + 1):
             c = p - (2 * ax + 1) if side > 0 else 2 * ax - p
             surf[c] = fl[c] = 2 * y + 2
+    # A floor can skip a column (air under a grown room): bridge it at the height of the
+    # higher neighbour, every column from end to end is read below.
+    have = sorted(surf)
+    for a, b in zip(have, have[1:]):
+        for c in range(a + 1, b):
+            surf[c] = fl[c] = min(surf[a], surf[b])
     cmin = min(surf)
     lo_c = cmin
     if i == 0 and not pantry:       # the store heap lies at the near end of the founding chamber

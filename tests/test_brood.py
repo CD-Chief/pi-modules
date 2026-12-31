@@ -360,3 +360,15 @@ def test_heap_mirrors():
     for (i1, l1, t1), (i2, l2, t2) in zip(pa, pb):
         w = B.sprite_size(i1)[0]
         assert t1 == t2 and fa - (l1 + w - 1) == l2 - fb
+
+
+@pytest.mark.parametrize("side", [1, -1])
+def test_heap_on_a_floor_with_a_gap(side):
+    n = _room_nest(side, width=24)
+    n.rooms[0]["floor"] = [c for c in n.rooms[0]["floor"] if c[0] != 112]
+    for k in (4, 40):
+        items = [{"stage": "larva", "age": 0.0, "fed": 0.0, "pile": 1} for _ in range(k)]
+        pos = B.pile_layout(items + _pupae(k), n)
+        assert len(pos) == 2 * k
+        for b, left, _ in pos:
+            assert 200 <= left and left + B.sprite_size(b)[0] <= 248
