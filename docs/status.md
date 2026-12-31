@@ -18,7 +18,7 @@ Review phase 17 block 2 (controlled flooding), the last of the phase: `docs/plan
 
 Phase 15 is done on `dev`, reviews clean (lifecycle run 52937119981 passes both season checks). The merge waits for the owner (run a soak on `dev` first).
 
-Phase 16 is done on `dev`, reviews clean. To judge (device check): big prey hunts, the faint caterpillar, the beetle's long packing, slow ticks and dark body.
+Phase 16 is done on `dev`, reviews clean; device check in `docs/owner-todo.md`.
 
 Known CI fails, both owner decisions: lifecycle "levels off" (mean 32.4, run 52868103477) and nests world 2 under 60 workers (run 52875746210).
 
