@@ -2,7 +2,7 @@
 
 Read first. Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (phase 18 done; merge and live farm lines corrected).
+Updated 2026-12-31 (phase 19 block 1 planned).
 
 ## Where we are
 
@@ -12,7 +12,9 @@ Live farm: on 3e53cba (2026-12-31, up to phase 18 block 1; world from 2026-12-25
 
 ## Next
 
-Phase 18 block 2 (earthworm): review round 2, no blocking findings. Phase 18 is done on `dev`; device check in `docs/owner-todo.md`, the merge of block 2 waits for the owner. CI on 44fcbae: push run 52992009185 and soak 52993144487 passed, lifecycle 52993139535 fails only "levels off" (mean 33.9; 29 minutes). Next: `/plan-next` for phase 19.
+Phase 18 block 2 (earthworm): review round 2, no blocking findings. Phase 18 is done on `dev`; device check in `docs/owner-todo.md`, the merge of block 2 waits for the owner. CI on 44fcbae: push run 52992009185 and soak 52993144487 passed, lifecycle 52993139535 fails only "levels off" (mean 33.9; 29 minutes).
+
+Phase 19 block 1 (crossing entrances): planned 2026-12-31, not built (`docs/plans/phase-19-block-1.md`). Next: `/build docs/plans/phase-19-block-1.md`. Blocks 2 (real food in the nest) and 3 (breaking food down) are not planned yet.
 
 Phases 15, 16 and 17 are done and merged; device checks in `docs/owner-todo.md`.
 
