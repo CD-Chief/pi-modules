@@ -42,20 +42,20 @@ None. Nothing new is saved.
 
 ## Next steps
 
-Built 2026-12-31, not reviewed.
+Reviewed, no blocking findings; the one minor is fixed. Next is phase 19 block 2 (real food in the nest).
 
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/review-block docs/plans/faster-simulation.md
+/plan-next phase 19
 ```
 
 Or unattended, in the terminal:
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/faster-simulation.md -From review -OpusEffort medium
+pwsh scripts/run-block.ps1 -Phase "phase 19" -MaxBlocks 1 -OpusEffort medium
 ```

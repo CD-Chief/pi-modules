@@ -12,3 +12,5 @@ Verdict: No blocking findings
 ## Fixes, round 1
 
 1. Fixed: the built file ends in a hash of itself, checked before loading; a damaged one is built again. Tests: empty, cut to a quarter, cut to half, one byte short, second half zeroed.
+
+Long runs, judged after the round: 9cf3bb7 fails in the same way with the same colonies, so neither fail comes from this block (`docs/decisions.md`).
