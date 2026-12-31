@@ -216,3 +216,7 @@ Things the owner does by hand.
 ## Phase 14 block 3: device checks
 
 - In winter: snow over the entrances, flakes when it rains outside, tapped food lies on the snow. In autumn: leaves fall from the shrubs, not too many.
+
+## Phase 16 block 1: device check
+
+- `python3 main.py --new-world --spider --data-dir /tmp/spider`: a spider walks past the nest again and again. Zoom to 3 and look at the walk: feet stay put while the body moves, and it comes to rest when it stops.

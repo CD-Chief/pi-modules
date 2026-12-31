@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-31 (phase 16 block 1 planned).
+Updated 2026-12-31 (phase 16 block 1 built).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 16 block 1 (the spider's body and gait, harmless for now) is planned: `docs/plans/phase-16-block-1.md`. Then blocks 2 (hunting, alarm, defence), 3 (big prey), 4 (digging beetle), then winged ants (15).
+Phase 16 block 1 (the spider's body and gait, harmless for now) is built, waiting for review: `docs/plans/phase-16-block-1.md` (perf: draw up 0.6 to 0.9 ms with a spider in view; screenshots in `.screenshots/phase-16-block-1/`). Then blocks 2 (hunting, alarm, defence), 3 (big prey), 4 (digging beetle), then winged ants (15).
 
 Phase 14 fix 1 is reviewed (`docs/plans/phase-14-fix-1-review.md`). Its lifecycle run 52868103477 fails only "levels off" (mean 32.4), the open decision below.
 
@@ -27,7 +27,7 @@ Phase 14 blocks 1 to 3 are reviewed (block 1: one minor, a digger may carry one 
 
 All provisional (overnight or owner away), each in `docs/owner-review.md`:
 
-- Phase 16 block 1 plan (which spider, harmless visitor first, from 40 workers).
+- Phase 16 block 1 plan (which spider, harmless visitor first, from 40 workers) and build (the `--spider` demo ignores weather and season).
 - Phase 14 fix 2 plan (mouth look B, loose edge cells, retry time, where early soil goes) and review (pack old climbs without the idle wait? the nests job's 60 workers with seasons).
 - Phase 14 blocks 1 to 3 plans (seasons, season look, snow and leaves) and the block 1 review ("levels off" fails with seasons; constants unchanged).
 - Phase 13 block 1 (follow camera), phase 12 blocks 1 to 3 (poses, creature moves).

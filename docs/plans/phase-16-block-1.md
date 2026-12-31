@@ -95,6 +95,10 @@ Provisional (overnight), in `docs/owner-review.md`:
 - In this block it is a harmless visitor.
 - From 40 workers, 1 to 2.5 sim hours between visits.
 
+## Build notes
+
+Built as planned, 2026-12-31. Perf: ticks 1.2, draw1 5.092, draw2 5.274, CPU 14.95, RSS 159.7 (draw up 0.6 to 0.9 ms, allowed 1). Screenshots match the demo's look; no unresolved difference. The `--spider` demo skips weather and season too (`docs/owner-review.md`).
+
 ## Next blocks
 
 2 hunting, alarm and defence; 3 big prey with the food balance check; 4 the ground beetle digging in. Block 2 has to settle whether larger workers for defence are wanted.
@@ -105,13 +109,13 @@ Provisional (overnight), in `docs/owner-review.md`:
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-16-block-1.md
+/review-block docs/plans/phase-16-block-1.md
 ```
 
-Or build, review and fix in one run, in the terminal:
+Or review and fix in one run, in the terminal:
 
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-16-block-1.md

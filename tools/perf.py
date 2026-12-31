@@ -60,7 +60,7 @@ def build(args):
                 "data_dir": "data",
                 "sky_at": args.at, "sky_speed": 1.0, "weather_fixed": args.weather,
                 "weather_live": False, "brood_speed": args.brood_speed, "season": args.season,
-                "touch": {"gestures": "fallback"}, "location": None}
+                "touch": {"gestures": "fallback"}, "location": None, "spider": args.spider}
     module = load_module("antfarm", settings)
     module.start()
     return pygame, screen, module
@@ -181,6 +181,8 @@ def main(argv=None):
                    help="start from this save (json or json.gz) instead of a new world")
     p.add_argument("--season", default=None, choices=("spring", "summer", "autumn", "winter"),
                    help="hold this season's look")
+    p.add_argument("--spider", action="store_true",
+                   help="a hunting spider walks past the nest all the time")
     p.add_argument("--json", default=None)
     args = p.parse_args(argv)
     out = run(args)
