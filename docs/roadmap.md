@@ -289,7 +289,7 @@ Goal: rare attacks, panic and defence.
   - Spider first. Its legs are jointed and move by themselves, not drawn frames: each foot stays planted on the ground while the body moves on, then lifts and steps to a new spot, legs taking turns.
   - Threats only appear once the colony has a certain size.
   - Bigger prey that fights back: it is swarmed, dies, and is taken apart and carried home piece by piece. This is also the more varied food.
-- Block 1 (the spider's body and gait, harmless for now) is built on `dev` (2026-12-31), blocks 2 and 3 too; block 4 is open.
+- Block 1 (the spider's body and gait, harmless for now) is built on `dev` (2026-12-31), blocks 2 and 3 too, block 4 (the ground beetle) as well. Then phase 15 (winged ants).
 - Proposed by Claude, open until planning:
   - Legs: eight legs of two segments; the joint is worked out from hip and foot (two-bone inverse kinematics), feet find the real ground height, two groups of four alternate (built in block 1).
   - Limits: nothing before 40 workers, one threat at a time, a few losses per raid at most, none in winter.

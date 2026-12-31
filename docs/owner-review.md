@@ -1132,3 +1132,9 @@ Demo: `docs/design/phase-16-block-4.gif` (one visit with three beetles side by s
 3. **How often, and what it may cost.** Options: as often as the spider (every 5 to 10 hours) or rarer. Chose every 12 to 24 hours from 50 workers, none in winter: about 3 to 5 visits a colony year, each at most 1 ant and 3 brood. Depends: `BEETLE_GAP_S`, `BEETLE_MIN_WORKERS`, `BEETLE_KILLS_MAX`, `BEETLE_BROOD_MAX`. Change later: constants.
 4. **Can the ants kill it?** Options: yes, as a big meal, or it always escapes. Chose escape, as with the spider. Depends: `modules/antfarm/intruder.py`. Change later: medium, a dead body could use the big prey's food items.
 5. **What happens to the burrow.** Options: the ants pack it, they keep it as a new entrance, or it falls in by itself. Chose packing, and it falls in after an hour if they did not finish; the grass grows back. Depends: `burrow.py`, `fill_target` in `colony.py`. Change later: medium for a new entrance.
+
+## Phase 16 block 4 build (docs/plans/phase-16-block-4.md), 2026-12-31
+
+- Question: how near its place beside the crawling beetle must an ant be to bite? Options: exactly on it (the plan's words, but it almost never gets there while the beetle moves), within 2 columns, stop the beetle while bitten. Chosen: within 2 columns (`SLOT_SLACK` in `alarm.py`), the smallest change. Easy to change.
+- To judge (no choice made, nothing tuned): in 4 test visits the beetle ate no brood (the nurses had it out before its first meal at 15 s, or the room held none); the ants pack the burrow but its last cells closed by the 1 hour deadline; a tick costs 16 to 58 ms on average while it digs (6 to 7 ms otherwise). Constants: `BEETLE_EAT_S`, `BURROW_GAP_S`, `BEETLE_BITE_S` in `config.py`.
+- Demo: `docs/design/phase-16-block-4.gif` (look A built).

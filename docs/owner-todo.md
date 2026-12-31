@@ -229,3 +229,7 @@ Things the owner does by hand.
 
 - Use a copy of the farm, after the first spring days (all ants are indoors in winter): `cp -a /home/pi/farm-data /tmp/hunt && python3 main.py --persist --hunt caterpillar --data-dir /tmp/hunt` (also `grub`, `worm`). Watch: the body crawls, ants grab it, some are thrown off, one runs home for help, it dies and gets shorter as it is carried home. Are the size, the speed and the pace right?
 - Files: `modules/antfarm/bigprey.py`, `bigprey_look.py`, `render.py`.
+
+## Phase 16 block 4: device check
+
+- After the first spring days (all ants are indoors in winter), on a copy of the farm: `cp -a /home/pi/farm-data /tmp/dig && python3 main.py --persist --beetle --data-dir /tmp/dig`. The beetle costs ants and brood: never use `--beetle` with `/home/pi/farm-data`. Watch: it walks up, digs, breaks into a room, nurses carry brood down, ants bite it, it backs out nose first and the ants pack the burrow. Are the size, the pace and the losses right? Is the dark body visible against the soil?

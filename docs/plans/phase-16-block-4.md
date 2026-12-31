@@ -131,6 +131,8 @@ Provisional (overnight), in `docs/owner-review.md`:
 - It is driven off, not killed.
 - The burrow is packed by the ants and closes by itself after an hour at the latest.
 
+Build (2026-12-31), provisional (overnight): an ant within 2 columns of its place beside the beetle bites (`SLOT_SLACK`).
+
 ## Next blocks
 
 None in phase 16. Then phase 15 (winged ants).
@@ -141,20 +143,20 @@ None in phase 16. Then phase 15 (winged ants).
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-16-block-4.md
+/review-block docs/plans/phase-16-block-4.md
 ```
 
-Or in the terminal (build, review and fixes):
+Or in the terminal (review and fixes):
 
 ```
-pwsh scripts/run-block.ps1 -Plan docs/plans/phase-16-block-4.md -From build -OpusEffort medium
+pwsh scripts/run-block.ps1 -Plan docs/plans/phase-16-block-4.md -From review -OpusEffort medium
 ```
 
 Detached (no questions):
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Plan docs/plans/phase-16-block-4.md -From build -OpusEffort medium -NoQuestions > .run-block/phase-16-block-4.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Plan docs/plans/phase-16-block-4.md -From review -OpusEffort medium -NoQuestions > .run-block/phase-16-block-4.log 2>&1 &
 ```

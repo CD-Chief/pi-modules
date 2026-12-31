@@ -18,6 +18,8 @@ python3 tools/stats.py data/antfarm/stats.jsonl                     # summary of
 python3 tools/raids.py data/antfarm/save.json                       # spider raids on a copy of a save, never written
 python3 tools/hunts.py data/antfarm/save.json --kind grub             # big prey hunts, same rules
 python3 main.py --hunt caterpillar --new-world --data-dir /tmp/hunt    # that prey comes again and again (check)
+python3 tools/digins.py data/antfarm/save.json --visits 2              # beetle visits on a copy of a save, never written
+python3 main.py --persist --beetle --data-dir /tmp/dig                 # a beetle digs in again and again (check, on a copy)
 ```
 
 From a desktop session on the Pi, fullscreen needs:
