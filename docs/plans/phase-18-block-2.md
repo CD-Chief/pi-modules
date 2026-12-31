@@ -146,20 +146,20 @@ None: this block ends phase 18. After it the roadmap has "Zoom out to 0.5".
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
-/review-block docs/plans/phase-18-block-2.md
+/fix docs/plans/phase-18-block-2-review.md
 ```
 
 Or in the terminal:
 
 ```
-pwsh scripts/run-block.ps1 -Phase "phase 18" -MaxBlocks 1 -OpusEffort medium
+pwsh scripts/run-block.ps1 docs/plans/phase-18-block-2.md -From fix -OpusEffort medium
 ```
 
 Detached (no questions):
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 18" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-18.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-18-block-2.md -From fix -OpusEffort medium -NoQuestions > .run-block/phase-18.log 2>&1 &
 ```

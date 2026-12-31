@@ -2,7 +2,7 @@
 
 Read first. Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (phase 18 block 2 built).
+Updated 2026-12-31 (phase 18 block 2 review round 1).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 18 (old hollows, earthworm) is built on `dev`; block 2 awaits review: `/review-block docs/plans/phase-18-block-2.md`. Farm-save check passed (worst tick 350 ms, not traced). Device check in `docs/owner-todo.md`. CI green (run 52983041634); end of phase runs started, not yet read: soak 52983997084, lifecycle 52984056464 (only the known "levels off" fail may be left).
+Phase 18 block 2 (earthworm): review round 1 has one blocking finding (worm tunnels are walked on every tick), two minor. Next: `/fix docs/plans/phase-18-block-2-review.md`. Device check in `docs/owner-todo.md`. CI: push run green, soak 52983997084 passed, lifecycle 52984056464 fails only "levels off" (49 minutes instead of 19, the finding).
 
 Phase 17 is done on `dev`, reviews clean; device check as above. The live farm has the brood heap crash (fixed in 5cb59d7) until updated.
 
