@@ -258,7 +258,7 @@ Done when: a long fast-forward run shows the yearly waves and the colony survive
 ### Phase 14 fixes (owner, 2026-12-30)
 
 - Fix 1, readable nest (built and reviewed 2026-12-31, `docs/plans/phase-14-fix-1.md`): nurses get their own places round the brood, ants rest on the back wall and side walls, working ants are drawn over idle ones.
-- Fix 2, entrances (planned, `docs/plans/phase-14-fix-2.md`). The live nest shows three pale stubs that look like entrances abandoned halfway. They are the dead-end climbs of phase 11 block 9: all three tries of this world failed ("entrance", "long", "room"), dead-end climbs are never packed, and three tries is the limit, so this nest can never get a second entrance.
+- Fix 2, entrances (built 2026-12-31, `docs/plans/phase-14-fix-2.md`). The live nest shows three pale stubs that look like entrances abandoned halfway. They are the dead-end climbs of phase 11 block 9: all three tries of this world failed ("entrance", "long", "room"), dead-end climbs are never packed, and three tries is the limit, so this nest can never get a second entrance.
   - Dig only a climb whose planned route reaches the surface; a route that fails in planning costs no try and is tried again later. This replaces the block 9 rule that a dead end uses up its attempt.
   - Pack the old dead-end climbs with spoil like other unused tunnels, and give worlds that used up their tries on dead ends new ones.
   - Dug from inside, as now: a gallery is dug upward, the last soil is broken through, and the first pellets land round the new hole. No source found yet for how *Lasius niger* opens extra entrances (one search, 2026-12-30): check before planning. Only the founding queen digs from outside.

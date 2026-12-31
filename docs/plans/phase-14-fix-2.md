@@ -155,13 +155,13 @@ Phase 16 block 1 (spider body and gait, moving demo first), then phase 15. See `
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-14-fix-2.md
+/review-block docs/plans/phase-14-fix-2.md
 ```
 
-Or build, review and fix in one run, in the terminal:
+Or review and fix in one run, in the terminal:
 
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 14 fix 2" -MaxBlocks 1 -OpusEffort medium

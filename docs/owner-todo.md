@@ -202,7 +202,7 @@ Things the owner does by hand.
 
 ## Phase 11 block 9: device checks
 
-- After the farm is updated, at zoom 3 or 4: an extra entrance dug from inside (a wobbly 4-wide climb, a low ring of spoil at the mouth, no knot of ants), and dead-end side tunnels that stay. Storm plugging takes longer on a 4-wide mouth.
+- After the farm is updated (phase 14 fix 2), at zoom 3 or 4: an extra entrance dug from inside with a crumbled, uneven mouth and one higher spoil lip, no knot of ants; a storm plugs its throat and it is dug open again; over some days the old dead-end climbs are packed with soil (slowly, and only once no ant has used them for 5 colony days).
 
 ## Phase 13 block 1: device checks
 
