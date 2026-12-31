@@ -260,7 +260,8 @@ GitHub Actions (`.github/workflows/checks.yml`) runs lint and the full test suit
 to `dev` and `main`, and the 1,000,000 tick soak every night at 03:17 UTC on `dev`, on every push
 to `main`, and on demand from the Actions tab ("Run workflow"). It uses Debian Bookworm's own
 packages on an ARM runner, so the Python, pygame and numpy versions match the Pi. Each soak keeps
-its stats file for 14 days as a download.
+its stats file for 14 days as a download. A `--ticks` run keeps every stats row in one file;
+the running display rotates it.
 
 The lifecycle check runs on demand only: `gh workflow run checks.yml --ref dev -f ref=dev -f
 job=lifecycle` runs the whole life of seed 42 at the real pace (6,000,000 ticks, about 690

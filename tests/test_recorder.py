@@ -79,6 +79,26 @@ def test_main_persist(tmp_path, monkeypatch):
     assert not (d2 / "antfarm" / "save.json").exists()
 
 
+def test_ticks_run_keeps_every_row(tmp_path, monkeypatch):
+    import main as main_mod
+    monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+
+    class Tiny(main_mod.StatsWriter):
+        def __init__(self, path):
+            super().__init__(path, max_bytes=50)
+
+    monkeypatch.setattr(main_mod, "StatsWriter", Tiny)
+    main(["--ticks", "3000", "--tps", "1", "--seed", "3", "--new-world",
+          "--settings", str(tmp_path / "none.json"), "--data-dir", str(tmp_path)])
+    d = tmp_path / "antfarm"
+    assert [f for f in os.listdir(d) if f.startswith("stats")] == ["stats.jsonl"]
+    assert len((d / "stats.jsonl").read_text().splitlines()) > 4
+    p = tmp_path / "live.jsonl"             # the running display still rotates
+    rec = Recorder(Stub(), str(p), 1, 10)
+    rec.run_ticks(3000, 0.1)
+    assert len(p.read_text().splitlines()) == 1 and (tmp_path / "live.3.jsonl").exists()
+
+
 def test_cpu_pct(tmp_path, monkeypatch):
     import main as main_mod
     cpu = iter([0.0, 3.0, 4.0])

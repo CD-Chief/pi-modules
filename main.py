@@ -82,9 +82,12 @@ def parse_args(argv=None):
 class Recorder:
     """Writes one stats record per module stats_interval of sim time."""
 
-    def __init__(self, module, path, speed, tps, brightness=None, persist=False):
+    def __init__(self, module, path, speed, tps, brightness=None, persist=False,
+                 keep_all=False):
         self.module = module
         self.writer = StatsWriter(path)
+        if keep_all:                # a bounded run is judged from its first row
+            self.writer.keep = None
         self.speed = speed
         self.tps = tps
         self.interval = float(getattr(module, "stats_interval", 60.0))
@@ -308,7 +311,7 @@ def main(argv=None):
         dimmer = make_dimmer(settings, args, headless)
         rec = Recorder(module, path, args.speed, args.tps,
                        brightness=(lambda: dimmer.backlight.level) if dimmer else None,
-                       persist=persist)
+                       persist=persist, keep_all=args.ticks is not None)
         rec.live = args.ticks is None and not args.screenshot
         if args.ticks is not None:
             until = None
