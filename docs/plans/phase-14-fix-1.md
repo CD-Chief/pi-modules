@@ -98,20 +98,20 @@ CLAUDE.md: work on `dev`, no em dashes, light checks only, no attribution in com
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/review-block docs/plans/phase-14-fix-1.md
-```
-
-Or review and fix unattended, in the terminal:
-
-```
-pwsh scripts/run-block.ps1 docs/plans/phase-14-fix-1.md
+/plan-next phase 14 fix 2
 ```
 
-Detached:
+Or plan, build, review and fix in one run, in the terminal:
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-14-fix-1.md -NoQuestions > .run-block/phase-14-fix-1.log 2>&1 &
+pwsh scripts/run-block.ps1 -Phase "phase 14 fix 2" -MaxBlocks 1 -OpusEffort medium
+```
+
+Detached (stops at the first question, such as the demo approval):
+
+```
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 14 fix 2" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-14-fix-2.log 2>&1 &
 ```

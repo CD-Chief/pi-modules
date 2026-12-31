@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-30 (phase 14 fix 1 built).
+Updated 2026-12-31 (phase 14 fix 1 reviewed).
 
 ## Where we are
 
@@ -12,11 +12,9 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-CI on `dev` green (run 52867438325). Lifecycle run 52868103477 started for fix 1: the review judges it.
+Phase 14 fix 1 is reviewed: round 1, no blocking findings (`docs/plans/phase-14-fix-1-review.md`, four minors). CI push run green; lifecycle run 52868103477 fails only "levels off" (mean 32.4 workers), the open owner decision below. Next: plan fix 2 (entrances), then threats (16), winged ants (15); see `docs/roadmap.md`.
 
-Phase 14 fix 1 is built (`docs/plans/phase-14-fix-1.md`): review it (CI push run and lifecycle run on `dev`). Then fix 2 (entrances), threats (16), winged ants (15); see `docs/roadmap.md`.
-
-Fix 1 live-save run: at most 2 ants on one cell, no extra dead larvae, `larva_hunger` 0, winter perf below block 3. Screenshots `.screenshots/phase-14-fix-1/`. For the review: fewer nurses stand heads-down at the brood in the screenshot than in the prototype; `shares` has no before number. The live-save and perf runs predate the CI fix to how places are laid out.
+Fix 1 live-save run: at most 2 ants on one cell, no extra dead larvae, `larva_hunger` 0, winter perf below block 3. Screenshots `.screenshots/phase-14-fix-1/`. Fewer nurses stand heads-down at the brood than in the prototype (review minor 1); `shares` has no before number. The live-save and perf runs predate the CI fix to how places are laid out.
 
 Phase 14 blocks 1 to 3 are reviewed (block 1: one minor, a digger may carry one load out as winter starts; its lifecycle run 52005365424 fails only "levels off", mean 27.6 workers, an owner decision). Merge waits for the owner.
 
