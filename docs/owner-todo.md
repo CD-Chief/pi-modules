@@ -262,3 +262,7 @@ Things the owner does by hand.
 
 - On a copy of the farm: `cp -a /home/pi/farm-data /tmp/hollow && python3 main.py --persist --hollow --data-dir /tmp/hollow`: a burrow appears beside a room, ten seconds later it is broken into and ants explore it.
 - A new world: `python3 main.py --new-world --data-dir /tmp/hollow-new`: sealed hollows are dusty and darker than the nest. Judge the look on the real screen (look A; others in `docs/design/phase-18-block-1.png`).
+
+## Phase 18 block 2: device check (earthworm)
+
+- On a copy of the farm: `cp -a /home/pi/farm-data /tmp/worm && python3 main.py --persist --worm --data-dir /tmp/worm`. Watch: a worm comes up from below at once, breaks in from the side if a wall allows it and draws back; ants explore; after a minute the far part of its tunnel falls in. Judge the look and the pace on the real screen (look A; others in `docs/design/phase-18-block-2.png`). Note any stutter when it arrives.

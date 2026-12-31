@@ -1381,3 +1381,10 @@ Demo: `docs/design/phase-18-block-2.png` (three animals as rows; half way, break
 3. **What stays.** Options: the whole tunnel, nothing, or a stump. Chose a stump of 30 cells along the way, at most three in a nest; it never becomes a room. Room planning is as easy with it as without. Depends: `WORM_KEEP`, `WORM_KEPT`. Change later: constants.
 4. **How often.** Chose one per half to whole day of running, not in winter. Depends: `WORM_GAP_S`. Change later: one number.
 5. **Your farm.** You said new worlds only about the hollows; I read it as also for the worm. So the farm that runs now gets none. Depends: the saved key `worms` of the world. Change later: small, if you do want it there.
+
+## Build phase 18 block 2, docs/plans/phase-18-block-2.md, 2026-12-31
+
+Demo: `docs/design/phase-18-block-2.png` (A built).
+
+1. **A passing worm that would touch the nest.** Options: let it break in by chance, or refuse the route. Chose to refuse: only the worms that aim at the nest break in, from a side wall, as planned. Depends: `earthworm.find`. Change later: one line.
+2. **The slowest tick in the farm-save check was 350 ms** (mean 14.75 ms; block 1's check had 263 ms). Not traced, since the time budget allowed one run. Options: trace it in the review or on the device. Chose to leave it to the review. Depends: nothing. Change later: a fix of its own.

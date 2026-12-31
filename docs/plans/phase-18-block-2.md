@@ -132,6 +132,10 @@ Provisional (overnight), in `docs/owner-review.md`:
 - One visit per half to whole sim day, not in winter.
 - New worlds only, not the farm that runs now.
 
+## Build notes (2026-12-31)
+
+All steps built; choices in `docs/decisions.md` and `docs/owner-review.md`. Screenshots match look A; the break-in one is from a hand made nest, as the test save has no wall the worm may use.
+
 ## Next blocks
 
 None: this block ends phase 18. After it the roadmap has "Zoom out to 0.5".
@@ -142,10 +146,10 @@ None: this block ends phase 18. After it the roadmap has "Zoom out to 0.5".
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-18-block-2.md
+/review-block docs/plans/phase-18-block-2.md
 ```
 
 Or in the terminal:

@@ -318,6 +318,7 @@ Goal: things to find underground.
 - New worlds only; the live farm gets no hollows (owner, 2026-12-30).
 
 Done when: in seeded worlds some colonies break into a hollow and use it and others never find one; lifecycle and soak pass.
+- Block 2 built 2026-12-31: an earthworm digs through the soil of a new world now and then; `docs/plans/phase-18-block-2.md`.
 
 ## Zoom out to 0.5 (owner, 2026-12-09: last on the road)
 
