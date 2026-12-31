@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 15 block 2 (winged brood) is built on `dev`, to review: `docs/plans/phase-15-block-2.md`. Then queens coming back (3), several laying queens (4). For the review: the live-save run missed "store never under 0.5" (0.0 for about 3.6 colony days, likely rain shelter, see decisions); it was cut at 16.6 of 17 days; the screenshot (`.screenshots/phase-15-block-2/room.png`) shows waiting ants but no winged brood (one queen cocoon left by then), and the top-view wings read as bright discs (block 1 sprites). Device check: `--winged` on a copy.
+Phase 15 block 2 (winged brood) is built on `dev`, to review: `docs/plans/phase-15-block-2.md`. Then queens coming back (3), several laying queens (4). For the review: the live-save run missed "store never under 0.5" (0.0 for about 3.6 colony days, likely rain shelter, see decisions); it was cut at 16.6 of 17 days; the screenshot (`.screenshots/phase-15-block-2/room.png`) shows waiting ants but no winged brood (one queen cocoon left by then), and the top-view wings read as bright discs (block 1 sprites). Device check: `--winged` on a copy. CI push run 52919696528 green; lifecycle run 52920335183 started, the review judges it against 52909128062.
 
 Phase 15 block 1 (the flight day) is done on `dev`, review clean (1 minor). Device check: `--flight`, also for stutter.
 
