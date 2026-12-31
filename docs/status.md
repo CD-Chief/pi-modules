@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-31 (phase 16 block 3, review round 2).
+Updated 2026-12-31 (phase 16 block 4 planned).
 
 ## Where we are
 
@@ -12,7 +12,9 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 16 block 3 (big prey: caterpillar, grub, worm; swarmed and carried home) is built on `dev` and done. Review round 2: no blocking findings (round 1 fixed: biters keep their places; no prey behind an open mouth). From the build: `tools/hunts.py` on the live-save copy killed 6 of 6, but the first hunt of each kind had only 3 to 4 loads taken in 900 s (rule: 80 percent; `BIG_BITE` 0.0045 was worse, 0.006 stays). The full test suite runs on CI only; lifecycle run 52901097419 fails only "levels off", as allowed; push runs 52900393760 and 52901139520 passed. Screenshots in `.screenshots/phase-16-block-3/` (green caterpillar is faint against green plants: device check). Block 2 is reviewed, one minor fixed in this block (`--spider` demo). Next: plan phase 16 block 4 (digging beetle), then winged ants (15).
+Phase 16 block 3 (big prey: caterpillar, grub, worm; swarmed and carried home) is built on `dev` and done. Review round 2: no blocking findings (round 1 fixed: biters keep their places; no prey behind an open mouth). From the build: `tools/hunts.py` on the live-save copy killed 6 of 6, but the first hunt of each kind had only 3 to 4 loads taken in 900 s (rule: 80 percent; `BIG_BITE` 0.0045 was worse, 0.006 stays). The full test suite runs on CI only; lifecycle run 52901097419 fails only "levels off", as allowed; push runs 52900393760 and 52901139520 passed. Screenshots in `.screenshots/phase-16-block-3/` (green caterpillar is faint against green plants: device check). Block 2 is reviewed, one minor fixed in this block (`--spider` demo).
+
+Phase 16 block 4 (a ground beetle digs in, brood carried deeper) is planned: `docs/plans/phase-16-block-4.md`, 6 steps, demo `docs/design/phase-16-block-4.gif`. Next: build it, then winged ants (15).
 
 Known CI fails, both owner decisions: lifecycle "levels off" (mean 32.4, run 52868103477) and nests world 2 under 60 workers (run 52875746210).
 
@@ -23,6 +25,7 @@ Known CI fails, both owner decisions: lifecycle "levels off" (mean 32.4, run 528
 
 All provisional (overnight or owner away), each in `docs/owner-review.md`:
 
+- Phase 16 block 4 plan (look A, its own burrow into the first room, every 12 to 24 hours, at most 1 ant and 3 brood, it escapes, the burrow is packed).
 - Phase 16 block 3 plan (three animals, taking apart A, every 1.5 to 3 hours, no ants killed, the spider still escapes) and build (`BIG_NEAR` a minimum; the loads rule fails in 3 of 6 hunts), and fix 1 (closer than `BIG_NEAR` between close mouths).
 - Phase 16 blocks 1 and 2: plan, build and review choices.
 - Phase 14 fix 2 and blocks 1 to 3 (mouth look, seasons, snow and leaves; "levels off" fails with seasons).

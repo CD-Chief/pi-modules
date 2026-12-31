@@ -1122,3 +1122,13 @@ Demo: `docs/design/phase-16-block-3.gif` (the three animals crawling, swarmed an
 ## Fix phase 16 block 3, docs/plans/phase-16-block-3-review.md, 2026-12-31
 
 - Question: Behind a mouth: where does a prey come when open mouths on both sides leave less than `BIG_NEAR` of room? Options: no prey then (a grown farm could stop seeing any); behind a mouth as before; closer than `BIG_NEAR`, between the entrance and the mouth. Chosen: closer, where ants walk. Files: `modules/antfarm/bigprey.py` (`_sides`). Change: a few lines. Demo: none.
+
+## Plan phase 16 block 4, docs/plans/phase-16-block-4.md, 2026-12-31
+
+Demo: `docs/design/phase-16-block-4.gif` (one visit with three beetles side by side: digging in, the fight, brood carried off, the burrow packed; still `phase-16-block-4-still.png`).
+
+1. **Which beetle.** Options: A, a stout ground beetle with a violet edge; B, a slender rove beetle with its tail up; C, the small beetle that already passes by, made longer. Chose A: you asked for a ground beetle, and it is clearly another animal than the small one. Depends: `BEETLE_TEXT` in `sprites.py`, `INTRUDER` in `palette.py`. Change later: small, B and C are in the demo script.
+2. **How it gets in.** Options: through its own burrow, or by the entrance, which it makes wider. Chose the burrow: the entrance, its plug and its exits stay as they are. It ends in the first room it meets, never the queen's room or the store. Depends: `modules/antfarm/burrow.py`. Change later: large.
+3. **How often, and what it may cost.** Options: as often as the spider (every 5 to 10 hours) or rarer. Chose every 12 to 24 hours from 50 workers, none in winter: about 3 to 5 visits a colony year, each at most 1 ant and 3 brood. Depends: `BEETLE_GAP_S`, `BEETLE_MIN_WORKERS`, `BEETLE_KILLS_MAX`, `BEETLE_BROOD_MAX`. Change later: constants.
+4. **Can the ants kill it?** Options: yes, as a big meal, or it always escapes. Chose escape, as with the spider. Depends: `modules/antfarm/intruder.py`. Change later: medium, a dead body could use the big prey's food items.
+5. **What happens to the burrow.** Options: the ants pack it, they keep it as a new entrance, or it falls in by itself. Chose packing, and it falls in after an hour if they did not finish; the grass grows back. Depends: `burrow.py`, `fill_target` in `colony.py`. Change later: medium for a new entrance.
