@@ -1,6 +1,6 @@
 # Status
 
-Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
+Read first (500 words at most). Detail: decisions.md.
 
 Updated 2026-12-31 (phase 16 block 4 built).
 
