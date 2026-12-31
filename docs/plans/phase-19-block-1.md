@@ -107,6 +107,8 @@ Constants (`config.py`):
 
 ## Next steps
 
+Block 1 is reviewed with no blocking findings. Next is block 2 (real food in the nest); its looks need the owner's approval, so an unattended run with `-NoQuestions` stops at the questions.
+
 ```
 /clear
 ```
@@ -114,17 +116,17 @@ Constants (`config.py`):
 /model opus
 ```
 ```
-/review-block docs/plans/phase-19-block-1.md
+/plan-next phase 19
 ```
 
 Or unattended, in the terminal:
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-19-block-1.md
+pwsh scripts/run-block.ps1 -Phase "phase 19" -MaxBlocks 1 -OpusEffort medium
 ```
 
 Detached, no questions:
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-19-block-1.md -NoQuestions > .run-block/phase-19-block-1.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 19" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-19.log 2>&1 &
 ```

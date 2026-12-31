@@ -2,11 +2,11 @@
 
 Read first. Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (phase 19 block 1 built).
+Updated 2026-12-31 (phase 19 block 1 reviewed).
 
 ## Where we are
 
-`main` (3e53cba, 2026-12-31) has everything up to phase 18 block 1. Phase 18 block 2 (reviewed) and phase 19 block 1 (not yet reviewed) are on `dev`, not merged.
+`main` (3e53cba, 2026-12-31) has everything up to phase 18 block 1. Phase 18 block 2 and phase 19 block 1 (both reviewed) are on `dev`, not merged.
 
 Live farm: on 3e53cba (2026-12-31, up to phase 18 block 1; world from 2026-12-25), see `docs/live-farm.md`.
 
@@ -14,7 +14,7 @@ Live farm: on 3e53cba (2026-12-31, up to phase 18 block 1; world from 2026-12-25
 
 Phase 18 block 2 (earthworm): review round 2, no blocking findings. Phase 18 is done on `dev`; device check in `docs/owner-todo.md`, the merge of block 2 waits for the owner. CI on 44fcbae: push run 52992009185 and soak 52993144487 passed, lifecycle 52993139535 fails only "levels off" (mean 33.9; 29 minutes).
 
-Phase 19 block 1 (crossing entrances): built 2026-12-31 (`docs/plans/phase-19-block-1.md`). On a copy of the farm's save 100 percent of the wandering arrivals crossed the founding mouth and 97 percent the exit; CI push run 53006402104 passed (soak and lifecycle not run); device check in `docs/owner-todo.md`. Next: `/review-block docs/plans/phase-19-block-1.md`. Blocks 2 (real food in the nest) and 3 (breaking food down) are not planned yet.
+Phase 19 block 1 (crossing entrances): built 2026-12-31 (`docs/plans/phase-19-block-1.md`). On a copy of the farm's save 100 percent of the wandering arrivals crossed the founding mouth and 97 percent the exit; CI push run 53007317048 passed (soak and lifecycle not run); device check in `docs/owner-todo.md`. Review round 1: no blocking findings; one minor can wait (an ant found past the middle of a narrow mouth is sent back). Next: `/plan-next phase 19`. Blocks 2 (real food in the nest) and 3 (breaking food down) are not planned yet.
 
 Phases 15, 16 and 17 are done and merged; device checks in `docs/owner-todo.md`.
 

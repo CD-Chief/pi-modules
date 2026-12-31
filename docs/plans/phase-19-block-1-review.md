@@ -1,0 +1,8 @@
+# Review: phase 19 block 1 (crossing entrances)
+
+## Round 1, 2026-12-31, against main...HEAD (eae5627)
+1. [minor] modules/antfarm/crossing.py:62, the near side is taken from the ant's column, as the plan says ("the rim closer to the ant"). An ant first found below the ground past the middle of a narrow mouth is therefore sent back to the side it came from. Seen with the test scene on a 2 column exit on a slope (seed 4, coming from the left, task `search` and `dump`): the ant goes down the right wall and climbs out on the left. No ant gets stuck, and on the farm copy at least 97 percent of arrivals crossed at each mouth, above the 90 the plan asks for. Fix expected, if done: take the side from the heading (`DX[a.heading]`) when it is not zero, else from the column, with a test on such a mouth.
+
+Checked and fine: push CI run 53007317048 on eae5627 passed (all four test parts; soak, lifecycle and nests not run), as did 53006402104 on 0630ae1 (last build commit). The earlier failure of 53004529188 (`test_far_load_trail_reaches_home`, "never home") is fixed in the test itself, with the same seed. A probe of both mouths, both sides and the tasks `search`, `trail` and `dump` on seeds 2 to 4: 34 of 36 crossed, the other 2 are finding 1, none timed out. The path uses only legal moves and is dropped when blocked; a recall, going home, alarm and the other tasks clear it; shelter and rain plug send a dumper to the corner; `over` is additive, shifts with old saves and round-trips. The tool never writes the save. README, decisions, roadmap, owner to-do and the screenshot (an ant on the wall of a mouth) are there; the plan has no demo. The tool's run on the farm copy was not repeated.
+
+Verdict: No blocking findings
