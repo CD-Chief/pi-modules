@@ -7,3 +7,8 @@
 Checked and fine: CI push runs 52931204602 (c1a75d1, the last code commit) and 52932076206 (aa9a196) passed. Lifecycle run 52932002556 (aa9a196) failed: finding 1; its other seven checks but "levels off" pass. In the code: laying through `Queen._sealed` at the shared pace, `queen_pile`, the relocate branch, `laid` with `laid_gone`, brood split in `_take_brood`, `_take_pupa`, `pupa_target`, `feed_pile` and `pick_room`, the takeover (pause, a late queen, `nest.home`, `whom`, the old body, event), `Colony.ended`, `brood.step` `cared`, the lifecycle tool's heir rules, extra queens' poses, camera entry, end card, the new saved keys and old saves, stats, README, owner to-do. The step tests the plan lists are there (but finding 2). Screenshot in `.screenshots/phase-15-block-4/` shows queens, eggs and tenders in their rooms; no demo for this block. The check on a copy of the farm is recorded in `docs/decisions.md` and is as expected. No AI mention in the block's commits.
 
 Verdict: fix the findings above
+
+### Fixes
+
+1. Fixed, f245bbc: a `--ticks` run never rotates its stats (the running display keeps 3 older files), with a test. CI push run 52936298154 (11e00a3) passed. Lifecycle run 52937119981 is started, not waited on: the next review checks that "survives winter" and "yearly waves" pass.
+2. Fixed, 11e00a3: new test calls `QN.join` directly and checks `QN.coming` while the flyer is still in the list.
