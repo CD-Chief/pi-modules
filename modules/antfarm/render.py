@@ -718,6 +718,8 @@ class Renderer:
         True when the frame to show differs from the one composed last."""
         wx = self.sky.weather
         ws = WD.wind_step(wx.wind) if wx is not None else 0.0
+        if self.sky.water:          # --water holds the dew, which sway frames do not paint
+            ws = 0.0
         if ws == 0.0:
             if self.sway_shown is not None or any(f is not None for f in self.sway):
                 self.sway = [None] * C.SWAY_FRAMES

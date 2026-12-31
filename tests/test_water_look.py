@@ -131,3 +131,17 @@ def test_drinking_ant_has_a_drop_and_repaints_nothing(screen, monkeypatch):
     drop = r.bank.drop(a, r.light)
     assert drop is not None and any(s is drop for s, _ in r.blit_list)
     assert calls == []
+
+
+def test_water_flag_makes_no_sway_frames(screen, monkeypatch):
+    r, col = make()
+    wx = type("Wx", (), {"wind": 1.0})()
+    monkeypatch.setattr(r.sky, "weather", wx)
+    monkeypatch.setattr(r.sky, "water", True)
+    assert r._sway_update() is False and all(f is None for f in r.sway)
+    monkeypatch.setattr(r.sky, "water", False)
+    r.flora_span = (0, C.GRID_W * 2)
+    r.cur_view = (0, 0, C.GRID_W * 2, 480)
+    r._paint_flora()
+    r._sway_update()
+    assert any(f is not None for f in r.sway)

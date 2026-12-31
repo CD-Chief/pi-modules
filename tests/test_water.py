@@ -6,12 +6,14 @@ import pytest
 
 from modules.antfarm import alarm as AL
 from modules.antfarm import captions, state
+from modules.antfarm import shelter as SH
 from modules.antfarm import config as C
 from modules.antfarm import sky as SK
 from modules.antfarm import water as WA
 from modules.antfarm import workers as WK
 from modules.antfarm.ants import Ant
 from modules.antfarm.colony import Colony
+from modules.antfarm.nest import plan_nest
 from modules.antfarm.world import World
 from modules.antfarm.weather import Weather
 
@@ -293,3 +295,34 @@ def test_thirst_harms_nobody():
         WK.update(a, 1.0, col)
     assert a.thirst == 1.0 and a in col.workers
     assert a.hunger == pytest.approx(3000 / (C.STARVE_D * C.LIFE_DAY_BASE))
+
+
+def test_a_trip_with_a_drink_ends_as_one_without():
+    def trip(thirsty):
+        col, a = thirsty_ant()
+        x = (a.x + C.GRID_W // 2) % C.GRID_W
+        col.nest = plan_nest(col.world, (x, int(col.world.surface[x]) - 1), random.Random(1))
+        col.water_at = set(col.water_at) if thirsty else set()
+        a.role_t, a.timer = 1e9, 100.0
+        walked = 0
+        for _ in range(600):
+            drinking = a.sip > 0
+            WK.update(a, 0.5, col)
+            walked += not drinking and a.sip == 0
+            if a.task != "search":
+                break
+        return walked, (a.task, a.carrying, a.role), col
+
+    wet_n, wet_end, wcol = trip(True)
+    dry_n, dry_end, dcol = trip(False)
+    assert wcol.sips >= 1 and dcol.sips == 0
+    assert wet_end == dry_end and wet_end[0] != "search"
+    assert abs(wet_n - dry_n) <= 2          # the drink itself is all the trip lost
+
+
+def test_recruit_for_the_plug_ends_a_drink():
+    col, a = thirsty_ant()
+    col.nest = None
+    a.sip = 3.0
+    SH._recruit(col, "plug")
+    assert a.task == "plug" and a.sip == 0.0
