@@ -46,7 +46,8 @@ def parse_args(argv=None):
     p.add_argument("--beetle", action="store_true",
                    help="a beetle digs into the nest at once, again and again (checks)")
     p.add_argument("--flight", action="store_true",
-                   help="winged ants fly from the nest at once, again and again (checks)")
+                   help="winged ants fly from the nest at once, again and again; "
+                        "some queens come back (checks, on a copy only)")
     p.add_argument("--winged", action="store_true",
                    help="winged brood and waiting ants at once (checks, on a copy only)")
     p.add_argument("--hunt", default=None, choices=("caterpillar", "grub", "worm"),

@@ -1615,7 +1615,9 @@ class Colony:
                 "flights": self.flights, "flyers": len(self.flyers), "mated": self.mated,
                 "winged": len(self.winged),
                 "winged_brood": sum(1 for b in self.brood if "caste" in b),
-                "winged_out": self.winged_out, "winged_lost": self.winged_lost}
+                "winged_out": self.winged_out, "winged_lost": self.winged_lost,
+                "queens": (q.phase != "dead") + len(self.extra_queens),
+                "queens_back": self.queens_back, "queens_lost": self.queens_lost}
 
     def creature_stats(self):
         return {"creatures": self.creatures, "creature": self.creature.kind if self.creature else "",

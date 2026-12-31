@@ -2,7 +2,7 @@
 
 Read first (500 words at most). Detail: decisions.md.
 
-Updated 2026-12-31 (phase 15 block 3 planned).
+Updated 2026-12-31 (phase 15 block 3 built).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 15 block 3 (queens that come back) is planned: `docs/plans/phase-15-block-3.md`, build it next. Then block 4 (they lay and can take over; the live farm's queen dies before its next flight).
+Phase 15 block 3 (queens that come back) is built on `dev` (2026-12-31), review next: `/review-block docs/plans/phase-15-block-3.md`. Check on a copy of the farm as expected (`docs/decisions.md`). Device check: `docs/owner-todo.md`. Then block 4 (they lay and can take over; the live farm's queen dies before its next flight).
 
 Phase 15 block 2 (winged brood) is done on `dev`, review round 1 clean (3 minor, `docs/plans/phase-15-block-2-review.md`); lifecycle run as the one before. Device check: `--winged` on a copy.
 
@@ -29,11 +29,11 @@ Known CI fails, both owner decisions: lifecycle "levels off" (mean 32.4, run 528
 
 All provisional, in `docs/owner-review.md`:
 
-- Phase 15 block 3 plan (two queens back per flight, three at most, a room each, also after the founding queen's death, hungry on arrival; her life stays).
+- Phase 15 block 3 build (no tenders for an extra queen below 12 workers) and plan (two queens back per flight, three at most, a room each, also after the founding queen's death, hungry on arrival; her life stays).
 - Phase 15 block 2 build (a pile may lie under the food store to fit a queen's cocoon) and plan (brood look A, one winged ant per five workers from 50, no flight without them, leftovers fly later or die in autumn, extra eggs).
 - Phase 15 block 1 build (a chosen male flies 1.5 times as fast) and plan (flight first, colony summer plus daylight, numbers, take-off height, pairing only with strangers).
 - Phase 16 blocks 1 to 4: plan, build, review and fix choices.
 - Phase 14 fix 2 and blocks 1 to 3.
 - Phase 13 block 1, phase 12 blocks 1 to 3, phase 11 blocks 1 to 9, phase 10 block 7 fix 1.
 
-Saved data: format 1, additive keys only, read with defaults; fields by block in `docs/decisions.md`; keys since phase 9 are not on `main` yet. Phase 15 block 1 adds `flight_year`, block 2 the brood key `caste` and `winged`, `winged_year`, `winged_set`, `winged_t`, `winged_out`, `winged_lost`. Phase 16 block 3 adds food kinds "caterpillar", "grub", "worm" with the key `dir`, and ant tasks `grip` and `report`, block 4 a burrow in `nest["spurs"]` (keys `beetle`, `fill`, `keep`, `t`), `deaths_beetle` and the ant task `rescue` (older code cannot load a big-prey body, gone after about 43 minutes).
+Saved data: format 1, additive keys only, read with defaults; fields by block in `docs/decisions.md`; keys since phase 9 are not on `main` yet. Phase 15 block 1 adds `flight_year`, block 2 the brood key `caste` and `winged`, `winged_year`, `winged_set`, `winged_t`, `winged_out`, `winged_lost`, block 3 `extra_queens`, `queens_back`, `queens_lost`, the ant key `whom` and the item key `extra`. Phase 16 block 3 adds food kinds "caterpillar", "grub", "worm" with the key `dir`, and ant tasks `grip` and `report`, block 4 a burrow in `nest["spurs"]` (keys `beetle`, `fill`, `keep`, `t`), `deaths_beetle` and the ant task `rescue` (older code cannot load a big-prey body, gone after about 43 minutes).

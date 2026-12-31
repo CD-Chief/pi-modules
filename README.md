@@ -20,7 +20,7 @@ python3 tools/hunts.py data/antfarm/save.json --kind grub             # big prey
 python3 main.py --hunt caterpillar --new-world --data-dir /tmp/hunt    # that prey comes again and again (check)
 python3 tools/digins.py data/antfarm/save.json --visits 2              # beetle visits on a copy of a save, never written
 python3 main.py --persist --beetle --data-dir /tmp/dig                 # a beetle digs in again and again (check, on a copy)
-python3 main.py --persist --flight --data-dir /tmp/flight             # winged ants fly again and again (check, on a copy)
+python3 main.py --persist --flight --data-dir /tmp/flight             # winged ants fly again and again, some queens return (check, on a copy)
 python3 main.py --persist --winged --data-dir /tmp/winged               # winged brood and waiting ants (check, on a copy)
 ```
 
@@ -46,6 +46,10 @@ day 34. One colony day is 864 sim seconds (about 14 real minutes at the normal s
 lies in one pile at the far end of the chamber. `--brood-speed 50` makes the brood grow 50 times
 faster, for checks and screenshots only (the queen cannot keep up with her routine at that pace,
 and the setting is not saved).
+
+A grown colony raises winged queens and males that fly out on one summer day. Up to two of
+the mated queens come down again near the entrance, pull off their wings and walk into a free
+room each (at most three such queens), where the nurses feed and tend them. They do not lay yet.
 
 When the first nanitic is a colony day old, the nanitics dig through the plug from below and
 push the soil out beside the entrance; the nest is open and the queen goes on laying while her

@@ -241,3 +241,7 @@ Things the owner does by hand.
 ## Phase 15 block 2: device check
 
 - On a copy of the farm: `cp -a /home/pi/farm-data /tmp/winged && python3 main.py --persist --winged --data-dir /tmp/winged` (never `--winged` on `/home/pi/farm-data`). Zoom into the rooms: queens' larvae and cocoons are clearly bigger than workers', winged ants wait in the rooms, move now and then and are fed. Are they easy to spot?
+
+## Phase 15 block 3: device check
+
+- After the first spring days, on a copy of the farm: `cp -a /home/pi/farm-data /tmp/queens && python3 main.py --persist --flight --data-dir /tmp/queens` (never `--flight` on `/home/pi/farm-data`). Watch: up to two queens a flight glide down near the entrance, shed their wings on the grass and walk into a room each; nurses feed and tend them. Is the landing smooth, and do they look right in their rooms?

@@ -1229,3 +1229,7 @@ Demo: the landing panel of `docs/design/phase-15-winged.gif`, the look you appro
 3. **When the founding queen is dead.** Options: nobody returns, or they return all the same. Chose the second, so that block 4 can let one take over. Depends: `takes` in `queens.py`. Change later: one line.
 4. **Hungry on arrival, two tenders each.** Options: arrive full and be left alone for weeks, or arrive at 0.7. Chose 0.7, so you see nurses feed them at once; it costs up to 0.2 food per queen. Depends: `RETURN_RESERVE`, `COURT_EXTRA`. Change later: constants.
 5. **Your farm's queen will not see the flight.** She dies at colony day 717; the colony's next possible flight is on day 770 (she raises the winged ants in the spring before it). Options: a longer life (`QUEEN_LIFE_D`, now 365 to 730 days; you said to raise it when more is going on), or a returned queen takes over. Chose the second, in block 4, and left the number alone. If you want her to live longer too, it is one constant for new worlds; the living queen's age limit is in the save. Until block 4 is on the farm, the colony still ends as before when she dies.
+
+## Phase 15 block 3 build (docs/plans/phase-15-block-3.md), 2026-12-31
+
+- **Tenders in a very small colony.** The plan says an extra queen may have two tenders "under the same `COURT_PER` rule". Options: none below 12 workers (as for the founding queen), or one per 12 workers up to two. Chose the first. Depends: `_court_for` in `workers.py`. Change later: one line. Demo: none.
