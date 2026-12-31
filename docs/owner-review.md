@@ -1205,3 +1205,13 @@ Demo: `docs/design/phase-15-winged.gif` (the look you approved on 2026-12-26; st
 ## Build phase 15 block 1, docs/plans/phase-15-block-1.md, 2026-12-31
 
 1. **How a male reaches a queen.** Options: fly at his own speed (24 to 34 px a sim s, sometimes slower than her, so some pairs never meet) or faster while he chases. Chose 1.5 times as fast. Depends: `CHASE` in `modules/antfarm/flight.py`. Change later: one number. Demo: none; see `--flight`.
+
+## Plan phase 15 block 2, docs/plans/phase-15-block-2.md, 2026-12-31
+
+Demo: `docs/design/phase-15-block-2.png`, three looks for the winged brood side by side. The plan builds A.
+
+1. **How the winged brood looks.** Options: A queens' larvae and cocoons clearly bigger, males' as the workers'; B as A with darker male cocoons; C queens' only a little bigger. Chose A: you can spot the queens, and males' cocoons are close to workers' in size. Depends: `sprites.py`, `SIZES` in `brood.py`. Change later: small, two sprites and their sizes.
+2. **How many, and from what size.** Chose about one winged ant for five workers (16 with 73 workers, at most 24), one in three a queen, from 50 workers, in spring only. Options: more for a fuller swarm, or a lower limit so a smaller colony flies too. Depends: `WINGED_*` in `config.py`. Change later: constants, but more of them means fewer workers in summer.
+3. **A year without winged brood.** Options: no flight, or the made-up ants of block 1 as a stand-in. Chose no flight, so what you see is what the colony raised. If the farm is updated after its spring, the first flight comes a colony year later (up to 3.7 real days). `--flight` still shows one on a copy. Depends: `FL.allowed`. Change later: small.
+4. **Rain on the flight day, and leftovers.** Options: those kept in are lost, or fly later. Chose: they fly on another day of the same summer; from autumn on nobody feeds them and they die. This changes "once a year" from block 1. Depends: `flight.py`, `winged.py`. Change later: small.
+5. **Making up for the workers lost.** Options: winged brood takes the place of worker brood, or the queen may lay extra. Chose extra eggs, still under the limit of 120. Depends: `brood_ok`. Change later: one line.
