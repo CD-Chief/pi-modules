@@ -282,6 +282,7 @@ DUMP_P = 0.03               # drop chance per sim s outside, alone
 DUMP_NEAR_P = 0.5           # drop chance per sim s near dropped refuse
 MIDDEN_NEAR = 3             # cells
 DUMP_MAX_S = 120.0          # sim s outside before dropping anyway
+FALLEN_CARRY_S = 10.0       # a body picked up outside is carried this long first
 DRY_D = 3.0                 # a body draws dried after this
 # Food passed mouth to mouth (phase 9 block 1). Sim seconds, cells and food units.
 SHARE_CHECK_S = 1.0         # how often the contact pass runs

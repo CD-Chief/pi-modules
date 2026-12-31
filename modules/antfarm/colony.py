@@ -700,6 +700,16 @@ class Colony:
         self.refuse_rev += 1
         return it
 
+    def mark_fallen(self, it):
+        """A body the spider left outside near the nest: a cleaner fetches it."""
+        n, x = self.nest, it["x"]
+        if (n is None or it["y"] >= self.world.surface[x] or n.in_keep(x)
+                or abs(x - WK.entrance_x(n)) > WK.forage_range(self)):
+            return
+        it["fallen"] = True
+        it["dumped"] = True     # it fades as dropped refuse if nobody comes
+        self.refuse_rev += 1
+
     def kill(self, a, cause, body=True):
         """A worker dies: it leaves a body below it and drops what it carried. body False:
         the spider has the body (phase 16)."""
@@ -733,7 +743,10 @@ class Colony:
                 if kind == "body" else {}
             self.add_refuse(kind, x, y, outside, **extra)
         if body:
-            self.add_refuse("body", x, y, outside, dir=0 if a.hface > 0 else 4, small=a.small)
+            it = self.add_refuse("body", x, y, outside, dir=0 if a.hface > 0 else 4,
+                                 small=a.small)
+            if cause == "spider":
+                self.mark_fallen(it)
 
     def kill_queen(self, cause):
         """The queen dies where she stands and leaves her body (cleaners never carry it)."""

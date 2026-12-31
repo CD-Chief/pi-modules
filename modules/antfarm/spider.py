@@ -208,7 +208,8 @@ def drop_meal(col, s):
         return
     x = max(0, min(C.GRID_W - 1, int(s.fx) + s.dir * MEAL_AHEAD))
     x, y = fall(col.world, x, int(col.world.surface[x]) - 1)
-    col.add_refuse("body", x, y, True, dir=0 if s.dir > 0 else 4, small=s.meal["small"])
+    it = col.add_refuse("body", x, y, True, dir=0 if s.dir > 0 else 4, small=s.meal["small"])
+    col.mark_fallen(it)
     s.meal = None
 
 

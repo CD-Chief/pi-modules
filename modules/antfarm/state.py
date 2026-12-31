@@ -389,7 +389,7 @@ NOT_COORD = {
     "nest": ("side", "shift", "dug", "opened", "rooms", "home", "home_to",
              "exits", "spurs"),   # 400x240 saves predate exits and spurs; their cells are never shifted
     "room": ("kind", "side", "path", "done", "tunnel", "shape", "half", "target"),
-    "item": ("kind", "t", "dumped", "dir", "small", "queen"),
+    "item": ("kind", "t", "dumped", "dir", "small", "queen", "fallen"),
     "food": ("kind", "left", "t", "dropped"),
     "brood": ("stage", "age", "fed", "pile", "small", "hunger", "neglect", "up",
               "shape", "flip", "tone", "spot", "order", "stray", "stray_at"),

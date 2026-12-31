@@ -66,6 +66,8 @@ def recall(col):
             WK.go_home(a, col)
         elif a.task in ("alarm", "attack") and WK.above_ground(w, a):
             WK.go_home(a, col)
+        elif a.role == "clean" and a.task == "fetch" and WK.above_ground(w, a):
+            WK.go_home(a, col)
         elif a.role == "clean" and a.task == "dump" and WK.above_ground(w, a):
             WK._drop_refuse(a, col)
         elif a.role == "clean" and a.task == "out" and not WK.above_ground(w, a):

@@ -13,7 +13,7 @@ from . import world as W
 from .ants import DX, Ant, quantise, walkable
 from .nav import arrived
 from .nest import fall, next_plug, stand_cells
-from .roles import on_midden, refuse_inside
+from .roles import on_midden, outings, refuse_inside
 from .rooms import chamber_cells, faces, grow_note
 
 
@@ -1276,7 +1276,7 @@ def refuse_field(col):
             elif walkable(world, x, y - 1):
                 out.append((x, y - 1, 0))
         return out
-    return col.nav.field(("refuse", col.refuse_rev), sources)
+    return col.nav.field(("refuse", col.refuse_rev, outings(col)), sources)
 
 
 def corner_field(col):
@@ -1328,6 +1328,10 @@ def _run_clean(a, dt, col):
                       else "corner")
             if a.task == "out":
                 col.events.emit("refuse", a.x, a.y, a)
+                if it.get("fallen", False) and above_ground(world, a):
+                    a.task = "dump"     # carried a way off before it may drop it again
+                    a.timer = -C.FALLEN_CARRY_S
+                    a.heading = 0 if a.x >= entrance_x(nest) else 4
         else:
             a.seek(dt, world, rng, f.dist, a.speed)
     elif a.task == "out":
@@ -1353,6 +1357,8 @@ def _run_clean(a, dt, col):
         if (above_ground(world, a) and not nest.in_keep(a.x)
                 and abs(a.x - cx) <= forage_range(col)):
             a.timer += dt
+            if a.timer < 0:
+                return
             p = C.DUMP_NEAR_P if near_midden(col, a.x, a.y) else C.DUMP_P
             if a.timer >= C.DUMP_MAX_S or rng.random() < p * dt:
                 _drop_refuse(a, col)

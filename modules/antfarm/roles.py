@@ -25,15 +25,22 @@ def on_midden(it, surface):
             and it["y"] < surface[it["x"]])
 
 
+def outings(col):
+    """Nobody has to stay in: a cleaner may go out for a body."""
+    return not (indoors(col) or getattr(col, "rain_plug", False))
+
+
 def refuse_inside(col):
     """Refuse below the surface the cleaners should carry out: not yet dumped, or any
-    once the nest is open (refuse waiting at the corner while sealed)."""
+    once the nest is open (refuse waiting at the corner while sealed). Also the bodies
+    the spider left outside near the nest (fallen), while nobody has to stay in."""
     w, n = col.world, col.nest
     opened = n is not None and n.opened
+    out = opened and outings(col)
     return [it for it in col.items
             if it["kind"] in C.REFUSE and not it.get("queen", False)
-            and it["y"] >= w.surface[it["x"]]
-            and (opened or not it.get("dumped", False))]
+            and ((it["y"] >= w.surface[it["x"]] and (opened or not it.get("dumped", False)))
+                 or (out and it.get("fallen", False)))]
 
 
 def decide(colony):
