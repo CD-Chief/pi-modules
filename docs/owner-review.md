@@ -1138,3 +1138,56 @@ Demo: `docs/design/phase-16-block-4.gif` (one visit with three beetles side by s
 - Question: how near its place beside the crawling beetle must an ant be to bite? Options: exactly on it (the plan's words, but it almost never gets there while the beetle moves), within 2 columns, stop the beetle while bitten. Chosen: within 2 columns (`SLOT_SLACK` in `alarm.py`), the smallest change. Easy to change.
 - To judge (no choice made, nothing tuned): in 4 test visits the beetle ate no brood (the nurses had it out before its first meal at 15 s, or the room held none); the ants pack the burrow but its last cells closed by the 1 hour deadline; a tick costs 16 to 58 ms on average while it digs (6 to 7 ms otherwise). Constants: `BEETLE_EAT_S`, `BURROW_GAP_S`, `BEETLE_BITE_S` in `config.py`.
 - Demo: `docs/design/phase-16-block-4.gif` (look A built).
+
+## Overnight run summary, 2026-12-31 01:54 to 06:01 (247 min)
+
+Phases up to 16 done (the -EndPhase limit); later phases not started. This run: docs/plans/phase-16-block-1.md (review round 2 clean); docs/plans/phase-16-block-2.md (review round 1 clean); docs/plans/phase-16-block-3.md (review round 2 clean); docs/plans/phase-16-block-4.md (review round 1 clean); phase 16 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- 563a89f Review phase 16 block 4: no blocking findings
+- 3dd78c8 Docs: trim status
+- bb7aff5 Docs: trim status
+- fb7e19f Docs: phase 16 block 4 lifecycle run id
+- ae28fa7 Docs: phase 16 block 4 CI runs
+- ebf99a2 Beetle: dig-in check tool, docs
+- 83ba2b5 Beetle: drawn as the stout ground beetle, nose first both ways
+- e68c05d Beetle: nurses carry the brood to a deeper room
+- 67392b9 Beetle: ants drive it out; it strikes back and eats brood
+- acf6bc7 Beetle visit: it walks up, digs in, crawls in the room and backs out
+- 266f828 Beetle burrow: a line into a room, packed by the ants or by itself
+- 6465d85 Plan phase 16 block 4: a ground beetle digs in, the brood goes deeper
+- edb7fab Review phase 16 block 3 round 2: no blocking findings
+- 4998621 Docs: phase 16 block 3 review fixes
+- b72e668 Big prey: a biter keeps its place; no prey behind an open mouth
+- 376bb42 Review phase 16 block 3: one blocking finding
+- 7107bc1 Docs: phase 16 block 3 CI runs
+- 75837af Phase 16 block 3 step 5: hunt check tool and docs
+- 1cd44ad Phase 16 block 3 step 4: draw the big prey, alive and lying as food
+- bde5cb1 Phase 16 block 3 step 3: ants swarm the prey, fetch help and kill it
+- e02b5ba Phase 16 block 3 steps 1 and 2: food items with a length, and the living prey
+- c9a2d85 Plan phase 16 block 3: big prey, swarmed and carried home
+- 76c2d15 Review phase 16 block 2: no blocking findings
+- ea1a5d2 Docs: phase 16 block 2 build CI runs
+- 82d752c Phase 16 block 2 step 6: raid check tool and docs
+- fd8ef7f Phase 16 block 2 step 5: draw the leap, the catch and the end card row
+- 56e89b6 Phase 16 block 2 step 4: cleaners carry off the spider's bodies
+- dce49b9 Phase 16 block 2 step 3: ants defend and drive the spider off
+- 7a4bb17 Phase 16 block 2 step 2: the alarm spreads and fades
+- 4476275 Phase 16 block 2 step 1: the spider stalks, leaps and eats
+- ee7eb54 Plan phase 16 block 2: the spider hunts, alarm and defence
+- 82c52d9 Review phase 16 block 1: no blocking findings
+- 7ffd419 Docs: phase 16 block 1 fix CI result
+- 75d7177 Docs: phase 16 block 1 fix
+- 59129e7 Phase 16 block 1 fix: spider legs land on the rim of a wide mouth
+- c7a1303 Review phase 16 block 1: one blocking finding
+- 52c8cb0 Docs: phase 16 block 1 CI result
+- 3fd75f4 Tests: the hungry-worker winter test does not depend on the shared colony's loads
+- 173d01e Docs: trim status
+- a701fa4 Phase 16 block 1: perf switch and docs
+- 4927d03 Antfarm: draw the spider with planted jointed legs, --spider shows one
+- e89e08e Antfarm: a hunting spider crosses the surface, harmless for now
+- aa242fe Antfarm: gait of an eight-legged walker
+- 6e52a7c Plan phase 16 block 1: spider body and gait
+
+Logs: `.run-block/logs/overnight-20261231-0154` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
