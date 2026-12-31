@@ -320,6 +320,22 @@ Goal: things to find underground.
 Done when: in seeded worlds some colonies break into a hollow and use it and others never find one; lifecycle and soak pass.
 - Block 2 built 2026-12-31: an earthworm digs through the soil of a new world now and then; `docs/plans/phase-18-block-2.md`.
 
+## Faster simulation (owner, 2026-12-31): right after phase 19 block 1
+
+Goal: test runs up to 10 times faster (the owner's engineering friend says that is possible; their method is not known yet, ask first). It also takes load off the Pi. Same behaviour: a seeded run gives the same result before and after.
+
+Measured on the Pi with 3e53cba, 4000 ticks each, other work running (so times are rough):
+- Colony digging (`tests/data/save-400x240.json.gz`): mean 12.1 ms a tick, 78 percent of it path fields (`nav.bfs`, 3206 builds at about 12 ms). Every dug cell makes every field in use stale.
+- Quiet colony (copy of the farm, 58 workers): mean 5.0 ms, paths 14 percent; the rest is spread over many small ant functions (`workers.update`, `ants.moves`, `world.is_open`, `walkable`).
+
+Steps, proposed by Claude:
+- First profile a lifecycle and a nests run, and time the test files, to see what share each part has there.
+- Path fields: a small compiled C function for `bfs` with the Python one as fallback (gcc is on the Pi; CI needs it installed), and repairing a field round a dug cell instead of building it again.
+- Then the ant functions: walkable neighbours kept per cell and updated on a dig, fewer calls per ant and tick.
+- Runs side by side: more seeds or shorter runs at once instead of one long one, where the check allows it.
+
+Done when: equal seeded results, and the lifecycle and nests times on CI before and after are written down (now about 18 to 29 and 44 to 49 minutes).
+
 ## Phase 19: Crossing entrances and real food in the nest (owner, 2026-12-31)
 
 Next after phase 18. Three blocks, on the live farm too. Evidence from a copy of the farm's save (3e53cba, 60 workers, 2 entrances).
