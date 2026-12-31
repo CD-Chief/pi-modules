@@ -1118,3 +1118,7 @@ Demo: `docs/design/phase-16-block-3.gif` (the three animals crawling, swarmed an
 
 - Question: what does `BIG_NEAR` (30 cells from the entrance) mean? Options: the closest a new prey comes, or the farthest. Chosen: the closest (the plan also says "inside the forage range", which only fits that). Files: `modules/antfarm/bigprey.py` (`spawn`), `config.py`. Change: one line. Demo: `docs/design/phase-16-block-3.gif`.
 - Question: the hunt check misses "at least 80 percent of a killed prey's loads taken within 900 sim s" in 3 of 6 hunts (the first of each kind: 3/16, 4/12, 3/20; the second ones 100 percent; all 6 killed). Options: keep the constants and let the review and a device check judge; lower `BIG_BITE` (tried 0.0045: only 2 of 6 killed); warm up the tool longer; make carriers come more. Chosen: keep `BIG_BITE` 0.006, no other change, no further runs. Files: `config.py`, `tools/hunts.py`. Change: small for a constant or the warm-up, medium if recruitment needs work.
+
+## Fix phase 16 block 3, docs/plans/phase-16-block-3-review.md, 2026-12-31
+
+- Question: Behind a mouth: where does a prey come when open mouths on both sides leave less than `BIG_NEAR` of room? Options: no prey then (a grown farm could stop seeing any); behind a mouth as before; closer than `BIG_NEAR`, between the entrance and the mouth. Chosen: closer, where ants walk. Files: `modules/antfarm/bigprey.py` (`_sides`). Change: a few lines. Demo: none.

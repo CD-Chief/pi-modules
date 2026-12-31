@@ -15,3 +15,8 @@ Checked and fine:
 - "Done when" 80 percent of loads taken failed in 3 of 6 hunts in the build. Already recorded as an open owner decision; not counted as a finding. Not rerun as a full check.
 
 Verdict: fix the findings above
+
+### Fixes
+
+1. Fixed (b72e668): each ant keeps the lowest free place it got when it grabbed on; test added.
+2. Fixed (b72e668): no prey comes behind an open mouth. When mouths on both sides leave less than `BIG_NEAR` of room, it comes closer to the entrance, between the two (provisional, `docs/owner-review.md`).
