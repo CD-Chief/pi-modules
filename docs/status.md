@@ -12,13 +12,13 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 18 (old hollows, earthworm) is built on `dev`; block 2 awaits review: `/review-block docs/plans/phase-18-block-2.md`. Its farm-save check passed (no deaths from the worm, nobody stranded; worst tick 350 ms, not traced). Device check in `docs/owner-todo.md`.
+Phase 18 (old hollows, earthworm) is built on `dev`; block 2 awaits review: `/review-block docs/plans/phase-18-block-2.md`. Farm-save check passed (worst tick 350 ms, not traced). Device check in `docs/owner-todo.md`. CI green (run 52983041634); end of phase runs started, not yet read: soak 52983997084, lifecycle 52984056464 (only the known "levels off" fail may be left).
 
-Phase 17 is done on `dev`, reviews clean; device check in `docs/owner-todo.md`. The live farm has the brood heap crash (fixed in 5cb59d7) until updated.
+Phase 17 is done on `dev`, reviews clean; device check as above. The live farm has the brood heap crash (fixed in 5cb59d7) until updated.
 
 Phase 15 is done on `dev`, reviews clean; the merge waits for the owner (soak on `dev` first).
 
-Phase 16 is done on `dev`, reviews clean; device check in `docs/owner-todo.md`.
+Phase 16 is done on `dev`, reviews clean.
 
 Known CI fails, both owner decisions: lifecycle "levels off" (mean 32.4, run 52868103477) and nests world 2 under 60 workers (run 52875746210).
 
@@ -28,7 +28,7 @@ Known CI fails, both owner decisions: lifecycle "levels off" (mean 32.4, run 528
 
 All provisional, in `docs/owner-review.md`:
 
-- Phase 18 block 2 build (passing worms never touch the nest; 350 ms tick left to the review) and plan.
+- Phase 18 block 2 build and plan.
 - Phase 18 block 1 review (nests world 3 fail not blocking).
 - Phase 18 block 1 plan (look A, hollows near the landing place, burrows and caves become rooms, seeds or a husk inside).
 - Phase 17 block 2 build (`--flood` also in winter) and plan (look B, always the lowest room, 10 percent of the room cells, nobody dies).
@@ -40,4 +40,4 @@ All provisional, in `docs/owner-review.md`:
 - Phase 16 blocks 1 to 4: plan, build, review and fix choices.
 - Phase 14 fix 2 and blocks 1 to 3; phase 13 block 1; phases 12 and 11, all blocks; phase 10 block 7 fix 1.
 
-Saved data: format 1, additive keys only (phase 18: world `hollows`, `worms`, cell value 9, spur `hollow`, task `explore`; older code cannot draw cell value 9), read with defaults; fields by block in `docs/decisions.md`; keys since phase 9 are not on `main` yet. Older code cannot load a big-prey body (gone in 43 minutes).
+Saved data: format 1, additive keys only (phase 18: world `hollows`, `worms`, cell value 9, spur `hollow`, task `explore`; older code cannot draw cell value 9), read with defaults; fields by block in `docs/decisions.md`; keys since phase 9 are not on `main` yet. Older code cannot load a big-prey body.
