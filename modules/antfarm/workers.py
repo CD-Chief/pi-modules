@@ -1184,11 +1184,11 @@ def _run_trail(a, dt, col):
     """Follow a trail up its strength, at the usual stop-start pace, until food is touched,
     the trail is lost, the ant drifts off or its time runs out."""
     world, rng = col.world, col.rng
-    if _hungry_out(a, col):
+    if a.hunger >= C.EAT_AT and _hungry_out(a, col):
         go_home(a, col)
         return
     crossing = a.over is not None
-    if CX.walk(a, dt, col):
+    if crossing and CX.walk(a, dt, col):
         a.timer -= dt
         if a.timer <= 0:
             go_home(a, col)
@@ -1291,10 +1291,10 @@ def _run_forage(a, dt, col):
         f = out_field(col, a.side)
         a.seek(dt, world, rng, f.dist, a.speed)
     elif a.task == "search":
-        if _hungry_out(a, col):
+        if a.hunger >= C.EAT_AT and _hungry_out(a, col):
             go_home(a, col)
             return
-        if CX.walk(a, dt, col):
+        if a.over is not None and CX.walk(a, dt, col):
             a.timer -= dt                   # crossing an entrance: only the trip runs on
             if a.timer <= 0:
                 go_home(a, col)
@@ -1305,8 +1305,10 @@ def _run_forage(a, dt, col):
                 a.task = "out"
             return
         Ant.update(a, dt, world, rng)
-        a.reach = max(a.reach, float(abs(a.x - entrance_x(col.nest))))
-        if WA.drink(a, col):
+        off = float(abs(a.x - entrance_x(col.nest)))
+        if off > a.reach:
+            a.reach = off
+        if a.thirst >= C.DRINK_AT and WA.drink(a, col):
             return
         if a.far > 0:
             if a.reach < a.far:
@@ -1318,7 +1320,8 @@ def _run_forage(a, dt, col):
             a.far = 0.0
         if col.quarry is not None and _grab(a, col):
             return
-        item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
+        above = above_ground(world, a)      # the ant stands still from here on
+        item = FD.touching(col, a.x, a.y) if above else None
         if item is not None:
             a.carrying = FD.take(col, item)
             if a.carrying == "crop":
@@ -1331,15 +1334,15 @@ def _run_forage(a, dt, col):
                 col.events.emit("prey", a.x, a.y, a)
             go_home(a, col)
             return
-        if col.creature is not None and above_ground(world, a) and CR.catch(a, col):
+        if col.creature is not None and above and CR.catch(a, col):
             go_home(a, col)
             return
-        if a.x in col.stem_at and above_ground(world, a) and _try_climb(a, col, False):
+        if above and a.x in col.stem_at and _try_climb(a, col, False):
             return
         if a.perch >= 0 and a.x not in col.stem_at:
             a.perch = -1                # left the column: the next visit rolls again
         a.trail_wait -= dt
-        if (a.role == "forage" and a.trail_wait <= 0 and above_ground(world, a)):
+        if above and a.role == "forage" and a.trail_wait <= 0:
             c = col.trails.at(a.x, a.y)
             if c >= C.PHER_SENSE:
                 if rng.random() < TR.follow_p(c, a.hunger, a.liberty):

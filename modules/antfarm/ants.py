@@ -63,7 +63,7 @@ def _low_step(world, x, y, sx):
 
 
 def surface_normal(world, x, y):
-    if _solid(world, x, y + 1):
+    if 0 <= x < C.GRID_W and -1 <= y < C.GRID_H - 1 and not world.open[(y + 1) * C.GRID_W + x]:
         return (0, -1)
     if _solid(world, x - 1, y):
         return (0, -1) if _low_step(world, x, y, x - 1) else (1, 0)
@@ -90,10 +90,24 @@ def turn(a, b):
     return min(d, 8 - d)
 
 
+TURNS = tuple(tuple(turn(a, b) for b in range(8)) for a in range(8))
+
+
 def quantise(dx, dy):
     if dx == 0 and dy == 0:
         return None
     return int(round(math.atan2(dy, dx) / (math.pi / 4))) % 8
+
+
+_FACES = {}     # drawn direction after the last few steps: at most 8 ** DIR_HISTORY and shorter
+
+
+def facing(hist):
+    """The direction of the steps in hist together, None when they cancel out."""
+    key = tuple(hist)
+    if key not in _FACES:
+        _FACES[key] = quantise(sum(DX[i] for i in key), sum(DY[i] for i in key))
+    return _FACES[key]
 
 
 class Ant:
@@ -185,7 +199,6 @@ class Ant:
 
     def seek(self, dt, world, rng, dist, speed):
         """Walk down a distance field. True when x, y, dir or frame changed."""
-        from .nav import arrived
         if self.pause > 0:
             self.pause -= dt
             if self.pause <= 0:
@@ -204,28 +217,23 @@ class Ant:
         w = C.GRID_W
         while self.acc >= 1.0 and self.pause <= 0:
             self.acc -= 1.0
-            if arrived(world, dist, self.x, self.y):
+            at = self.y * w + self.x
+            here = dist[at]
+            allm = moves(world, self.x, self.y)
+            lower = [d for d in allm if 0 <= dist[at + DY[d] * w + DX[d]] < here] \
+                if here > 0 else ()
+            if here >= 0 and not lower:     # nav.arrived
                 self.acc = 0.0
                 if self.frame != 0:
                     self.frame = 0
                     changed = True
                 break
-            here = dist[self.y * w + self.x]
-            allm = moves(world, self.x, self.y)
-            lower = [d for d in allm
-                     if 0 <= dist[(self.y + DY[d]) * w + self.x + DX[d]] < here] \
-                if here >= 0 else []
             use = lower or allm
             if not use:
                 if self._dead_end():
                     changed = True
                 continue
-            total = 0.0
-            cands = []
-            for d in use:
-                total += _weight(world, self.x, self.y, d,
-                                 C.TURN_WEIGHTS[turn(self.heading, d)])
-                cands.append((total, d))
+            cands, total = self._weigh(world, use)
             self._take(world, self._pick(cands, total, rng))
             changed = True
         return changed
@@ -254,16 +262,12 @@ class Ant:
             here = max(abs(tx - self.x), abs(ty - self.y))
             if here == 0:
                 return None
-            total = 0.0
-            cands = []
-            for d in moves(world, self.x, self.y):
-                nx, ny = self.x + DX[d], self.y + DY[d]
-                if max(abs(tx - nx), abs(ty - ny)) < here:
-                    total += _weight(world, self.x, self.y, d,
-                                     C.TURN_WEIGHTS[turn(self.heading, d)])
-                    cands.append((total, d))
-            if not cands:
+            rx, ry = tx - self.x, ty - self.y
+            use = [d for d in moves(world, self.x, self.y)
+                   if abs(rx - DX[d]) < here and abs(ry - DY[d]) < here]
+            if not use:
                 return None
+            cands, total = self._weigh(world, use)
             self._take(world, self._pick(cands, total, rng))
             changed = True
         return changed
@@ -291,8 +295,9 @@ class Ant:
             self.acc -= 1.0
             total = 0.0
             cands = []
+            row = TURNS[self.heading]
             for d in moves(world, self.x, self.y):
-                t = turn(self.heading, d)
+                t = row[d]
                 if t > 2:
                     continue
                 v = float(grid[self.y + DY[d], self.x + DX[d]])
@@ -312,15 +317,21 @@ class Ant:
         return changed
 
     def _step(self, world, rng):
-        h = self.heading
-        cands = []
-        total = 0.0
-        for d in moves(world, self.x, self.y):
-            total += _weight(world, self.x, self.y, d, C.TURN_WEIGHTS[turn(h, d)])
-            cands.append((total, d))
+        cands, total = self._weigh(world, moves(world, self.x, self.y))
         if not cands:
             return self._dead_end()
         return self._take(world, self._pick(cands, total, rng))
+
+    def _weigh(self, world, dirs):
+        """([(running total, direction)], total) of the turn weights of dirs, for _pick."""
+        row, weights, plain = TURNS[self.heading], C.TURN_WEIGHTS, C.SURFACE_PREF == 1.0
+        cands = []
+        total = 0.0
+        for d in dirs:
+            k = weights[row[d]]
+            total += k if plain else _weight(world, self.x, self.y, d, k)
+            cands.append((total, d))
+        return cands, total
 
     @staticmethod
     def _pick(cands, total, rng):
@@ -348,7 +359,7 @@ class Ant:
         self.hist.append(d)
         if len(self.hist) > C.DIR_HISTORY:
             del self.hist[0]
-        q = quantise(sum(DX[i] for i in self.hist), sum(DY[i] for i in self.hist))
+        q = facing(self.hist)
         if q is not None:
             self.dir = q
         n = surface_normal(world, self.x, self.y)

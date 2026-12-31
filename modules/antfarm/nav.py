@@ -88,12 +88,13 @@ def py_bfs(world, sources, max_dist=C.NAV_MAX_DIST):
 
 def arrived(world, dist, x, y):
     """On a source: reached, and no move leads to a lower distance."""
-    here = dist[y * C.GRID_W + x]
-    if here < 0:
-        return False
+    w = C.GRID_W
+    i = y * w + x
+    here = dist[i]
+    if here <= 0:
+        return here == 0        # nothing is lower than a source
     for d in moves(world, x, y):
-        v = dist[(y + DY[d]) * C.GRID_W + x + DX[d]]
-        if 0 <= v < here:
+        if 0 <= dist[i + DY[d] * w + DX[d]] < here:
             return False
     return True
 
