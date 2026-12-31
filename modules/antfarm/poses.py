@@ -3,7 +3,7 @@ it, rest low or groom a nestmate, and which pose frame each shows now. Draw only
 caller keeps the state dict and an rng that is not the colony's. No pygame here."""
 
 from . import config as C
-from .workers import court_slot
+from .workers import court_slot, queen_of
 
 IDLE = ((None, 0.8), ("up", 0.27), (None, 0.4), ("fwd", 0.33), ("tap", 0.2), ("fwd", 0.13),
         ("tap", 0.2), ("fwd", 0.2))
@@ -198,15 +198,19 @@ def tend_pick(state, col, now, rng, view=None):
     if now < state.get("tnext", 0.0):
         return act
     state["tnext"] = now + C.POSE_CHECK_S
-    rank = 0
+    ranks = {}
     lo = hi = None
     if view is not None:
         lo, hi = view[0] - C.POSE_MARGIN_PX, view[0] + view[2] + C.POSE_MARGIN_PX
     for a in col.workers:
         if a.task != "court":
             continue
-        slot = court_slot(col, rank) if rank < C.COURT_N[1] else None
-        rank += 1
+        whom = getattr(a, "whom", 0)
+        rank = ranks.get(whom, 0)
+        q = queen_of(col, whom) if whom else None       # None: the founding queen
+        gone = whom and q is None
+        slot = court_slot(col, rank, q) if not gone and rank < C.COURT_N[1] else None
+        ranks[whom] = rank + 1
         if (slot is None or (a.x, a.y) != slot or id(a) in act or a.small or a.role == "test"
                 or a.carrying is not None or a.normal == (0, 0)):
             continue

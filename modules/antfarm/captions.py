@@ -45,7 +45,7 @@ def _step(a, col):
         if task == "feed":
             return "feeding the larvae"
         if a.share_food:
-            q = col.queen if task == "queen" else None
+            q = WK.queen_of(col, a.whom) if task == "queen" else None
             if q and abs(a.x - q.x) <= C.SHARE_DX and abs(a.y - q.y) <= C.SHARE_DY:
                 return "feeding the queen"
             return "sharing food with a nestmate"

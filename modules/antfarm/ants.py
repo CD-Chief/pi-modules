@@ -88,7 +88,7 @@ class Ant:
                  "task", "timer", "target", "carrying", "role", "role_t",
                  "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait", "prev_n",
                  "reach", "side", "crop", "share_t", "share_food", "asks", "far", "prey_left", "keen",
-                 "climb", "perch", "climb_to", "climb_t", "emerge", "stand")
+                 "climb", "perch", "climb_to", "climb_t", "emerge", "stand", "whom")
 
     def __init__(self, kind, x, y, heading, base_speed, rng, world=None):
         self.kind = kind
@@ -119,6 +119,7 @@ class Ant:
         self.life_d = 0.0       # lifespan in colony days (0 for test workers)
         self.held = None        # a carried pupa (brood dict)
         self.room = 0           # the chamber it rests in (0 founding, i rooms[i - 1])
+        self.whom = 0           # the queen it works for: 0 the founding one, else an extra queen's room
         self.liberty = 0.0      # 0 to PHER_LIBERTY_MAX: how readily it ignores a trail
         self.trail_t = 0.0      # sim s since it took its load
         self.trail_wait = 0.0   # sim s before it may choose to follow again

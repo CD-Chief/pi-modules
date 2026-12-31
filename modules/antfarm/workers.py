@@ -559,9 +559,35 @@ def hungry_larvae(col):
     return any(B.wants_now(b, winter) for b in col.brood)
 
 
+def queen_of(col, i):
+    """The queen a worker's `whom` names: 0 the founding one, else the extra queen of room i,
+    or None when she is gone."""
+    if not i:
+        return col.queen
+    return next((q for q in getattr(col, "extra_queens", ()) if q.room == i), None)
+
+
+def _wants_food(q):
+    return q is not None and q.phase == "colony" and q.reserve < C.QUEEN_FEED_AT
+
+
+def hungry_queen(col):
+    """Of the queens who want food the one with the least reserve, ties the founding queen
+    first; None."""
+    queens = [col.queen] + list(getattr(col, "extra_queens", ()))
+    return min((q for q in queens if _wants_food(q)), key=lambda q: q.reserve, default=None)
+
+
 def queen_hungry(col):
-    q = col.queen
-    return q.phase == "colony" and q.reserve < C.QUEEN_FEED_AT
+    return hungry_queen(col) is not None
+
+
+def _to_queen(a, col):
+    """Off to feed the hungriest queen."""
+    q = hungry_queen(col)
+    a.task = "queen"
+    a.timer = C.FEED_MAX_S
+    a.whom = 0 if q is col.queen else q.room
 
 
 def _start_nurse(a, col):
@@ -702,8 +728,7 @@ def _after_feed(a, col):
             a.task = "fill"
             return
     elif queen_hungry(col):
-        a.task = "queen"
-        a.timer = C.FEED_MAX_S
+        _to_queen(a, col)
         return
     a.task = "tend"
     a.timer = col.rng.uniform(*C.TEND_S)
@@ -711,9 +736,9 @@ def _after_feed(a, col):
 
 def _run_queen(a, dt, col):
     """Walk to the queen and give her a meal from the crop, face to face."""
-    q = col.queen
+    q = queen_of(col, a.whom)
     a.timer -= dt
-    if a.crop < C.SHARE_MIN or not queen_hungry(col) or a.timer <= 0:
+    if a.crop < C.SHARE_MIN or not _wants_food(q) or a.timer <= 0:
         a.task = "tend"
         a.timer = col.rng.uniform(*C.TEND_S)
         return
@@ -771,18 +796,29 @@ def _danger(col):
                for b in col.brood)
 
 
-def _can_court(col):
-    cap = court_cap(col)
-    if cap <= 0 or _danger(col):
-        return False
-    return sum(1 for x in col.workers if x.task == "court") < cap
+def _court_for(col):
+    """The queen with a free place for one more tender, as `whom`: the founding queen first,
+    then the extra queens in order; None."""
+    if _danger(col):
+        return None
+    n = {}
+    for x in col.workers:
+        if x.task == "court":
+            n[x.whom] = n.get(x.whom, 0) + 1
+    if n.get(0, 0) < court_cap(col):
+        return 0
+    if len(col.workers) >= C.COURT_PER:
+        for q in getattr(col, "extra_queens", ()):
+            if q.phase == "colony" and n.get(q.room, 0) < C.COURT_EXTRA:
+                return q.room
+    return None
 
 
-def court_slot(col, k):
-    """The cell of slot k round the queen, on her row: 0 her head side near, 1 behind her
+def court_slot(col, k, q=None):
+    """The cell of slot k round queen q (None: the founding queen), on her row: 0 her head side near, 1 behind her
     near, 2 head side far, 3 behind far. A cell that is not walkable takes the nearest
     walkable one within 2 columns, else None."""
-    q = col.queen
+    q = col.queen if q is None else q
     head = 1 if q.dir == 0 else -1
     d = C.COURT_DX[k // 2]
     x0 = q.x + (head if k % 2 == 0 else -head) * d
@@ -797,12 +833,12 @@ def court_slot(col, k):
 def _run_court(a, dt, col):
     """A tender stands in its slot round the queen facing her, grooming (a one-tick frame
     twitch every GROOM_S), and feeds her when she is hungry and its crop has food."""
-    q = col.queen
+    q = queen_of(col, a.whom)
     a.timer -= dt
-    if a.timer <= 0 or _danger(col) or col.queen.phase != "colony":
+    if a.timer <= 0 or _danger(col) or q is None or q.phase != "colony":
         go_home(a, col)
         return
-    if a.crop >= C.SHARE_MIN and queen_hungry(col):
+    if a.crop >= C.SHARE_MIN and _wants_food(q):
         a.task = "queen"
         a.timer = C.FEED_MAX_S
         return
@@ -810,9 +846,9 @@ def _run_court(a, dt, col):
     for x in col.workers:
         if x is a:
             break
-        if x.task == "court":
+        if x.task == "court" and x.whom == a.whom:
             rank += 1
-    slot = court_slot(col, rank) if rank < C.COURT_N[1] else None
+    slot = court_slot(col, rank, q) if rank < C.COURT_N[1] else None
     if slot is not None and (a.x, a.y) != slot:
         if a.walk_to(dt, col.world, col.rng, slot[0], slot[1], a.speed) is not None:
             return
@@ -844,8 +880,7 @@ def _run_nurse(a, dt, col):
                 a.timer = C.FEED_MAX_S
                 col.events.emit("feed", a.x, a.y, a)
             elif a.crop >= C.SHARE_MIN and queen_hungry(col):
-                a.task = "queen"
-                a.timer = C.FEED_MAX_S
+                _to_queen(a, col)
             else:
                 a.task = "tend"
                 a.timer = col.rng.uniform(*C.TEND_S)
@@ -856,7 +891,9 @@ def _run_nurse(a, dt, col):
     elif a.task == "tend":
         a.timer -= dt
         if a.timer <= 0 and not _take_brood(a, col) and not _take_pupa(a, col):
-            if _can_court(col):
+            whom = _court_for(col)
+            if whom is not None:
+                a.whom = whom
                 a.task = "court"
                 a.timer = col.rng.uniform(*C.COURT_S)
                 a.trail_wait = col.rng.uniform(*C.GROOM_S)

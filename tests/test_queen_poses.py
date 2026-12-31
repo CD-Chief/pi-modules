@@ -127,7 +127,7 @@ def test_resting_queen_cleans_then_stops():
 
 
 def test_tenders_out_of_step(monkeypatch):
-    monkeypatch.setattr(P, "court_slot", lambda col, k: (10 + 5 * k, 60))
+    monkeypatch.setattr(P, "court_slot", lambda col, k, q=None: (10 + 5 * k, 60))
     a, b = worker(10, task="court"), worker(15, task="court")
     col = types.SimpleNamespace(workers=[a, b])
     st, rng = {}, random.Random(1)

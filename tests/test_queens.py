@@ -8,9 +8,11 @@ from modules.antfarm import brood as B
 from modules.antfarm import config as C
 from modules.antfarm import flight as FL
 from modules.antfarm import queens as QN
+from modules.antfarm import roles as R
 from modules.antfarm import rooms as RM
 from modules.antfarm import shelter as SH
 from modules.antfarm import state
+from modules.antfarm import workers as WK
 from modules.antfarm import world as W
 from modules.antfarm.colony import Colony
 from modules.antfarm.nest import plan_nest
@@ -278,3 +280,115 @@ def test_a_saved_and_a_running_colony_stay_the_same():
         QN.step(other, 0.5)
     a, b = state.colony_to_dict(col), state.colony_to_dict(other)
     assert a["extra_queens"] == b["extra_queens"] and a["rng"] == b["rng"]
+
+
+def nurses(col, n=1):
+    out = col.workers[:n]
+    for a in out:
+        a.role = "nurse"
+        a.role_t = 1e9
+        a.hunger = 0.0
+    return out
+
+
+def settled(col, n=1):
+    """n extra queens resting in their rooms, the founding queen fed."""
+    queens = arrive(col, n)
+    assert live(col, 600, until=lambda: all(q.phase == "colony" for q in queens))
+    col.queen.task, col.queen.timer, col.queen.reserve = "rest", 1e9, 1.0
+    for q in queens:
+        q.walk_at = 1e18
+        q.reserve = 1.0
+    return queens
+
+
+def work(col, a, seconds, dt=0.1, until=None):
+    for _ in range(int(seconds / dt)):
+        WK.update(a, dt, col)
+        if until is not None and until():
+            return True
+    return until is None
+
+
+def test_a_nurse_feeds_the_hungriest_queen_and_goes_back_to_the_founding_one():
+    col = make()
+    q, p = settled(col, 2)
+    a, = nurses(col)
+    col.food = 3.0
+    q.reserve, p.reserve, col.queen.reserve = 0.5, 0.3, 0.6
+    assert WK.hungry_queen(col) is p
+    books = col.food + a.crop + p.reserve + q.reserve + col.queen.reserve
+    assert work(col, a, 600, until=lambda: p.reserve > 0.3)
+    assert a.whom == p.room and col.queen_feeds == 1
+    p.reserve = q.reserve = 1.0
+    assert work(col, a, 600, until=lambda: col.queen.reserve > 0.6)
+    assert a.whom == 0
+    assert col.food + a.crop + col.food_used == pytest.approx(3.0)
+    assert books == pytest.approx(3.0 + 1.4)
+
+
+def test_ties_go_to_the_founding_queen_and_a_dead_one_is_given_up():
+    col = make()
+    q, = settled(col)
+    a, = nurses(col)
+    q.reserve = col.queen.reserve = 0.5
+    assert WK.hungry_queen(col) is col.queen
+    col.queen.reserve = 1.0
+    col.food = 3.0
+    assert work(col, a, 60, until=lambda: a.task == "queen")
+    assert a.whom == q.room and WK.queen_of(col, a.whom) is q
+    col.extra_queens.remove(q)
+    WK.update(a, 0.1, col)
+    assert a.task == "tend" and WK.queen_of(col, a.whom) is None
+
+
+def test_tenders_stand_by_the_founding_queen_first_then_two_by_an_extra_one():
+    col = make(workers=24)
+    q, = settled(col)
+    ants = nurses(col, 6)
+    while ants:
+        whom = WK._court_for(col)
+        if whom is None:
+            break
+        a = ants.pop()
+        a.whom, a.task = whom, "court"
+        a.timer = 1e9
+    court = [a.whom for a in col.workers if a.task == "court"]
+    assert sorted(court) == [0, 0, q.room, q.room] and WK._court_for(col) is None
+    for a in col.workers:
+        if a.task == "court" and a.whom == q.room:
+            a.x, a.y = q.x, q.y
+            work(col, a, 60)
+            assert a.task == "court" and abs(a.x - q.x) <= C.COURT_DX[1] + 2
+
+
+def test_a_tender_with_food_feeds_the_queen_it_stands_by():
+    col = make(workers=24)
+    q, = settled(col)
+    a, = nurses(col)
+    a.whom, a.task, a.timer, a.crop = q.room, "court", 1e9, 0.05
+    q.reserve, col.queen.reserve = 0.6, 0.2
+    a.x, a.y = q.x, q.y
+    WK.update(a, 0.1, col)
+    assert a.task == "queen" and a.whom == q.room
+
+
+def test_the_nurse_stimulus_hears_every_queen():
+    col = make()
+    q, = settled(col)
+    q.reserve = 0.0
+    assert R.decide(col)["nurse"] == pytest.approx(1.0)
+
+
+def test_without_extra_queens_nothing_changes():
+    cols = [make(), make()]
+    for col in cols:
+        nurses(col, 6)
+        col.queen.reserve, col.queen.task, col.queen.timer, col.food = 0.5, "rest", 1e9, 2.0
+    del cols[1].extra_queens
+    for col in cols:
+        for _ in range(600):
+            for a in col.workers:
+                WK.update(a, 0.5, col)
+    assert cols[0].rng.getstate() == cols[1].rng.getstate()
+    assert cols[0].queen.reserve == cols[1].queen.reserve

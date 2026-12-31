@@ -65,8 +65,10 @@ def decide(colony):
     hungry = sum(1 for b in colony.brood if wants_now(b, winter))
     nurses = sum(1 for a in workers if a.role == "nurse")
     nurse = min(1.0, hungry / (C.NURSE_LARVAE * max(1, nurses)))
-    if n is not None and getattr(n, "opened", False) and q.phase == "colony":
-        nurse = max(nurse, max(0.0, (C.QUEEN_FEED_AT - q.reserve) / C.QUEEN_FEED_AT))
+    if n is not None and getattr(n, "opened", False):
+        for x in [q] + list(getattr(colony, "extra_queens", ())):
+            if x.phase == "colony":
+                nurse = max(nurse, (C.QUEEN_FEED_AT - x.reserve) / C.QUEEN_FEED_AT)
     forage = 0.0
     if n is not None and getattr(n, "opened", False):
         forage = max(C.FORAGE_BASE, 1.0 - colony.food / C.FOOD_MAX)
