@@ -10,3 +10,8 @@ Plan: `docs/plans/phase-16-block-1.md`.
 Checked and fine: CI push runs 52885756481 (3fd75f4, the last code commit) and 52886389737 (52c8cb0, HEAD) passed; the test change in `tests/test_seasons.py` fixes the cause (a load held over in the shared colony). Gait copied from the prototype with the named constants; walked across the whole saved test world both ways it keeps 4 feet planted and comes to rest at every spot tried. `surface_ground`, the `allowed` conditions, the wait, the crossing, the own random stream, the shared `avoid` helper (beetle count unchanged), one event per visit, the director's `alive` test, the stats keys, nothing saved, drawing after the blit list without rebuilding blits, the light-keyed body cache and `--spider` on both the new and the restored colony match the plan. The perf tool restores through the module, so the perf run had the spider on; draw up 0.6 to 0.9 ms, within the 1 ms allowed. The screenshots match demo look A. The wider `--spider` demo is recorded in `docs/owner-review.md`. No attribution in commits, no em dashes in the diff.
 
 Verdict: fix the findings above
+
+### Fixes
+
+1. Fixed, 59129e7. A foot lands on the firm ground nearest its place that the leg can reach (the rim of a mouth), and the step check uses the same place. `GAIT_REACH` 0.85 (was 0.9) and `GAIT_SWING_S` 0.22 (was 0.3): without them a swinging leg still reached 1.37 at 31 px/s. In a script over holes of 8 to 24 px and 20 to 32 px/s the worst is 1.11 times thigh plus shin. Tests with a 24 px hole in `tests/test_gait.py`.
+2. Fixed, this docs commit. Roadmap phase 16 says block 1 is built and the demo note is updated.

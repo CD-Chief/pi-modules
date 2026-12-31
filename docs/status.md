@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-31 (phase 16 block 1 review round 1).
+Updated 2026-12-31 (phase 16 block 1 fix, round 1).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 16 block 1 (the spider's body and gait, harmless for now): review round 1 found one blocking fault (a leg stretches over a wide entrance mouth) and one minor (roadmap), waiting for the fix: `docs/plans/phase-16-block-1-review.md`. Then blocks 2 (hunting, alarm, defence), 3 (big prey), 4 (digging beetle), then winged ants (15).
+Phase 16 block 1 (the spider's body and gait, harmless for now): review round 1's two findings (a leg stretching over a wide mouth, roadmap) are fixed, waiting for round 2: `docs/plans/phase-16-block-1-review.md`. Then blocks 2 (hunting, alarm, defence), 3 (big prey), 4 (digging beetle), then winged ants (15).
 
 Phase 14 fix 1 is reviewed (`docs/plans/phase-14-fix-1-review.md`). Its lifecycle run 52868103477 fails only "levels off" (mean 32.4), the open decision below.
 

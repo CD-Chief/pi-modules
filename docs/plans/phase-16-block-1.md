@@ -109,20 +109,20 @@ Built as planned, 2026-12-31. CI run 52885756481 on 3fd75f4 passes (the first pu
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/fix docs/plans/phase-16-block-1-review.md
+/review-block docs/plans/phase-16-block-1.md
 ```
 
-Or fix and review again in one run, in the terminal:
+Or review (and fix) in one run, in the terminal:
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-16-block-1.md -From fix -OpusEffort medium
+pwsh scripts/run-block.ps1 docs/plans/phase-16-block-1.md -From review -OpusEffort medium
 ```
 
 Detached (no questions):
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-16-block-1.md -From fix -OpusEffort medium -NoQuestions > .run-block/phase-16-block-1.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-16-block-1.md -From review -OpusEffort medium -NoQuestions > .run-block/phase-16-block-1.log 2>&1 &
 ```
