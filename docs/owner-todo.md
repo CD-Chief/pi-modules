@@ -266,3 +266,7 @@ Things the owner does by hand.
 ## Phase 18 block 2: device check (earthworm)
 
 - On a copy of the farm: `cp -a /home/pi/farm-data /tmp/worm && python3 main.py --persist --worm --data-dir /tmp/worm`. Watch: a worm comes up from below at once, breaks in from the side if a wall allows it and draws back; ants explore; after a minute the far part of its tunnel falls in. Judge the look and the pace on the real screen (look A; others in `docs/design/phase-18-block-2.png`). Note any stutter when it arrives.
+
+## Phase 19 block 1: device check (crossing entrances)
+
+- On the farm, after the next update, watch both entrances for a few minutes: wandering ants should climb down one wall, cross and climb up the other; none should stand still in a mouth.

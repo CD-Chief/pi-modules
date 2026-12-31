@@ -111,10 +111,10 @@ Constants (`config.py`):
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-19-block-1.md
+/review-block docs/plans/phase-19-block-1.md
 ```
 
 Or unattended, in the terminal:

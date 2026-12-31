@@ -1,4 +1,6 @@
 import json
+import os
+import sys
 
 import pytest
 
@@ -208,3 +210,16 @@ def test_homecoming_ant_goes_in(monkeypatch):
     a.room = 0
     forager(col, a)
     assert gets_home(col, a) and not WK.above_ground(w, a)
+
+
+def test_tool_runs_on_the_test_save():
+    tools = os.path.join(os.path.dirname(__file__), "..", "tools")
+    sys.path.insert(0, tools)
+    import crossings
+    seasons = C.SEASONS_ON
+    try:
+        r = crossings.run(os.path.join(os.path.dirname(__file__), "data",
+                                       "save-400x240.json.gz"), limit=2.0)
+    finally:
+        C.SEASONS_ON = seasons
+    assert r["sim_s"] == 2.0 and r["workers_before"] > 0 and r["tick_mean_ms"] > 0
