@@ -1,6 +1,6 @@
 # Status
 
-Read first (500 words at most). Detail: decisions.md. Device checks: owner-todo.md.
+Read first. Detail: decisions.md. Device checks: owner-todo.md.
 
 Updated 2026-12-31 (phase 18 block 2 built).
 
@@ -35,8 +35,8 @@ All provisional, in `docs/owner-review.md`:
 - Phase 17 block 1 plan (look A, ants wade, only passing foragers drink).
 - Phase 15 block 4 plan (one laying pace shared by all queens, brood in each queen's room, any number of takeovers, so a colony may never end).
 - Phase 15 block 3 build (no tenders for an extra queen below 12 workers) and plan (two queens back per flight, three at most, a room each).
-- Phase 15 block 2 build (a pile may lie under the food store to fit a queen's cocoon) and plan (brood look A, one winged ant per five workers from 50, no flight without them, leftovers fly later or die in autumn, extra eggs).
-- Phase 15 block 1 build (a chosen male flies 1.5 times as fast) and plan (flight first, colony summer plus daylight, numbers, take-off height, pairing only with strangers).
+- Phase 15 block 2 build and plan.
+- Phase 15 block 1 build and plan.
 - Phase 16 blocks 1 to 4: plan, build, review and fix choices.
 - Phase 14 fix 2 and blocks 1 to 3; phase 13 block 1; phases 12 and 11, all blocks; phase 10 block 7 fix 1.
 
