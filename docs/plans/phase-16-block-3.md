@@ -139,19 +139,19 @@ Provisional (overnight), in `docs/owner-review.md`:
 
 ## Next steps
 
-Review this block:
+Fix the review findings:
 
 ```
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
-/review-block docs/plans/phase-16-block-3.md
+/fix docs/plans/phase-16-block-3-review.md
 ```
 
-Or review and fix it in one run, in the terminal:
+Or fix and re-review in one run, in the terminal:
 
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-16-block-3.md -OpusEffort medium
