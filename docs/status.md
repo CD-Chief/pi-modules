@@ -14,7 +14,7 @@ Live farm: on 3e53cba (2026-12-31, up to phase 18 block 1; world from 2026-12-25
 
 Faster simulation (`docs/plans/faster-simulation.md`): built and reviewed 2026-12-31 on the PC, round 1, no blocking findings, the one minor fixed. Same seeded results; times in `docs/decisions.md`. Nothing new is saved. Not measured on the Pi yet. The long CI runs on the code before and after the block give the same colonies, so its two fails are not from this block (`docs/decisions.md`). Long runs gain only about 1.2 to 1.3 times.
 
-Faster ants (`docs/plans/faster-ants.md`): built 2027-01-01 on the PC, not reviewed yet. Same seeded results on four saves, 1.4 to 2.3 times faster (`docs/decisions.md`). CI push run 53052626701 and soak 53052668121 passed; lifecycle 53052664523 and nests 53052660917 are compared with the runs of 3d17dbc.
+Faster ants (`docs/plans/faster-ants.md`): built 2027-01-01 on the PC, not reviewed yet. Same seeded results on four saves, 1.4 to 2.3 times faster (`docs/decisions.md`). CI push run 53052626701 and soak 53052668121 passed; lifecycle 53052664523 and nests 53052660917 give the same colonies as on 3d17dbc, with the same known fails, 1.7 to 1.9 times faster on runners of the same speed. Next: `/review-block docs/plans/faster-ants.md`.
 
 Phase 18 block 2 (earthworm): review round 2, no blocking findings. Phase 18 is done on `dev`; device check in `docs/owner-todo.md`, the merge of block 2 waits for the owner. CI on 44fcbae: push run 52992009185 and soak 52993144487 passed, lifecycle 52993139535 fails only "levels off" (mean 33.9; 29 minutes).
 
