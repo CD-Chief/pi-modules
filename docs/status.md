@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-31 (phase 14 fix 1 reviewed).
+Updated 2026-12-31 (phase 14 fix 2 planned).
 
 ## Where we are
 
@@ -12,7 +12,9 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 14 fix 1 is reviewed: round 1, no blocking findings (`docs/plans/phase-14-fix-1-review.md`, four minors). CI push run green; lifecycle run 52868103477 fails only "levels off" (mean 32.4 workers), the open owner decision below. Next: plan fix 2 (entrances), then threats (16), winged ants (15); see `docs/roadmap.md`.
+Phase 14 fix 1 is reviewed: round 1, no blocking findings (`docs/plans/phase-14-fix-1-review.md`, four minors). CI push run green; lifecycle run 52868103477 fails only "levels off" (mean 32.4 workers), the open owner decision below.
+
+Phase 14 fix 2 (entrances that open, old dead-end climbs packed, crumbled mouths) is planned: `docs/plans/phase-14-fix-2.md`, 5 steps. Next: build it, then threats (16), winged ants (15); see `docs/roadmap.md`.
 
 Fix 1 live-save run: at most 2 ants on one cell, no extra dead larvae, `larva_hunger` 0, winter perf below block 3. Screenshots `.screenshots/phase-14-fix-1/`. Fewer nurses stand heads-down at the brood than in the prototype (review minor 1); `shares` has no before number. The live-save and perf runs predate the CI fix to how places are laid out.
 
@@ -25,6 +27,7 @@ Phase 14 blocks 1 to 3 are reviewed (block 1: one minor, a digger may carry one 
 
 All provisional (overnight or owner away), each in `docs/owner-review.md`:
 
+- Phase 14 fix 2 plan (mouth look B, loose edge cells, retry time, where early soil goes).
 - Phase 14 blocks 1 to 3 plans (seasons, season look, snow and leaves) and the block 1 review ("levels off" fails with seasons; constants unchanged).
 - Phase 13 block 1 (follow camera), phase 12 blocks 1 to 3 (poses, creature moves).
 - Phase 11 blocks 1 to 9 and phase 10 block 7 fix 1.

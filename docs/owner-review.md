@@ -1036,3 +1036,14 @@ Commits:
 - 40f9121 Plan phase 14 block 1: season clock and winter behaviour
 
 Logs: `.run-block/logs/overnight-20261226-2010` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
+
+## Plan phase 14 fix 2, docs/plans/phase-14-fix-2.md, 2026-12-31
+
+Demo: `docs/design/phase-14-fix-2.png` (three entrances per option, side by side).
+
+1. **Look of the mouth.** Options: A, today's clean slot; B, a crumbled mouth 6 to 12 cells wide, one side steep and one shallow, one lip higher; C, a wide crater, 15 to 20 cells. Chose B: clearly uneven, but still an ant's hole and not a pit. Depends: `modules/antfarm/mouths.py`, the `MOUTH_*` constants in `config.py`. Change later: constants, small; entrances already dug keep their shape.
+2. **Why the live nest never opened an entrance.** Open cells at a room's edge that belong to no room stopped nearly every climb. Options: count them as part of their room, or only draw more climbs. Chose the first: on a copy of your farm a plan then succeeds 72 percent of the time, against 0 now. Depends: `modules/antfarm/rooms.py`. Change later: small.
+3. **When a failed plan is tried again.** Options: every 30 s, every 10 minutes, or only when the nest changes. Chose 10 sim minutes: cheap, and soon enough. Depends: `EXIT_RETRY_S`. Change later: one constant.
+4. **Where the soil goes before the breakthrough.** Options: beside the spot where the hole will come (today), or on the founding mound. Chose the founding mound, so the first pellets round the new hole appear when it opens, as you described. Depends: `modules/antfarm/workers.py`. Change later: one line.
+
+No source was found for how *Lasius niger* opens extra entrances (three searches in all); digging up from inside stays an assumption.
