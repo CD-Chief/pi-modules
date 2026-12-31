@@ -3,6 +3,7 @@ import random
 
 from . import aphids as AP
 from . import brood as B
+from . import burrow as BR
 from . import config as C
 from . import creatures as CR
 from . import food as FD
@@ -418,6 +419,14 @@ def _start_dig(a, col):
         a.target = c
         a.task = "go"
         return
+    b = col.nest.burrow()
+    if b is not None and b["fill"]:
+        c = col.fill_target()
+        if c is not None:
+            a.target = c
+            a.task = "pack"
+            a.timer = -1.0
+            return
     fs = faces(col.world, col.nest, C.DIG_FACES, col.grow_cache, col.rng)
     if not fs:
         c = col.fill_target()
@@ -479,10 +488,10 @@ def _run_pack(a, dt, col):
     if a.timer > 0:
         return
     if col.fill_target() == (x, y):
-        world.set_cell(x, y, W.SPOIL, world.fill_shade(x, y))
-        col.lift()
-        col.fill_wait = C.BACKFILL_GAP_S
-        col.version += 1
+        b = col.nest.burrow()
+        ours = b is not None and (x, y) in b["cells"]
+        BR.pack(col, x, y)
+        col.fill_wait = C.BURROW_GAP_S if ours else C.BACKFILL_GAP_S
     done(a, col)
 
 

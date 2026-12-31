@@ -769,3 +769,13 @@ SEASON_START_D = 82.0       # day of the year at colony time 0: the first day of
 LAY_STOP_D = 30.0           # laying stops and larvae are held this long before winter
 WINTER_PACE = 0.1           # hunger, ageing and brood run at this share in winter
 WINTER_REST = 6.0           # rests are this many times longer in winter
+
+# The beetle's burrow (phase 16 block 4)
+BURROW_R = 3                        # cells: radius of the disc it digs
+BURROW_LEN = (12, 80)               # cells from the surface to the break-in
+BURROW_NEAR = (12, 110)             # columns from the entrance where it may start
+BURROW_ANGLE = (35, 70)             # degrees below the ground
+BURROW_HEAP = 14                    # cells that come out as grains
+BURROW_GAP_S = 6.0                  # sim s between two packed cells
+BURROW_STIM = 0.6                   # dig stimulus while a cell is offered
+BURROW_OPEN_S = 3600.0              # sim s after which it closes by itself

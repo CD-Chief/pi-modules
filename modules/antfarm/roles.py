@@ -55,6 +55,8 @@ def decide(colony):
         elif share > 0:
             if any(age_days(a) >= C.OPEN_AGE_D for a in workers):
                 dig = share
+        elif n.burrow() is not None and colony.fill_target() is not None:
+            dig = max(C.BURROW_STIM, C.DIG_ROOM_STIM if has_work(colony.world, n) else 0.0)
         elif has_work(colony.world, n):
             dig = C.DIG_ROOM_STIM
         elif n.spurs and colony.fill_target() is not None:

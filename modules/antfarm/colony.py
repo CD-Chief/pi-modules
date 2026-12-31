@@ -7,6 +7,7 @@ from . import aphids as AP
 from . import creatures as CR
 from . import spider as SP
 from . import bigprey as BP
+from . import burrow as BR
 from . import brood as B
 from . import config as C
 from . import food as FD
@@ -941,7 +942,7 @@ class Colony:
         idle = []
         filling = False
         for sp in n.spurs:
-            if not sp["done"]:
+            if not sp["done"] or sp.get("beetle"):
                 continue
             if sp.get("fill"):
                 filling = True
@@ -957,34 +958,41 @@ class Colony:
     def fill_target(self):
         """The next spur cell to pack, or None. Walks the filling spur from its tip inward;
         skips protected cells, cells with an item, and any cell with an ant on it or past it.
-        A spur with no open unprotected cell left is removed (and counted)."""
+        A spur with no open unprotected cell left is removed (and counted). The beetle's
+        burrow comes first; its cells are only what was dug, so none is protected."""
         n = self.nest
         if n is None or self.fill_wait > 0.0 or SE.indoors(self) or self.rain_plug:
             return None
-        sp = next((s for s in n.spurs if s.get("fill") and s["done"]), None)
+        sp = n.burrow()
+        if sp is None or not sp["fill"]:
+            sp = next((s for s in n.spurs
+                       if s.get("fill") and s["done"] and not s.get("beetle")), None)
         if sp is None:
             return None
         w = self.world
-        prot = set(n.chamber)
-        prot.update(n.shaft)
-        prot.update(n.plug)
-        for r in n.rooms:
-            prot.update(r["cells"])
-        for e in n.exits:
-            prot.update(e["cells"])
-        for o in n.spurs:
-            if o is not sp:
-                prot.update(o["cells"])
+        burrow = sp.get("beetle", False)
+        prot = set()
+        if not burrow:
+            prot.update(n.chamber)
+            prot.update(n.shaft)
+            prot.update(n.plug)
+            for r in n.rooms:
+                prot.update(r["cells"])
+            for e in n.exits:
+                prot.update(e["cells"])
+            for o in n.spurs:
+                if o is not sp:
+                    prot.update(o["cells"])
         busy = {(a.x, a.y) for a in [self.queen] + self.workers}
         items = {(it["x"], it["y"]) for it in self.items}
         guard = False
         found = None
         left = False
-        for c in reversed(sp["cells"]):
+        for c in (sp["cells"] if burrow else reversed(sp["cells"])):
             c = tuple(c)
             if not w.is_open(*c):
                 continue
-            if n.in_keep(c[0]) or c in prot:
+            if not burrow and (n.in_keep(c[0]) or c in prot):
                 continue
             left = True
             if c in busy:
@@ -1020,7 +1028,8 @@ class Colony:
         room needed now."""
         n = self.nest
         if n is None or not n.opened or n.work \
-                or sum(1 for sp in n.spurs if not sp.get("climb")) >= C.SPUR_MAX \
+                or sum(1 for sp in n.spurs
+                       if not sp.get("climb") and not sp.get("beetle")) >= C.SPUR_MAX \
                 or self.spur_digging() is not None or self.exit_digging() is not None \
                 or RM.growing(n) is not None or any(not r["done"] for r in n.rooms):
             return False
@@ -1045,7 +1054,7 @@ class Colony:
         n = self.nest
         at = self.traits["exit_at"]
         if n is None or not n.opened or self.exit_wait > 0.0 or self.exit_digging() is not None \
-                or self.spur_digging() is not None:
+                or self.spur_digging() is not None or n.burrow() is not None:
             return False
         tried = self.climbs_tried()
         if tried >= min(len(at), C.EXIT_MAX):
@@ -1489,6 +1498,7 @@ class Colony:
         SP.step(self, dt)
         BP.step(self, dt)
         AL.step(self, dt)
+        BR.step(self, dt)
         if self.fill_wait > 0.0:
             self.fill_wait = max(0.0, self.fill_wait - dt)
         if self.room_check(dt):
@@ -1637,7 +1647,7 @@ class Colony:
                 "exits": len(n.open_exits()), "exit_fails": self.exit_fails,
                 "climb_ends": sum(1 for sp in n.spurs if sp["done"] and sp.get("climb")),
                 "mouth_n": self.mouth_n(),
-                "spurs": sum(1 for sp in n.spurs if sp["done"]),
+                "spurs": sum(1 for sp in n.spurs if sp["done"] and not sp.get("beetle")),
                 "backfills": self.backfills,
                 "keen_dig": round(self.dug_keen / self.dug_by, 3) if self.dug_by else 0.0}
 
