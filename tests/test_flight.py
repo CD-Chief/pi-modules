@@ -99,9 +99,9 @@ def test_round_trip_and_old_save():
 def test_the_way_out_to_the_ground():
     col = make()
     state_before = col.rng.getstate()
-    assert run(col, 200, until=lambda: any(f.state == "go" and f.x == f.side_x
-                                           for f in col.flyers))
-    f = next(f for f in col.flyers if f.state == "go" and f.x == f.side_x)
+    assert run(col, 200, until=lambda: any(f.state in ("climb", "beat") for f in col.flyers))
+    f = next(f for f in col.flyers if f.state in ("climb", "beat"))
+    assert f.x == f.side_x
     assert f.y == int(col.world.surface[f.x]) - 1 and f not in col.workers
     assert f.kind in ("gyne", "male")
     assert col.rng.getstate() == state_before
@@ -139,3 +139,84 @@ def test_lost_in_the_nest(monkeypatch):
     col = make()
     FL.step(col, 0.1)
     assert col.flyers == []
+
+
+def fly(col, dt, limit=C.FLIGHT_MAX_S + 180):
+    """Run a whole flight. (pairs formed, sim s taken)."""
+    t = 0.0
+    FL.step(col, dt)
+    while col.flight is not None:
+        FL.step(col, dt)
+        t += dt
+        assert t <= limit, "it never ends"
+        for f in col.flyers:
+            assert f.mate is None or f.mate in col.flyers or f.state == "leave"
+    return col.mated, t
+
+
+@pytest.mark.parametrize("dt", [0.1, 0.5])
+def test_a_whole_flight(dt):
+    col = make()
+    before = col.rng.getstate()
+    mated, _ = fly(col, dt)
+    assert mated >= 1 and col.flyers == [] and col.flights == 1
+    assert col.rng.getstate() == before
+
+
+def test_the_camera_hears_of_the_swarm_and_a_pair():
+    col = make()
+    seen = []
+    col.events.emit = lambda kind, *a: seen.append(kind)
+    fly(col, 0.5)
+    assert "swarm" in seen and "pair" in seen
+
+
+def test_one_queen_and_no_guests(monkeypatch):
+    monkeypatch.setattr(C, "FLIGHT_QUEENS", (1, 1))
+    monkeypatch.setattr(C, "FLIGHT_GUESTS", (0, 0))
+    col = make()
+    mated, _ = fly(col, 0.5)
+    assert mated == 0 and col.flyers == []
+
+
+def test_our_males_never_pair_with_our_queens(monkeypatch):
+    monkeypatch.setattr(C, "FLIGHT_GUESTS", (0, 0))
+    col = make()
+    mated, _ = fly(col, 0.5)
+    assert mated == 0
+
+
+@pytest.mark.parametrize("state_name", ["out", "go", "climb", "beat", "air", "mate"])
+def test_rain_at_each_state(state_name):
+    col = make()
+    assert run(col, 900, until=lambda: any(f.state == state_name for f in col.flyers))
+    col.wx["rain"] = 0.5
+    FL.step(col, 0.1)
+    assert col.flight.queue == [] and col.flight.guests == 0
+    assert not any(f.state in ("air", "mate") for f in col.flyers)
+    n = len(col.flyers)
+    assert run(col, 600, until=lambda: col.flight is None)
+    assert col.flyers == [] and n >= 0
+
+
+def test_a_partner_taken_away_mid_pair():
+    col = make()
+    assert run(col, 900, until=lambda: any(f.state == "mate" for f in col.flyers))
+    q = next(f for f in col.flyers if f.state == "mate" and f.sex == "queen")
+    m = q.mate
+    col.flyers.remove(m)
+    FL.step(col, 0.1)
+    assert all(f.mate is None or f.mate in col.flyers for f in col.flyers)
+    assert q.mate is not m and q.state == "air" and col.mated == 0
+
+
+def test_nobody_stays_outside_the_frame():
+    col = make()
+    out = {}
+    FL.step(col, 0.5)
+    while col.flight is not None:
+        FL.step(col, 0.5)
+        for f in col.flyers:
+            if f.state in ("air", "mate", "leave") and not 0 <= f.fx < FL.FRAME_W:
+                out[f] = out.get(f, 0.0) + 0.5
+    assert out and max(out.values()) <= 3.0

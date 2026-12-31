@@ -4,6 +4,7 @@ winged queens and males walk out, take off, meet males from elsewhere in the air
 The winged ants are not raised from brood: nothing here touches the colony's food, brood or
 numbers. No pygame. Only `flight_year` is saved, and every draw comes from col.flight_rng,
 never col.rng. Cells are x, y; fx, fy are frame px of a flyer's feet."""
+import math
 import random
 
 from . import aphids as AP
@@ -14,6 +15,10 @@ from .ants import Ant
 from .nav import arrived
 
 ON_FOOT = ("out", "go")
+FRAME_W = C.GRID_W * C.SCALE
+CHASE = 1.5             # a chosen male flies this much faster, so that he reaches her
+MEET_PX = 8.0
+STEM_GAP_PX = 30.0      # a queen waits at the foot while another is this low on her stem
 
 
 class Flyer(Ant):
@@ -193,6 +198,192 @@ def _walk_to_target(col, f, dt):
     return moved
 
 
+def _foot(col, f):
+    """Frame px of the feet of a flyer standing on the ground."""
+    return 2.0 * f.x + 1, 2.0 * int(col.world.surface[f.x])
+
+
+def _stem_point(col, f):
+    """Frame px of a climber at its height up its stem."""
+    st = col.stems[f.perch]
+    px, py = AP.point(st, f.climb)
+    return 2 * st["x"] + st["bx"] + px, 2 * int(col.world.surface[st["x"]]) + 1 + py
+
+
+def _first_up(col):
+    """The first queen at her take-off: the males from elsewhere start coming."""
+    fl = col.flight
+    if fl.guest_t is None:
+        fl.guest_t = 0.0
+        col.events.emit("swarm", fl.x, max(0, int(col.world.surface[fl.x]) - C.FLIGHT_SWARM_UP))
+
+
+def _beat(col, f):
+    f.state, f.air_t = "beat", 0.0
+    f.wait = col.flight_rng.uniform(*C.FLIGHT_BEAT_S)
+    f.frame = 0
+    if f.sex == "queen":
+        _first_up(col)
+
+
+def _arrived_at_target(col, f):
+    """At the column it takes off from. True when its state changed. A queen waits while
+    another is still low on her stem."""
+    if f.sex == "male" or f.perch < 0:
+        f.perch = -1
+        _beat(col, f)
+        return True
+    if any(o is not f and o.perch == f.perch and o.state in ("climb", "beat")
+           and o.climb < STEM_GAP_PX for o in col.flyers):
+        return False
+    st = col.stems[f.perch]
+    f.state, f.air_t, f.climb = "climb", 0.0, 0.0
+    f.climb_to = min(col.flight_rng.uniform(*C.FLIGHT_PERCH), 0.8 * st["len"])
+    _first_up(col)
+    return True
+
+
+def _climb(col, f, dt):
+    f.climb = min(f.climb_to, f.climb + C.CLIMB_SPEED * dt)
+    f.frame = int(f.climb // 3) % 2
+    if f.climb >= f.climb_to:
+        _beat(col, f)
+
+
+def _box_point(col):
+    fl, rng = col.flight, col.flight_rng
+    across, up = C.FLIGHT_BOX
+    x = 2 * fl.x + 1 + rng.uniform(-across, across)
+    y = 2 * int(col.world.surface[fl.x]) - rng.uniform(*up)
+    return min(max(x, 0.0), FRAME_W - 1.0), max(y, 0.0)
+
+
+def _in_box(col, f):
+    across, _ = C.FLIGHT_BOX
+    return abs(f.fx - (2 * col.flight.x + 1)) <= across and 0 <= f.fx < FRAME_W
+
+
+def _cell(f):
+    f.x = max(0, min(C.GRID_W - 1, int(f.fx // C.SCALE)))
+    f.y = max(0, min(C.GRID_H - 1, int(f.fy // C.SCALE)))
+
+
+def _take_off(col, f):
+    """Into the air from where it stands or climbs; at once on the way out when called off."""
+    f.fx, f.fy = _stem_point(col, f) if f.perch >= 0 and f.climb > 0 else _foot(col, f)
+    f.perch, f.climb, f.climb_to = -1, 0.0, 0.0
+    f.state, f.air_t = "air", 0.0
+    f.speed = col.flight_rng.uniform(*C.FLIGHT_SPEED)
+    f.wait = col.flight_rng.uniform(*(C.FLIGHT_COURT_S if f.sex == "queen"
+                                      else C.FLIGHT_MALE_S))
+    f.goal = _box_point(col)
+    _cell(f)
+    if col.flight.over:
+        _leave(col, f)
+
+
+def _leave(col, f):
+    """Past the nearer side edge and above the box."""
+    f.state, f.mate = "leave", None
+    x = -40.0 if f.fx < FRAME_W / 2 else FRAME_W + 40.0
+    y = 2 * int(col.world.surface[col.flight.x]) - C.FLIGHT_BOX[1][1] - 60
+    f.goal = (x, max(0.0, y))
+
+
+def _guest(col):
+    """A male from elsewhere flies in from one edge, the two edges in turn."""
+    fl, rng = col.flight, col.flight_rng
+    fl.guest_side = -fl.guest_side
+    f = Flyer("male", fl.x, 0, rng, own=False)
+    f.fx = -20.0 if fl.guest_side < 0 else FRAME_W + 20.0
+    f.fy = max(0.0, 2 * int(col.world.surface[fl.x]) - rng.uniform(*C.FLIGHT_BOX[1]))
+    f.state = "air"
+    f.speed = rng.uniform(*C.FLIGHT_SPEED)
+    f.wait = rng.uniform(*C.FLIGHT_MALE_S)
+    f.goal = _box_point(col)
+    _face(f, -fl.guest_side)
+    _cell(f)
+    col.flyers.append(f)
+
+
+def _move(f, dt, speed):
+    """Towards the goal. The distance left after the move."""
+    dx, dy = f.goal[0] - f.fx, f.goal[1] - f.fy
+    d = math.hypot(dx, dy)
+    step_px = speed * dt
+    if d <= step_px:
+        f.fx, f.fy = f.goal
+        d = 0.0
+    else:
+        f.fx += dx / d * step_px
+        f.fy += dy / d * step_px
+        d -= step_px
+    if abs(dx) > 1.0:
+        _face(f, dx)
+    _cell(f)
+    return d
+
+
+def _pair(col, q):
+    """A courting queen takes the nearest free male from elsewhere inside the box."""
+    free = [m for m in col.flyers
+            if not m.own and m.state == "air" and m.mate is None and _in_box(col, m)]
+    if free:
+        m = min(free, key=lambda m: math.hypot(m.fx - q.fx, m.fy - q.fy))
+        q.mate, m.mate = m, q
+
+
+def _fly(col, f, dt):
+    """In the air (air or mate). A mating male only rides along."""
+    f.air_t += dt
+    if f.state == "mate":
+        q = f if f.sex == "queen" else None
+        if q is None:
+            return
+        m = q.mate
+        if _move(q, dt, q.speed / 2) <= 10:
+            q.goal = _box_point(col)
+        m.fx = q.fx + (5 if q.dir == 0 else -5)
+        m.fy = q.fy - 7
+        m.dir = q.dir
+        _cell(m)
+        q.wait -= dt
+        if q.wait <= 0:
+            col.mated += 1
+            _leave(col, q)
+            _leave(col, m)
+        return
+    if f.sex == "male" and f.mate is not None:      # chosen: after her
+        q = f.mate
+        f.goal = (q.fx, q.fy)
+        _move(f, dt, f.speed * CHASE)
+        if math.hypot(q.fx - f.fx, q.fy - f.fy) <= MEET_PX:
+            f.state = q.state = "mate"
+            q.wait = col.flight_rng.uniform(*C.FLIGHT_MATE_S)
+            col.events.emit("pair", q.x, q.y, q)
+        return
+    if _move(f, dt, f.speed) <= 10:
+        f.goal = _box_point(col)
+    if f.sex == "queen":
+        if f.mate is None and f.air_t >= f.wait:
+            _pair(col, f)
+        if f.mate is None and f.air_t >= C.FLIGHT_QUEEN_S:
+            _leave(col, f)
+    elif f.air_t >= f.wait:
+        _leave(col, f)
+
+
+def _call_off(col):
+    """Rain, winter or the time limit: nobody new, pairs part, everyone leaves."""
+    fl = col.flight
+    fl.over = True
+    fl.queue = []
+    fl.guests = 0
+    for f in col.flyers:
+        if f.state in ("air", "mate"):
+            _leave(col, f)
+
+
 def in_mouth(col, f):
     """On foot over a shaft column."""
     n = col.nest
@@ -212,25 +403,66 @@ def step(col, dt):
     fl = col.flight
     changed = False
     fl.t += dt
+    if not fl.over and (col.wx["rain"] > 0 or SE.indoors(col) or fl.t >= C.FLIGHT_MAX_S):
+        _call_off(col)
     if fl.queue:
         fl.next_t -= dt
         if fl.next_t <= 0:
             fl.next_t = col.flight_rng.uniform(*C.FLIGHT_OUT_S)
             if _come_out(col, fl):
                 changed = True
+    queens = "queen" in fl.queue or any(f.sex == "queen" and f.state != "leave"
+                                        for f in col.flyers)
+    if not queens:
+        fl.guests = 0
+    if fl.guests and fl.guest_t is not None:
+        fl.guest_t -= dt
+        if fl.guest_t <= 0:
+            fl.guest_t = col.flight_rng.uniform(*C.FLIGHT_GUEST_S)
+            fl.guests -= 1
+            _guest(col)
     gone = []
     for f in col.flyers:
+        if f.mate is not None and f.mate not in col.flyers:     # its partner is gone
+            f.mate = None
+            if f.state == "mate":
+                f.state = "air"
+        if not queens and f.sex == "male" and f.state == "air":
+            _leave(col, f)
         if f.state == "out":
             if _walk_out(col, f, dt):
                 changed = True
             if f.state == "out" and f.air_t >= C.FLIGHT_LOST_S:
                 gone.append(f)
+                changed = True
         elif f.state == "go":
+            if fl.over:
+                _take_off(col, f)
+                changed = True
+                continue
             if _walk_to_target(col, f, dt):
                 changed = True
+            if f.x == f.side_x and _arrived_at_target(col, f):
+                changed = True
+        elif f.state in ("climb", "beat"):
+            changed = True
+            f.air_t += dt
+            if fl.over:
+                _take_off(col, f)
+            elif f.state == "climb":
+                _climb(col, f, dt)
+            else:
+                f.wait -= dt
+                if f.wait <= 0:
+                    _take_off(col, f)
+        elif f.state == "leave":
+            _move(f, dt, f.speed)
+            if not -20 <= f.fx <= FRAME_W + 20 or (f.fx, f.fy) == f.goal:
+                gone.append(f)
+        else:
+            _fly(col, f, dt)
     for f in gone:
         col.flyers.remove(f)
-        changed = True
     if not fl.queue and not fl.guests and not col.flyers:
         _end(col)
     return changed

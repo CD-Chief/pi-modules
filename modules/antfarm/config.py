@@ -427,10 +427,13 @@ CAM_EVENTS = {
     "felled": (7.0, 60.0, 3),     # it is dead
     "beetle": (9.0, 90.0, 3),     # phase 16 block 4: it starts to dig
     "breakin": (12.0, 60.0, 3),   # it reaches the room
+    "swarm": (11.0, 180.0, 2),    # phase 15 block 1: the flight day
+    "pair": (10.0, 60.0, 3),
 }
 CAM_EVENTS_MAX = 24
 CAM_MERGE_CELLS = 24     # same kind this close in cells, on both axes, is one event
-CAM_PREEMPT = ("end", "arrive", "drop", "storm", "hatch", "raid", "breakin")   # cut in without waiting for the hold
+CAM_PREEMPT = ("end", "arrive", "drop", "storm", "hatch", "raid", "breakin",
+               "swarm")   # cut in without waiting for the hold
 
 # The auto director (sim s unless noted)
 CAM_HOLD_S = 20.0        # a shot lasts at least this
@@ -824,3 +827,14 @@ FLIGHT_DEMO_GAP_S = 10.0        # --flight: from one flight to the next
 FLIGHT_STEMS = 3
 FLIGHT_STEM_MIN = 100           # px long a stem must be
 FLIGHT_NEAR = 75                # columns from the entrance a stem may stand
+FLIGHT_PERCH = (50.0, 110.0)    # px up a blade a queen takes off from
+FLIGHT_BEAT_S = (3.0, 6.0)      # beating her wings before take-off
+FLIGHT_SPEED = (24.0, 34.0)     # px a sim s
+FLIGHT_BOX = (160, (60, 210))   # px to each side of the entrance, px up from the surface
+FLIGHT_SWARM_UP = 60            # rows above the surface the camera looks at the swarm
+FLIGHT_GUEST_S = (2.0, 5.0)
+FLIGHT_COURT_S = (15.0, 40.0)
+FLIGHT_MATE_S = (8.0, 14.0)
+FLIGHT_QUEEN_S = 150.0          # in the air without a mate: she leaves
+FLIGHT_MALE_S = (90.0, 180.0)
+FLIGHT_MAX_S = 900.0
