@@ -329,10 +329,21 @@ Next after phase 18. Three blocks, on the live farm too. Evidence from a copy of
   - Wanted: each piece an ant carries in is put down in the food room as that piece (a seed, a caterpillar or insect bit), rests on the ragged floor and on other pieces, and is saved with its kind, place and what is left of it. Ants eat from real pieces, which shrink and go; the store is the sum of the pieces. The save's stored number becomes pieces on load.
   - Proposed by Claude: the limit is the space in the food room, not `FOOD_MAX`; when it fills up the ants dig a second food room. The live pantry (about 84 cells) is too small for 150 pieces.
   - Honeydew (owner, 2026-12-31: in living ants, not drops): it is liquid and carried in the crop, so a few ants stay in the food room as living stores, with big golden swollen bellies. Foragers fill them mouth to mouth, hungry ants and nurses drink from them, and the belly grows and shrinks with what is inside. To settle in the plan: how many ants and how much each holds, who takes over when one dies of age (its honeydew must not vanish unseen), and where they go in a flood or a beetle raid.
-- Block 3, breaking food down (owner: ants can break food into smaller pieces so it fits). Small finds are carried in whole, by several ants when heavy. What does not fit the entrance or the tunnel is cut up where it lies; what fits is cut up in the food room. Every cut shows on the piece, and the pieces add up to the find. Husks go to the refuse as now.
+- Block 3, breaking food down (owner: ants can break food into smaller pieces so it fits). Small finds are carried in whole, by several ants when heavy. Teamwork is visible (owner, 2026-12-31): the ants round a heavy find tug at it, now and then in different directions, before it moves. What does not fit the entrance or the tunnel is cut up where it lies; what fits is cut up in the food room. Every cut shows on the piece, and the pieces add up to the find. Husks go to the refuse as now.
 - Blocks 2 and 3 change the food balance (more of what is found counts): lifecycle on CI and a live-save check. Watch tick time and save size with a few hundred pieces. A design sheet with looks first.
 
 Done when: ants cross both entrances of the live farm; a find can be followed from the ground to the food room and seen there until it is eaten; big finds are seen being cut up; the pile grows and shrinks with the seasons.
+
+## Phase 20: More wild behaviour (owner, 2026-12-31; details proposed by Claude)
+
+After phase 19. The owner picked these from a list; thieves (robber ants, a rove beetle) and a pecking bird were turned down. Teamwork carrying is in phase 19 block 3.
+
+- Block 1, guards: a few ants stand watch at each open entrance and check arriving ants with their antennae. They are the first to meet a spider or beetle and to raise the alarm. Few in a small colony, none in winter or in a shelter. They must not block the crossing from phase 19 block 1.
+- Block 2, aphid herding: today foragers milk aphids and an ant chases a ladybird off a stem. New: some ants stay with a cluster and guard it, ladybirds eat aphids when nobody does, and ants carry aphids to a fresh stem.
+- Block 3, sunbathing brood: built in phase 10 block 2, but it needs 20 C outside (`WARM_C`) from the live weather; the highest in the farm's kept stats (the last days of December) is 10.5 C, so it never shows in the cold months. New: warmth follows the farm's own season and time of day as well, so cocoons go up on sunny days and back down at night.
+- Block 4, graveyard: bodies go to the midden with the other refuse today. New: they get a pile of their own, away from the food room and the entrances.
+
+Done when: each can be seen on the live farm without a check flag; lifecycle and soak pass.
 
 ## Zoom out to 0.5 (owner, 2026-12-09: last on the road)
 
