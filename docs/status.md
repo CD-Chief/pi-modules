@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-31 (phase 16 block 2 reviewed).
+Updated 2026-12-31 (phase 16 block 3 planned).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 16 block 2 (hunting, alarm, defence, bodies, drawing) is reviewed: no blocking findings; one minor, in the `--spider` demo (`docs/plans/phase-16-block-2-review.md`). Full lifecycle run 52895033444 fails only "levels off" (mean 32.2). The build's run 52892543573 lost its first colony early (weather from the real clock; see `docs/owner-review.md`). Next: plan block 3 (big prey), then 4 (digging beetle), then winged ants (15).
+Phase 16 block 2 (hunting, alarm, defence, bodies, drawing) is reviewed: no blocking findings; one minor, in the `--spider` demo (`docs/plans/phase-16-block-2-review.md`). Full lifecycle run 52895033444 fails only "levels off" (mean 32.2). Next: build block 3 (big prey: caterpillar, grub, worm), planned in `docs/plans/phase-16-block-3.md`; then 4 (digging beetle), then winged ants (15).
 
 Phase 14 fixes 1 and 2 and blocks 1 to 3 are reviewed (review files in `docs/plans/`). Known CI fails, both owner decisions: the lifecycle "levels off" rule (mean 32.4, run 52868103477) and nests world 2 under 60 workers (run 52875746210, also before the block). Merge waits for the owner.
 
@@ -23,7 +23,8 @@ Phase 14 fixes 1 and 2 and blocks 1 to 3 are reviewed (review files in `docs/pla
 
 All provisional (overnight or owner away), each in `docs/owner-review.md`:
 
-- Phase 16 block 2 plan (alarm look A, 2 dead a visit at most, no larger workers, the spider escapes, brood moves in block 4), build (a given up stalk leaves that ant alone; legs exchange footholds on a turn) and review (a second lifecycle run judged after the first failed).
+- Phase 16 block 3 plan (three animals, taking apart A, every 1.5 to 3 hours, no ants killed, the spider still escapes).
+- Phase 16 block 2 plan (alarm look A, 2 dead a visit at most, no larger workers, the spider escapes, brood moves in block 4), build and review.
 - Phase 16 block 1 plan (which spider, harmless visitor first, from 40 workers) and build (the `--spider` demo ignores weather and season).
 - Phase 14 fix 2 plan (mouth look B, loose edge cells, retry time, where early soil goes) and review (pack old climbs without the idle wait? the nests job's 60 workers with seasons).
 - Phase 14 blocks 1 to 3 plans (seasons, season look, snow and leaves) and the block 1 review ("levels off" fails with seasons; constants unchanged).

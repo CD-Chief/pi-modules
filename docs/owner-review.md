@@ -1103,3 +1103,13 @@ Good to know: in one lab test wolf spiders almost never attacked *Lasius niger*,
 ## Phase 16 block 2 review (docs/plans/phase-16-block-2.md), 2026-12-31
 
 1. **The build's lifecycle run failed, and not on "levels off".** The plan allows only that failure. Run 52892543573 lost its first colony early and failed with "no rows with m_colony_n 1". Options: hold the block, or judge another run. Chose: judge a second full run (52895033444), which fails only "levels off" (mean 32.2, 3 raids, 4 spider deaths). Two shorter runs with and without the block match (no spider under 40 workers), so the early loss is not from this block. Depends: nothing in the code. Change later: none. Good to know: the lifecycle job takes its weather from the real clock, so two runs can differ widely, and its stats rotation can drop the first colony. If you want repeatable runs, that is a small fix (a fixed `--weather` or a seeded day in the workflow).
+
+## Plan phase 16 block 3, docs/plans/phase-16-block-3.md, 2026-12-31
+
+Demo: `docs/design/phase-16-block-3.gif` (the three animals crawling, swarmed and carried off, and two ways of taking one apart; still `phase-16-block-3-still.png`).
+
+1. **Which animals.** Options: a green caterpillar, a white beetle grub, an earthworm, or only one of them. Chose all three: they share one way of drawing, a chain of segments that follows the ground, so each costs little. The worm comes only within an hour of rain. Depends: `BIG_PREY` in `config.py`, `bigprey_look.py`. Change later: a weight of 0 takes one out.
+2. **How it is taken apart.** Options: A, it gets shorter piece by piece from the head end; B, the whole body shrinks. Chose A: you can see that pieces are missing. Depends: `bigprey_look.py`, `FD.span` in `food.py`. Change later: small, B is in the demo script.
+3. **How often, and from what size.** Options: as rare as the spider, or more often. Chose one every 1.5 to 3 hours from 25 workers, none in winter. The farm already brings in about four times what it eats, so the extra food (about 2 percent) hardly matters. Depends: `BIG_GAP_S`, `BIG_MIN_WORKERS`. Change later: constants.
+4. **Does it kill ants?** Options: a few losses, or it only throws them off. Chose throwing off: the spider already costs up to 2 ants a visit. Depends: `bigprey.py`. Change later: small.
+5. **Can the ants kill the spider now?** Block 2 left this open for this block. Options: yes, as a big meal, or it still escapes. Chose escape: a dead spider needs its own body and pieces, and it would end the raids' tension. Depends: nothing. Change later: medium, the dead body can use this block's food items.
