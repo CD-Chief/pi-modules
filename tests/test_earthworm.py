@@ -1,9 +1,12 @@
 """The earthworm in the soil (phase 18 block 2)."""
 import json
+import os
 import random
+import sys
 
 import pytest
 
+import main
 from modules.antfarm import captions
 from modules.antfarm import config as C
 from modules.antfarm import earthworm as EW
@@ -14,7 +17,7 @@ from modules.antfarm.nav import bfs
 
 from test_flood import DEEP, UPPER, scene
 
-N4 = EW.N4
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def nest():
@@ -286,3 +289,21 @@ def test_captions():
     HO.step(col, 0.1)
     a = next(a for a in col.workers if a.task == "explore")
     assert captions.caption(a, col)[1] == "exploring a worm's tunnel"
+
+
+def test_the_stats_leave_the_worm_out_of_the_hollows():
+    col = nest()
+    open_tunnel(col)
+    st = col.stats()
+    assert (st["worm_tunnels"], st["worm_open"], st["worm"], st["worms"]) == (1, 1, 0, 0)
+    assert (st["hollows"], st["hollows_open"]) == (0, 0)
+
+
+def test_the_flag():
+    assert main.parse_args(["--worm"]).worm
+
+
+def test_the_tool_on_the_test_save():
+    sys.path.insert(0, os.path.join(HERE, "..", "tools"))
+    import worms
+    worms.run(os.path.join(HERE, "data", "save-400x240.json.gz"), limit=3.0)

@@ -27,6 +27,8 @@ python3 main.py --persist --flood --data-dir /tmp/flood                 # the lo
 python3 tools/floods.py data/antfarm/save.json --home                   # one flood on a copy of a save, never written
 python3 main.py --persist --hollow --data-dir /tmp/hollow               # an old burrow is broken into (check, on a copy)
 python3 tools/hollows.py data/antfarm/save.json                         # one break-in on a copy of a save, never written
+python3 main.py --persist --worm --data-dir /tmp/worm                   # an earthworm digs through the soil (check, on a copy)
+python3 tools/worms.py data/antfarm/save.json                           # one worm visit on a copy of a save, never written
 ```
 
 From a desktop session on the Pi, fullscreen needs:

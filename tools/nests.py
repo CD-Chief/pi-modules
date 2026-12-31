@@ -77,7 +77,7 @@ def metrics(world, nest, rows, backfills=0):
         if f is not None:
             fills.append(round(f[0], 3))
             heights.append(f[1])
-    holes = getattr(world, "hollows", [])
+    holes = [h for h in getattr(world, "hollows", []) if h["kind"] != "worm"]
     workers = last.get("m_workers", 0)
     dug = last.get("m_dug", 0)
     steps = {}

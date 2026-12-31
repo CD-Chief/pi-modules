@@ -51,6 +51,9 @@ def parse_args(argv=None):
     p.add_argument("--hollow", action="store_true",
                    help="an old burrow with seeds is broken into beside a finished room, once "
                         "(checks, on a copy only)")
+    p.add_argument("--worm", action="store_true",
+                   help="an earthworm digs through the soil at once, again and again "
+                        "(checks, on a copy only)")
     p.add_argument("--flight", action="store_true",
                    help="winged ants fly from the nest at once, again and again; "
                         "some queens come back (checks, on a copy only)")
@@ -280,6 +283,7 @@ def main(argv=None):
     settings["beetle"] = args.beetle
     settings["flood"] = args.flood
     settings["hollow"] = args.hollow
+    settings["worm"] = args.worm
     settings["flight"] = args.flight
     settings["winged"] = args.winged
     settings["season"] = args.season

@@ -19,6 +19,7 @@ from . import workers as WK
 from . import spider as SP
 from . import bigprey as BP
 from . import flood as FO
+from . import earthworm as EW
 from . import hollows as HO
 from . import intruder as IN
 from . import state
@@ -130,6 +131,8 @@ class AntFarm(Module):
                     FO.demo(self.colony)
                 if self.settings.get("hollow"):
                     HO.demo(self.colony)
+                if self.settings.get("worm"):
+                    EW.demo(self.colony)
                 if self.settings.get("flight"):
                     FL.demo(self.colony)
                 if self.settings.get("winged"):
@@ -181,6 +184,8 @@ class AntFarm(Module):
             FO.demo(self.colony)
         if self.settings.get("hollow"):
             HO.demo(self.colony)
+        if self.settings.get("worm"):
+            EW.demo(self.colony)
         if self.settings.get("flight"):
             FL.demo(self.colony)
         if self.settings.get("winged"):
@@ -484,6 +489,10 @@ class AntFarm(Module):
             "hollows_open": c.get("hollows_open", 0),
             "hollow_rooms": c.get("hollow_rooms", 0),
             "hollow_in": c.get("hollow_in", 0),
+            "worms": c.get("worms", 0),
+            "worm": c.get("worm", 0),
+            "worm_tunnels": c.get("worm_tunnels", 0),
+            "worm_open": c.get("worm_open", 0),
             "flood": c.get("flood", 0),
             "floods": c.get("floods", 0),
             "flood_wet": c.get("flood_wet", 0),
