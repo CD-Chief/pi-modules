@@ -151,6 +151,8 @@ Phase 16 block 1 (spider body and gait, moving demo first), then phase 15. See `
 
 ## Next steps
 
+No blocking findings. Next is phase 16 block 1 (spider body and gait, moving demo first).
+
 ```
 /clear
 ```
@@ -158,17 +160,17 @@ Phase 16 block 1 (spider body and gait, moving demo first), then phase 15. See `
 /model opus
 ```
 ```
-/review-block docs/plans/phase-14-fix-2.md
+/plan-next phase 16
 ```
 
-Or review and fix in one run, in the terminal:
+Or plan, build, review and fix in one run, in the terminal:
 
 ```
-pwsh scripts/run-block.ps1 -Phase "phase 14 fix 2" -MaxBlocks 1 -OpusEffort medium
+pwsh scripts/run-block.ps1 -Phase "phase 16" -MaxBlocks 1 -OpusEffort medium
 ```
 
-Detached:
+Detached (no questions):
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 14 fix 2" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-14-fix-2.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 16" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-16.log 2>&1 &
 ```

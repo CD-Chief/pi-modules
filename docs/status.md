@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-31 (phase 14 fix 2 built).
+Updated 2026-12-31 (phase 14 fix 2 reviewed).
 
 ## Where we are
 
@@ -14,7 +14,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 Phase 14 fix 1 is reviewed, no blocking findings (`docs/plans/phase-14-fix-1-review.md`). Its lifecycle run 52868103477 fails only "levels off" (mean 32.4), the open decision below.
 
-Phase 14 fix 2 (entrances that open, old dead-end climbs packed, crumbled mouths) is built on `dev`: review it (`docs/plans/phase-14-fix-2.md`), then threats (16), winged ants (15). Live-save run: one exit planned at once and open after 210 sim s (ground width 12, lips 1 and 3), `mouth_n` median 0, no extra hunger deaths, longest `plan_climb` 18.5 ms. None of the 208 dead-end cells packed yet: ants still use those climbs, so none has been idle 5 colony days (check in review). `food_in_d` fell 1.95 to 1.18, `food_use_d` 0.52 to 0.33, no earlier run to compare. Screenshot `.screenshots/phase-14-fix-2/`. CI push run green; nests job run 52875746210 (the review judges it).
+Phase 14 fix 2 (entrances that open, old dead-end climbs packed, crumbled mouths) is reviewed, round 1, no blocking findings (`docs/plans/phase-14-fix-2-review.md`). Next: threats (16), then winged ants (15). Minors: the old climbs may stay open for long (ant visits, winter), a climb sharing room cells never counts as idle, the mouth tests clear all stone. Nests run 52875746210 fails on world 2 (under 60 workers), and so does the commit before the block (52879322907): an owner decision.
 
 Fix 1 numbers: `docs/decisions.md`.
 
@@ -27,7 +27,7 @@ Phase 14 blocks 1 to 3 are reviewed (block 1: one minor, a digger may carry one 
 
 All provisional (overnight or owner away), each in `docs/owner-review.md`:
 
-- Phase 14 fix 2 plan (mouth look B, loose edge cells, retry time, where early soil goes).
+- Phase 14 fix 2 plan (mouth look B, loose edge cells, retry time, where early soil goes) and review (pack old climbs without the idle wait? the nests job's 60 workers with seasons).
 - Phase 14 blocks 1 to 3 plans (seasons, season look, snow and leaves) and the block 1 review ("levels off" fails with seasons; constants unchanged).
 - Phase 13 block 1 (follow camera), phase 12 blocks 1 to 3 (poses, creature moves).
 - Phase 11 blocks 1 to 9 and phase 10 block 7 fix 1.

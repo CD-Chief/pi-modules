@@ -1047,3 +1047,8 @@ Demo: `docs/design/phase-14-fix-2.png` (three entrances per option, side by side
 4. **Where the soil goes before the breakthrough.** Options: beside the spot where the hole will come (today), or on the founding mound. Chose the founding mound, so the first pellets round the new hole appear when it opens, as you described. Depends: `modules/antfarm/workers.py`. Change later: one line.
 
 No source was found for how *Lasius niger* opens extra entrances (three searches in all); digging up from inside stays an assumption.
+
+## Review phase 14 fix 2, docs/plans/phase-14-fix-2.md, 2026-12-31
+
+1. **Old dead-end climbs may not get packed.** Ants walk into them, so 5 colony days without a visit is rare, and nothing is packed in winter (review findings 1 and 2). Options: keep the planned rule (same as other spurs); start packing an old climb without the idle wait; a shorter wait for climbs. Kept the planned rule for now, graded minor: nothing changes and it is easy to add later. Depends: `Colony.fill_check`. Change later: a few lines and one test. No demo.
+2. **The nests job fails since the seasons.** World 2's queen dies of old age before the colony reaches 60 workers, with and without this fix (CI runs 52875746210 and 52879322907). Options: lower `WORKERS_MIN` in `tools/nests.py`; longer queen lives; leave it until the "levels off" decision (phase 14 block 1). Left as it is: it is the same question about colony size with seasons. Depends: `tools/nests.py`, `QUEEN_LIFE_D`. Change later: one constant. No demo.
