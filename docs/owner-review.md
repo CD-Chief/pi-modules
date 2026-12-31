@@ -1367,3 +1367,7 @@ Demo: `docs/design/phase-18-block-1.png` (three looks as rows, the fourth row af
 4. **Finds.** Chose 2 to 4 seeds, which go to the store, or an old husk, which cleaners carry out; some hollows are empty. Too little food to matter. Depends: `HO.place`, `HOLLOW_SEEDS`. Change later: small.
 5. **The beetle.** Chose that its burrow never hits a hollow: the burrow falls in and would close the hollow again. Depends: `burrow._cover`. Change later: small.
 6. **Your farm.** It gets none, as you decided. When its colony ends, the next one starts in a new world and does get hollows. If you do not want that: `HOLLOWS_ON` in `config.py`.
+
+## Review phase 18 block 1, docs/plans/phase-18-block-1-review.md, 2026-12-31
+
+1. **Nests run 52967192151 fails on world 3 (29 workers); the known fail was world 2.** Options: A, treat it as the same known fail (early colonies starve at founding), not blocking; B, block this phase until founding starvation is fixed. Chose A: with hollows off seed 3 runs the same (833 stats rows), and the same starvation is in run 52879322907 from before this block. Worth a look of its own: in this run 3 of the 6 colonies of the three worlds starved at founding (world 2's first, world 3's first two), and the outcome depends on the time of day the run starts. Depends: no code. Change later: a fix of its own. Demo: none.

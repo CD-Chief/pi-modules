@@ -135,6 +135,7 @@ Provisional (overnight), in `docs/owner-review.md`:
 - Burrows and caves become rooms by themselves, root channels do not; the founding queen does not move in.
 - Finds are a few seeds or an old husk, seeds go to the store.
 - The beetle never breaks into a hollow.
+- Review round 1: the nests fail on world 3 does not block this block (hollows off runs the same).
 
 ## Next blocks
 
@@ -146,13 +147,13 @@ Provisional (overnight), in `docs/owner-review.md`:
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
-/review-block docs/plans/phase-18-block-1.md
+/fix docs/plans/phase-18-block-1-review.md
 ```
 
-Or in the terminal (review and fixes):
+Or in the terminal (fix and next review):
 
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 18" -MaxBlocks 1 -OpusEffort medium

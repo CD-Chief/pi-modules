@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 18 block 1 (old hollows) is built on `dev`: `/review-block docs/plans/phase-18-block-1.md`. Push CI 52966263521 green; nests run 52967192151 and lifecycle run 52967195909 for the review. Farm copy check fine; one 263 ms tick not traced. Then block 2 (a burrower).
+Phase 18 block 1 (old hollows): review round 1 found one blocking crash risk: `/fix docs/plans/phase-18-block-1-review.md`. Nests run 52967192151 fails on world 3 (29 workers), not from hollows. Then block 2 (a burrower).
 
 Phase 17 is done on `dev`, reviews clean; device check in `docs/owner-todo.md`. The live farm has the brood heap crash (fixed in 5cb59d7) until updated.
 
@@ -28,6 +28,7 @@ Known CI fails, both owner decisions: lifecycle "levels off" (mean 32.4, run 528
 
 All provisional, in `docs/owner-review.md`:
 
+- Phase 18 block 1 review (nests world 3 fail not blocking).
 - Phase 18 block 1 plan (look A, hollows near the landing place, burrows and caves become rooms, seeds or a husk inside).
 - Phase 17 block 2 build (`--flood` also in winter) and plan (look B, always the lowest room, 10 percent of the room cells, nobody dies).
 - Phase 17 block 1 plan (look A, ants wade, only passing foragers drink).
