@@ -147,13 +147,13 @@ Provisional (overnight), in `docs/owner-review.md`:
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/fix docs/plans/phase-18-block-1-review.md
+/review-block docs/plans/phase-18-block-1.md
 ```
 
-Or in the terminal (fix and next review):
+Or in the terminal:
 
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 18" -MaxBlocks 1 -OpusEffort medium

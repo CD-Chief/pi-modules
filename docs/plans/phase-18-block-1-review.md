@@ -10,3 +10,10 @@
 Checked and fine: push CI run 52966263521 on a7458bf (last build commit) passed, and 52967290759 on 9888fc6. Lifecycle run 52967195909 fails only "levels off" (mean 32.1), as the plan allows. Break-ins: lifecycle none (seed 42: one hollow, sealed; its second world has none); nests world 1 none (2 hollows); world 2 one in its second colony, a cave, room adopted, seeds gone; world 3 one in its third colony, a cave, room adopted, seeds gone; world 3's first two colonies none. No traceback seen, all three nests jobs finished. Shapes, placing from its own stream, the save and old saves, the break-in in `World.dig` and its callers, the beetle's line, the gap rule, drawing and the redraw, explorers (who is called, interrupts, the seed trip), adoption timing and `ROOM_MAX`, the flag, stats, tool, README, decisions and device check. The farm copy check's worst tick (263 ms, not traced) is probably the `--hollow` place search: the same step took 89 ms on the test save, against 13 ms for an explorer's and 3 ms for adoption, so a farm without the flag does not run it. The screenshots match look A of the demo.
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed (fee4884): the columns counted are those of chamber cells with no open cell below; test with a hollow cut along its floor, and brood laid in the extra queen test.
+2. Fixed (fee4884): a hollow room's direction is away from where it was broken into.
+3. Fixed (fee4884): the beetle flees at a hollow cell on its line.
+4. Fixed (fee4884): no chamber cell is dug within `ROOM_GAP` rows under a cell of an opened hollow; beside it stays free.
+5. Skipped: not from this block and not blocking; the choice is the owner's and is in `docs/owner-review.md`.
