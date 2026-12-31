@@ -118,6 +118,9 @@ def update(a, dt, col):
     elif a.task in ("plug", "unplug"):
         from . import shelter as SH
         (SH.run_plug if a.task == "plug" else SH.run_unplug)(a, dt, col)
+    elif a.task == "alarm":
+        from . import alarm as AL
+        AL.run(a, dt, col)
     else:
         if a.task == "":
             START[a.role](a, col)

@@ -2,6 +2,7 @@
 import math
 import random
 
+from . import alarm as AL
 from . import aphids as AP
 from . import creatures as CR
 from . import spider as SP
@@ -403,6 +404,7 @@ class Colony:
         AP.setup(self)
         CR.init(self)
         SP.init(self)
+        AL.init(self)
         self.aphid_dew = [float(C.APHID_DEW_MAX)] * len(self.clusters)
         self.climbs = 0             # climbs started (phase 11 block 2)
         self.milks = 0              # loads milked from aphids
@@ -1470,6 +1472,7 @@ class Colony:
         AP.step(self, dt)
         CR.step(self, dt)
         SP.step(self, dt)
+        AL.step(self, dt)
         if self.fill_wait > 0.0:
             self.fill_wait = max(0.0, self.fill_wait - dt)
         if self.room_check(dt):
@@ -1538,7 +1541,7 @@ class Colony:
                 "spiders": self.spiders, "spider": 0 if self.spider is None else 1,
                 "raids": self.raids, "routs": self.routs,
                 "defenders": 0 if self.spider is None else len(self.spider.foes),
-                "alarms_n": getattr(self, "alarms_n", 0)}
+                "alarms_n": self.alarms_n}
 
     def creature_stats(self):
         return {"creatures": self.creatures, "creature": self.creature.kind if self.creature else "",

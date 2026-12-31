@@ -619,6 +619,23 @@ SPIDER_EAT_S = (12.0, 25.0)
 SPIDER_REST_S = (8.0, 20.0)         # before it looks for prey again
 SPIDER_STRIKE_S = 5.0               # how often it strikes back at a biter
 
+# The alarm (phase 16 block 2); every number provisional (overnight).
+ALARM_R0 = 8.0                      # cells: a new puff's reach
+ALARM_GROW = 3.0                    # cells per sim s
+ALARM_R = 30.0
+ALARM_HALF_S = 12.0                 # its strength halves in this
+ALARM_FLOOR = 0.05                  # a weaker puff is gone
+ALARM_SENSE = 0.15
+ALARM_RELAY = 0.6                   # an ant's own puff, times what it sensed
+ALARM_APART = 8.0                   # no new puff this near a young one
+ALARM_YOUNG_S = 5.0
+ALARM_MAX = 12
+ALARM_CHECK_S = 0.5
+ALARM_DEPTH = 12                    # rows under the surface an ant still senses it
+ALARM_RUN_S = (6.0, 15.0)
+ALARM_PACE = 1.8
+ALARM_TURN_S = 0.6
+
 # Wind (phase 11 block 4); every number provisional (overnight, owner review)
 SWAY_MIN = 0.3                      # wind from which plants sway; under it they draw as today
 SWAY_WIND_STEP = 0.25               # the wind is rounded to this for the sway frames

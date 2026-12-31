@@ -5,6 +5,7 @@ the feet live in the renderer (gait.py). Nothing is saved, and it has its own ra
 (col.rng is never drawn here). Positions are cells; fx may lie outside the world."""
 import random
 
+from . import alarm as AL
 from . import config as C
 from . import creatures as CR
 from . import workers as WK
@@ -186,14 +187,17 @@ def _leap(col, s, dt):
     a, rng = s.prey, col.spider_rng
     if (a in col.workers and _outside(col, a) and abs(a.x - s.fx) <= CATCH_REACH
             and s.kills < C.SPIDER_KILLS_MAX and rng.random() < C.SPIDER_CATCH_P):
+        x, y = a.x, a.y
         s.meal = {"small": a.small}
         col.kill(a, "spider", body=False)
+        AL.puff(col, x, y, 1.0)
         s.kills += 1
         s.state, s.prey = "eat", None
         s.timer = rng.uniform(*C.SPIDER_EAT_S)
     else:
         if a is not None:
             s.tried_prey.add(a)
+        AL.puff(col, s.x, s.y, 0.6)
         _rest_look(col, s)
         _stop(col, s)
 
