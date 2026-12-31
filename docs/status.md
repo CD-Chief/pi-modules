@@ -12,12 +12,12 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Review phase 16 block 2 (hunting, alarm, defence, bodies, drawing): `docs/plans/phase-16-block-2.md`. Raid check on the live-save copy is within range (mean 1.38 dead a raid, numbers in `docs/decisions.md`). For the review: worst tick 122 to 359 ms, no spiderless run to compare. CI lifecycle run: LIFECYCLE_RUN. Only "levels off" may fail there (open decision below). Then blocks 3 (big prey), 4 (digging beetle), then winged ants (15).
+Review phase 16 block 2 (hunting, alarm, defence, bodies, drawing): `docs/plans/phase-16-block-2.md`. Raid check on the live-save copy is within range (mean 1.38 dead a raid, numbers in `docs/decisions.md`). For the review: worst tick 122 to 359 ms, no spiderless run to compare. CI lifecycle run: 52892543573 (started, not awaited); push run 52891931849 is green. Only "levels off" may fail there (open decision below). Then blocks 3 (big prey), 4 (digging beetle), then winged ants (15).
 
 Phase 14 fixes 1 and 2 and blocks 1 to 3 are reviewed (review files in `docs/plans/`). Known CI fails, both owner decisions: the lifecycle "levels off" rule (mean 32.4, run 52868103477) and nests world 2 under 60 workers (run 52875746210, also before the block). Merge waits for the owner.
 
-- Merge of phases 10, 11 (blocks 1 to 9) and 13 waits for the owner; device checks in `docs/owner-todo.md`. No soak yet on phase 11 block 9. Phase order: `docs/roadmap.md`.
-- Open minors: a full store leaves about 10 px for brood in the founding chamber, draw2 noise, beetle turns same-way ants, a phase 12 keen test passes on the timeout, the phase 12 block 3 screenshot lacks the aphid cluster.
+- Merge of phases 10, 11 and 13 waits for the owner; device checks in `docs/owner-todo.md`. No soak yet on phase 11 block 9.
+- Open minors: see the review files.
 
 ## Open owner decisions
 
