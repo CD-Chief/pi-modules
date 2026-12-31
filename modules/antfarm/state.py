@@ -11,6 +11,7 @@ from . import alarm as AL
 from . import spider as SP
 from . import bigprey as BP
 from . import flight as FL
+from . import flood as FO
 from . import intruder as IN
 from . import water as WA
 from . import winged as WG
@@ -249,6 +250,7 @@ def colony_from_dict(d, world):
     AP.setup(c)
     CR.init(c)
     WA.init(c)
+    FO.init(c)
     SP.init(c)
     BP.init(c)
     IN.init(c)

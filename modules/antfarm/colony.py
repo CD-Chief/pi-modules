@@ -12,6 +12,7 @@ from . import intruder as IN
 from . import brood as B
 from . import config as C
 from . import flight as FL
+from . import flood as FO
 from . import food as FD
 from . import mouths as MO
 from . import queens as QN
@@ -413,6 +414,7 @@ class Colony:
         AP.setup(self)
         CR.init(self)
         WA.init(self)
+        FO.init(self)
         SP.init(self)
         BP.init(self)
         IN.init(self)

@@ -421,6 +421,7 @@ CAM_EVENTS = {
     "exit": (6.0, 90.0, 2),
     "aphids": (3.0, 60.0, 3),
     "drink": (3.0, 60.0, 3),      # phase 17 block 1
+    "flood": (11.0, 120.0, 3),    # phase 17 block 2, provisional overnight
     "spider": (8.0, 90.0, 3),     # phase 16 block 1, provisional overnight
     "creature": (5.0, 90.0, 3),   # phase 11 block 3, provisional overnight
     "chase": (5.0, 60.0, 3),
@@ -881,3 +882,18 @@ EXTRA_QUEENS_MAX = 3                # extra queens living at once
 RETURN_NEAR = (8, 20)               # columns past the keep where she lands
 RETURN_RESERVE = 0.7                # her reserve on arrival, so nurses come soon
 COURT_EXTRA = 2                     # tenders by an extra queen
+
+# Controlled flooding (phase 17 block 2), all provisional overnight
+FLOOD_WORKERS = 50                  # born workers a colony needs
+FLOOD_DEMO_WORKERS = 20             # with --flood
+FLOOD_RAIN_S = 3600                 # s of full rain that fill the soil
+FLOOD_DRY = 0.5                     # lost per dry second
+FLOOD_SHARE = 0.10                  # most of the room cells under water
+FLOOD_MIN_ROWS = 2                  # fewer rows: no flood
+FLOOD_WET = 2                       # rows the water takes without waiting for queen and brood
+FLOOD_ROW_S = 90                    # sim s per row
+FLOOD_WAIT_S = 900                  # blocked this long: it soaks away
+FLOOD_STAND_S = (900, 3600)         # least and most sim s it stands
+FLOOD_SOAK_S = 7200                 # sim s to soak away
+FLOOD_TRY_S = 60                    # sim s between looks whether one starts
+FLOOD_CARRIERS = 4                  # ants carrying brood out
