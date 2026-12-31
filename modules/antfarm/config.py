@@ -335,6 +335,8 @@ MOUTH_SHALLOW = (0.6, 1.5)  # the same on the shallow side, drawn per mouth
 MOUTH_W_MAX = 12            # a mouth row is never wider
 MOUTH_LIP_HIGH = (2, 3)     # spoil lip on the steep side, rows
 MOUTH_LIP_LOW = 1           # on the shallow side; never 0
+LOOSE_P = 0.15              # chance a pellet is dropped further out
+LOOSE_DIST = (5, 12)        # columns past the keep for such a pellet
 # Climbs (phase 11 block 9, provisional): extra entrances.
 CLIMB_SEG = (3, 6)          # rows between two lean draws
 CLIMB_LEAN = (0.6, 0.2, 0.2)  # weights: the main way, straight up, the other way

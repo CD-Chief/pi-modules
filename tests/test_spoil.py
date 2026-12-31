@@ -229,3 +229,48 @@ def test_founding_heap_stays_off_an_exit_in_its_path():
         d = max(k0 - x, x - k1, 0)
         rows = n.ground[x] - w.surface[x]
         assert rows <= (min(C.EXIT_MOUND_H, d) if d else 0), (x, rows)
+
+
+def settle_drops(w, col, e, n=300):
+    for _ in range(n):
+        x = col.exit_drop_x(e)
+        col.spawn_grain(x, w.surface[x] - 1, 0)
+        run(col)
+
+
+def lip_exit(col, x0, lip):
+    e = exit_record(col, x0)
+    e["lip"] = lip
+    return e
+
+
+def test_drops_follow_the_lips():
+    w, col = make()
+    n = col.nest
+    e = lip_exit(col, n.keep[1] + 60, (1, 3))
+    k0, k1 = e["keep"]
+    loose = 0
+    for _ in range(300):
+        x = col.exit_drop_x(e)
+        assert not n.in_keep(x)
+        loose += max(k0 - x, x - k1) >= C.LOOSE_DIST[0]
+        col.spawn_grain(x, w.surface[x] - 1, 0)
+        run(col)
+    assert loose
+
+    def rows(x):
+        return n.ground[x] - w.surface[x]
+    for x in range(k0, k1 + 1):
+        assert rows(x) == 0
+    for d in range(1, 4):
+        assert rows(k0 - d) <= e["lip"][0]
+        assert rows(k1 + d) <= e["lip"][1]
+    assert max(rows(k1 + d) for d in range(1, 6)) > max(rows(k0 - d) for d in range(1, 6))
+
+
+def test_exit_without_lip_drops_as_before(monkeypatch):
+    w, col = make()
+    e = exit_record(col, col.nest.keep[1] + 60)
+    k0, k1 = e["keep"]
+    xs = {col.exit_drop_x(e) for _ in range(200)}
+    assert all(1 <= max(k0 - x, x - k1) <= max(C.EXIT_MOUND_DIST) for x in xs)

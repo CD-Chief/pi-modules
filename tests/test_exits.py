@@ -497,6 +497,8 @@ def test_exit_drop_x_rules(monkeypatch):
     e = open_climb(col)
     assert e is not None
     col.nest.exits.append(e)
+    monkeypatch.setattr(C, "LOOSE_P", 0.0)
+    del e["lip"]
     xs = set()
     for _ in range(80):
         x = col.exit_drop_x(e)
@@ -709,3 +711,40 @@ def test_new_mouth_round_trip_and_old_exit_without_lip():
     add_exit(col, col.nest.keep[1] + 150)
     n3 = state.nest_from_dict(roundtrip(state.nest_to_dict(col.nest)))
     assert "lip" not in n3.exits[1]
+
+
+def test_spoil_goes_to_the_founding_mound_until_the_breakthrough():
+    w, col, cells = room_fixture()
+    e = open_climb(col)
+    col.nest.exits.append(e)
+    assert not MO.broken(w, col.nest, e)
+    top = next(c for c in e["cells"] if c[1] == col.nest.ground[c[0]])
+    w.dig(*top)
+    assert MO.broken(w, col.nest, e)
+
+
+def test_no_spoil_beside_a_planned_exit_before_it_breaks_through(monkeypatch):
+    from modules.antfarm import roles as R
+    w, col = exit_colony(monkeypatch)
+    n = col.nest
+    pick_openable_room(w, col, 1)
+    assert col.room_check(C.ROOM_CHECK_S) and n.exits
+    e = n.exits[0]
+    monkeypatch.setattr(R, "pick_role", lambda a, stim, rng: "dig")
+    for a in col.workers:
+        a.role, a.task, a.life_d = "dig", "", 1e9
+    k0, k1 = e["keep"]
+    calls = []
+    real = col.exit_drop_x
+    monkeypatch.setattr(col, "exit_drop_x",
+                        lambda ex: calls.append(MO.broken(w, n, ex)) or real(ex))
+    t = 0.0
+    while t < 6000.0 and not e["done"]:
+        col.food = C.FOOD_MAX
+        col.update(0.5)
+        t += 0.5
+        if not MO.broken(w, n, e):
+            assert not calls
+            assert not any(w.material(x, y) == W.SPOIL
+                           for x in range(k0 - 6, k1 + 7) for y in range(n.ground[x]))
+    assert e["done"] and calls and all(calls)

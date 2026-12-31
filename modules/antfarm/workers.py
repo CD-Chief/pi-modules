@@ -6,6 +6,7 @@ from . import brood as B
 from . import config as C
 from . import creatures as CR
 from . import food as FD
+from . import mouths as MO
 from . import seasons as SE
 from . import trails as TR
 from . import world as W
@@ -511,7 +512,7 @@ def _run_dig(a, dt, col):
             grow_note(nest, col.grow_cache, x, y)
             a.carrying = W.spoil_shade(old)
             e = col.exit_digging()
-            if e is not None and (x, y) in e["cells"]:
+            if e is not None and (x, y) in e["cells"] and MO.broken(world, nest, e):
                 a.target = (col.exit_drop_x(e), -1)
             else:
                 a.target = (col.drop_x(nest), -1)

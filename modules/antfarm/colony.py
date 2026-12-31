@@ -845,7 +845,7 @@ class Colony:
         e = self.exit_digging()
         if e is not None and not n.work:
             e["done"] = True
-            MO.level(self, e["keep"], force=True)     # a one row lip of spoil over the mouth
+            MO.level(self, e["keep"], force=True, lip=e.get("lip"))
             self.events.emit("exit", e["x0"], min(y for _, y in e["cells"]))
             self.version += 1
             changed = True
@@ -1038,18 +1038,23 @@ class Colony:
         return None
 
     def exit_drop_x(self, e):
-        """Where spoil of exit e goes: EXIT_MOUND_DIST columns past its keep on a random
-        side, walking outward past every keep, 3 columns beside other entrances' keeps and
-        columns already as high as the cone there."""
+        """Where spoil of exit e goes: EXIT_MOUND_DIST columns past its keep (LOOSE_DIST
+        with chance LOOSE_P), the side drawn by the lip heights, walking outward past every
+        keep, 3 columns beside other entrances' keeps and columns already as high as the
+        cone there."""
         w, nest = self.world, self.nest
-        s = self.rng.choice((-1, 1))
+        lip = e.get("lip")
+        s = self.rng.choices((-1, 1), lip)[0] if lip else self.rng.choice((-1, 1))
+        h = lip[0 if s < 0 else 1] if lip else C.EXIT_MOUND_H
         d = self.rng.randint(*C.EXIT_MOUND_DIST)
+        if lip and self.rng.random() < C.LOOSE_P:
+            d = self.rng.randint(*C.LOOSE_DIST)
         k0, k1 = e["keep"]
         x = k0 - d if s < 0 else k1 + d
         others = [nest.keep] + [o["keep"] for o in nest.exits if o is not e]
         while 1 < x < C.GRID_W - 2 and (
                 nest.in_keep(x) or any(a - 3 <= x <= b + 3 for a, b in others)
-                or nest.ground[x] - w.surface[x] >= MO.cone(max(k0 - x, x - k1, 0))):
+                or nest.ground[x] - w.surface[x] >= MO.cone(max(k0 - x, x - k1, 0), h)):
             x += s
         return max(1, min(C.GRID_W - 2, x))
 

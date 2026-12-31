@@ -76,19 +76,27 @@ def open_mouth(world, nest, cells, rng):
             "keep": (x0 - C.EXIT_KEEP, x1 + C.EXIT_KEEP), "lip": (lips[-1], lips[1])}
 
 
-def cone(d):
-    """Rows of spoil allowed d columns outside a keep."""
-    return max(0, min(C.EXIT_MOUND_H, d))
+def cone(d, h=C.EXIT_MOUND_H):
+    """Rows of spoil allowed d columns outside a keep, h rows at most."""
+    return max(0, min(h, d))
 
 
-def level(col, keep, force=False):
+def broken(world, nest, e):
+    """True once a cell of the exit at the old ground row is open."""
+    return any(y == nest.ground[x] and world.is_open(x, y) for x, y in e["cells"])
+
+
+def level(col, keep, force=False, lip=None):
     """Clear the heap round an entrance down to the cone, when any column within
-    EXIT_MOUND_H of the keep stands more than a row over it (or force). Only cells above
-    the old ground are touched. True when a cell changed."""
+    EXIT_MOUND_H of the keep stands more than a row over it (or force). lip is the (left,
+    right) cone height. Only cells above the old ground are touched. True when a cell
+    changed."""
     w, ground = col.world, col.nest.ground
     lo = max(0, keep[0] - C.EXIT_MOUND_H)
     hi = min(C.GRID_W - 1, keep[1] + C.EXIT_MOUND_H)
-    cols = [(x, cone(max(keep[0] - x, x - keep[1]))) for x in range(lo, hi + 1)]
+    left, right = lip or (C.EXIT_MOUND_H, C.EXIT_MOUND_H)
+    cols = [(x, cone(max(keep[0] - x, x - keep[1]), left if x < keep[0] else right))
+            for x in range(lo, hi + 1)]
 
     def top(x):
         y = 0
@@ -164,11 +172,11 @@ def on_load(col):
             if rec is None:
                 continue
             e.update(rec)
-        keeps.append(e["keep"])
+        keeps.append((e["keep"], e.get("lip")))
     if not repair:
         return
     nest.work = [(x, y) for x, y in nest.work if y >= ground[x]]
     if nest.opened:
-        keeps.insert(0, nest.keep)
-    for keep in keeps:
-        level(col, keep)
+        keeps.insert(0, (nest.keep, None))
+    for keep, lip in keeps:
+        level(col, keep, lip=lip)
