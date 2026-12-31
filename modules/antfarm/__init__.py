@@ -449,6 +449,7 @@ class AntFarm(Module):
             "queens": c.get("queens", 0),
             "queens_back": c.get("queens_back", 0),
             "queens_lost": c.get("queens_lost", 0),
+            "heirs": c.get("heirs", 0),
             "raids": c.get("raids", 0),
             "routs": c.get("routs", 0),
             "defenders": c.get("defenders", 0),

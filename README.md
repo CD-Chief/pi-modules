@@ -49,7 +49,10 @@ and the setting is not saved).
 
 A grown colony raises winged queens and males that fly out on one summer day. Up to two of
 the mated queens come down again near the entrance, pull off their wings and walk into a free
-room each (at most three such queens), where the nurses feed and tend them. They do not lay yet.
+room each (at most three such queens), where the nurses feed and tend them. Two colony days
+later they lay too. All queens share one laying pace, so the colony does not grow faster, and
+each queen's eggs and larvae stay in her own room. One colony day after the founding queen
+dies, the queen who has been there longest takes her place.
 
 When the first nanitic is a colony day old, the nanitics dig through the plug from below and
 push the soil out beside the entrance; the nest is open and the queen goes on laying while her
@@ -81,7 +84,7 @@ with a random size and slant, so every nest takes its own shape (at most 8 new c
 3 solid cells between chambers, clear of stone, the edges, the surface and the clay).
 Diggers dig the planned tunnel and chamber cell by cell and carry each pellet out to the
 mound. Brood is sorted by stage: nurses carry pupae (12 per chamber) to the nearest finished
-new chamber, where the workers come out; eggs and larvae stay with the queen. Resting and
+new chamber, where the workers come out; eggs and larvae stay with the queen who laid them. Resting and
 eating workers spread over all finished chambers; food is still brought to the first one.
 A pile too tall for its chamber widens so it stays below the chamber's ceiling.
 
@@ -106,10 +109,11 @@ check. The spoil mound wears down: every 120 sim seconds one settled grain above
 ground goes from the highest column (not in the entrance's keep, nor under an ant or item,
 nor while grains fall), so a big mound clears over many hours.
 
-A colony ends. The queen lives 1 to 2 colony years (`QUEEN_LIFE_D`) unless she starves
-first. She leaves her body in the chamber (the cleaners leave it there) and no more eggs
-are laid; the brood left is raised while workers live. When nothing is alive (no queen,
-worker or brood) the simulation stops and a card shows the colony's numbers (the queen's
+A colony ends with its last queen. A queen lives 1 to 2 colony years (`QUEEN_LIFE_D`) unless
+she starves first. She leaves her body in the chamber (the cleaners leave it there). With another
+queen in the nest or on her way in, that queen takes over, the old body fades and the colony goes
+on, so with a flight each summer it may last for years. Without one no more eggs are laid and the
+brood left is raised while workers live. When nothing is alive (no queen, worker or brood) the simulation stops and a card shows the colony's numbers (the queen's
 cause and life, workers raised, most workers at once, eggs laid, chambers dug, food
 brought in, deaths of old age and of hunger, brood lost) for an hour of sim time, with a countdown in minutes; the sky goes on. Then a new world starts
 with a new seed and a new queen flying in, and the colony number goes up. Each ended colony's

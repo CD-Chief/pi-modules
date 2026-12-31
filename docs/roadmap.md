@@ -276,7 +276,7 @@ Goal: a grown colony raises winged queens and males that fly out on one warm sum
 - Blocks (planned 2026-12-31): 1 the flight day, nothing raised yet; 2 winged brood, raised in spring and waiting in the rooms; 3 mated queens come back as extra queens; 4 they lay, brood and tenders split.
 
 Done when: a grown colony holds a flight in colony summer, some queens come back and lay; the lifecycle and soak checks pass.
-- Block 1 (the flight day) is built on `dev` (2026-12-31). Block 2 (winged brood) is built (`docs/plans/phase-15-block-2.md`). Block 3 (queens that come back) is built on `dev` (`docs/plans/phase-15-block-3.md`); block 4 (they lay) also lets one take over when the founding queen dies (planned, `docs/plans/phase-15-block-4.md`).
+- Block 1 (the flight day) is built on `dev` (2026-12-31). Block 2 (winged brood) is built (`docs/plans/phase-15-block-2.md`). Block 3 (queens that come back) is built on `dev` (`docs/plans/phase-15-block-3.md`); block 4 (they lay, and one takes over when the founding queen dies) is built on `dev` too (`docs/plans/phase-15-block-4.md`). The phase is built.
 
 ## Phase 16: Threats, alarm and defence
 

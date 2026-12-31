@@ -138,13 +138,13 @@ None in phase 15. After the review: the merge waits for the owner.
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-15-block-4.md
+/review-block docs/plans/phase-15-block-4.md
 ```
 
-Or in the terminal (build, review and fixes):
+Or in the terminal (review and fixes):
 
 ```
 pwsh scripts/run-block.ps1 docs/plans/phase-15-block-4.md

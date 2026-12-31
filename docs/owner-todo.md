@@ -245,3 +245,7 @@ Things the owner does by hand.
 ## Phase 15 block 3: device check
 
 - After the first spring days, on a copy of the farm: `cp -a /home/pi/farm-data /tmp/queens && python3 main.py --persist --flight --data-dir /tmp/queens` (never `--flight` on `/home/pi/farm-data`). Watch: up to two queens a flight glide down near the entrance, shed their wings on the grass and walk into a room each; nurses feed and tend them. Is the landing smooth, and do they look right in their rooms?
+
+## Phase 15 block 4: device check
+
+- On a copy of the farm only: `cp -a /home/pi/farm-data /tmp/laying && python3 main.py --persist --flight --data-dir /tmp/laying`. Watch: the returned queens lay in their own rooms with eggs, larvae and tenders around them; after the founding queen dies one takes over and the old body fades. Never `--flight` on `/home/pi/farm-data`.

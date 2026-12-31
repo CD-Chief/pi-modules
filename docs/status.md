@@ -2,7 +2,7 @@
 
 Read first (500 words at most). Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (phase 15 block 4 planned).
+Updated 2026-12-31 (phase 15 block 4 built).
 
 ## Where we are
 
@@ -12,11 +12,9 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 15 block 4 (the extra queens lay, one takes over) is planned: `docs/plans/phase-15-block-4.md`, build it next. Last block of the phase.
+Phase 15 block 4 (the extra queens lay, one takes over) is built on `dev`; review it next (`docs/plans/phase-15-block-4.md`). Live-save check on a copy as expected (decisions.md). Screenshot: `.screenshots/phase-15-block-4/`. Last block of the phase.
 
-Phase 15 block 3 (queens that come back) is done on `dev`, review clean (1 minor, closed by block 4).
-
-Phase 15 blocks 1 (the flight day) and 2 (winged brood) are done on `dev`, reviews clean (minor points in the review files).
+Phase 15 blocks 1 (the flight day), 2 (winged brood) and 3 (queens that come back) are done on `dev`, reviews clean (minor points in the review files).
 
 Phase 16 is done on `dev`, reviews clean. To judge (device check): big prey hunts, the faint caterpillar, the beetle's long packing, slow ticks and dark body.
 
@@ -36,4 +34,4 @@ All provisional, in `docs/owner-review.md`:
 - Phase 14 fix 2 and blocks 1 to 3.
 - Phase 13 block 1, phase 12 blocks 1 to 3, phase 11 blocks 1 to 9, phase 10 block 7 fix 1.
 
-Saved data: format 1, additive keys only, read with defaults; fields by block in `docs/decisions.md`; keys since phase 9 are not on `main` yet. Phase 15 block 1 adds `flight_year`, block 2 the brood key `caste` and `winged`, `winged_year`, `winged_set`, `winged_t`, `winged_out`, `winged_lost`, block 3 `extra_queens`, `queens_back`, `queens_lost`, the ant key `whom` and the item key `extra`. Phase 16 block 3 adds food kinds "caterpillar", "grub", "worm" with the key `dir`, and ant tasks `grip` and `report`, block 4 a burrow in `nest["spurs"]` (keys `beetle`, `fill`, `keep`, `t`), `deaths_beetle` and the ant task `rescue` (older code cannot load a big-prey body, gone after about 43 minutes).
+Saved data: format 1, additive keys only, read with defaults; fields by block in `docs/decisions.md`; keys since phase 9 are not on `main` yet. Phase 15 block 1 adds `flight_year`, block 2 the brood key `caste` and `winged`, `winged_year`, `winged_set`, `winged_t`, `winged_out`, `winged_lost`, block 3 `extra_queens`, `queens_back`, `queens_lost`, the ant key `whom` and the item key `extra`, block 4 `laid_gone`, `heirs`. Phase 16 block 3 adds food kinds "caterpillar", "grub", "worm" with the key `dir`, and ant tasks `grip` and `report`, block 4 a burrow in `nest["spurs"]` (keys `beetle`, `fill`, `keep`, `t`), `deaths_beetle` and the ant task `rescue` (older code cannot load a big-prey body, gone after about 43 minutes).
