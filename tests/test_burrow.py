@@ -28,7 +28,7 @@ def scene(workers=10, width=30, offset=50):
     cells = [(x, y) for x in range(left, left + width) for y in range(G + 26, G + 34)]
     for c in cells:
         w.dig(*c)
-    n.rooms.append({"cells": cells, "floor": [(x, G + 33) for x in range(left, left + width)],
+    n.rooms.append({"cells": cells, "floor": [(x, G + 33) for x in range(left, left + width)], "side": 1,
                     "done": True})
     return col, x0
 

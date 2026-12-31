@@ -64,7 +64,7 @@ def recall(col):
     for a in _born(col):
         if a.role == "forage" and a.task in ("out", "search", "trail", "climb", "milk"):
             WK.go_home(a, col)
-        elif a.task in ("grip", "report"):
+        elif a.task in ("grip", "report", "rescue"):
             WK.go_home(a, col)
         elif a.task in ("alarm", "attack") and WK.above_ground(w, a):
             WK.go_home(a, col)

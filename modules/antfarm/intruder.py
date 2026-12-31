@@ -12,10 +12,15 @@ from . import brood as B
 from . import burrow as BR
 from . import config as C
 from . import creatures as CR
+from . import workers as WK
 from . import world as W
+from .nav import arrived
 from .seasons import indoors
 
 DEMO_GAP_S = 5.0
+REFUGE_ROWS = 6         # a refuge's floor lies at least this far below the beetle's room
+RESCUE_EVERY_S = 1.0
+_BUSY = ("alarm", "attack", "plug", "unplug", "rescue")
 GRASS_UP = 3.0          # rows the middle of the body walks above the ground row
 
 
@@ -90,6 +95,95 @@ def init(col):
     col.beetle_acc = 1.0            # sim s since the last try for a line
     col.beetle_demo = False
     col.beetles = col.beetle_ate = col.rescued = 0
+    col.rescue_acc = 0.0
+
+
+def danger(col):
+    """A beetle is digging or inside."""
+    s = col.intruder
+    return s is not None and s.state in ("dig", "in")
+
+
+def _depth(col, i):
+    """The floor row of pile i."""
+    floor = col.nest.rooms[i - 1]["floor"] if i else col.nest.floor
+    return max(y for _, y in floor)
+
+
+def refuge(col):
+    """The deepest finished room well below the beetle's, not the pantry; None without one."""
+    s = col.intruder
+    if s is None or s.room is None:
+        return None
+    least = _depth(col, s.room) + REFUGE_ROWS
+    rooms = [i for i in [0] + col.finished()
+             if i != s.room and not (i and i == col.pantry()) and _depth(col, i) >= least]
+    return max(rooms, key=lambda i: _depth(col, i)) if rooms else None
+
+
+def threatened(col, to):
+    """The piles with brood to carry to `to`: the beetle's room first, then the shallowest."""
+    s = col.intruder
+    piles = {B.pile_of(b, col.nest) for b in col.brood}
+    reach = _depth(col, s.room) + C.BEETLE_FEAR
+    out = [p for p in piles
+           if p != to and _depth(col, p) < _depth(col, to) and _depth(col, p) <= reach]
+    return sorted(out, key=lambda p: (p != s.room, _depth(col, p), p))
+
+
+def _may_carry(a):
+    return (a.role in ("nurse", "idle") and a.emerge <= 0 and a.share_t <= 0 and a.held is None
+            and a.carrying is None and a.climb <= 0 and a.task not in _BUSY)
+
+
+def _call_carriers(col):
+    """Send the nearest nurses and idle ants for the brood in the threatened piles."""
+    to = refuge(col)
+    if to is None:
+        return
+    at = [a for a in col.workers
+          if a.task == "rescue" or (a.task == "move" and a.carrying == "brood"
+                                    and a.target and a.target[0] == to)]
+    left = C.BEETLE_CARRIERS - len(at)
+    for p in threatened(col, to):
+        if left <= 0:
+            return
+        need = sum(1 for b in col.brood if B.pile_of(b, col.nest) == p) \
+            - sum(1 for a in at if a.task == "rescue" and a.target[0] == p)
+        if need <= 0:
+            continue
+        x, y = col.pile_anchor(p)
+        free = sorted((a for a in col.workers if _may_carry(a)),
+                      key=lambda a: abs(a.x - x) + abs(a.y - y))
+        for a in free[:min(need, left)]:
+            a.task = "rescue"
+            a.target = (p, to)
+            a.stand = None
+            at.append(a)
+            left -= 1
+
+
+def run_rescue(a, dt, col):
+    """Task rescue: to the threatened pile, take one item and carry it to the refuge."""
+    p, to = a.target
+    pile = [b for b in col.brood if B.pile_of(b, col.nest) == p] if danger(col) else []
+    if not pile:
+        WK.go_home(a, col)
+        return
+    f = col.pile_field(p)
+    if not arrived(col.world, f.dist, a.x, a.y):
+        a.seek(dt, col.world, col.rng, f.dist, a.speed)
+        return
+    b = max(pile, key=lambda b: b["age"])
+    col.brood.remove(b)
+    col.brood_rev += 1
+    b.pop("up", None)
+    a.held = b
+    a.carrying = "brood"
+    a.role = "nurse"
+    a.target = (to, -1)
+    a.task = "move"
+    col.rescued += 1
 
 
 def demo(col):
@@ -310,6 +404,13 @@ def _leave(col, s, dt):
 
 def step(col, dt):
     s = col.intruder
+    if danger(col):
+        col.rescue_acc += dt
+        if col.rescue_acc >= RESCUE_EVERY_S:
+            col.rescue_acc %= RESCUE_EVERY_S
+            _call_carriers(col)
+    else:
+        col.rescue_acc = RESCUE_EVERY_S
     if s is None:
         _come(col, dt)
         return

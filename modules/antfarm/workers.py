@@ -125,6 +125,9 @@ def update(a, dt, col):
     elif a.task == "attack":
         from . import alarm as AL
         AL.attack(a, dt, col)
+    elif a.task == "rescue":
+        from . import intruder as IN
+        IN.run_rescue(a, dt, col)
     elif a.task in ("grip", "report"):
         from . import bigprey as BP
         (BP.run_grip if a.task == "grip" else BP.run_report)(a, dt, col)
@@ -584,9 +587,17 @@ def _fill(a, dt, col):
     a.task = "pile"
 
 
+def _beetle(col):
+    """A beetle is digging or inside: nobody carries brood back."""
+    s = getattr(col, "intruder", None)
+    return s is not None and s.state in ("dig", "in")
+
+
 def _take_pupa(a, col):
     """After tending: carry the oldest pupa of the home pile to the nearest finished room with
-    room in its pile. False when there is none to move."""
+    room in its pile. False when there is none to move, or a beetle is about."""
+    if _beetle(col):
+        return False
     i = col.pupa_target()
     if i is None:
         return False
@@ -610,7 +621,9 @@ def _take_brood(a, col):
     (b) while warm, with room on the warm room (WARM_CAP), the oldest pupa else larva
     goes up to it;
     (c) while not warm, pupae on the warm room go to a pupa room else home.
-    False when there is nothing to move."""
+    False when there is nothing to move, or a beetle is about."""
+    if _beetle(col):
+        return False
     if sum(1 for w in col.workers if w.carrying == "brood") >= C.CARRY_MAX:
         return False
     nest, h, wr = col.nest, col.home(), col.warm_room()

@@ -58,6 +58,9 @@ def _step(a, col):
         if a.crop >= C.SHARE_MIN and WK.hungry_larvae(col):
             return "taking food to the larvae"
         return "going to the brood"
+    s = getattr(col, "intruder", None)
+    if task in ("move", "rescue") and s is not None and s.state in ("dig", "in"):
+        return "carrying the brood deeper"
     if task == "move":
         return MOVING.get(a.held["stage"]) if a.held else None
     if task == "dump" or (task == "out" and a.role == "clean"):

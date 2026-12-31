@@ -10,8 +10,10 @@ from modules.antfarm import burrow as BR
 from modules.antfarm import captions
 from modules.antfarm import config as C
 from modules.antfarm import intruder as IN
+from modules.antfarm import shelter as SH
 from modules.antfarm import spider as SP
 from modules.antfarm import state
+from modules.antfarm import workers as WK
 
 from test_burrow import ANGLE, G, scene
 
@@ -309,3 +311,119 @@ def test_deaths_beetle_round_trip():
     assert state.colony_from_dict(d, col.world).deaths_beetle == 1
     del d["deaths_beetle"]
     assert state.colony_from_dict(d, col.world).deaths_beetle == 0
+
+
+def deeper(col, x0):
+    """A second room well below the first, and the burrow's room is 1."""
+    left = x0 + 25
+    cells = [(x, y) for x in range(left, left + 30) for y in range(G + 50, G + 58)]
+    for c in cells:
+        col.world.dig(*c)
+    col.nest.rooms.append({"cells": cells, "done": True, "side": 1,
+                           "floor": [(x, G + 57) for x in range(left, left + 30)]})
+
+
+def walkable_down(col, x0):
+    """A shaft from room 1 down into room 2."""
+    for x in range(x0 + 40, x0 + 44):
+        for y in range(G + 33, G + 51):
+            col.world.dig(x, y)
+
+
+def total(col):
+    return len(col.brood) + sum(1 for a in col.workers if a.held is not None) + col.beetle_ate
+
+
+def test_the_refuge_and_the_order():
+    col, x0 = ready()
+    deeper(col, x0)
+    s = inside(col, x0)
+    assert IN.danger(col) and s.room == 1 and IN.refuge(col) == 2
+    brood(col, 3, pile=1)
+    col.brood += [dict(col.brood[0], pile=p) for p in (0, 2)]
+    assert IN.threatened(col, 2) == [1, 0]          # the founding chamber lies above
+    col.nest.rooms[1]["shape"] = "pantry"
+    assert IN.refuge(col) is None
+
+
+def test_no_refuge_with_one_room_deep_enough():
+    col, x0 = ready()
+    inside(col, x0)
+    brood(col, 3)
+    IN.step(col, 2.0)
+    assert IN.refuge(col) is None and not any(a.task == "rescue" for a in col.workers)
+
+
+def test_brood_goes_down_and_none_is_lost(monkeypatch):
+    col, x0 = ready()
+    deeper(col, x0)
+    walkable_down(col, x0)
+    monkeypatch.setattr(C, "BEETLE_STAY_S", 200.0)
+    monkeypatch.setattr(C, "ATTACK_P", 0.0)
+    monkeypatch.setattr(C, "ATTACK_P_OLD", 0.0)
+    brood(col, 12)
+    s = come(col, x0)
+    until(col, s, "in")
+    floor = AL._floor(col, s)
+    for i, a in enumerate(col.workers):
+        a.x, a.y = floor[i % len(floor)]
+        a.role, a.task = "nurse", "tend"
+    most, told = 0, False
+    for _ in range(3000):
+        if col.intruder is None:
+            break
+        IN.step(col, 0.5)
+        busy = [a for a in col.workers if a.task in ("rescue", "move")]
+        most = max(most, len(busy))
+        told = told or any(captions._step(a, col) == "carrying the brood deeper" for a in busy
+                           if IN.danger(col))
+        for a in busy:
+            WK.update(a, 0.5, col)
+        assert total(col) == 12
+    assert col.rescued > 0 and most <= C.BEETLE_CARRIERS and told
+    assert any(b["pile"] == 2 for b in col.brood)
+
+
+def test_nobody_carries_brood_back_in_danger():
+    col, x0 = ready()
+    deeper(col, x0)
+    inside(col, x0)
+    brood(col, 3, pile=2, stage="egg")
+    assert not WK._take_brood(col.workers[0], col)
+    col.intruder = None
+    assert WK._take_brood(col.workers[0], col)      # home again later
+    assert col.workers[0].target[0] == col.home()
+
+
+def test_a_carrier_that_dies_and_one_recalled():
+    col, x0 = ready()
+    deeper(col, x0)
+    inside(col, x0)
+    brood(col, 4)
+    IN.step(col, 2.0)
+    a, b = [w for w in col.workers if w.task == "rescue"][:2]
+    a.x, a.y = col.pile_stand(1)[0][:2]
+    IN.run_rescue(a, 0.1, col)
+    assert a.task == "move" and a.held is not None and a.target[0] == 2 and total(col) == 4
+    col.kill(a, "beetle")
+    assert len(col.brood) == 4
+    SH.recall(col)
+    assert b.task == "home"
+
+
+def test_a_restart_with_both_tasks():
+    col, x0 = ready()
+    deeper(col, x0)
+    inside(col, x0)
+    brood(col, 4)
+    IN.step(col, 2.0)
+    a, b = [w for w in col.workers if w.task == "rescue"][:2]
+    b.task = "attack"
+    b.timer = 30.0
+    again = state.colony_from_dict(json.loads(json.dumps(state.colony_to_dict(col))), col.world)
+    for w in again.workers:
+        if w.task == "rescue":
+            WK.update(w, 0.5, again)
+        elif w.task == "attack":
+            WK.update(w, 0.5, again)
+    assert not any(w.task in ("rescue", "attack") for w in again.workers)
