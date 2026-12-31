@@ -18,7 +18,7 @@ DEMO_GAP_S = 5.0
 
 class Quarry:
     __slots__ = ("kind", "fx", "x", "y", "dir", "state", "timer", "life", "foes", "tried",
-                 "sent", "still", "thrash", "out", "told", "pace", "bitten")
+                 "sent", "still", "thrash", "out", "told", "pace", "bitten", "places")
 
     def __init__(self, kind, x, direction):
         self.kind = kind
@@ -37,6 +37,7 @@ class Quarry:
         self.told = False       # the camera has been told
         self.pace = 0.0         # sim s before another ant may fetch help
         self.bitten = {}        # ant: sim s it has bitten
+        self.places = {}        # ant: its slot on the body (BIG_SLOTS), kept while it bites
 
     @property
     def half(self):
@@ -88,15 +89,35 @@ def _pick_kind(col):
     return col.big_rng.choices(names, weights=[C.BIG_PREY[k][3] for k in names])[0]
 
 
+def _sides(col, half):
+    """(side, nearest, farthest) distances from the entrance a middle may be placed at:
+    in front of the open mouths, since no forager walks beyond one. A side whose mouth is
+    too close for BIG_NEAR counts only when neither side has that much room."""
+    home, far = WK.entrance_x(col.nest), WK.forage_range(col)
+    out = []
+    for side in (1, -1):
+        lim = far - half
+        for e in col.nest.open_exits():
+            near = min((k - home) * side for k in e["keep"])
+            if near > 0:
+                lim = min(lim, near - 1 - half)
+        out.append((side, C.BIG_NEAR + half, lim))
+    roomy = [s for s in out if s[2] >= s[1]]
+    return roomy or [(side, half + 1, lim) for side, _, lim in out if lim > half]
+
+
 def spawn(col):
-    """One prey at least BIG_NEAR cells from the entrance, inside the forage range, or
-    None when no place is found."""
+    """One prey at least BIG_NEAR cells from the entrance (closer when open mouths leave no
+    such room), inside the forage range and not behind a mouth, or None when no place is
+    found."""
     rng = col.big_rng
     kind = _pick_kind(col)
     half = C.BIG_PREY[kind][1]
-    home, far = WK.entrance_x(col.nest), WK.forage_range(col)
-    for _ in range(PLACE_TRIES):
-        x = home + rng.choice((1, -1)) * rng.randint(C.BIG_NEAR + half, far - half)
+    home = WK.entrance_x(col.nest)
+    sides = _sides(col, half)
+    for _ in range(PLACE_TRIES if sides else 0):
+        side, lo, hi = rng.choice(sides)
+        x = home + side * rng.randint(lo, hi)
         if all(_free(col, c) for c in range(x - half, x + half + 1)):
             q = col.quarry = Quarry(kind, x, rng.choice((1, -1)))
             q.y = _ground(col, x)
@@ -243,6 +264,8 @@ def touch(a, col):
     a.target = None
     a.climb = 0.0
     a.pause = 0
+    taken = {q.places[b] for b in q.foes}
+    q.places[a] = next(i for i in range(C.BIG_FOES) if i not in taken)
     q.foes.append(a)
     q.bitten[a] = 0.0
     q.state = "fight"
@@ -263,7 +286,7 @@ def run_grip(a, dt, col):
             q.foes.remove(a)
         WK.go_home(a, col)
         return
-    share = C.BIG_SLOTS[q.foes.index(a) % len(C.BIG_SLOTS)]
+    share = C.BIG_SLOTS[q.places[a] % len(C.BIG_SLOTS)]
     tx = max(0, min(C.GRID_W - 1, round(q.x + share * q.half)))
     ty = _ground(col, tx)
     if (a.x, a.y) != (tx, ty):

@@ -230,6 +230,43 @@ def test_full_body_takes_no_more():
     assert len(grab(col, ants)) == C.BIG_FOES
 
 
+def test_a_biter_leaving_moves_nobody_else():
+    col, q, ants = fight(n=5)
+    grab(col, ants)
+
+    def places():
+        return {a: C.BIG_SLOTS[q.places[a]] for a in q.foes}
+
+    before = places()
+    assert len(set(before.values())) == 5
+    WK.go_home(ants[0], col)
+    q.foes.remove(ants[0])
+    del before[ants[0]]
+    assert places() == before
+    put(col, ants[0], q.x)
+    q.tried.clear()
+    assert BP.touch(ants[0], col)
+    assert q.places[ants[0]] == 0       # the lowest free place
+
+
+@pytest.mark.parametrize("sides", [(-1,), (1, -1)])
+def test_it_does_not_come_behind_an_open_mouth(sides):
+    for n in range(20):
+        col = ready()
+        col.big_rng.seed(n)
+        home = WK.entrance_x(col.nest)
+        for side in sides:
+            m = home + side * 35
+            col.nest.exits.append({"keep": (m - 2, m + 2), "x0": m, "x1": m, "done": True})
+        q = BP.spawn(col)
+        if q is None:
+            continue
+        for side in sides:
+            assert (q.x - home) * side + q.half < 33
+        break
+    assert q is not None
+
+
 def test_thrown_ant_lands_outside_and_comes_back():
     col, q, ants = fight(n=8)
     grab(col, ants)
