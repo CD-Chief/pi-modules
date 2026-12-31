@@ -269,7 +269,7 @@ class AntFarm(Module):
                                     lambda a: a is col.queen or a in col.workers or a is col.creature
                                     or a is col.spider or a is col.quarry
                                     or a is col.intruder or a in col.flyers
-                                    or a in col.winged, col)
+                                    or a in col.winged or a in col.extra_queens, col)
         if self.camera is not None:
             self.camera.set_target(*target)
 

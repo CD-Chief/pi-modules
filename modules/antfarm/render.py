@@ -1350,7 +1350,7 @@ class Renderer:
             vx, vy, vw, vh = rect
             now = self.mono()
             queens_first = sorted((f for f in flyers
-                                   if f.state in ("beat", "air", "mate", "leave")),
+                                   if f.state in ("beat", "air", "mate", "leave", "down")),
                                   key=lambda f: f.sex != "queen")
             for f in queens_first:
                 x, y = f.fx, f.fy
@@ -1368,7 +1368,10 @@ class Renderer:
                     continue
                 if f.state != "beat":       # a pair bobs as one
                     lead = f.mate if f.state == "mate" and f.sex == "male" else f
-                    y += 3 * math.sin(now * 6 + (lead or f).beat * 1.7)
+                    amp = 3.0
+                    if f.state == "down":       # still by the time she stands
+                        amp *= min(1.0, max(0.0, f.goal[1] - f.fy) / 20)
+                    y += amp * math.sin(now * 6 + (lead or f).beat * 1.7)
                 key = (f.kind, f.dir == 4,
                        (int(now * C.FLIGHT_BEAT_FPS) + f.beat) % 4)
                 sp = self.bank.flyer(*key)
@@ -1452,8 +1455,9 @@ class Renderer:
         # a copy: the list order steers the sim
         ants = sorted([*col.workers, *col.winged], key=draw_rank)
         if col.flyers:              # the others are drawn by _flight_step
-            ants.extend(f for f in col.flyers if f.state in ("out", "go", "climb"))
+            ants.extend(f for f in col.flyers if f.state in ("out", "go", "climb", "shed"))
             ants.sort(key=draw_rank)
+        ants.extend(col.extra_queens)
         if col.queen.phase != "dead":
             ants.append(col.queen)
         pose_act = self.poses.get("act") or {}
@@ -1485,7 +1489,7 @@ class Renderer:
             e = pose_act.get(id(a)) if pose_act else None
             if e is not None:
                 s = bank.sprite_for(a, poses.frame(e, pose_now), e[poses.FACE])
-            elif a.kind == "queen" and self.queen_pose_f is not None:
+            elif a is col.queen and self.queen_pose_f is not None:
                 s = bank.sprite_for(a, self.queen_pose_f)
             else:
                 s = bank.sprite_for(a)
