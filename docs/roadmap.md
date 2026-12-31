@@ -320,6 +320,15 @@ Goal: things to find underground.
 Done when: in seeded worlds some colonies break into a hollow and use it and others never find one; lifecycle and soak pass.
 - Block 2 built 2026-12-31: an earthworm digs through the soil of a new world now and then; `docs/plans/phase-18-block-2.md`.
 
+## Phase 19: Crossing entrances and a food pile you can see (owner, 2026-12-31)
+
+Next after phase 18. Two blocks, on the live farm too. Evidence from a copy of the farm's save (3e53cba, 60 workers, 2 entrances).
+
+- Block 1, crossing entrances (owner): ants wandering on the surface walk over an entrance, down one wall and up the other, instead of stopping there. Measured over 1226 sim s: 1,176 arrivals at an entrance from outside, 0 crossed, 1,171 turned back, 5 went in. Likely causes to check: a searcher a cell below the ground switches to task `out`, whose field (`workers.out_field`) leads to the nearest ground, the side it came from, and `_run_forage` then turns its heading away from the mouth; an ant on a trail (`_run_trail`) turns back as well, perhaps because trails are only laid above ground. Ants going home or out to forage keep using the entrance as now. Check: the same count, with most wandering ants crossing at both entrances.
+- Block 2, a food pile you can see (owner: food comes in but nothing piles up). The store is full (3.0 of `FOOD_MAX` 3.0), yet the live pantry draws 1 pellet: `food._pantry_layout` fits the heap to the longest flat floor run, 3 cells there, and this world's heap is 10 pellets at most. About two thirds of the food brought in is lost to the full store (`food_over` 302, `food_in` 145). Wanted: a heap that lies on a ragged floor, fills a good part of the pantry when full, grows and shrinks visibly, and shows what was brought (seeds, honeydew, prey). Proposed by Claude, owner to decide: also a bigger store, so more of the food counts (it ran empty in the last days of the second winter); that changes balance and needs a live-save check. A design sheet with looks first.
+
+Done when: ants cross both entrances of the live farm, and its pantry shows a clear heap that changes with the store.
+
 ## Zoom out to 0.5 (owner, 2026-12-09: last on the road)
 
 Goal: one zoom step out, showing about twice the width and height of zoom 1.
