@@ -257,3 +257,8 @@ Things the owner does by hand.
 ## Phase 17 block 2: device check (flood)
 
 - `cp -a /home/pi/farm-data /tmp/flood && python3 main.py --persist --flood --data-dir /tmp/flood`: the lowest room empties (brood carried up if it lies there) and water rises a row every 90 s. Judge the look on the real screen. The check flag also floods in winter.
+
+## Phase 18 block 1: device check (old hollows)
+
+- On a copy of the farm: `cp -a /home/pi/farm-data /tmp/hollow && python3 main.py --persist --hollow --data-dir /tmp/hollow`: a burrow appears beside a room, ten seconds later it is broken into and ants explore it.
+- A new world: `python3 main.py --new-world --data-dir /tmp/hollow-new`: sealed hollows are dusty and darker than the nest. Judge the look on the real screen (look A; others in `docs/design/phase-18-block-1.png`).

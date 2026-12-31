@@ -2,7 +2,7 @@
 
 Read first (500 words at most). Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (phase 18 block 1 planned).
+Updated 2026-12-31 (phase 18 block 1 built).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 18 block 1 (old hollows) is planned, not built: `docs/plans/phase-18-block-1.md`. Then block 2 (a burrower).
+Phase 18 block 1 (old hollows) is built on `dev`: `/review-block docs/plans/phase-18-block-1.md`. Check on a farm copy: 3 of 3 seeds home, no death from it, one worst tick of 263 ms not traced; draw1 11 percent up in perf (noise level). Then block 2 (a burrower).
 
 Phase 17 is done on `dev`: block 2 review round 2 found nothing blocking (CI 52961622896); device check in `docs/owner-todo.md`. The live farm keeps the brood heap crash (fixed in 5cb59d7) until updated.
 
@@ -39,4 +39,4 @@ All provisional, in `docs/owner-review.md`:
 - Phase 14 fix 2 and blocks 1 to 3.
 - Phase 13 block 1, phase 12 blocks 1 to 3, phase 11 blocks 1 to 9, phase 10 block 7 fix 1.
 
-Saved data: format 1, additive keys only, read with defaults; fields by block in `docs/decisions.md`; keys since phase 9 are not on `main` yet (phase 17 block 2: `flood`, `flood_year`, `floods`, `flood_carried`). Older code cannot load a big-prey body (phase 16 block 3), gone after about 43 minutes.
+Saved data: format 1, additive keys only (phase 18 block 1: world `hollows`, cell value 9, spur `hollow`, task `explore`; older code cannot draw cell value 9), read with defaults; fields by block in `docs/decisions.md`; keys since phase 9 are not on `main` yet (phase 17 block 2: `flood`, `flood_year`, `floods`, `flood_carried`). Older code cannot load a big-prey body (phase 16 block 3), gone after about 43 minutes.
