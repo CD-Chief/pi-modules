@@ -1319,3 +1319,40 @@ Demo: `docs/design/phase-17-block-2.png` (three looks as rows; the water coming 
 - Depends on it: `modules/antfarm/flood.py` (`allowed`), `tests/test_flood.py`.
 - To change: one line and one test line.
 - Demo: none.
+
+## Overnight run summary, 2026-12-31 09:41 to 12:14 (154 min)
+
+Phases up to 17 done (the -EndPhase limit); later phases not started. This run: docs/plans/phase-17-block-1.md (review round 1 clean); docs/plans/phase-17-block-2.md (review round 2 clean); phase 17 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- 2c9d11a Review phase 17 block 2 round 2: no blocking findings
+- 2c227e9 Phase 17 block 2: review on Sonnet in next steps
+- bdbeff0 Phase 17 block 2 review round 1: fix noted
+- 5cb59d7 Brood heap: bridge a column the room floor skips
+- 6a86ba1 Status: shorter
+- f99aa25 Review phase 17 block 2: brood heap crash on a gapped floor
+- 6e8616e Status: shorter
+- 3d048ab Phase 17 block 2: lifecycle run id, soak crash noted
+- d3e2f5f Phase 17 block 2 docs: decisions, status, device check
+- 42a18e4 Flood: the --flood check also floods in winter
+- 255c5f3 Flood: the search for cut off rooms leaves out the sky
+- 95fff3f Flood: --flood flag, stats, check tool and lifecycle input
+- d7220b5 Draw the water in a flooded room
+- 41d89bc Flood: the queen, the brood and the resting ants leave the room
+- 4a8d82e Flood: rise, stand, soak away, and save it
+- 8fbc63f Flood: when it starts and where the water can go
+- e67646d Water flag shows dew in wind too, tests for a drink on a trip and in the plug
+- 4baa6d7 Plan phase 17 block 2: controlled flooding
+- 2c5f2af Review phase 17 block 1: no blocking findings
+- 38793ae Queen pose stand-in ants have the sip field
+- bfc00e0 Phase 17 block 1 docs: decisions, status, device check
+- 7412573 Drinking and water stats, --water in the README
+- 4f7b8b6 Draw the puddles, the dew and the drop at a drinking ant's mouth
+- 630bc47 Thirsty foragers stop and drink at puddles and dew
+- 3ff80f5 Puddles in the dips and dew spots on the grass
+- c428896 Dew and soil wetness reach the colony, --water holds both
+- 0364aad Plan phase 17 block 1: dew times checked against the sun
+- 9cb1a6b Plan phase 17 block 1: ants drink at dew and puddles
+
+Logs: `.run-block/logs/overnight-20261231-0941` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
