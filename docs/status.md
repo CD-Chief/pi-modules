@@ -2,7 +2,7 @@
 
 Read first (500 words at most). Detail: decisions.md.
 
-Updated 2026-12-31 (phase 15 block 2 built).
+Updated 2026-12-31 (phase 15 block 2 reviewed).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 15 block 2 (winged brood) is built on `dev`, to review: `docs/plans/phase-15-block-2.md`. Live-save run missed "store never under 0.5" (see decisions). Lifecycle run 52920335183 to judge against 52909128062. Device check: `--winged` on a copy. Then blocks 3 and 4.
+Phase 15 block 2 (winged brood) is done on `dev`, review round 1 clean (3 minor, `docs/plans/phase-15-block-2-review.md`); lifecycle run as the one before. Device check: `--winged` on a copy. Then blocks 3 and 4.
 
 Phase 15 block 1 (the flight day) is done on `dev`, review clean (1 minor). Device check: `--flight`, also for stutter.
 

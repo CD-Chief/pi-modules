@@ -148,6 +148,8 @@ Provisional (overnight), in `docs/owner-review.md`:
 
 ## Next steps
 
+No blocking findings. Next is block 3 (queens that come back).
+
 ```
 /clear
 ```
@@ -155,5 +157,17 @@ Provisional (overnight), in `docs/owner-review.md`:
 /model opus
 ```
 ```
-/review-block docs/plans/phase-15-block-2.md
+/plan-next 15
+```
+
+Unattended, in a terminal:
+
+```
+pwsh scripts/run-block.ps1 -Phase 15 -MaxBlocks 1 -OpusEffort medium
+```
+
+Detached, no questions:
+
+```
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase 15 -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-15.log 2>&1 &
 ```
