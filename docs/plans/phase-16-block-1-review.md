@@ -15,3 +15,5 @@ Verdict: fix the findings above
 
 1. Fixed, 59129e7. A foot lands on the firm ground nearest its place that the leg can reach (the rim of a mouth), and the step check uses the same place. `GAIT_REACH` 0.85 (was 0.9) and `GAIT_SWING_S` 0.22 (was 0.3): without them a swinging leg still reached 1.37 at 31 px/s. In a script over holes of 8 to 24 px and 20 to 32 px/s the worst is 1.11 times thigh plus shin. Tests with a 24 px hole in `tests/test_gait.py`.
 2. Fixed, this docs commit. Roadmap phase 16 says block 1 is built and the demo note is updated.
+
+CI push run 52887683346 (code and docs of the fix) passed.

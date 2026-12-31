@@ -109,7 +109,7 @@ Built as planned, 2026-12-31. CI run 52885756481 on 3fd75f4 passes (the first pu
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
 /review-block docs/plans/phase-16-block-1.md
