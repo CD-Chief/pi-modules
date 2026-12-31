@@ -131,6 +131,7 @@ Provisional (overnight), in `docs/owner-review.md`:
 - The ants keep 30 cells of the way, the rest falls in; at most three such stumps.
 - One visit per half to whole sim day, not in winter.
 - New worlds only, not the farm that runs now.
+- Fix round 1: an opened tunnel falls 4 cells every 16 s (`WORM_FALL_N`).
 
 ## Build notes (2026-12-31)
 
@@ -146,20 +147,20 @@ None: this block ends phase 18. After it the roadmap has "Zoom out to 0.5".
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/fix docs/plans/phase-18-block-2-review.md
+/review-block docs/plans/phase-18-block-2.md
 ```
 
 Or in the terminal:
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-18-block-2.md -From fix -OpusEffort medium
+pwsh scripts/run-block.ps1 docs/plans/phase-18-block-2.md -From review -OpusEffort medium
 ```
 
 Detached (no questions):
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-18-block-2.md -From fix -OpusEffort medium -NoQuestions > .run-block/phase-18.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-18-block-2.md -From review -OpusEffort medium -NoQuestions > .run-block/phase-18.log 2>&1 &
 ```

@@ -1388,3 +1388,9 @@ Demo: `docs/design/phase-18-block-2.png` (A built).
 
 1. **A passing worm that would touch the nest.** Options: let it break in by chance, or refuse the route. Chose to refuse: only the worms that aim at the nest break in, from a side wall, as planned. Depends: `earthworm.find`. Change later: one line.
 2. **The slowest tick in the farm-save check was 350 ms** (mean 14.75 ms; block 1's check had 263 ms). Not traced, since the time budget allowed one run. Options: trace it in the review or on the device. Chose to leave it to the review. Depends: nothing. Change later: a fix of its own.
+
+## Fix phase 18 block 2, docs/plans/phase-18-block-2.md, 2026-12-31
+
+Demo: none.
+
+1. **How an opened tunnel falls in.** Options: one cell every 4 s as planned, or several at once, less often. Chose 4 cells every 16 s (same pace): each fall makes the ants' routes be worked out again, about 55 ms each on the Pi. A sealed tunnel still falls cell by cell. Depends: `WORM_FALL_N`. Change later: one number (1 gives the old way).

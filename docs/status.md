@@ -2,7 +2,7 @@
 
 Read first. Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (phase 18 block 2 review round 1).
+Updated 2026-12-31 (phase 18 block 2 review round 1 fix).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 18 block 2 (earthworm): review round 1 has one blocking finding (worm tunnels are walked on every tick), two minor. Next: `/fix docs/plans/phase-18-block-2-review.md`. Device check in `docs/owner-todo.md`. CI: push run green, soak 52983997084 passed, lifecycle 52984056464 fails only "levels off" (49 minutes instead of 19, the finding).
+Phase 18 block 2 (earthworm): review round 1 fixed. Next: `/review-block docs/plans/phase-18-block-2.md` (round 2). Device check in `docs/owner-todo.md`. CI before the fix: soak 52983997084 passed, lifecycle 52984056464 failed only "levels off" (49 minutes, the fixed finding); no new lifecycle run since.
 
 Phase 17 is done on `dev`, reviews clean; device check as above. The live farm has the brood heap crash (fixed in 5cb59d7) until updated.
 
@@ -28,7 +28,7 @@ Known CI fails, both owner decisions: lifecycle "levels off" (mean 32.4, run 528
 
 All provisional, in `docs/owner-review.md`:
 
-- Phase 18 block 2 build and plan.
+- Phase 18 block 2 fix (4 cells fall at once), build and plan.
 - Phase 18 block 1 review (nests world 3 fail not blocking).
 - Phase 18 block 1 plan (look A, hollows near the landing place, burrows and caves become rooms, seeds or a husk inside).
 - Phase 17 block 2 build (`--flood` also in winter) and plan (look B, always the lowest room, 10 percent of the room cells, nobody dies).

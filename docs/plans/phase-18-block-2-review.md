@@ -8,3 +8,8 @@
 Checked and fine: push CI run 52983041634 on f66b1b5 (last build commit) passed, as did 52984129729 and 52984144022 (docs only). Soak run 52983997084 passed (one worm, past). Lifecycle run 52984056464 fails only "levels off" (mean 33.9), as the plan allows; six worms, no hunger deaths. Routes keep out of the forbidden cells; 40 visits on the hand made nest left no unreachable cell after the fall; on the farm copy a visit route fits in 18 of 120 tries and a passing one in 25, the test save has no wall the worm may use. The present farm gets no worms (`world.worms` defaults False), the save and old saves, the director and caption with the worm as the event's ant, the redraw of swapped cells, stats, flag, tool, README, decisions and device check. The screenshots match look A of the demo.
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed in 4c76f6e: whether an opened tunnel still has cells to fall is kept per record (worked out once, then by `fall`), and a finished stump is looked at once a sim minute. Test counts the calls.
+2. Fixed in 4c76f6e: an opened tunnel falls 4 cells every 16 s instead of 1 every 4 s, so the same pace with a quarter of the new nav fields. Not measured again on the farm copy.
+3. Fixed in 4c76f6e: winter, the beetle's burrow and an ended colony are tested.
