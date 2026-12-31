@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 15 block 4 (the extra queens lay, one takes over) is built on `dev`; review it next (`docs/plans/phase-15-block-4.md`). Live-save check on a copy as expected (decisions.md). Screenshot: `.screenshots/phase-15-block-4/`. Last block of the phase.
+Phase 15 block 4 (the extra queens lay, one takes over) is built on `dev`; review it next (`docs/plans/phase-15-block-4.md`). CI push run 52931204602 green; lifecycle run 52932002556 started, the review judges it. Live-save check on a copy as expected (decisions.md). Screenshot: `.screenshots/phase-15-block-4/`. Last block of the phase.
 
 Phase 15 blocks 1 (the flight day), 2 (winged brood) and 3 (queens that come back) are done on `dev`, reviews clean (minor points in the review files).
 
