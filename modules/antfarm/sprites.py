@@ -282,6 +282,30 @@ Q Q Q Q Q Q Q Q Q . D D D D D . D D . . . .
 """,
 )
 
+# The winged male (phase 15 block 1), side view facing east, from the approved sheet: a small
+# head with a big eye (e), long antennae (A), wings past the gaster.
+MALE_FINE_TEXT = (
+    """
+. . . . . . . . . . . . . . . . A .
+. W W W W W W W W W . . . . . A . .
+W W W W W W W W . . . . . . A . . .
+. M M M . . T T T . . H H A . . . .
+M M M M M L T T T T L H e H . . . .
+. M M M . . L . L L . . . . . . . .
+. . . . . L . . L . L . . . . . . .
+. . . . . L . . L . . L . . . . . .
+""",
+    """
+. . . . . . W W W W W W . . . . A .
+. . . . W W W W W W . . . . . A . .
+. . . . . . . . . . . . . . A . . .
+. M M M . . T T T . . H H A . . . .
+M M M M M L T T T T L H e H . . . .
+. M M M . . L . L L . . . . . . . .
+. . . . . . L L . . L . . . . . . .
+. . . . . . . L . . L . . . . . . .
+""",
+)
 # Brood, from the approved demo (screen pixels). E egg, e egg shade, G larva, g larva shade,
 # k gut, C cocoon, c cocoon shade, M meconium (the larva's waste at one end).
 EGG_FINE_TEXT = """
@@ -680,6 +704,66 @@ def winged(frame):
     return g
 
 
+WINGED_KINDS = ("gyne", "male")
+
+
+def winged_gaster(g):
+    """A top view grid (facing E or NE) with its gaster painted as wing, all but the middle
+    line. The gaster is the run of body cells reached from the rearmost (leftmost, lowest) one."""
+    body = "QSBs"
+    h, w = len(g), len(g[0])
+    cells = [(x, y) for y in range(h) for x in range(w) if g[y][x] in body]
+    diagonal = h == w
+    seen = {min(cells, key=lambda c: (c[0] - c[1] if diagonal else c[0], c[0]))}
+    todo = list(seen)
+    while todo:
+        x, y = todo.pop()
+        for c in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if c in cells and c not in seen:
+                seen.add(c)
+                todo.append(c)
+    across = (lambda c: c[0] + c[1]) if diagonal else (lambda c: c[1])
+    mid = round(sum(across(c) for c in seen) / len(seen))
+    out = [row[:] for row in g]
+    for x, y in seen:
+        if across((x, y)) != mid:
+            out[y][x] = "W"
+    return out
+
+
+def flyer_grid(text):
+    """The body of a winged ant in flight (folded wings off, lower legs tucked), where the
+    wings are hinged (x, y) and their length."""
+    g = [r for r in parse(text) if r]
+    body = [["." if c == "W" or (c == "L" and y > 5) else c for c in row]
+            for y, row in enumerate(g)]
+    top = next(y for y, row in enumerate(body) if any(c in "TD" for c in row))
+    root = next(x for x, c in enumerate(body[top]) if c in "TD") + 1
+    return body, (root, top), 12 if any("Q" in row for row in body) else 10
+
+
+FLYER_PAD = 9
+_BEAT_DY, _BEAT_ALPHA = (-7, -2, 4, -2), (190, 200, 110, 200)   # up, level, down, level
+
+
+def flyer_sprite(text, beat, colours):
+    """A winged ant in the air facing east, two wings beating."""
+    body, (rx, ry), length = flyer_grid(text)
+    base = to_surface(body, colours)
+    w, h = base.get_size()
+    s = pygame.Surface((w + FLYER_PAD, h + 2 * FLYER_PAD), pygame.SRCALPHA)
+    s.blit(base, (FLYER_PAD, FLYER_PAD))
+    rx, ry = rx + FLYER_PAD, ry + FLYER_PAD
+    dy, alpha = _BEAT_DY[beat], _BEAT_ALPHA[beat]
+    wing = colours["W"]
+    for k, (ln, off) in enumerate(((length, 0), (length - 3, 2))):
+        tip = (rx - ln, ry + dy + off * (1 if dy >= 0 else -1) // 2)
+        poly = [(rx, ry), (rx + 1, ry), (tip[0] + 2, tip[1] + (1 if dy < 0 else -1)), tip]
+        pygame.draw.polygon(s, tuple(wing) + (alpha - 40 * k,), poly)
+        pygame.draw.line(s, (240, 246, 250, alpha), (rx, ry), tip)
+    return s
+
+
 def mix(a, b, t):
     return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
 
@@ -988,6 +1072,21 @@ class SpriteBank:
                 parse(QUEEN_E_FINE_TEXT[f]), parse(QUEEN_NE_FINE_TEXT[f]))])
             self.queen_side.append({k: to_surface(g, qc) for k, g in
                                     side_views(parse(QUEEN_SIDE_FINE_TEXT[f])).items()})
+        # Winged queens and males (phase 15 block 1); not dimmed by light, like the ants.
+        qw = {**qc, "T": wk["thorax"]}
+        mc = {**sp["male"], "T": wk["thorax"], "L": wk["leg"], "W": sp["wing"]}
+        mt = {"B": mc["M"], "s": mc["H"], "T": mc["T"], "L": mc["L"], "W": mc["W"]}
+        self.winged_text = {"gyne": (QUEEN_WINGED_FINE_TEXT, qw), "male": (MALE_FINE_TEXT, mc)}
+        self.winged_side = {kind: [{k: to_surface(g, c) for k, g in
+                                    side_views(parse(text[f])).items()} for f in (0, 1)]
+                            for kind, (text, c) in self.winged_text.items()}
+        self.winged_top = {
+            kind: [[to_surface(g, c) for g in eight(winged_gaster(parse(e[f])),
+                                                    winged_gaster(parse(ne[f])))]
+                   for f in (0, 1)]
+            for kind, e, ne, c in (("gyne", QUEEN_E_FINE_TEXT, QUEEN_NE_FINE_TEXT, qc),
+                                   ("male", WORKER_E_FINE_TEXT, WORKER_NE_FINE_TEXT, mt))}
+        self._flyers = {}
         # The 2x sprites, for the preview's --compare only; the farm does not draw them.
         self.worker = [[to_surface(g, wc) for g in eight(
             parse(WORKER_E_TEXT[f]), parse(WORKER_NE_TEXT[f]))] for f in (0, 1)]
@@ -1219,11 +1318,26 @@ class SpriteBank:
             self._prey_parts[key] = prey_part_sprite(kind, i, dead, lv / C.LIGHT_LEVELS)
         return self._prey_parts[key]
 
+    def flyer(self, kind, left, beat):
+        """A winged ant in the air, built once per kind, side and beat."""
+        key = (kind, left, beat)
+        s = self._flyers.get(key)
+        if s is None:
+            text, colours = self.winged_text[kind]
+            s = flyer_sprite(text[0], beat, colours)
+            s = self._flyers[key] = pygame.transform.flip(s, True, False) if left else s
+        return s
+
     def climb_sprite(self, ant, up):
         """A climber on the left of its stem: the wall sprite with the solid on its right,
         facing N going up (or milking) and S coming down."""
-        side = self.nanitic_side[callow_level(ant.age)] if getattr(ant, "small", False) \
-            else self.worker_side
+        kind = getattr(ant, "kind", None)
+        if kind in WINGED_KINDS:
+            side = self.winged_side[kind]
+        elif getattr(ant, "small", False):
+            side = self.nanitic_side[callow_level(ant.age)]
+        else:
+            side = self.worker_side
         return side[ant.frame % len(side)][((1, 0), 6 if up else 2)]
 
     def drop(self, ant, light=1.0):
@@ -1276,7 +1390,10 @@ class SpriteBank:
             return self.winged[0 if ant.side > 0 else 1][ant.wing_frame]
         nx, ny = ant.normal
         d = ant.dir
-        if getattr(ant, "small", False):
+        if ant.kind in WINGED_KINDS:
+            top, side = self.winged_top[ant.kind], self.winged_side[ant.kind]
+            pose = None
+        elif getattr(ant, "small", False):
             lv = callow_level(ant.age)
             top, side = self.nanitic_top[lv], self.nanitic_side[lv]
         else:

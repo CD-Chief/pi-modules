@@ -130,6 +130,9 @@ SPECIES = {
             "sheen": _rgb("#5a4436"),
         },
         "wing": _rgb("#d8e4ee"),
+        # Winged male (phase 15 block 1): body, head, antenna, eye.
+        "male": {"M": _rgb("#181210"), "H": _rgb("#221a16"), "A": _rgb("#3d2e25"),
+                 "e": _rgb("#3c3430")},
         # Refuse (phase 3 block 3, from the approved demo). A body dries to "dead" after DRY_D.
         "dead": {"body": _rgb("#4a3f37"), "thorax": _rgb("#544840"),
                  "sheen": _rgb("#6e6258"), "leg": _rgb("#5e5249")},
