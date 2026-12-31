@@ -61,16 +61,15 @@ def step(col, dt):
             if col.food_next <= 0:
                 col.food_next = col.rng.expovariate(1.0 / C.FOOD_EVERY_S)
     life = C.FOOD_LIFE_D * C.LIFE_DAY_BASE
-    keep = []
+    old = 0
     for it in col.foods:
-        it["t"] += dt
-        if it["t"] > life:
-            col.food_expired += 1
-            changed = True
-        else:
-            keep.append(it)
-    if len(keep) != len(col.foods):
-        col.foods = keep
+        t = it["t"] = it["t"] + dt
+        if t > life:
+            old += 1
+    if old:
+        col.food_expired += old
+        changed = True
+        col.foods = [it for it in col.foods if it["t"] <= life]
         reindex(col)
     return changed
 
@@ -83,6 +82,7 @@ def reindex(col):
             at.setdefault(x, []).append(it)
     col.food_at = at
     col.food_key = (id(col.foods), len(col.foods))
+    col.food_rest = None
 
 
 def _index_add(col, it):
@@ -92,6 +92,7 @@ def _index_add(col, it):
     for x in _columns(it):
         col.food_at.setdefault(x, []).append(it)
     col.food_key = (id(col.foods), len(col.foods))
+    col.food_rest = None
 
 
 def _kind(rng):
@@ -215,10 +216,14 @@ def take(col, item):
 
 
 def lift(col):
-    """Items in a cell turned solid move up; an item over an open cell falls to rest."""
-    w = col.world
+    """Items in a cell turned solid move up; an item over an open cell falls to rest. Looks
+    again only when a cell changed (world.version) or the list of items did."""
+    w, foods = col.world, col.foods
+    seen = getattr(col, "food_rest", None)
+    if seen is not None and seen[0] is foods and seen[1] == len(foods) and seen[2] == w.version:
+        return False
     changed = False
-    for it in col.foods:
+    for it in foods:
         x, y = it["x"], it["y"]
         while y > 0 and w.is_solid(x, y):
             y -= 1
@@ -228,6 +233,7 @@ def lift(col):
             changed = True
     if changed:
         reindex(col)
+    col.food_rest = (foods, len(foods), w.version)
     return changed
 
 

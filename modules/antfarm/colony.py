@@ -1462,16 +1462,19 @@ class Colony:
     def lift(self):
         """Move ants and items out of solid cells, one row up at a time."""
         w = self.world
+        op, gw, gh = w.open, C.GRID_W, C.GRID_H
         changed = False
         walkers = [f for f in self.flyers if f.state in FL.ON_FOOT + ("shed",)]
         for a in self.bodies() + walkers:
-            if w.is_solid(a.x, a.y):
+            x, y = a.x, a.y
+            if 0 <= x < gw and 0 <= y < gh and not op[y * gw + x]:
                 while a.y > 0 and w.is_solid(a.x, a.y):
                     a.y -= 1
                 a.normal = surface_normal(w, a.x, a.y)
                 changed = True
         for it in self.items:
-            if w.is_solid(it["x"], it["y"]):
+            x, y = it["x"], it["y"]
+            if 0 <= x < gw and 0 <= y < gh and not op[y * gw + x]:
                 while it["y"] > 0 and w.is_solid(it["x"], it["y"]):
                     it["y"] -= 1
                 changed = True
