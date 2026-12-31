@@ -150,7 +150,7 @@ Review round 2:
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
 /review-block docs/plans/phase-17-block-2.md
