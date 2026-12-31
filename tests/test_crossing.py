@@ -5,8 +5,9 @@ import pytest
 from modules.antfarm import config as C
 from modules.antfarm import crossing as CX
 from modules.antfarm import state
+from modules.antfarm import workers as WK
 from modules.antfarm import world as W
-from modules.antfarm.ants import DX, DY, moves
+from modules.antfarm.ants import DX, DY, moves, walkable
 
 from test_forage import foragers
 
@@ -93,3 +94,117 @@ def test_save_in_a_crossing(monkeypatch):
     assert state.ant_from_dict(d).over == a.over
     del d["over"]                                       # a save from before crossings
     assert state.ant_from_dict(d).over is None
+
+
+def cross(a, col, limit=600):
+    """Run the ant's task until it starts a crossing and then ends it; True if it did."""
+    started = False
+    for _ in range(limit):
+        WK.update(a, 0.1, col)
+        started = started or a.over is not None
+        if started and a.over is None:
+            return True
+    return False
+
+
+def forager(col, a):
+    a.role, a.role_t = "forage", 1e9
+
+
+@pytest.mark.parametrize("side", SIDES)
+@pytest.mark.parametrize("mouth", MOUTHS)
+def test_searcher_crosses(monkeypatch, mouth, side):
+    w, col, a, m = scene(monkeypatch, mouth)
+    put(w, a, m, side)
+    a.y += 1                                            # just inside the mouth
+    a.x -= side
+    assert walkable(w, a.x, a.y) and not WK.above_ground(w, a)
+    forager(col, a)
+    assert cross(a, col)
+    assert on_far_side(a, m, side) and a.task == "search"
+    assert 400.0 < a.timer < 500.0
+    assert DX[a.heading] == -side
+
+
+def lay_both(w, col, m):
+    for x in range(m[2][0] - 20, m[2][1] + 21):
+        col.trails.lay(x, w.surface[x] - 1, 5.0)
+
+
+@pytest.mark.parametrize("scent", (True, False))
+def test_follower_crosses(monkeypatch, scent):
+    w, col, a, m = scene(monkeypatch)
+    if scent:
+        lay_both(w, col, m)
+    put(w, a, m, -1, "trail")
+    for x in range(m[2][0] - 20, m[0]):
+        col.trails.lay(x, w.surface[x] - 1, 5.0)
+    forager(col, a)
+    assert cross(a, col)
+    WK.update(a, 0.1, col)
+    assert on_far_side(a, m, -1)
+    assert a.task == ("trail" if scent else "search")
+
+
+def test_dumper_crosses_with_its_refuse(monkeypatch):
+    w, col, a, m = scene(monkeypatch)
+    put(w, a, m, -1, "dump")
+    a.x, a.y, a.timer, a.role, a.role_t = a.x + 1, a.y + 1, 0.0, "clean", 1e9
+    a.carrying = "husk"
+    assert cross(a, col)
+    assert on_far_side(a, m, -1) and a.task == "dump"
+    assert a.carrying == "husk" and a.timer <= 0.1      # it stood still on the way
+
+
+def half_way(w, col, a, m):
+    put(w, a, m, -1)
+    a.x, a.y = a.x + 1, a.y + 1
+    forager(col, a)
+    for _ in range(600):
+        WK.update(a, 0.1, col)
+        if a.over is not None and a.x >= m[0] and not WK.above_ground(w, a):
+            return
+    raise AssertionError("never half way")
+
+
+def gets_home(col, a):
+    for _ in range(4000):
+        WK.update(a, 0.1, col)
+        assert a.over is None
+        if a.task in ("rest", "eat", ""):
+            return True
+    return False
+
+
+def test_recalled_half_way(monkeypatch):
+    w, col, a, m = scene(monkeypatch)
+    half_way(w, col, a, m)
+    WK.go_home(a, col)
+    assert gets_home(col, a)
+
+
+def test_plugged_half_way(monkeypatch):
+    w, col, a, m = scene(monkeypatch)
+    half_way(w, col, a, m)
+    x, y = a.over[-4]                                   # up the far wall
+    w.set_cell(x, y, W.SPOIL)
+    left = [list(c) for c in a.over]
+    for _ in range(100):
+        WK.update(a, 0.1, col)
+        if a.over is None or a.over[-1] != left[-1]:
+            break
+    for _ in range(600):                                # across another way, or out again
+        WK.update(a, 0.1, col)
+        if a.over is None and WK.above_ground(w, a):
+            break
+    assert a.over is None and WK.above_ground(w, a)
+    WK.go_home(a, col)
+    assert gets_home(col, a)
+
+
+def test_homecoming_ant_goes_in(monkeypatch):
+    w, col, a, m = scene(monkeypatch)
+    put(w, a, m, -1, "home")
+    a.room = 0
+    forager(col, a)
+    assert gets_home(col, a) and not WK.above_ground(w, a)

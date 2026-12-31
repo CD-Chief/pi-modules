@@ -7,6 +7,7 @@ from . import burrow as BR
 from . import config as C
 from . import water as WA
 from . import creatures as CR
+from . import crossing as CX
 from . import food as FD
 from . import mouths as MO
 from . import queens as QN
@@ -153,6 +154,8 @@ def update(a, dt, col):
             RUN[a.role](a, dt, col)
     if a.task not in ("feed", "tend", "prey"):
         a.stand = None
+    if a.task not in ("search", "trail", "dump"):
+        a.over = None                       # recalled, alarmed or going home: stop crossing
     return _snap(a) != before
 
 
@@ -1175,6 +1178,17 @@ def _run_trail(a, dt, col):
     if _hungry_out(a, col):
         go_home(a, col)
         return
+    crossing = a.over is not None
+    if CX.walk(a, dt, col):
+        a.timer -= dt
+        if a.timer <= 0:
+            go_home(a, col)
+        return
+    if crossing and above_ground(world, a) and col.trails.at(a.x, a.y) < C.PHER_SENSE:
+        _lost(a, col)                       # no scent on the other side
+        return
+    if _at_mouth(a, col) and CX.begin(a, col):
+        return
     if a.follow(dt, world, rng, col.trails.grid) is None:
         _lost(a, col)
         return
@@ -1204,6 +1218,15 @@ def _run_trail(a, dt, col):
     a.timer -= dt
     if a.timer <= 0:
         go_home(a, col)
+
+
+def _at_mouth(a, col):
+    """Above ground in the column just outside an entrance, heading into it."""
+    if not above_ground(col.world, a):
+        return False
+    m = CX.mouth_at(col.nest, a.x)
+    return m is not None and ((a.x == m[0] - 1 and DX[a.heading] > 0)
+                              or (a.x == m[1] + 1 and DX[a.heading] < 0))
 
 
 def _run_prey(a, dt, col):
@@ -1259,12 +1282,18 @@ def _run_forage(a, dt, col):
         f = out_field(col, a.side)
         a.seek(dt, world, rng, f.dist, a.speed)
     elif a.task == "search":
-        if not above_ground(world, a) and a.carrying is None:
-            # Wandered back down the entrance: walk out again, the same trip going on.
-            a.task = "out"
-            return
         if _hungry_out(a, col):
             go_home(a, col)
+            return
+        if CX.walk(a, dt, col):
+            a.timer -= dt                   # crossing an entrance: only the trip runs on
+            if a.timer <= 0:
+                go_home(a, col)
+            return
+        if not above_ground(world, a) and a.carrying is None:
+            # In an entrance: across it, or out again with the same trip going on.
+            if not CX.begin(a, col):
+                a.task = "out"
             return
         Ant.update(a, dt, world, rng)
         a.reach = max(a.reach, float(abs(a.x - entrance_x(col.nest))))
@@ -1451,10 +1480,17 @@ def _run_clean(a, dt, col):
             return
         a.seek(dt, world, rng, out_field(col, 0, forage_range(col)).dist, a.speed)
     elif a.task == "dump":
+        if SE.indoors(col) or col.rain_plug:
+            a.over = None                   # never across an entrance now
+        elif CX.walk(a, dt, col):
+            return                          # its timer stands still: nothing drops here
         if not above_ground(world, a):
-            # Wandered back down the entrance: dropping happens only above ground, so
-            # walk out again (or to the chamber corner while sheltering or plugged).
-            a.task = "corner" if SE.indoors(col) or col.rain_plug else "out"
+            # In an entrance: dropping happens only above ground, so across it or out
+            # again (or to the chamber corner while sheltering or plugged).
+            if SE.indoors(col) or col.rain_plug:
+                a.task = "corner"
+            elif not CX.begin(a, col):
+                a.task = "out"
             return
         cx = entrance_x(nest)
         if abs(a.x - cx) > forage_range(col):
