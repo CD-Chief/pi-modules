@@ -51,6 +51,45 @@ def test_planted_feet_stay(ground, direction):
         prev = now
 
 
+@pytest.mark.parametrize("speed", (20.0, 25.0, 30.0, 32.0))
+@pytest.mark.parametrize("direction", (1, -1))
+def test_legs_over_a_wide_mouth(speed, direction):
+    """A 12 cell mouth: no leg trails behind over it, the feet land on its rims."""
+    k = C.SPIDER_LOOK
+    mouth = (188, 188 + C.MOUTH_W_MAX * C.SCALE)
+
+    def ground(x):
+        return None if mouth[0] <= x < mouth[1] else 100
+
+    prev = {}
+    for g in walk(ground, direction, n=int(200 / speed / DT), speed=speed):
+        for i, f in enumerate(g.feet):
+            hip = g.x + g.dir * k["hips"][i % 4]
+            assert math.hypot(f[0] - hip, f[1] - (g.y - k["ride"])) <= 1.15 * (k["thigh"] + k["shin"])
+        now = planted(g)
+        assert len(now) >= 4
+        for i, f in now.items():
+            assert ground(f[0]) is not None
+            assert i not in prev or f == prev[i]
+        prev = now
+
+
+@pytest.mark.parametrize("direction", (1, -1))
+def test_standing_over_a_wide_mouth_rests(direction):
+    def ground(x):
+        return None if 188 <= x < 212 else 100
+
+    for stop in range(170, 232, 6):
+        g = G.Gait(C.SPIDER_LOOK, ground, stop - 60.0 * direction, direction)
+        for n in range(30):
+            g.step(stop - 60.0 * direction + 2.0 * direction * (n + 1), direction, DT)
+        keys = []
+        for _ in range(150):
+            g.step(g.x, direction, DT)
+            keys.append(g.key())
+        assert len(set(keys[90:])) == 1
+
+
 @pytest.mark.parametrize("direction", (1, -1))
 def test_standing_comes_to_rest(direction):
     g = None

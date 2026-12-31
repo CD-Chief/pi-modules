@@ -584,7 +584,9 @@ CREATURE_WIDTHS = {"springtail": 9, "woodlouse": 25, "ladybird": 16, "beetle": 3
 # centre: the body grid's row and column at the hip point.
 SPIDER_LOOK = {"hips": (6, 4, 1, -1), "feet": (21, 11, -8, -17), "thigh": 13, "shin": 16,
                "ride": 6, "step": 9.0, "lift": 5.0, "hip_row": 5, "centre": 12}
-GAIT_SWING_S = 0.3       # a foot swings at least this fast, real s
+GAIT_SWING_S = 0.22      # a foot swings at least this fast, real s
+GAIT_REACH = 0.85          # a foot lands within this share of thigh plus shin from its hip
+GAIT_SPOT_SCAN = 40        # px searched for a landing place (past a 12 cell mouth)
 GAIT_NEED = 0.45         # a group steps once a foot is this share of a step from its place
 GAIT_EASE_S = 0.12       # body height and tilt follow the ground over this
 GAIT_TILT_MAX = 30.0     # degrees

@@ -67,7 +67,7 @@ class Gait:
         far = 0.0
         for i in range(8):
             if self.group(i) == g:
-                to = footing(self.ground, self.rest(i))
+                to = self.spot(i, 0.0)
                 if to is not None:
                     far = max(far, abs(to[0] - self.feet[i][0]))
         return far
@@ -81,20 +81,19 @@ class Gait:
                     self.swing[i] = (self.feet[i], to, -0.06 * (3 - i % 4))
 
     def spot(self, i, lead):
-        """Firm ground ahead of leg i's rest place that the leg can reach from where the body
-        will be when the foot comes down; nearer the hip while it is out of reach."""
+        """The firm ground nearest to leg i's rest place ahead that the leg can reach from
+        where the body will be when the foot comes down: over a hole, one of its rims."""
         k = self.k
-        ahead = lead / 1.5
-        hip = self.x + self.dir * k["hips"][i % 4] + ahead
+        hx = self.x + self.dir * k["hips"][i % 4] + lead / 1.5
+        hy = self.y - k["ride"]
+        reach = C.GAIT_REACH * (k["thigh"] + k["shin"])
         want = self.rest(i) + lead
-        for _ in range(6):
-            to = footing(self.ground, want)
-            if to is None:
-                return None
-            if math.hypot(to[0] - hip, to[1] - (self.y - k["ride"])) <= 0.9 * (k["thigh"] + k["shin"]):
-                break
-            want += (hip - want) * 0.2
-        return to
+        for d in range(C.GAIT_SPOT_SCAN + 1):
+            for x in (want + self.dir * d, want - self.dir * d):
+                y = self.ground(x)
+                if y is not None and math.hypot(x - hx, y - hy) <= reach:
+                    return x, y
+        return None
 
     def step(self, x, direction, dt):
         """Move the body to x (frame px) in dt real seconds."""
