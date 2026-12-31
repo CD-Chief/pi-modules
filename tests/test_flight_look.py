@@ -149,7 +149,8 @@ def test_those_on_foot_go_with_the_ants(drawn):
     before = len(r.blit_list)
     FL.step(col, 0.1)
     r._build_blits()
-    assert len(r.blit_list) == before + 1
+    assert len(r.blit_list) == before      # it was drawn while it waited
+    assert len(col.flyers) == 1 and len(col.winged) == 15
     assert draw_rank(col.workers[0]) < draw_rank(col.flyers[0]) < draw_rank(col.queen)
 
 
