@@ -1242,3 +1242,51 @@ Demo: none new. The poses are the approved ones of the founding queen; on the en
 2. **Where the brood lies.** Options: everything on the founding queen's pile as today, or each queen's eggs and larvae in her own room. Chose the second, as you described it (brood and tenders split). Cocoons still go to the other rooms. No egg remembers its mother. Depends: `QN.piles`, `workers.py`. Change later: small.
 3. **A colony that may never end.** Options: any number of takeovers, a limit on them, or the colony ends with the founding queen. Chose any number: with a flight each summer new queens keep coming, so the end card and a new world may become rare (a colony that loses all its queens, or starves, still ends). If you want an end, a limit on takeovers is one constant. Depends: `QN.heir`, `Colony.ended`. Change later: small.
 4. **Who takes over, and when.** Options: at once or after a pause; the longest-serving, the youngest or the best fed. Chose the longest-serving, one colony day (about 14 minutes) after the death. Depends: `HEIR_AFTER_D`, `QN.heir`. Change later: small.
+
+## Overnight run summary, 2026-12-31 06:01 to 09:40 (219 min)
+
+Phases up to 15 done (the -EndPhase limit); later phases not started. This run: docs/plans/phase-15-block-1.md (review round 1 clean); docs/plans/phase-15-block-2.md (review round 1 clean); docs/plans/phase-15-block-3.md (review round 1 clean); docs/plans/phase-15-block-4.md (review round 2 clean); phase 15 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- 181ece9 Review phase 15 block 4 round 2: no blocking findings
+- 0e95e43 Next steps: review on Sonnet
+- c9d0e2d Status: phase 15 block 4 fix 1
+- 11e00a3 Test a joined queen is counted once while still flying
+- f245bbc A --ticks run keeps every stats row
+- b847ddb Review phase 15 block 4: the lifecycle run loses the first winter
+- aa9a196 Status: lifecycle run id
+- c1a75d1 Heirs in the stats, docs for the laying queens
+- fd9e8ac Laying pose of extra queens, takeover camera shot, end card
+- c1c14f1 An extra queen takes over when the founding queen dies
+- 778561e Brood stays in each queen's room, nurses work at every pile
+- 3105889 Extra queens lay in their rooms at a shared pace
+- 8388ba1 Plan phase 15 block 4: the extra queens lay and one takes over
+- 906ba68 Review phase 15 block 3: no blocking findings
+- 2e9096b Docs: trim status
+- 4853fdd Docs: trim status
+- 64b3fc2 Queen numbers, docs for the returning queens
+- 2c3cdcb Draw returned queens and let the camera follow them down
+- 1bcd8ea Nurses feed and tend the extra queens
+- bc59dc9 Extra queens walk into their rooms, rest, walk, age and die there
+- 12afdf6 Queens come down from the flight, shed their wings and join the colony
+- a6657ff Plan phase 15 block 3: queens that come back
+- 56c01d5 Review phase 15 block 2: no blocking findings
+- c394c92 Docs: trim status
+- 1b3888c Status: lifecycle run id
+- 776b0d6 Test: a waiting ant that sets out was already drawn
+- 272d842 Add --winged, winged stats and docs
+- b6aff0b Draw winged brood and the ants waiting in the rooms
+- 9f66668 The flight takes the winged ants that waited
+- ea47717 Winged ants come out and wait fed in the rooms
+- 6fdfd9a Raise some spring larvae as winged queens and males
+- f71b9b5 Plan phase 15 block 2: winged brood
+- 6a7bc25 Review phase 15 block 1: no blocking findings
+- cb580c7 Add the --flight check, flight stats and docs
+- 03d6194 Draw the winged ants and let the camera watch the swarm and a pair
+- 45723c1 Add winged queen and male sprites with beating wings
+- 9c414da Take off, meet males from elsewhere in the air and fly away
+- 4b5ba6c Start the flight day and let winged ants walk out of the nest
+- 5d9e541 Plan phase 15 block 1: the flight day
+
+Logs: `.run-block/logs/overnight-20261231-0601` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
