@@ -201,7 +201,7 @@ def colony_to_dict(c):
             "flight_year": c.flight_year,
             "extra_queens": [ant_to_dict(q) for q in c.extra_queens],
             "queens_back": c.queens_back, "queens_lost": c.queens_lost,
-            "laid_gone": c.laid_gone,
+            "laid_gone": c.laid_gone, "heirs": c.heirs,
             "winged": WG.saved(c), "winged_year": c.winged_year, "winged_set": c.winged_set, "winged_t": c.winged_t,
             "winged_out": c.winged_out, "winged_lost": c.winged_lost,
             "rain_plug": c.rain_plug, "plug_hold": c.plug_hold, "plugs": c.plugs,
@@ -257,6 +257,7 @@ def colony_from_dict(d, world):
     c.queens_back = d.get("queens_back", 0)
     c.queens_lost = d.get("queens_lost", 0)
     c.laid_gone = d.get("laid_gone", 0)
+    c.heirs = d.get("heirs", 0)
     for k in ("winged_year", "winged_set", "winged_t", "winged_out", "winged_lost"):
         setattr(c, k, d.get(k, getattr(c, k)))
     c.winged = [WG.from_dict(a) for a in d.get("winged", [])]

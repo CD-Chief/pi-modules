@@ -785,6 +785,7 @@ class Colony:
         q, w = self.queen, self.world
         q.phase = "dead"
         q.cause = cause
+        q.alone_t = 0.0             # the time without her (queens.heir)
         q.task = ""
         q.carrying = None
         x, y = fall(w, q.x, q.y)
@@ -1468,10 +1469,11 @@ class Colony:
     # The end of a colony
 
     def ended(self):
-        """Nothing is alive: the queen is dead and no born worker, brood item, waiting winged
-        ant or carried pupa is left (brood left alone rots or starves by itself). Extra queens
-        that cannot lay do not keep a colony going (phase 15 block 4 changes this)."""
-        return (self.queen.phase == "dead" and not self.brood and not self.winged
+        """Nothing is alive: the queen is dead, no other queen lives or is on her way in, and
+        no born worker, brood item, waiting winged ant or carried pupa is left (brood left
+        alone rots or starves by itself)."""
+        return (self.queen.phase == "dead" and not self.extra_queens and not QN.coming(self)
+                and not self.brood and not self.winged
                 and not any(a.role != "test" or a.held is not None for a in self.workers))
 
     def summary(self):
@@ -1480,7 +1482,7 @@ class Colony:
                 "end_t": round(self.start_t + self.t, 3), "queen_cause": q.cause,
                 "queen_life_y": round(q.age / C.LIFE_DAY_S / 365.0, 2),
                 "screen_days": round(self.t / 86400.0, 1), "born": self.born,
-                "peak": self.peak, "laid": self.laid(), "rooms": len(self.finished()),
+                "peak": self.peak, "laid": self.laid(), "heirs": self.heirs, "rooms": len(self.finished()),
                 "finds": self.finds, "deaths_age": self.deaths_age,
                 "deaths_hunger": self.deaths_hunger,
                 "deaths_spider": self.deaths_spider, "deaths_beetle": self.deaths_beetle,
@@ -1630,7 +1632,8 @@ class Colony:
                 "winged_brood": sum(1 for b in self.brood if "caste" in b),
                 "winged_out": self.winged_out, "winged_lost": self.winged_lost,
                 "queens": (q.phase != "dead") + len(self.extra_queens),
-                "queens_back": self.queens_back, "queens_lost": self.queens_lost}
+                "queens_back": self.queens_back, "queens_lost": self.queens_lost,
+                "heirs": self.heirs}
 
     def creature_stats(self):
         return {"creatures": self.creatures, "creature": self.creature.kind if self.creature else "",

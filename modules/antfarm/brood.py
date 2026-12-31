@@ -366,7 +366,8 @@ def step(colony, dt):
     q = colony.queen
     feeding = q.phase == "sealed"
     is_open = q.phase == "colony" or getattr(getattr(colony, "nest", None), "opened", False)
-    cared = q.phase not in ("flying", "dead") or _born(colony)
+    cared = (q.phase not in ("flying", "dead") or _born(colony)
+             or bool(getattr(colony, "extra_queens", ())))
     rng = getattr(colony, "rng", None)
     pace = getattr(colony, "pace", 1.0)     # winter slows age, larval hunger and neglect
     hold = getattr(colony, "hold", False)

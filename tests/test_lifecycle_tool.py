@@ -152,3 +152,18 @@ def test_no_regrowth(tmp_path):
 def test_no_complete_winter(tmp_path):
     res = fails_only(season_rows(spring=False), tmp_path, "survives winter")
     assert not res["yearly waves"]
+
+
+def test_an_heir_counts_as_the_end(tmp_path):
+    rows = run_rows(ends=False, second=False)
+    for i in range(1, 30):              # a new queen, younger, with few workers
+        rows.append(dict(rows[-1], m_queen="colony", m_queen_age_d=100.0 + i,
+                         m_workers=0, m_heirs=1))
+    code, res = result(rows, tmp_path)
+    assert res["the colony ends"] and res["a new world starts"] and res["levels off"], res
+    assert code == 0
+    assert L.window(rows)[-1]["m_queen_age_d"] < 420
+    for r in rows:
+        r.pop("m_heirs", None)
+    res = fails_only(rows, tmp_path, "the colony ends")
+    assert not res["a new world starts"]

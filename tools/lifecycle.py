@@ -55,10 +55,20 @@ def num(r, k):
     return v if isinstance(v, (int, float)) else 0
 
 
+def living(first):
+    """Rows of the first colony before its queen is first dead: a new queen's age never
+    enters."""
+    out = []
+    for r in first:
+        if r.get("m_queen") == "dead":
+            break
+        out.append(r)
+    return out
+
+
 def window(first):
     """Rows of the first colony from WINDOW_START_D while the queen lives."""
-    return [r for r in first if num(r, "m_queen_age_d") >= WINDOW_START_D
-            and r.get("m_queen") != "dead"]
+    return [r for r in living(first) if num(r, "m_queen_age_d") >= WINDOW_START_D]
 
 
 def winters(living):
@@ -77,21 +87,21 @@ def winters(living):
 
 def season_checks(first):
     """The two season checks on the first colony while the queen lives."""
-    living = [r for r in first if r.get("m_queen") != "dead"]
-    found = winters(living)
+    rows = living(first)
+    found = winters(rows)
     if not found:
         return [(n, False, "no complete winter") for n in ("survives winter", "yearly waves")]
     keep_ok = wave_ok = True
     keep, wave = [], []
     for i, j in found:
-        a, b = living[i], living[j]
+        a, b = rows[i], rows[j]
         n0, n1 = num(a, "m_workers"), num(b, "m_workers")
         died = num(b, "m_deaths_hunger") - num(a, "m_deaths_hunger")
         keep_ok = keep_ok and n1 >= WINTER_KEEP * n0 and died <= WINTER_HUNGER
         keep.append(f"{n1} of {n0}, {died} starved")
         laid = num(b, "m_laid") - num(a, "m_laid")
         end = num(b, "m_queen_age_d")
-        most = max((num(r, "m_workers") for r in living[j + 1:]
+        most = max((num(r, "m_workers") for r in rows[j + 1:]
                     if num(r, "m_queen_age_d") <= end + REGROW_D), default=0)
         wave_ok = wave_ok and laid <= WINTER_LAID and most >= REGROW * n1
         wave.append(f"laid {laid}, {n1} then {most}")
@@ -160,11 +170,14 @@ def checks(rows):
         detail = "the queen never died"
     out.append(("the queen dies of age", age_ok, detail))
 
+    heir = any(num(r, "m_heirs") > 0 for r in first)
     ended = any(r.get("m_ended") for r in first)
-    out.append(("the colony ends", ended, "ended" if ended else "never ended"))
+    out.append(("the colony ends", ended or heir,
+                "a new queen took over" if heir else "ended" if ended else "never ended"))
 
     second = any(r.get("m_colony_n") == 2 for r in rows)
-    out.append(("a new world starts", second,
+    out.append(("a new world starts", second or heir,
+                "a new queen took over" if heir else
                 "colony 2 seen" if second else "no row with m_colony_n 2"))
     if any("m_season" in r for r in first):
         out += season_checks(first)
