@@ -913,3 +913,4 @@ HOLLOW_EXPLORERS = 4
 HOLLOW_EXPLORE_S = (40.0, 80.0)
 HOLLOW_LOOK_S = (1.5, 5.0)
 HOLLOW_AGAIN_S = 60.0                 # sim s before one more ant goes for the seeds
+HOLLOW_ROOM_CELLS, HOLLOW_ROOM_COLS = 90, 14     # smaller opened hollows stay plain holes

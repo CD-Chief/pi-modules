@@ -5,6 +5,7 @@ import random
 
 import pytest
 
+from modules.antfarm import brood as B
 from modules.antfarm import burrow as BR
 from modules.antfarm import captions
 from modules.antfarm import config as C
@@ -299,3 +300,77 @@ def test_the_way_in_is_never_packed():
     for _ in range(200):
         col.fill_check()
     assert not col.nest.spurs[0].get("fill")
+
+
+# As a room
+
+def adopted(**kw):
+    col, h, cells = broken_into(**kw)
+    n = col.nest
+    assert HO.adopt(col)
+    return col, h, cells, n.rooms[-1]
+
+
+def test_it_becomes_a_room_with_a_floor():
+    col, h, cells, r = adopted()
+    assert h["room"] and r["done"] and r["shape"] == r["kind"] == "hollow"
+    assert set(r["cells"]) <= set(cells) and len(r["cells"]) >= C.HOLLOW_ROOM_CELLS
+    assert {y for _, y in r["floor"]} == {G + 25}
+    assert r["near"] != r["far"] and r["path"] > 0
+    assert not HO.adopt(col)
+    i = len(col.nest.rooms)
+    assert i in col.finished() and col.pile_stand(i)
+    back = state.nest_from_dict(json.loads(json.dumps(state.nest_to_dict(col.nest))))
+    assert back.rooms[-1] == r
+
+
+def test_ants_rest_in_it_and_pupae_may_lie_there():
+    col, _, cells, _ = adopted(seeds=0, husk=False)
+    i = len(col.nest.rooms)
+    a = col.workers[0]
+    a.role, a.role_t = "idle", 1e9
+    WK.go_home(a, col)
+    a.room = i
+    run(col, 60.0, [a])
+    assert (a.x, a.y) in set(cells)
+    col.nest.rooms[0]["path"] = col.nest.rooms[1]["path"] = 999
+    assert col.pupa_target() == i
+
+
+def test_a_child_room_is_valid():
+    col, _, _, r = adopted()
+    rng = random.Random(1)
+    assert any(RM.valid(col.world, col.nest, RM.candidate(r, k, rng, world=col.world))
+               for k in RM.KINDS for _ in range(200))
+
+
+def test_adopted_late_while_a_room_grows():
+    col, h, _ = broken_into()
+    n = col.nest
+    n.rooms.append({"cells": [(100, 100)], "floor": [], "side": 1, "done": False, "seed": (100, 100),
+                    "path": 1})
+    before = list(n.rooms)
+    assert not HO.adopt(col) and not h["room"] and n.rooms == before
+    n.rooms[-1]["done"] = True
+    assert HO.adopt(col) and n.rooms[:-1] == before
+
+
+def test_a_cut_up_or_small_one_is_left_alone():
+    col, h, cells = broken_into()
+    n = col.nest
+    n.spurs.append({"cells": [c for c in cells if c[0] == 235], "room": 0, "done": True})
+    count = len(n.rooms)
+    assert not HO.adopt(col) and h["room"] and len(n.rooms) == count
+
+
+def test_it_does_not_count_towards_room_max():
+    col, _, _, _ = adopted()
+    assert col.dug_rooms() == len(col.nest.rooms) - 1
+
+
+def test_an_extra_queen_in_it_has_her_heap_on_its_floor():
+    col, _, _, r = adopted()
+    i = len(col.nest.rooms)
+    x, y = col.pile_anchor(i)
+    assert (x, y) in r["floor"]
+    assert all(c in r["floor"] for c in B.pile_floor(col.nest, i)[0])

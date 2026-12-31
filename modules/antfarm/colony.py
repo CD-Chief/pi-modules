@@ -929,6 +929,8 @@ class Colony:
             self.version += 1
             changed = True
         self.fill_check()
+        if HO.adopt(self):
+            changed = True
         if n.work or RM.growing(n) is not None or self.flood is not None:
             return changed
         pantry = self.pantry_due()
@@ -937,7 +939,7 @@ class Colony:
                 return True
             self.exit_fails += 1
             self.exit_wait = C.EXIT_RETRY_S
-        if len(n.rooms) >= C.ROOM_MAX and not pantry:
+        if self.dug_rooms() >= C.ROOM_MAX and not pantry:
             return self.spur_check() or changed
         small = False
         if not pantry and RM.crowd(self) <= C.ROOM_FILL:
@@ -957,6 +959,10 @@ class Colony:
         if not n.work:
             site["done"] = True
         return True
+
+    def dug_rooms(self):
+        """The rooms that count towards ROOM_MAX: an adopted hollow needed no digging."""
+        return sum(1 for r in self.nest.rooms if r.get("shape") != "hollow")
 
     def climb_start(self):
         """Plan an extra entrance: a climb that reaches the surface. False when none."""
@@ -1083,7 +1089,7 @@ class Colony:
             return False
         if self.pantry_due() or self.exit_due():
             return False
-        if len(n.rooms) < C.ROOM_MAX and RM.crowd(self) > C.ROOM_FILL:
+        if self.dug_rooms() < C.ROOM_MAX and RM.crowd(self) > C.ROOM_FILL:
             return False
         born = sum(1 for a in self.workers if a.role != "test")
         return born >= C.SPUR_AT

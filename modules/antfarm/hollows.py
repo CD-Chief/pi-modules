@@ -10,6 +10,7 @@ import random
 
 from . import config as C
 from . import intruder as IN
+from . import rooms as RM
 from . import workers as WK
 from . import world as W
 from .nav import arrived
@@ -267,3 +268,54 @@ def _take(a, col, h):
             col.version += 1
             return True
     return False
+
+
+# As a room
+
+def adopt(col):
+    """An opened burrow or cave becomes a room of the nest, once no room is being dug (a
+    new entry would hide the growing one). Too small or cut up, it is left alone. True when
+    one was added."""
+    nest, w = col.nest, col.world
+    if any(not r["done"] for r in nest.rooms):
+        return False
+    for h in w.hollows:
+        if not h["open"] or h["room"] or h["kind"] == "root":
+            continue
+        h["room"] = True
+        site = _site(col, h)
+        if site is None:
+            continue
+        nest.rooms.append(site)
+        RM.grow_finish(w, site)
+        col.version += 1
+        return True
+    return False
+
+
+def _site(col, h):
+    """The room of an opened hollow, as a grown site before grow_finish, or None."""
+    nest = col.nest
+    taken = set(nest.chamber) | set(nest.shaft)
+    for r in list(nest.rooms) + list(nest.exits) + list(nest.spurs):
+        taken.update(tuple(c) for c in r["cells"])
+    free = [c for c in h["cells"] if c not in taken and col.world.is_open(*c)]
+    if not free:
+        return None
+    one = pieces(free)[0]
+    tube = [c for c in h["cells"][:h["tunnel"]] if c in one]
+    body = [c for c in h["cells"][h["tunnel"]:] if c in one]
+    if len(one) < C.HOLLOW_ROOM_CELLS or len({x for x, _ in body}) < C.HOLLOW_ROOM_COLS:
+        return None
+    bx, by = h["by"]
+    if not tube:
+        body.sort(key=lambda c: (abs(c[0] - bx) + abs(c[1] - by), c))
+    xs, ys = [x for x, _ in body], [y for _, y in body]
+    wide = max(xs) - min(xs) + 1
+    mid = ((min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2)
+    near = min(RM.parents(nest), key=lambda p: min(
+        abs(c[0] - mid[0]) + abs(c[1] - mid[1]) for c in p["cells"]))
+    return {"kind": "hollow", "shape": "hollow", "cells": tube + body, "tunnel": len(tube),
+            "floor": [], "side": 1 if mid[0] >= bx else -1, "seed": mid,
+            "half": [wide / 2, (max(ys) - min(ys) + 1) / 2], "target": len(one),
+            "path": near["path"] + wide, "done": False}
