@@ -138,20 +138,20 @@ None in phase 15. After the review: the merge waits for the owner.
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
-/review-block docs/plans/phase-15-block-4.md
+/fix docs/plans/phase-15-block-4-review.md
 ```
 
-Or in the terminal (review and fixes):
+Or in the terminal (fix and review):
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-15-block-4.md
+pwsh scripts/run-block.ps1 docs/plans/phase-15-block-4.md -From fix -OpusEffort medium
 ```
 
 Detached (no questions):
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-15-block-4.md -NoQuestions > .run-block/phase-15-block-4.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-15-block-4.md -From fix -OpusEffort medium -NoQuestions > .run-block/phase-15-block-4.log 2>&1 &
 ```

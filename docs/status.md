@@ -2,7 +2,7 @@
 
 Read first (500 words at most). Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (phase 15 block 4 built).
+Updated 2026-12-31 (phase 15 block 4 reviewed, round 1).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 15 block 4 (the extra queens lay, one takes over) is built on `dev`; review it next (`docs/plans/phase-15-block-4.md`). CI push run 52931204602 green; lifecycle run 52932002556 started, the review judges it. Live-save check on a copy as expected (decisions.md). Screenshot: `.screenshots/phase-15-block-4/`. Last block of the phase.
+Phase 15 block 4 (the extra queens lay, one takes over): review round 1 says fix (`docs/plans/phase-15-block-4-review.md`, 1 blocking: lifecycle run 52932002556 loses the first winter to stats rotation). CI push run green. Last block of the phase.
 
 Phase 15 blocks 1 (the flight day), 2 (winged brood) and 3 (queens that come back) are done on `dev`, reviews clean (minor points in the review files).
 
