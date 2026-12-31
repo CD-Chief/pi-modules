@@ -2,7 +2,7 @@
 
 Read first (500 words at most). Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (phase 18 block 1 review round 1 fixed).
+Updated 2026-12-31 (phase 18 block 1 review clean).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 18 block 1 (old hollows): review round 1 findings fixed: `/review-block docs/plans/phase-18-block-1.md`. Nests run 52967192151 fails on world 3 (29 workers), not from hollows. Then block 2 (a burrower).
+Phase 18 block 1 (old hollows) is done, review clean; device check in `docs/owner-todo.md`. Nests world 3 failed (not hollows). Next: block 2, `/plan-next phase 18`.
 
 Phase 17 is done on `dev`, reviews clean; device check in `docs/owner-todo.md`. The live farm has the brood heap crash (fixed in 5cb59d7) until updated.
 

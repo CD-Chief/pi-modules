@@ -17,3 +17,11 @@ Verdict: fix the findings above
 3. Fixed (fee4884): the beetle flees at a hollow cell on its line.
 4. Fixed (fee4884): no chamber cell is dug within `ROOM_GAP` rows under a cell of an opened hollow; beside it stays free.
 5. Skipped: not from this block and not blocking; the choice is the owner's and is in `docs/owner-review.md`.
+
+## Round 2, 2026-12-31, against main...HEAD (2dbea7c)
+
+No findings.
+
+Checked and fine: push CI run 52978542484 on 2dbea7c (holds fee4884) passed. Round 1 fix 1: the floor columns `_site` counts are all floor cells of `grow_finish` too, 14 columns (28 px) are wider than any brood sprite, the test cuts a hollow along its floor and the extra queen test lays brood. Fix 2: a hollow room's side now comes from where it was broken into, tested from both ends. Fix 3: the beetle stops before a hollow cell, so `dig` cannot return None on its line. Fix 4: `grow_ok` refuses cells within `ROOM_GAP` rows under an opened hollow only, sealed ones change no plan. Fix 5: skipped with a reason, the owner's choice. The nests and lifecycle runs were made before fee4884 and were not repeated; the fixes act only after a break-in.
+
+Verdict: No blocking findings

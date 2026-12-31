@@ -150,7 +150,7 @@ Provisional (overnight), in `docs/owner-review.md`:
 /model opus
 ```
 ```
-/review-block docs/plans/phase-18-block-1.md
+/plan-next phase 18
 ```
 
 Or in the terminal:
