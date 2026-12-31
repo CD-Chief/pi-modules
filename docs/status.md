@@ -12,7 +12,7 @@ Live farm: on 3e53cba (2026-12-31, up to phase 18 block 1; world from 2026-12-25
 
 ## Next
 
-Faster simulation (`docs/plans/faster-simulation.md`): built 2026-12-31 on the PC, not reviewed. Same seeded results, full suite passed on the PC (1931 tests); times in `docs/decisions.md`. Nothing new is saved. CI push run 53023081365 passed (test jobs 2 to 3 minutes). Started, not judged: lifecycle 53023571811 (before: 18 to 29 minutes), nests 53023591724 (before: 44 to 49), soak 53023615985. Not measured on the Pi yet. Next: `/review-block docs/plans/faster-simulation.md`.
+Faster simulation (`docs/plans/faster-simulation.md`): built and reviewed 2026-12-31 on the PC, round 1, no blocking findings, the one minor fixed. Same seeded results; times in `docs/decisions.md`. Nothing new is saved. Not measured on the Pi yet. OPEN, do not merge before it is settled: lifecycle 53023571811 failed "levels off" (mean 27.6) and nests 53023591724 ended with 0, 3 and 0 workers (need 60). The same runs on 9cf3bb7, before this block, show whether it caused that: lifecycle 53026741495, nests 53026760674.
 
 Phase 18 block 2 (earthworm): review round 2, no blocking findings. Phase 18 is done on `dev`; device check in `docs/owner-todo.md`, the merge of block 2 waits for the owner. CI on 44fcbae: push run 52992009185 and soak 52993144487 passed, lifecycle 52993139535 fails only "levels off" (mean 33.9; 29 minutes).
 
