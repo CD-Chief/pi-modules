@@ -1191,3 +1191,13 @@ Commits:
 - 6e52a7c Plan phase 16 block 1: spider body and gait
 
 Logs: `.run-block/logs/overnight-20261231-0154` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
+
+## Plan phase 15 block 1, docs/plans/phase-15-block-1.md, 2026-12-31
+
+Demo: `docs/design/phase-15-winged.gif` (the look you approved on 2026-12-26; still `phase-15-winged-still.png`). No new demo.
+
+1. **What comes first.** Options: the flight itself, with winged ants that simply come out of the nest; or raising them from brood first. Chose the flight: you see it soonest and it changes nothing in the colony. Raising is block 2, queens coming back block 3, several laying queens block 4. Depends: `modules/antfarm/flight.py`. Change later: small, block 2 only replaces where the winged ants come from.
+2. **What makes the flight day.** Options: real warmth outside (20 C), or colony summer with real daylight and no rain. Chose the second: with live weather in a cold month the first would never let them fly. Depends: `FL.allowed`, `FLIGHT_FROM_D`, `FLIGHT_DAY`. Change later: small.
+3. **How many, how often.** Chose 5 to 8 queens and 10 to 16 males of ours, 12 to 18 males from elsewhere, once a colony year (about 3.7 real days) from 50 workers. Options: fewer, or several flights a summer. Depends: `FLIGHT_QUEENS`, `FLIGHT_MALES`, `FLIGHT_GUESTS`, `FLIGHT_MIN_WORKERS`. Change later: constants, but several flights a summer need a change to `flight_year`.
+4. **Where a queen takes off.** Options: the tip of the blade as in the demo, or part of the way up. Chose 50 to 110 px up: the real blades are up to 260 px, a climb of about 43 s to the tip. Depends: `FLIGHT_PERCH`. Change later: constant.
+5. **Who pairs with whom.** Options: any male, or only males from elsewhere. Chose only those from elsewhere, as you described it; our own males fly off. Depends: `flight.py`. Change later: small.

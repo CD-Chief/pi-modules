@@ -273,6 +273,8 @@ Goal: a grown colony raises winged queens and males that fly out on one warm sum
 - Several queens: the brood and tenders split between them. *Lasius niger* colonies usually keep one queen, so more than one is a liberty for the display (owner wants several queens).
 - Look approved (owner, 2026-12-26): `docs/design/phase-15-winged.gif` (still `phase-15-winged-still.png`, drawn by `docs/design/phase-15-winged-sheet.py`): the winged queen is the game's founding queen (`QUEEN_WINGED_FINE_TEXT`); a new winged male (`MALE_TEXT` in the sheet), slim, about worker length, small head with a big eye, long antennae, wings past the gaster; in flight legs tucked and two wings beating up, level, down (a faint blur), level, hinged at the thorax. Take-off: a queen climbs a grass blade, beats her wings at the tip, flies off with a wobble, males follow. Males fly in from the edge at different heights, one joins a queen in the air. Back home: a mated queen glides down, lands, pulls off her wings (`WINGS_ITEM_FINE_TEXT` left on the ground) and walks into the nest.
 
+- Blocks (planned 2026-12-31): 1 the flight day, nothing raised yet; 2 winged brood, raised in spring and waiting in the rooms; 3 mated queens come back as extra queens; 4 they lay, brood and tenders split.
+
 Done when: a grown colony holds a flight in colony summer, some queens come back and lay; the lifecycle and soak checks pass.
 
 ## Phase 16: Threats, alarm and defence
