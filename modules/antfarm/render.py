@@ -153,7 +153,8 @@ def card_lines(summary, minutes):
     """The end card's text: (title, cause line, [(label, value)], countdown)."""
     s = summary
     title = f"Colony {s['colony']} has ended"
-    cause = (f"The queen {CAUSES.get(s['queen_cause'], 'died')} after {s['queen_life_y']:.1f} "
+    who = "The last queen" if s.get("heirs", 0) > 0 else "The queen"
+    cause = (f"{who} {CAUSES.get(s['queen_cause'], 'died')} after {s['queen_life_y']:.1f} "
              f"colony years; the colony ran {s['screen_days']:.1f} days on screen.")
     rows = [("Workers raised", f"{s['born']:,}"), ("Most workers at once", f"{s['peak']:,}"),
             ("Eggs laid", f"{s['laid']:,}"), ("Chambers dug", f"{s['rooms']:,}"),
@@ -268,6 +269,7 @@ class Renderer:
         self.aphid_spr = None        # (aphid 3 x 3, honeydew drop 2 x 2)
         self.cl_pos = None           # [(cluster, aphids, frame px x)]
         self.queen_pose_f = None     # the queen's pose frame (poses.queen_frame)
+        self.extra_pose_f = {}       # {room: frame} of the extra queens in view
         self.emerge_parts = {}       # (id(sprite), px) -> the front px of a callow sprite
         self.scene = None            # the sky layer: gradient and clouds, one cell per pixel
         self.sky_big = None          # the covered part of it scaled 2x, reused
@@ -1269,6 +1271,9 @@ class Renderer:
                     if a.emerge > 0 and a.role != "test" and lo <= 2 * a.x <= hi]
         poses.nurse_pick(self.poses, emerging, col.workers, now)
         self.queen_pose_f = poses.queen_frame(col.queen, now, self.poses, self.pose_rng)
+        self.extra_pose_f = {
+            q.room: poses.queen_frame(q, now, self.poses, self.pose_rng, str(q.room))
+            for q in col.extra_queens if lo <= 2 * q.x <= hi}
         cr = col.creature
         cf = None
         if cr is not None and lo <= 2 * cr.fx <= hi:
@@ -1280,6 +1285,7 @@ class Renderer:
             if milkers and lo <= x <= hi
             for d in [poses.aphid_drop(cl, cl["stem"], milkers)] if d is not None))
         sig = (poses.sig(self.poses, now), self.queen_pose_f,
+               tuple(sorted(self.extra_pose_f.items())),
                tuple((id(a), poses.emerge_frame(a)[:3]) for a in emerging),
                cf, tuple(sorted((ci, e[0], e[2], e[3]) for ci, e in act.items())), drops)
         if sig != self.pose_sig:
@@ -1491,6 +1497,9 @@ class Renderer:
                 s = bank.sprite_for(a, poses.frame(e, pose_now), e[poses.FACE])
             elif a is col.queen and self.queen_pose_f is not None:
                 s = bank.sprite_for(a, self.queen_pose_f)
+            elif a.kind == "queen" and a is not col.queen \
+                    and self.extra_pose_f.get(getattr(a, "room", None)) is not None:
+                s = bank.sprite_for(a, self.extra_pose_f[a.room])
             else:
                 s = bank.sprite_for(a)
             normal = (0, -1) if a.kind == "queen" and a.winged else a.normal

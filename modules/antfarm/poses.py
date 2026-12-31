@@ -162,31 +162,33 @@ def _queen_ok(q):
             and q.normal != (0, 0))
 
 
-def queen_frame(q, now, state, rng):
+def queen_frame(q, now, state, rng, key=""):
     """The queen's pose frame: the laying pulse read from her own timer, or a cleaning run
-    now and then while she rests. None is her ordinary sprite."""
+    now and then while she rests. None is her ordinary sprite. key keeps the entries of
+    another queen apart."""
+    act, nxt = "queen" + key, "qnext" + key
     if not _queen_ok(q):
-        state.pop("queen", None)
+        state.pop(act, None)
         return None
     if q.task == "lay":
-        state.pop("queen", None)
+        state.pop(act, None)
         if q.timer < 0 or q.timer > LAY_PULSE_LEN:
             return None
         return _seq_at(LAY_PULSE, LAY_PULSE_LEN - q.timer)
     if q.task != "rest":
-        state.pop("queen", None)
+        state.pop(act, None)
         return None
     key = (q.x, q.y, q.normal, q.task)
-    cur = state.get("queen")
+    cur = state.get(act)
     if cur is not None:
         if cur[2] != key or now >= cur[1]:
-            del state["queen"]
+            del state[act]
         else:
             return _seq_at(Q_CLEAN, now - cur[0])
-    if now >= state.get("qnext", 0.0):
-        state["qnext"] = now + C.POSE_CHECK_S
+    if now >= state.get(nxt, 0.0):
+        state[nxt] = now + C.POSE_CHECK_S
         if rng.random() < C.QPOSE_RATE * C.POSE_CHECK_S:
-            state["queen"] = (now, now + Q_CLEAN_LEN, key)
+            state[act] = (now, now + Q_CLEAN_LEN, key)
             return Q_CLEAN[0][0]
     return None
 

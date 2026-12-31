@@ -431,6 +431,7 @@ CAM_EVENTS = {
     "swarm": (11.0, 180.0, 2),    # phase 15 block 1: the flight day
     "pair": (10.0, 60.0, 3),
     "return": (10.5, 90.0, 3),     # phase 15 block 3: a queen joins the nest
+    "heir": (9.0, 90.0, 3),        # phase 15 block 4: she takes over
 }
 CAM_EVENTS_MAX = 24
 CAM_MERGE_CELLS = 24     # same kind this close in cells, on both axes, is one event
