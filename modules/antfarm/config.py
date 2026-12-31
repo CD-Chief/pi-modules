@@ -812,6 +812,19 @@ BEETLE_FEAR = 40                     # rows below its room in which brood is car
 BEETLE_CARRIERS = 8
 
 # The flight day (phase 15 block 1); every number provisional (overnight). Times are sim s.
+# Winged brood (phase 15 block 2, all numbers provisional)
+WINGED_ON = True
+WINGED_MIN_WORKERS = 50
+WINGED_FOOD = 1.5                   # colony food needed to choose a larva
+WINGED_SHARE = 0.22                 # winged ants a year per born worker ...
+WINGED_MAX = 24                     # ... at most
+WINGED_GAP_D = 2.0                  # colony days between two choices
+WINGED_CHECK_S = 60
+WINGED_LARVA_D = {"queen": 24.0, "male": 18.0}
+WINGED_EATS = {"queen": 3, "male": 1}
+WINGED_ROAM_P = 0.05                # chance of another room when a rest is over
+WINGED_DEMO = (3, 5)                # --winged: queens, males waiting at once
+
 FLIGHT_ON = True
 FLIGHT_FROM_D = 40              # colony day of summer from which the flight may start
 FLIGHT_DAY = 0.8                # daylight needed (0 to 1, clouds not counted)

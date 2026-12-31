@@ -20,6 +20,7 @@ from . import share as SR
 from . import rooms as RM
 from . import seasons as SE
 from . import traits as TR
+from . import winged as WG
 from . import workers as WK
 from . import world as W
 from .events import Events
@@ -411,6 +412,7 @@ class Colony:
         BP.init(self)
         IN.init(self)
         FL.init(self)
+        WG.init(self)
         AL.init(self)
         self.aphid_dew = [float(C.APHID_DEW_MAX)] * len(self.clusters)
         self.climbs = 0             # climbs started (phase 11 block 2)
@@ -1522,6 +1524,8 @@ class Colony:
             self.brood_rev += 1
         if out:
             self.hatch(out)
+        if WG.step(self, dt):
+            changed = True
         if q.shed_at is not None:
             self.items.append({"kind": "wings", "x": q.shed_at[0], "y": q.shed_at[1]})
             q.shed_at = None

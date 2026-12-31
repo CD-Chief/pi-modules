@@ -252,7 +252,8 @@ def heap(col, i):
     was drawn (the drawn looks are not the simulation's), so a loaded save runs the same."""
     nest = col.nest
     key = (col.pantry(), tuple(
-        (b["stage"], B.pile_of(b, nest), B.larva_size(b) if b["stage"] == "larva" else 0)
+        (b["stage"], B.pile_of(b, nest), B.larva_size(b) if b["stage"] == "larva" else 0,
+         b.get("caste"))
         for b in col.brood))
     hit = getattr(col, "_heap", None)
     if hit is None or hit[0] != key:

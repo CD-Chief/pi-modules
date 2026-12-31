@@ -71,15 +71,25 @@ def feed_order(brood):
 
 
 def feed_one(b, days):
-    """Feed larva b for days. Returns the share of a full feeding it took (0 to 1): a
-    growing larva takes a full one, a grown larva only what lowers its hunger."""
+    """Feed larva b for days. Returns the food it took in full worker feedings: a growing
+    larva takes a full one, a grown larva only what lowers its hunger, times appetite(b)."""
     h = b.get("hunger", 0.0)
     drop = min(h, days / C.LARVA_SATED_D)
     b["hunger"] = h - drop
     if b["fed"] < 1.0:
         b["fed"] = min(1.0, b["fed"] + days / C.LARVA_FEED_D)
-        return 1.0
-    return drop / (days / C.LARVA_SATED_D)
+        return appetite(b)
+    return drop / (days / C.LARVA_SATED_D) * appetite(b)
+
+
+def larva_d(b):
+    """Colony days a larva needs before it pupates (longer for winged brood)."""
+    return C.WINGED_LARVA_D.get(b.get("caste"), C.LARVA_D)
+
+
+def appetite(b):
+    """How many worker larvae's worth a larva eats."""
+    return C.WINGED_EATS.get(b.get("caste"), 1)
 
 
 def day(queen):
@@ -93,7 +103,7 @@ def larva_size(item):
         return 0
     if d < C.LARVA_SIZE_D[1]:
         return 1
-    return 2
+    return 3 if item.get("caste") == "queen" else 2
 
 
 def callow_level(age):
@@ -129,9 +139,11 @@ def ramp(workers):
 def brood_ok(brood, nurses, workers):
     """The brood and safety rules for laying: brood under BROOD_PER_NURSE per nurse (at
     least one), brood within (BROOD_PER_WORKER * workers + BROOD_BASE) * ramp(workers),
-    workers plus brood under COLONY_MAX."""
+    workers plus brood under COLONY_MAX. Winged brood is left out of the workers line, so the
+    queen can lay for the workers that are missing."""
+    plain = sum(1 for b in brood if "caste" not in b)
     return (len(brood) < C.BROOD_PER_NURSE * max(1, nurses)
-            and len(brood) <= (C.BROOD_PER_WORKER * workers + C.BROOD_BASE) * ramp(workers)
+            and plain <= (C.BROOD_PER_WORKER * workers + C.BROOD_BASE) * ramp(workers)
             and workers + len(brood) < C.COLONY_MAX)
 
 
@@ -213,12 +225,12 @@ def _sub(brood, queen, dt, feeding, rng=None, cared=True, dead=None, hold=False)
                 changed = True
                 continue
             size = larva_size(b)
-            if b["age"] >= C.LARVA_D * C.LIFE_DAY_S and b["fed"] >= 1.0 and not hold:
+            if b["age"] >= larva_d(b) * C.LIFE_DAY_S and b["fed"] >= 1.0 and not hold:
                 b["stage"], b["age"], b["fed"] = "pupa", 0.0, 0.0
                 undress(b)
                 b["hunger"] = 0.0
                 changed = True
-            elif larva_size({"age": b["age"] - dt}) != size:
+            elif larva_size(dict(b, age=b["age"] - dt)) != size:
                 changed = True
             keep.append(b)
             continue
@@ -251,7 +263,7 @@ def feed_open(colony, dt):
     colony.food = min(C.FOOD_MAX, max(0.0, colony.food))
     winter = getattr(colony, "winter", False)
     colony._cover_need = C.FEED_COST_D * days * sum(
-        1 for b in colony.brood if wants_now(b, winter))
+        appetite(b) for b in colony.brood if wants_now(b, winter))
     colony._cover_given = 0.0
     feeders = [a for a in getattr(colony, "workers", ())
                if (a.task == "feed" and a.crop > 0)
@@ -391,7 +403,8 @@ def first_nanitic_s():
 
 # Pile layout (screen pixels), ported from the approved demo, layout A.
 SIZES = {"egg": (2, 2), ("larva", 0): (3, 2), ("larva", 1): (5, 3), ("larva", 2): (7, 4),
-         "pupa": (9, 4)}
+         ("larva", 3): (11, 6), "pupa": (9, 4)}
+QUEEN_COCOON_SIZE = (14, 6)
 # (w, h) of each cocoon shape (the grids in sprites.COCOON_FINE_TEXT)
 COCOON_SIZES = ((9, 4), (8, 5), (10, 4), (8, 4), (9, 5), (9, 5))
 
@@ -399,6 +412,8 @@ COCOON_SIZES = ((9, 4), (8, 5), (10, 4), (8, 4), (9, 5), (9, 5))
 def sprite_size(item):
     """(w, h) of the item's sprite: a cocoon by its shape, else as SIZES."""
     if item["stage"] == "pupa":
+        if item.get("caste") == "queen":
+            return QUEEN_COCOON_SIZE
         return COCOON_SIZES[item.get("shape", 0)]
     return SIZES[size_key(item)]
 

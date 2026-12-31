@@ -12,6 +12,7 @@ from . import spider as SP
 from . import bigprey as BP
 from . import flight as FL
 from . import intruder as IN
+from . import winged as WG
 from . import food as FD
 from . import mouths as MO
 from . import traits as TR
@@ -197,6 +198,8 @@ def colony_to_dict(c):
             "food_dropped": c.food_dropped,
             "shelter": c.shelter, "shelter_t": c.shelter_t, "brave": c.brave,
             "flight_year": c.flight_year,
+            "winged_year": c.winged_year, "winged_set": c.winged_set, "winged_t": c.winged_t,
+            "winged_out": c.winged_out, "winged_lost": c.winged_lost,
             "rain_plug": c.rain_plug, "plug_hold": c.plug_hold, "plugs": c.plugs,
             "shelters": c.shelters,
             "room_fails": c.room_fails, "exit_fails": c.exit_fails, "exit_wait": c.exit_wait, "backfills": c.backfills, "fill_wait": c.fill_wait, "pupae_moved": c.pupae_moved, "room_acc": c.room_acc,
@@ -244,6 +247,9 @@ def colony_from_dict(d, world):
     IN.init(c)
     FL.init(c)
     c.flight_year = d.get("flight_year", 0)
+    WG.init(c)
+    for k in ("winged_year", "winged_set", "winged_t", "winged_out", "winged_lost"):
+        setattr(c, k, d.get(k, getattr(c, k)))
     if c.nest is not None and c.nest.burrow() is not None:
         c.nest.burrow()["fill"] = True      # its beetle is gone
     AL.init(c)
