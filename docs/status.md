@@ -31,6 +31,5 @@ All provisional (overnight or owner away), each in `docs/owner-review.md`:
 - Phase 14 blocks 1 to 3 plans (seasons, season look, snow and leaves) and the block 1 review ("levels off" fails with seasons; constants unchanged).
 - Phase 13 block 1 (follow camera), phase 12 blocks 1 to 3 (poses, creature moves).
 - Phase 11 blocks 1 to 9 and phase 10 block 7 fix 1.
-- Settled 2026-12-23: wind load accepted, climbing kept at 16 percent, lifecycle levels rule loosened to 30 percent (block 7).
 
 Saved data: format 1, additive keys only, read with defaults; fields by block in `docs/decisions.md`; phase 9 to 13 keys are not on `main` yet. Phase 14 block 1 saves nothing new; fix 1 adds the ant key `stand` (not on `main`). Fix 2 adds the colony key `exit_wait` (default 0) and the exit key `lip` (optional); spurs no longer get `climb` or `why` (not on `main`).
