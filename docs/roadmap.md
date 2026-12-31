@@ -348,6 +348,18 @@ After phase 19. The owner picked these from a list; thieves (robber ants, a rove
 
 Done when: each can be seen on the live farm without a check flag; lifecycle and soak pass.
 
+## Phase 21: More prey (owner, 2026-12-31; details proposed by Claude)
+
+After phase 20; needs the real food pieces and the cutting up of phase 19. The owner approved all seven. Each behaves differently and leaves pieces of its own colour and shape in the food room. Two or three per block, a design sheet with looks first.
+
+- Block 1: the woodlouse (already drawn and crossing the surface) can be hunted: it rolls into a ball, ants roll it over or wait until it opens; grey armour plates. The grasshopper: it kicks and jumps off with ants still holding on; the biggest feast; its long green legs are carried home whole.
+- Block 2: termites: a small group crosses in a line and is raided; many small pieces. A fly or mosquito: it lands for a moment and ants sneak up; clear wings are carried upright.
+- Block 3: the snail: slow, foams to keep ants off, rarely caught; its empty shell may stay on the ground (at most one or two, so they do not pile up). The moth: comes at night, falls down tired, a hunt after dark.
+- Block 4: a beaten spider can die, be cut up and eaten, not only driven off.
+- Balance: every kind is extra food, so all prey shares one budget and each kind comes less often as kinds are added. Lifecycle on CI and a live-save check per block. One big prey at a time, as now; the termite group counts as one.
+
+Done when: each kind has been seen hunted and carried home on a copy of the farm, and the colony size stays in the range it had before.
+
 ## Zoom out to 0.5 (owner, 2026-12-09: last on the road)
 
 Goal: one zoom step out, showing about twice the width and height of zoom 1.
