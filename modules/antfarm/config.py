@@ -577,6 +577,18 @@ LADYBIRD_FLY_PX = 20.0              # frame px per sim s in flight
 BEETLE_AVOID = 6                    # cells ahead of a beetle where a searcher turns
 CREATURE_WIDTHS = {"springtail": 9, "woodlouse": 25, "ladybird": 16, "beetle": 32}  # frame px
 
+# The hunting spider's look and gait (phase 16 block 1, look A of the demo), frame px.
+# hips: x from the body centre, front to back; feet: where each foot rests; thigh and shin:
+# leg parts; ride: hip height over the ground; step: body travel per swing; hip_row and
+# centre: the body grid's row and column at the hip point.
+SPIDER_LOOK = {"hips": (6, 4, 1, -1), "feet": (21, 11, -8, -17), "thigh": 13, "shin": 16,
+               "ride": 6, "step": 9.0, "lift": 5.0, "hip_row": 5, "centre": 12}
+GAIT_SWING_S = 0.3       # a foot swings at least this fast, real s
+GAIT_NEED = 0.45         # a group steps once a foot is this share of a step from its place
+GAIT_EASE_S = 0.12       # body height and tilt follow the ground over this
+GAIT_TILT_MAX = 30.0     # degrees
+GAIT_TILT_STEP = 7.5
+
 # Wind (phase 11 block 4); every number provisional (overnight, owner review)
 SWAY_MIN = 0.3                      # wind from which plants sway; under it they draw as today
 SWAY_WIND_STEP = 0.25               # the wind is rounded to this for the sway frames
