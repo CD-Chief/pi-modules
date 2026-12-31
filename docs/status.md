@@ -1,6 +1,6 @@
 # Status
 
-Read first (500 words at most). Detail: decisions.md.
+Read first (500 words at most). Detail: decisions.md. Device checks: owner-todo.md.
 
 Updated 2026-12-31 (phase 15 block 3 built).
 
@@ -12,11 +12,11 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 15 block 3 (queens that come back) is built on `dev` (2026-12-31), review next: `/review-block docs/plans/phase-15-block-3.md`. Check on a copy of the farm as expected (`docs/decisions.md`). Device check: `docs/owner-todo.md`. Then block 4 (they lay and can take over; the live farm's queen dies before its next flight).
+Phase 15 block 3 (queens that come back) is built on `dev` (2026-12-31), review next: `/review-block docs/plans/phase-15-block-3.md`. Check on a copy of the farm as expected (`docs/decisions.md`). Then block 4 (they lay and can take over; the live farm's queen dies before its next flight).
 
-Phase 15 block 2 (winged brood) is done on `dev`, review round 1 clean (3 minor, `docs/plans/phase-15-block-2-review.md`); lifecycle run as the one before. Device check: `--winged` on a copy.
+Phase 15 block 2 (winged brood) is done on `dev`, review round 1 clean (3 minor, `docs/plans/phase-15-block-2-review.md`); lifecycle run as the one before.
 
-Phase 15 block 1 (the flight day) is done on `dev`, review clean (1 minor). Device check: `--flight`, also for stutter.
+Phase 15 block 1 (the flight day) is done on `dev`, review clean (1 minor).
 
 Phase 16 is done on `dev`, reviews clean. To judge (device check): big prey hunts, the faint caterpillar, the beetle's long packing, slow ticks and dark body.
 
