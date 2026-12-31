@@ -1233,3 +1233,12 @@ Demo: the landing panel of `docs/design/phase-15-winged.gif`, the look you appro
 ## Phase 15 block 3 build (docs/plans/phase-15-block-3.md), 2026-12-31
 
 - **Tenders in a very small colony.** The plan says an extra queen may have two tenders "under the same `COURT_PER` rule". Options: none below 12 workers (as for the founding queen), or one per 12 workers up to two. Chose the first. Depends: `_court_for` in `workers.py`. Change later: one line. Demo: none.
+
+## Plan phase 15 block 4, docs/plans/phase-15-block-4.md, 2026-12-31
+
+Demo: none new. The poses are the approved ones of the founding queen; on the end card "The queen" becomes "The last queen" when another had taken over.
+
+1. **How fast several queens lay.** Options: each at the full pace, or one pace shared by all. Chose the shared pace: the colony grows as before and the food needs no new tuning; you see eggs in up to four rooms, but not more eggs. Depends: `QN.layers`, the gap in `Queen._sealed`. Change later: one line, but full pace needs new long checks.
+2. **Where the brood lies.** Options: everything on the founding queen's pile as today, or each queen's eggs and larvae in her own room. Chose the second, as you described it (brood and tenders split). Cocoons still go to the other rooms. No egg remembers its mother. Depends: `QN.piles`, `workers.py`. Change later: small.
+3. **A colony that may never end.** Options: any number of takeovers, a limit on them, or the colony ends with the founding queen. Chose any number: with a flight each summer new queens keep coming, so the end card and a new world may become rare (a colony that loses all its queens, or starves, still ends). If you want an end, a limit on takeovers is one constant. Depends: `QN.heir`, `Colony.ended`. Change later: small.
+4. **Who takes over, and when.** Options: at once or after a pause; the longest-serving, the youngest or the best fed. Chose the longest-serving, one colony day (about 14 minutes) after the death. Depends: `HEIR_AFTER_D`, `QN.heir`. Change later: small.

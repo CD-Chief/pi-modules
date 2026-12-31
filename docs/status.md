@@ -2,7 +2,7 @@
 
 Read first (500 words at most). Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (phase 15 block 3 reviewed).
+Updated 2026-12-31 (phase 15 block 4 planned).
 
 ## Where we are
 
@@ -12,11 +12,11 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 15 block 3 (queens that come back) is done on `dev`, review round 1 clean (1 minor, `docs/plans/phase-15-block-3-review.md`). Plan block 4 next (they lay and can take over; the live farm's queen dies before its next flight).
+Phase 15 block 4 (the extra queens lay, one takes over) is planned: `docs/plans/phase-15-block-4.md`, build it next. Last block of the phase.
 
-Phase 15 block 2 (winged brood) is done on `dev`, review round 1 clean (3 minor, `docs/plans/phase-15-block-2-review.md`); lifecycle run as the one before.
+Phase 15 block 3 (queens that come back) is done on `dev`, review clean (1 minor, closed by block 4).
 
-Phase 15 block 1 (the flight day) is done on `dev`, review clean (1 minor).
+Phase 15 blocks 1 (the flight day) and 2 (winged brood) are done on `dev`, reviews clean (minor points in the review files).
 
 Phase 16 is done on `dev`, reviews clean. To judge (device check): big prey hunts, the faint caterpillar, the beetle's long packing, slow ticks and dark body.
 
@@ -28,6 +28,7 @@ Known CI fails, both owner decisions: lifecycle "levels off" (mean 32.4, run 528
 
 All provisional, in `docs/owner-review.md`:
 
+- Phase 15 block 4 plan (one laying pace shared by all queens, brood in each queen's room, any number of takeovers, so a colony may never end).
 - Phase 15 block 3 build (no tenders for an extra queen below 12 workers) and plan (two queens back per flight, three at most, a room each, also after the founding queen's death, hungry on arrival; her life stays).
 - Phase 15 block 2 build (a pile may lie under the food store to fit a queen's cocoon) and plan (brood look A, one winged ant per five workers from 50, no flight without them, leftovers fly later or die in autumn, extra eggs).
 - Phase 15 block 1 build (a chosen male flies 1.5 times as fast) and plan (flight first, colony summer plus daylight, numbers, take-off height, pairing only with strangers).
