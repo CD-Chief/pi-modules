@@ -1356,3 +1356,14 @@ Commits:
 - 9cb1a6b Plan phase 17 block 1: ants drink at dew and puddles
 
 Logs: `.run-block/logs/overnight-20261231-0941` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
+
+## Plan phase 18 block 1, docs/plans/phase-18-block-1.md, 2026-12-31
+
+Demo: `docs/design/phase-18-block-1.png` (three looks as rows, the fourth row after the break-in; root channel, old burrow, cave), drawn by `docs/design/phase-18-block-1-sheet.py`.
+
+1. **Look of a sealed hollow.** Options: A, visible, dusty and darker than the nest; B, visible in the colour of the nest; C, hidden, only a faint shadow in the soil. Chose A: you can watch the diggers come close, and it is clear that nobody lives there. B looks like a lost piece of nest, with C you only notice at the break-in. Depends: `edges.py`, `palette.WORLD["hollow"]`. Change later: colours are small, C is a small change in `edges.py`.
+2. **Where they lie.** Options: anywhere in the world, or near the place where the queen lands. Chose near (120 columns, 30 to 70 rows deep): anywhere means a break-in in fewer than 1 of 10 worlds, near in about half (estimated). Depends: `HOLLOW_NEAR`, `HOLLOW_DEPTH`. Change later: constants, for worlds made afterwards.
+3. **Use as a room.** Options: always when it is large enough, by chance, or never. Chose always for burrows and caves, never for thin root channels. An extra queen may live in one, the founding queen stays in her halls. It does not count towards the 10 rooms. Depends: `HO.adopt`. Change later: small.
+4. **Finds.** Chose 2 to 4 seeds, which go to the store, or an old husk, which cleaners carry out; some hollows are empty. Too little food to matter. Depends: `HO.place`, `HOLLOW_SEEDS`. Change later: small.
+5. **The beetle.** Chose that its burrow never hits a hollow: the burrow falls in and would close the hollow again. Depends: `burrow._cover`. Change later: small.
+6. **Your farm.** It gets none, as you decided. When its colony ends, the next one starts in a new world and does get hollows. If you do not want that: `HOLLOWS_ON` in `config.py`.
