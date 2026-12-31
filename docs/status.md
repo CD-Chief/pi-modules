@@ -2,7 +2,7 @@
 
 Read first (500 words at most). Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (phase 17 block 1 built).
+Updated 2026-12-31 (phase 17 block 1 reviewed).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 17 block 1 (ants drink at dew and puddles): built on `dev`, `docs/plans/phase-17-block-1.md`. Review it next. Then block 2 (controlled flooding), the last of the phase.
+Phase 17 block 1 (ants drink at dew and puddles): done on `dev`, review round 1 has no blocking findings (two minor left, `docs/plans/phase-17-block-1-review.md`; for its device check add `--weather clear`). Next: plan block 2 (controlled flooding), the last of the phase.
 
 Phase 15 is done on `dev`, reviews clean (lifecycle run 52937119981 passes both season checks). The merge waits for the owner (run a soak on `dev` first).
 

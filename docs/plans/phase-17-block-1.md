@@ -122,7 +122,7 @@ Block 2: controlled flooding (roadmap phase 17). It is the last of the phase.
 
 ## Next steps
 
-Review this block:
+Plan block 2:
 
 ```
 /clear
@@ -131,10 +131,10 @@ Review this block:
 /model opus
 ```
 ```
-/review-block docs/plans/phase-17-block-1.md
+/plan-next phase 17
 ```
 
-Or in the terminal (review and fixes):
+Or in the terminal (plan, build, review and fixes):
 
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 17" -MaxBlocks 1 -OpusEffort medium
