@@ -171,6 +171,8 @@ def step(col, dt):
     """After a break-in: tell the director, keep the passage to it open, fetch the husk and
     send explorers; later one more ant now and then while seeds still lie there."""
     w = col.world
+    if col.hollow_demo is not None:
+        _demo_step(col, dt)
     if w.breaches:
         for i in w.breaches:
             _found(col, i)
@@ -319,3 +321,88 @@ def _site(col, h):
             "floor": [], "side": 1 if mid[0] >= bx else -1, "seed": mid,
             "half": [wide / 2, (max(ys) - min(ys) + 1) / 2], "target": len(one),
             "path": near["path"] + wide, "done": False}
+
+
+# The --hollow flag (checks)
+
+DEMO_DIG_S = 10.0       # sim s between the burrow being there and the wall going
+
+
+def demo(col):
+    """A burrow with seeds comes to lie beside a finished room, and is broken into."""
+    col.hollow_demo = {"t": 0.0, "wall": None,
+                       "rng": random.Random(col.world.seed ^ C.HOLLOW_MIX ^ 1)}
+
+
+def _demo_step(col, dt):
+    d, nest = col.hollow_demo, col.nest
+    if d["wall"] is not None:
+        d["t"] -= dt
+        if d["t"] <= 0:
+            for c in d["wall"]:
+                col.world.dig(*c)
+            col.hollow_demo = None
+            col.version += 1
+        return
+    d["t"] += dt
+    if d["t"] < 1.0 or nest is None or not nest.opened or not col.finished():
+        return
+    d["t"] = 0.0
+    for _ in range(C.HOLLOW_TRIES):
+        wall = _demo_try(col, d["rng"])
+        if wall is not None:
+            d["wall"], d["t"] = wall, DEMO_DIG_S
+            col.version += 1
+            return
+
+
+def _demo_try(col, rng):
+    """One try: place the burrow one or two cells beside a finished room; the wall cells to
+    dig, from the room's side, or None."""
+    w = col.world
+    room = {c for c in col.nest.rooms[rng.choice(col.finished()) - 1]["cells"] if w.is_open(*c)}
+    if not room:
+        return None
+    side, thick = rng.choice((1, -1)), rng.randint(1, 2)
+    y = rng.choice(sorted({y for _, y in room}))
+    ax = (max if side > 0 else min)(x for x, yy in room if yy == y)
+    tube, body = shape("burrow", rng)
+    cells = tube + body
+    rows = sorted({b for _, b in body})
+    row = rng.choice(rows)
+    edge = (min if side > 0 else max)(a for a, b in cells if b == row)
+    dx, dy = ax + side * (thick + 1) - edge, y - row
+    tube = [(a + dx, b + dy) for a, b in tube]
+    body = [(a + dx, b + dy) for a, b in body]
+    wall = [(ax + side * k, y) for k in range(1, thick + 1)]
+    if not _demo_fits(w, tube + body, wall, room):
+        return None
+    for c in tube + body:
+        w.set_cell(*c, W.HOLLOW)
+    floor = [c for c in _floor(body)]
+    w.hollows.append(record("burrow", tube, body, sorted(rng.sample(floor, 3))))
+    return wall
+
+
+def _demo_fits(world, cells, wall, room):
+    """Solid ground round about: under the surface, above the clay, no stone or other hollow,
+    no open cell beside it, and none but the room's nearer than the gap."""
+    low, g = clay_row(), C.ROOM_GAP
+    for x, y in cells + wall:
+        if not (C.ROOM_EDGE + g <= x < C.GRID_W - C.ROOM_EDGE - g):
+            return False
+        if y < world.surface[x] + C.ROOM_TOP or y >= low:
+            return False
+        if world.material(x, y) not in W.DIGGABLE or world.material(x, y) == W.HOLLOW:
+            return False
+    own = set(cells)
+    for x, y in cells:
+        for dx, dy in N4:
+            c = (x + dx, y + dy)
+            if c not in own and (world.is_open(*c) or world.material(*c) == W.HOLLOW):
+                return False
+        for yy in range(y - g, y + g + 1):
+            for xx in range(x - g, x + g + 1):
+                if world.is_open(xx, yy) and (xx, yy) not in room:
+                    return False
+    return True

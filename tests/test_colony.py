@@ -67,5 +67,20 @@ def test_stats():
                       "rest_stack", "forage_range", "pose_flips", "relaxed",
                       "scouts", "climbs", "milks", "climbing", "aphid_dew", "creatures", "creature", "spiders", "spider", "raids", "routs", "defenders", "alarms_n", "deaths_spider", "deaths_beetle", "big_n", "big_kills", "big_away", "biters", "beetles", "beetle", "burrow", "beetle_ate", "rescued", "flights", "flyers", "mated", "winged", "winged_brood", "winged_out", "winged_lost", "queens", "queens_back", "queens_lost", "heirs", "caught", "chased", "avoids", "far_loads", "reach_max", "forage_far", "out_n",
             "shares", "share_food", "share_others", "asks", "crop_food", "sharing",
-            "nurse_feeds", "flood", "floods", "flood_wet", "flood_carried", "sips", "drinking", "puddles", "dew", "queen_feeds", "nurse_food", "feed_cover", "prey_fed", "prey_food", "queen_walks", "court_n"}
+            "nurse_feeds", "flood", "floods", "flood_wet", "flood_carried", "hollows", "hollows_open", "hollow_rooms", "hollow_in", "sips", "drinking", "puddles", "dew", "queen_feeds", "nurse_food", "feed_cover", "prey_fed", "prey_food", "queen_walks", "court_n"}
     assert s["ants"] == 3 and s["queen"] == "flying" and s["items"] == 0
+
+
+def test_hollow_flag_stats_and_tool():
+    import os
+    import sys
+    from modules.antfarm import hollows as HO
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+    import hollows as tool
+    col = Colony(W.World(3), random.Random(3), test_workers=2)
+    assert col.hollow_demo is None
+    HO.demo(col)
+    assert col.hollow_demo["wall"] is None
+    assert col.stats()["hollows"] == col.stats()["hollow_in"] == 0
+    save = os.path.join(os.path.dirname(__file__), "data", "save-400x240.json.gz")
+    assert tool.run(save, limit=0.5) is None

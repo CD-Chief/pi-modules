@@ -25,6 +25,8 @@ python3 main.py --persist --winged --data-dir /tmp/winged               # winged
 python3 main.py --persist --water --data-dir /tmp/water                 # puddles and dew at once (check, on a copy)
 python3 main.py --persist --flood --data-dir /tmp/flood                 # the lowest room floods at once (check, on a copy)
 python3 tools/floods.py data/antfarm/save.json --home                   # one flood on a copy of a save, never written
+python3 main.py --persist --hollow --data-dir /tmp/hollow               # an old burrow is broken into (check, on a copy)
+python3 tools/hollows.py data/antfarm/save.json                         # one break-in on a copy of a save, never written
 ```
 
 From a desktop session on the Pi, fullscreen needs:

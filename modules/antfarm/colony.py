@@ -528,6 +528,7 @@ class Colony:
         self.wx_prev = {"rain": False, "storm": False, "wind": False}
         self.recruit_acc = 0.0
         self.hollow_acc = 0.0     # sim s since a last ant was sent to an old hollow
+        self.hollow_demo = None   # the --hollow flag (checks)
         self.unplug_said = False
         self.day = None           # daylight 0 to 1 (None counts as day)
 
@@ -1651,6 +1652,10 @@ class Colony:
                 "beetle_ate": self.beetle_ate, "rescued": self.rescued,
                 "flood": 0 if self.flood is None else 1, "floods": self.floods,
                 "flood_wet": len(self.flood_cells), "flood_carried": self.flood_carried,
+                "hollows": len(self.world.hollows),
+                "hollows_open": sum(1 for h in self.world.hollows if h["open"]),
+                "hollow_rooms": 0 if self.nest is None else len(self.nest.rooms) - self.dug_rooms(),
+                "hollow_in": sum(1 for a in self.workers if a.task == "explore"),
                 "flights": self.flights, "flyers": len(self.flyers), "mated": self.mated,
                 "winged": len(self.winged),
                 "winged_brood": sum(1 for b in self.brood if "caste" in b),

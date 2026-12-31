@@ -374,3 +374,19 @@ def test_an_extra_queen_in_it_has_her_heap_on_its_floor():
     x, y = col.pile_anchor(i)
     assert (x, y) in r["floor"]
     assert all(c in r["floor"] for c in B.pile_floor(col.nest, i)[0])
+
+
+def test_the_demo_breaks_into_a_burrow_beside_a_room():
+    col = scene()
+    col.world.hollows.clear()
+    HO.demo(col)
+    state_ = col.rng.getstate()
+    for _ in range(20):
+        HO.step(col, 0.5)
+    assert len(col.world.hollows) == 1
+    h = col.world.hollows[0]
+    assert h["kind"] == "burrow" and len(h["seeds"]) == 3 and not h["open"]
+    assert col.rng.getstate() == state_
+    for _ in range(int(HO.DEMO_DIG_S / 0.5) + 1):
+        HO.step(col, 0.5)
+    assert h["open"] and col.hollow_demo is None

@@ -128,6 +128,8 @@ class AntFarm(Module):
                     IN.demo(self.colony)
                 if self.settings.get("flood"):
                     FO.demo(self.colony)
+                if self.settings.get("hollow"):
+                    HO.demo(self.colony)
                 if self.settings.get("flight"):
                     FL.demo(self.colony)
                 if self.settings.get("winged"):
@@ -176,6 +178,8 @@ class AntFarm(Module):
             IN.demo(self.colony)
         if self.settings.get("flood"):
             FO.demo(self.colony)
+        if self.settings.get("hollow"):
+            HO.demo(self.colony)
         if self.settings.get("flight"):
             FL.demo(self.colony)
         if self.settings.get("winged"):
@@ -475,6 +479,10 @@ class AntFarm(Module):
             "burrow": c.get("burrow", 0),
             "beetle_ate": c.get("beetle_ate", 0),
             "rescued": c.get("rescued", 0),
+            "hollows": c.get("hollows", 0),
+            "hollows_open": c.get("hollows_open", 0),
+            "hollow_rooms": c.get("hollow_rooms", 0),
+            "hollow_in": c.get("hollow_in", 0),
             "flood": c.get("flood", 0),
             "floods": c.get("floods", 0),
             "flood_wet": c.get("flood_wet", 0),
