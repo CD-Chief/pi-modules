@@ -2,7 +2,7 @@
 
 Read first (500 words at most). Detail: decisions.md.
 
-Updated 2026-12-31 (phase 15 block 2 reviewed).
+Updated 2026-12-31 (phase 15 block 3 planned).
 
 ## Where we are
 
@@ -12,7 +12,9 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 15 block 2 (winged brood) is done on `dev`, review round 1 clean (3 minor, `docs/plans/phase-15-block-2-review.md`); lifecycle run as the one before. Device check: `--winged` on a copy. Then blocks 3 and 4.
+Phase 15 block 3 (queens that come back) is planned: `docs/plans/phase-15-block-3.md`, build it next. Then block 4 (they lay and can take over; the live farm's queen dies before its next flight).
+
+Phase 15 block 2 (winged brood) is done on `dev`, review round 1 clean (3 minor, `docs/plans/phase-15-block-2-review.md`); lifecycle run as the one before. Device check: `--winged` on a copy.
 
 Phase 15 block 1 (the flight day) is done on `dev`, review clean (1 minor). Device check: `--flight`, also for stutter.
 
@@ -27,6 +29,7 @@ Known CI fails, both owner decisions: lifecycle "levels off" (mean 32.4, run 528
 
 All provisional, in `docs/owner-review.md`:
 
+- Phase 15 block 3 plan (two queens back per flight, three at most, a room each, also after the founding queen's death, hungry on arrival; her life stays).
 - Phase 15 block 2 build (a pile may lie under the food store to fit a queen's cocoon) and plan (brood look A, one winged ant per five workers from 50, no flight without them, leftovers fly later or die in autumn, extra eggs).
 - Phase 15 block 1 build (a chosen male flies 1.5 times as fast) and plan (flight first, colony summer plus daylight, numbers, take-off height, pairing only with strangers).
 - Phase 16 blocks 1 to 4: plan, build, review and fix choices.

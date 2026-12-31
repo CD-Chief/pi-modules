@@ -1219,3 +1219,13 @@ Demo: `docs/design/phase-15-block-2.png`, three looks for the winged brood side 
 ## Build phase 15 block 2, docs/plans/phase-15-block-2.md, 2026-12-31
 
 1. **A queen's cocoon beside the food store.** In a short founding chamber the 14 px cocoon did not fit on the floor left clear of the store, and laying out the pile crashed. Options: let the pile use the floor under the store when its widest item no longer fits beside it, or make the queen's cocoon 10 px like a worker's widest. Chose the first: the approved size stays, and nothing moves for worker brood. Depends: `_layout_one` in `modules/antfarm/brood.py`. Change later: small. Demo: `docs/design/phase-15-block-2.png`.
+
+## Plan phase 15 block 3, docs/plans/phase-15-block-3.md, 2026-12-31
+
+Demo: the landing panel of `docs/design/phase-15-winged.gif`, the look you approved on 2026-12-26. No new demo.
+
+1. **How many come back.** Options: one, two or more per flight; a limit on how many live in the nest or none. Chose at most two per flight and three extra queens at a time, the first that mate: the camera is already on them, and every flight brings some. Depends: `RETURN_MAX`, `EXTRA_QUEENS_MAX`. Change later: constants.
+2. **Where they live.** Options: beside the founding queen, or each in a room of her own. Chose a room each, the largest free one: you can tell them apart, and in block 4 each gets her own brood. Without a free room she flies away. Depends: `free_room` in `queens.py`. Change later: medium once block 4 is built.
+3. **When the founding queen is dead.** Options: nobody returns, or they return all the same. Chose the second, so that block 4 can let one take over. Depends: `takes` in `queens.py`. Change later: one line.
+4. **Hungry on arrival, two tenders each.** Options: arrive full and be left alone for weeks, or arrive at 0.7. Chose 0.7, so you see nurses feed them at once; it costs up to 0.2 food per queen. Depends: `RETURN_RESERVE`, `COURT_EXTRA`. Change later: constants.
+5. **Your farm's queen will not see the flight.** She dies at colony day 717; the colony's next possible flight is on day 770 (she raises the winged ants in the spring before it). Options: a longer life (`QUEEN_LIFE_D`, now 365 to 730 days; you said to raise it when more is going on), or a returned queen takes over. Chose the second, in block 4, and left the number alone. If you want her to live longer too, it is one constant for new worlds; the living queen's age limit is in the save. Until block 4 is on the farm, the colony still ends as before when she dies.
