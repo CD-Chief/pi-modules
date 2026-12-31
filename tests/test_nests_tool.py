@@ -13,7 +13,7 @@ from modules.antfarm import world as W          # noqa: E402
 
 def carve(w, cells):
     for x, y in cells:
-        w.cells[y, x] = W.TUNNEL
+        w.set_cell(x, y, W.TUNNEL)
 
 
 def room(cells, shape="hall", seed=None, tunnel=0):

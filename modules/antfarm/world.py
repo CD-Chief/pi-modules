@@ -91,11 +91,16 @@ class World:
         self.breaches = []        # indices of hollows broken into, for hollows.step
 
     def to_state(self):
-        def pack(a):
-            return base64.b64encode(zlib.compress(a.tobytes(), 6)).decode("ascii")
+        kept = self.__dict__.setdefault("_packed", {})  # {name: (bytes, text)} of the last save
+
+        def pack(name, a):
+            raw = a.tobytes()
+            if name not in kept or kept[name][0] != raw:
+                kept[name] = (raw, base64.b64encode(zlib.compress(raw, 6)).decode("ascii"))
+            return kept[name][1]
         return {"w": C.GRID_W, "h": C.GRID_H, "seed": self.seed,
-                "surface": list(self.surface), "cells": pack(self.cells),
-                "shade": pack(self.shade), "version": self.version,
+                "surface": list(self.surface), "cells": pack("cells", self.cells),
+                "shade": pack("shade", self.shade), "version": self.version,
                 "hollows": [_hollow_to_dict(h) for h in self.hollows],
                 "worms": self.worms}
 
@@ -292,10 +297,10 @@ class World:
         return int(self.cells[y, x])
 
     def is_open(self, x, y):
-        return self.in_bounds(x, y) and int(self.cells[y, x]) in (AIR, TUNNEL)
+        return 0 <= x < C.GRID_W and 0 <= y < C.GRID_H and self.open[y * C.GRID_W + x] == 1
 
     def is_solid(self, x, y):
-        return self.in_bounds(x, y) and not self.open[y * C.GRID_W + x]
+        return 0 <= x < C.GRID_W and 0 <= y < C.GRID_H and not self.open[y * C.GRID_W + x]
 
     def set_cell(self, x, y, mat, shade=0):
         w = C.GRID_W

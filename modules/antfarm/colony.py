@@ -1533,6 +1533,7 @@ class Colony:
         if self.reach_t >= 60.0:
             self.reach_t = 0.0
             self.reach_last, self.reach_now = self.reach_now, 0
+        grown = C.CALLOW_D * C.LIFE_DAY_S       # from this age on the colour stays
         for a in self.workers:
             if a.role == "test":
                 if a.update(dt, w, rng):
@@ -1547,7 +1548,7 @@ class Colony:
                     self.reach_now = d
             age = a.age
             a.age = age + dt * self.pace
-            if a.small and B.callow_level(a.age) != B.callow_level(age):
+            if a.small and age < grown and B.callow_level(a.age) != B.callow_level(age):
                 changed = True
         if SR.step(self, dt):
             changed = True
