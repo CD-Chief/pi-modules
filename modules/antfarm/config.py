@@ -852,3 +852,10 @@ FLIGHT_QUEEN_S = 150.0          # in the air without a mate: she leaves
 FLIGHT_MALE_S = (90.0, 180.0)
 FLIGHT_MAX_S = 900.0
 FLIGHT_BEAT_FPS = 12            # wing beat frames a second (drawing)
+
+# Queens that come back (phase 15 block 3)
+RETURN_MAX = 2                      # queens that come back per flight
+EXTRA_QUEENS_MAX = 3                # extra queens living at once
+RETURN_NEAR = (8, 20)               # columns past the keep where she lands
+RETURN_RESERVE = 0.7                # her reserve on arrival, so nurses come soon
+COURT_EXTRA = 2                     # tenders by an extra queen

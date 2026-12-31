@@ -14,6 +14,7 @@ from . import config as C
 from . import flight as FL
 from . import food as FD
 from . import mouths as MO
+from . import queens as QN
 from . import roles as R
 from . import shelter as SH
 from . import share as SR
@@ -413,6 +414,7 @@ class Colony:
         IN.init(self)
         FL.init(self)
         WG.init(self)
+        QN.init(self)
         AL.init(self)
         self.aphid_dew = [float(C.APHID_DEW_MAX)] * len(self.clusters)
         self.climbs = 0             # climbs started (phase 11 block 2)
@@ -1420,7 +1422,7 @@ class Colony:
         """Move ants and items out of solid cells, one row up at a time."""
         w = self.world
         changed = False
-        walkers = [f for f in self.flyers if f.state in FL.ON_FOOT] + self.winged
+        walkers = [f for f in self.flyers if f.state in FL.ON_FOOT + ("shed",)] + self.winged
         for a in [self.queen] + self.workers + walkers:
             if w.is_solid(a.x, a.y):
                 while a.y > 0 and w.is_solid(a.x, a.y):

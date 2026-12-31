@@ -51,12 +51,12 @@ def everyone_in(col):
         if e["plug"]:
             high = min(y for _, y in e["plug"])
             tops.update((x, y) for x, y in e["cells"] if y < high)
-    for a in [col.queen] + _born(col):
+    for a in [col.queen] + col.extra_queens + _born(col):
         if (a.y < w.surface[a.x] or (a.x, a.y) in tops
                 or (a.task == "carry" and a.carrying is not None)):
             return False
     for f in col.flyers:        # winged ants still in the nest or over a mouth
-        if f.state == "out" or FL.in_mouth(col, f):
+        if f.state in ("out", "down", "shed") or FL.in_mouth(col, f):
             return False
     return True
 

@@ -9,6 +9,7 @@ import random
 
 from . import aphids as AP
 from . import config as C
+from . import queens as QN
 from . import seasons as SE
 from . import workers as WK
 from .ants import Ant
@@ -44,7 +45,7 @@ class Flyer(Ant):
 
 class Flight:
     __slots__ = ("t", "queue", "next_t", "guests", "guest_t", "guest_side", "x", "stems",
-                 "queens", "over")
+                 "queens", "over", "back")
 
     def __init__(self, queue, guests, x, stems):
         self.t = 0.0
@@ -58,6 +59,7 @@ class Flight:
         self.stems = stems          # stem indices for the queens, nearest first
         self.queens = 0             # own queens that have come out
         self.over = False           # called off: nobody new, everyone leaves
+        self.back = 0               # queens of this flight that come back to the nest
 
 
 def init(col):
@@ -378,7 +380,8 @@ def _fly(col, f, dt):
         q.wait -= dt
         if q.wait <= 0:
             col.mated += 1
-            _leave(col, q)
+            if not QN.takes(col, q):
+                _leave(col, q)
             _leave(col, m)
         return
     if f.sex == "male" and f.mate is not None:      # chosen: after her
@@ -399,6 +402,31 @@ def _fly(col, f, dt):
             _leave(col, f)
     elif f.air_t >= f.wait:
         _leave(col, f)
+
+
+def _come_down(col, f, dt):
+    """State down: gliding to her landing place."""
+    if _move(f, dt, f.speed) > 0:
+        return False
+    f.x = f.side_x
+    f.y = int(col.world.surface[f.x]) - 1
+    f.normal = (0, -1)
+    f.state, f.air_t, f.frame = "shed", 0.0, 0
+    f.wait = col.flight_rng.uniform(*C.QUEEN_SHED_S)
+    f.timer = col.flight_rng.uniform(*C.QUEEN_GROOM_TURN_S)
+    return True
+
+
+def _shed(col, f, dt):
+    """State shed: rubbing her wings off, turning round. True when they are off."""
+    f.air_t += dt
+    f.frame = int(f.air_t / 0.3) % 2
+    f.timer -= dt
+    if f.timer <= 0:
+        _face(f, -1 if f.dir == 0 else 1)
+        f.timer = col.flight_rng.uniform(*C.QUEEN_GROOM_TURN_S)
+    f.wait -= dt
+    return f.wait <= 0
 
 
 def _back(col, f):
@@ -450,7 +478,8 @@ def step(col, dt):
             fl.next_t = col.flight_rng.uniform(*C.FLIGHT_OUT_S)
             if _come_out(col, fl):
                 changed = True
-    queens = any(_sex(q) == "queen" for q in fl.queue) or any(f.sex == "queen" and f.state != "leave"
+    queens = any(_sex(q) == "queen" for q in fl.queue) or any(f.sex == "queen"
+                                        and f.state not in ("leave",) + QN.LANDING
                                         for f in col.flyers)
     if not queens:
         fl.guests = 0
@@ -496,6 +525,14 @@ def step(col, dt):
                 f.wait -= dt
                 if f.wait <= 0:
                     _take_off(col, f)
+        elif f.state == "down":
+            if _come_down(col, f, dt):
+                changed = True
+        elif f.state == "shed":
+            changed = True
+            if _shed(col, f, dt):
+                QN.join(col, f)
+                gone.append(f)
         elif f.state == "leave":
             _move(f, dt, f.speed)
             if not -20 <= f.fx <= FRAME_W + 20 or (f.fx, f.fy) == f.goal:

@@ -15,6 +15,7 @@ from . import intruder as IN
 from . import winged as WG
 from . import food as FD
 from . import mouths as MO
+from . import queens as QN
 from . import traits as TR
 from . import workers as WK
 from .nav import Nav
@@ -198,6 +199,8 @@ def colony_to_dict(c):
             "food_dropped": c.food_dropped,
             "shelter": c.shelter, "shelter_t": c.shelter_t, "brave": c.brave,
             "flight_year": c.flight_year,
+            "extra_queens": [ant_to_dict(q) for q in c.extra_queens],
+            "queens_back": c.queens_back, "queens_lost": c.queens_lost,
             "winged": WG.saved(c), "winged_year": c.winged_year, "winged_set": c.winged_set, "winged_t": c.winged_t,
             "winged_out": c.winged_out, "winged_lost": c.winged_lost,
             "rain_plug": c.rain_plug, "plug_hold": c.plug_hold, "plugs": c.plugs,
@@ -248,6 +251,10 @@ def colony_from_dict(d, world):
     FL.init(c)
     c.flight_year = d.get("flight_year", 0)
     WG.init(c)
+    QN.init(c)
+    c.extra_queens = [ant_from_dict(q) for q in d.get("extra_queens", [])]
+    c.queens_back = d.get("queens_back", 0)
+    c.queens_lost = d.get("queens_lost", 0)
     for k in ("winged_year", "winged_set", "winged_t", "winged_out", "winged_lost"):
         setattr(c, k, d.get(k, getattr(c, k)))
     c.winged = [WG.from_dict(a) for a in d.get("winged", [])]
