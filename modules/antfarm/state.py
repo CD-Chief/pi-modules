@@ -12,6 +12,7 @@ from . import spider as SP
 from . import bigprey as BP
 from . import flight as FL
 from . import intruder as IN
+from . import water as WA
 from . import winged as WG
 from . import food as FD
 from . import mouths as MO
@@ -246,6 +247,7 @@ def colony_from_dict(d, world):
     c.pose_flips = d.get("pose_flips", 0)
     AP.setup(c)
     CR.init(c)
+    WA.init(c)
     SP.init(c)
     BP.init(c)
     IN.init(c)

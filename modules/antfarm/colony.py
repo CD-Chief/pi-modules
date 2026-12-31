@@ -21,6 +21,7 @@ from . import share as SR
 from . import rooms as RM
 from . import seasons as SE
 from . import traits as TR
+from . import water as WA
 from . import winged as WG
 from . import workers as WK
 from . import world as W
@@ -411,6 +412,7 @@ class Colony:
         self.scouts = 0             # scout trips started (phase 8 fix 5)
         AP.setup(self)
         CR.init(self)
+        WA.init(self)
         SP.init(self)
         BP.init(self)
         IN.init(self)
@@ -1544,6 +1546,7 @@ class Colony:
         if FD.step(self, dt):
             changed = True
         AP.step(self, dt)
+        WA.step(self, dt)
         CR.step(self, dt)
         SP.step(self, dt)
         BP.step(self, dt)

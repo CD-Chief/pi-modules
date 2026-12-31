@@ -694,6 +694,15 @@ SPIDER_FLEE_SPEED = 16.0            # cells per sim s
 SPIDER_STRIKE_P = 0.25
 
 # Wind (phase 11 block 4); every number provisional (overnight, owner review)
+PUDDLE_W = (4, 24)           # phase 17 block 1: width of a dip that holds water, columns
+PUDDLE_FROM = 0.4            # soil wetness at and below which the dips are dry
+PUDDLE_FULL = 0.9            # and from which they are full
+PUDDLE_STEPS = 6
+PUDDLE_WASTE = 3             # waste items on a dip that keep it dry
+DEW_MIX = 0xD0E5
+DEW_STEPS = 4
+DEW_LOW_P = 0.6              # share of tufts with a drop an ant reaches
+DEW_LOW_PX = (4, 8)          # its height up the blade, frame px
 DEW_DRY_ELEV = 12.0          # phase 17 block 1: the dew is gone once the sun is this high
 DEW_COVER = 0.6              # more cloud than this and no dew forms
 DEW_FORM_S = 7200.0          # sim s from dry to full dew
