@@ -14,7 +14,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 Phase 16 block 3 (big prey) is done on `dev`, review round 2 clean. 3 of 6 first hunts missed the 80 percent loads rule (`BIG_BITE` stays 0.006); the green caterpillar is faint against plants (device check).
 
-Phase 16 block 4 (a ground beetle digs in, brood carried deeper) is built on `dev`; next: `/review-block`, then winged ants (15). `tools/digins.py` on the live-save copy: 4 of 4 reached a room, 7 or 8 biters, at most 1 ant lost, queen unharmed, all closed within 3633 s. For the review: no brood was eaten (carried out first, or none there); the last burrow cells closed by the deadline, not by ants; mean tick while digging 16 to 58 ms (6 to 7 otherwise); in the fight the dark beetle is mostly hidden behind the ants. Push run 52908416646 passed; lifecycle run 52909128062 started, not waited for (only "levels off" may fail).
+Phase 16 block 4 (a ground beetle digs in, brood carried deeper) is done on `dev`, review round 1 clean (2 minors), so phase 16 is done; next: winged ants (15). `tools/digins.py` on the live-save copy: 4 of 4 reached a room, 7 or 8 biters, at most 1 ant lost, queen unharmed, all closed within 3633 s. To judge: no brood was eaten; the ants do not finish packing before the 1 hour deadline; mean tick while digging 16 to 58 ms (6 to 7 otherwise); in the fight the dark beetle is mostly hidden behind the ants. Lifecycle run 52909128062 failed only "levels off" (32.1).
 
 Known CI fails, both owner decisions: lifecycle "levels off" (mean 32.4, run 52868103477) and nests world 2 under 60 workers (run 52875746210).
 

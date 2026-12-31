@@ -139,6 +139,8 @@ None in phase 16. Then phase 15 (winged ants).
 
 ## Next steps
 
+No blocking findings. Phase 16 is done; next is phase 15 (winged ants).
+
 ```
 /clear
 ```
@@ -146,17 +148,23 @@ None in phase 16. Then phase 15 (winged ants).
 /model opus
 ```
 ```
-/review-block docs/plans/phase-16-block-4.md
+/plan-next phase 15
 ```
 
-Or in the terminal (review and fixes):
+Or in the terminal (plan, build, review and fixes):
 
 ```
-pwsh scripts/run-block.ps1 -Plan docs/plans/phase-16-block-4.md -From review -OpusEffort medium
+pwsh scripts/run-block.ps1 -Phase "phase 15" -MaxBlocks 1 -OpusEffort medium
 ```
 
 Detached (no questions):
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Plan docs/plans/phase-16-block-4.md -From review -OpusEffort medium -NoQuestions > .run-block/phase-16-block-4.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 15" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-15.log 2>&1 &
+```
+
+Merging `dev` into `main` is for the owner (it takes phases 10 to 14 and 16 along):
+
+```
+git checkout main && git pull && git merge --no-ff dev -m "Merge dev into main" && git push origin main && git checkout dev
 ```
