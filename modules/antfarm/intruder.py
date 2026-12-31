@@ -1,0 +1,280 @@
+"""The digging beetle (phase 16 block 4). A few times a year it walks up, digs a slanting burrow
+into a room and, once driven off or full, backs out the way it came.
+
+Its head moves along one line: negative s runs along the grass to the digging place, then the
+traced burrow. The body lies between two points of that line. No pygame, nothing is saved (only
+the burrow is, in nest.spurs), and its decisions draw from col.beetle_rng, never col.rng."""
+import math
+import random
+
+from . import burrow as BR
+from . import config as C
+from . import creatures as CR
+from . import world as W
+from .seasons import indoors
+
+DEMO_GAP_S = 5.0
+GRASS_UP = 3.0          # rows the middle of the body walks above the ground row
+
+
+class Track:
+    """The line of a visit: along the grass before column x0, then the burrow's points."""
+
+    def __init__(self, world, x0, d, points, cells=()):
+        self.world, self.x0, self.d = world, x0, d
+        self.cells = list(cells)        # (cell, s) to dig, in order along the line
+        self.pts, self.at = points, [0.0]
+        for a, b in zip(points, points[1:]):
+            self.at.append(self.at[-1] + math.dist(a, b))
+        self.end = self.at[-1]
+
+    def point(self, s):
+        """Where the body is at s: the line, raised where it leaves the grass."""
+        if s <= 0 or len(self.pts) < 2:
+            x = self.x0 + self.d * s
+            col = max(0, min(C.GRID_W - 1, int(round(x))))
+            return x, self.world.surface[col] - GRASS_UP
+        for i in range(1, len(self.pts)):
+            if s <= self.at[i]:
+                f = (s - self.at[i - 1]) / max(1e-9, self.at[i] - self.at[i - 1])
+                a, b = self.pts[i - 1], self.pts[i]
+                up = max(0.0, GRASS_UP - s / 2)
+                return a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f - up
+        return self.pts[-1]
+
+
+class Intruder:
+    __slots__ = ("s", "x", "y", "dir", "state", "timer", "track", "room", "foes", "nerve",
+                 "strike", "kills", "ate", "meal_t", "tried", "told", "dug", "params",
+                 "start", "way", "reached", "stay")
+
+    def __init__(self, params, track, start):
+        self.params = params        # (x0, angle, d)
+        self.track = track
+        self.s = self.start = start
+        self.x = self.y = 0
+        self.dir = params[2]        # the way it faces, +1 east
+        self.state = "walk"
+        self.timer = 0.0            # sim s since the last bite of earth
+        self.stay = 0.0             # sim s inside
+        self.room = None
+        self.foes = []              # ants biting it
+        self.nerve = 1.0
+        self.strike = C.BEETLE_STRIKE_S
+        self.kills = self.ate = 0
+        self.meal_t = C.BEETLE_EAT_S
+        self.tried = set()          # ants it has turned
+        self.told = False
+        self.dug = 0                # cells it has dug
+        self.way = 1                # which way along the floor it crawls
+        self.reached = 0            # cells of track.cells it has passed
+
+    def pose(self):
+        """(x, y, angle) of the body's middle; angle in degrees, counter-clockwise, of the
+        line from the far end of the body (s - length) to the near one (s)."""
+        a, b = self.track.point(self.s), self.track.point(self.s - C.BEETLE_LEN)
+        return ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2,
+                math.degrees(math.atan2(b[1] - a[1], a[0] - b[0])))
+
+
+def init(col):
+    """Runtime state of a colony (nothing is saved)."""
+    seed = getattr(col.world, "seed", 0) or 0
+    col.intruder = None
+    col.beetle_rng = random.Random(seed ^ C.BEETLE_MIX)
+    col.beetle_wait = col.beetle_rng.uniform(*C.BEETLE_FIRST_S)
+    col.beetle_tries = 0
+    col.beetle_acc = 1.0            # sim s since the last try for a line
+    col.beetle_demo = False
+    col.beetles = col.beetle_ate = col.rescued = 0
+
+
+def demo(col):
+    """--beetle: it comes at once, again and again (checks)."""
+    col.beetle_demo = True
+    col.beetle_wait = 0.0
+
+
+def allowed(col):
+    """Whether a beetle may come. The demo asks only for a living colony, an open nest and
+    no burrow."""
+    if not C.BEETLE_ON or col.ended() or col.nest is None or not col.nest.opened \
+            or col.nest.burrow() is not None:
+        return False
+    if col.beetle_demo:
+        return True
+    return (not indoors(col) and not col.rain_plug and col.spider is None and col.quarry is None
+            and sum(1 for a in col.workers if a.role != "test") >= C.BEETLE_MIN_WORKERS)
+
+
+def _place(s):
+    x, y, _ = s.pose()
+    s.x = max(0, min(C.GRID_W - 1, int(round(x))))
+    s.y = max(0, min(C.GRID_H - 1, int(round(y))))
+
+
+def _come(col, dt):
+    if not allowed(col):
+        return
+    col.beetle_wait -= dt
+    if col.beetle_wait > 0:
+        return
+    col.beetle_acc += dt
+    if col.beetle_acc < 1.0:
+        return
+    col.beetle_acc = 0.0
+    found = BR.find(col, col.beetle_rng)
+    if found is not None:
+        spawn(col, *found[:3])
+        return
+    col.beetle_tries += 1
+    if col.beetle_tries >= C.BEETLE_TRIES:
+        col.beetle_tries = 0
+        col.beetle_wait = C.BEETLE_RETRY_S
+        col.beetle_acc = 1.0
+
+
+def spawn(col, x0, angle, d):
+    """A beetle past the world's edge, walking to column x0."""
+    track = Track(col.world, x0, d, [(float(x0), float(col.nest.ground[x0]))])
+    start = -float((x0 if d > 0 else C.GRID_W - x0) + C.SPIDER_EDGE)
+    s = col.intruder = Intruder((x0, angle, d), track, start)
+    _place(s)
+    col.beetles += 1
+    col.beetle_tries = 0
+    col.beetle_acc = 1.0
+    return s
+
+
+def flee(col, s):
+    """Back out the way it came, nose first."""
+    if s.state != "flee":
+        s.state = "flee"
+        s.dir = -s.params[2]
+
+
+def _start_dig(col, s):
+    x0, angle, d = s.params
+    t = BR.trace(col, x0, angle, d)
+    if t is None:
+        flee(col, s)
+        return
+    BR.record(col.nest, t)
+    s.track = Track(col.world, x0, d, t["points"], zip(t["cells"], t["at"]))
+    s.room = t["room"]
+    s.state = "dig"
+    s.timer = 0.0
+    _place(s)
+    col.events.emit("beetle", s.x, s.y, s)
+
+
+def _dig_to(col, s, head):
+    """Dig the burrow's cells up to `head` along the line. False when one of them may no
+    longer be dug."""
+    b = col.nest.burrow()
+    if b is None:
+        return False
+    w, ground = col.world, col.nest.ground
+    bad = None
+    lo, hi = b["keep"]
+    cells = s.track.cells
+    while s.reached < len(cells) and cells[s.reached][1] <= head:
+        c = cells[s.reached][0]
+        if w.is_solid(*c):
+            if bad is None:
+                bad = BR._forbidden(col)
+            if c in bad or w.material(*c) not in W.DIGGABLE:
+                return False
+            old = w.dig(*c)
+            s.dug += 1
+            if s.dug <= C.BURROW_HEAP:
+                gx = max(0, min(C.GRID_W - 1, lo - 1 if s.params[2] > 0 else hi + 1))
+                col.spawn_grain(gx, ground[gx] - 1, W.spoil_shade(old))
+            col.version += 1
+        s.reached += 1
+    return True
+
+
+def _dig(col, s, dt):
+    s.timer += dt
+    while s.state == "dig" and s.timer >= C.BEETLE_BITE_S:
+        s.timer -= C.BEETLE_BITE_S
+        x, y = s.track.point(s.s)
+        cx = max(0, min(C.GRID_W - 1, int(round(x))))
+        cy = max(0, min(C.GRID_H - 1, int(round(y))))
+        head = min(s.track.at[1],
+                   s.s + C.BEETLE_BITE_S * C.BEETLE_DIG / col.world.dig_mult(cx, cy))
+        if not _dig_to(col, s, head):
+            flee(col, s)
+            return
+        s.s = head
+        if head >= s.track.at[1]:
+            _enter(col, s)
+
+
+def _enter(col, s):
+    s.state = "in"
+    s.stay = 0.0
+    s.way = 1
+    _place(s)
+    col.events.emit("breakin", s.x, s.y, s)
+
+
+def _inside(col, s, dt):
+    """To and fro along the floor part of the line until it has had enough."""
+    s.stay += dt
+    lo, hi = s.track.at[2], s.track.end
+    left = C.BEETLE_CRAWL * dt
+    pos = s.s
+    if pos < lo:                        # still on the way down
+        step = min(left, lo - pos)
+        pos, left = pos + step, left - step
+    if pos >= lo and hi - lo >= 1.0:
+        left %= 2 * (hi - lo)
+        while left > 0:
+            room = hi - pos if s.way > 0 else pos - lo
+            if left <= room:
+                pos += s.way * left
+                break
+            pos, left, s.way = (hi if s.way > 0 else lo), left - room, -s.way
+    if not _dig_to(col, s, pos):
+        flee(col, s)
+        return
+    s.s = pos
+    if s.stay >= C.BEETLE_STAY_S:
+        flee(col, s)
+
+
+def _leave(col, s, dt):
+    s.s -= C.BEETLE_FLEE_SPEED * dt
+    b = col.nest.burrow() if col.nest is not None else None
+    if b is not None and s.s < 0:
+        b["fill"] = True
+    if s.s <= s.start:
+        col.intruder = None
+        col.beetle_wait = (DEMO_GAP_S if col.beetle_demo
+                           else col.beetle_rng.uniform(*C.BEETLE_GAP_S))
+
+
+def step(col, dt):
+    s = col.intruder
+    if s is None:
+        _come(col, dt)
+        return
+    if s.state in ("dig", "in") and (indoors(col) or col.rain_plug):
+        flee(col, s)
+    if s.state == "walk":
+        s.s = min(0.0, s.s + C.BEETLE_SPEED * dt)
+        if s.s >= 0.0:
+            _start_dig(col, s)
+    elif s.state == "dig":
+        _dig(col, s, dt)
+    elif s.state == "in":
+        _inside(col, s, dt)
+    else:
+        _leave(col, s, dt)
+    if col.intruder is None:
+        return
+    _place(s)
+    if s.state == "walk":
+        CR.avoid(col, s, C.SPIDER_AVOID)

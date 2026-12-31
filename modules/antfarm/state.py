@@ -10,6 +10,7 @@ from . import creatures as CR
 from . import alarm as AL
 from . import spider as SP
 from . import bigprey as BP
+from . import intruder as IN
 from . import food as FD
 from . import mouths as MO
 from . import traits as TR
@@ -238,6 +239,9 @@ def colony_from_dict(d, world):
     CR.init(c)
     SP.init(c)
     BP.init(c)
+    IN.init(c)
+    if c.nest is not None and c.nest.burrow() is not None:
+        c.nest.burrow()["fill"] = True      # its beetle is gone
     AL.init(c)
     dew = d.get("aphid_dew")
     c.aphid_dew = [float(v) for v in dew] if dew is not None and len(dew) == len(c.clusters) \

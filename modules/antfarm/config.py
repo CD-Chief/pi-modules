@@ -425,10 +425,12 @@ CAM_EVENTS = {
     "raid": (11.0, 60.0, 3),      # phase 16 block 2: the spider's first leap
     "hunt": (9.0, 90.0, 3),       # phase 16 block 3: the third ant on a big prey
     "felled": (7.0, 60.0, 3),     # it is dead
+    "beetle": (9.0, 90.0, 3),     # phase 16 block 4: it starts to dig
+    "breakin": (12.0, 60.0, 3),   # it reaches the room
 }
 CAM_EVENTS_MAX = 24
 CAM_MERGE_CELLS = 24     # same kind this close in cells, on both axes, is one event
-CAM_PREEMPT = ("end", "arrive", "drop", "storm", "hatch", "raid")   # cut in without waiting for the hold
+CAM_PREEMPT = ("end", "arrive", "drop", "storm", "hatch", "raid", "breakin")   # cut in without waiting for the hold
 
 # The auto director (sim s unless noted)
 CAM_HOLD_S = 20.0        # a shot lasts at least this
@@ -779,3 +781,28 @@ BURROW_HEAP = 14                    # cells that come out as grains
 BURROW_GAP_S = 6.0                  # sim s between two packed cells
 BURROW_STIM = 0.6                   # dig stimulus while a cell is offered
 BURROW_OPEN_S = 3600.0              # sim s after which it closes by itself
+
+# The digging beetle (phase 16 block 4)
+BEETLE_ON = True
+BEETLE_MIN_WORKERS = 50
+BEETLE_FIRST_S = (10800.0, 25200.0)  # sim s before the first after a start or load
+BEETLE_GAP_S = (43200.0, 86400.0)    # sim s between two visits
+BEETLE_TRIES = 40                    # lines tried, one a sim second
+BEETLE_RETRY_S = 1800.0              # wait when none of them fits
+BEETLE_MIX = 0xBEE7
+BEETLE_LEN = 15                      # cells
+BEETLE_SPEED = 9.0                   # cells per sim s on the grass
+BEETLE_DIG = 1.0                     # cells per sim s through soft soil
+BEETLE_BITE_S = 1.5                  # it digs in bites
+BEETLE_CRAWL = 3.0                   # cells per sim s in the room
+BEETLE_FLEE_SPEED = 12.0
+BEETLE_STAY_S = 90.0
+BEETLE_KILLS_MAX = 1
+BEETLE_BROOD_MAX = 3
+BEETLE_EAT_S = 15.0
+BEETLE_STRIKE_S = 8.0
+BEETLE_STRIKE_P = 0.25
+BEETLE_BITE_NERVE = 0.01             # per biting ant and sim s
+BEETLE_FIGHT_S = 60.0                # an ant gives up after this
+BEETLE_FEAR = 40                     # rows below its room in which brood is carried off
+BEETLE_CARRIERS = 8

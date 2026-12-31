@@ -51,8 +51,9 @@ def _forbidden(col):
     return out
 
 
-def _cover(col, x, y, bad, seen, cells):
-    """Add the solid cells the disc at (x, y) covers to cells. False when it may not be there."""
+def _cover(col, x, y, bad, seen, cells, at, s):
+    """Add the solid cells the disc at (x, y) covers to cells, and s (the way along the
+    line) to at. False when it may not be there."""
     w, ground = col.world, col.nest.ground
     cx, cy = int(round(x)), int(round(y))
     low = RM.clay_row()
@@ -65,12 +66,14 @@ def _cover(col, x, y, bad, seen, cells):
         if py >= ground[px] and w.is_solid(px, py) and (px, py) not in seen:
             seen.add((px, py))
             cells.append((px, py))
+            at.append(s)
     return True
 
 
 def trace(col, x0, angle, d):
     """The burrow from the surface of column x0, `angle` degrees down, d-ward, or None.
-    points: the mouth, the break-in, the end of the straight line, then along the floor."""
+    points: the mouth, the break-in, the end of the straight line, then along the floor.
+    at: for each cell how far along the points the disc first covers it."""
     w, n = col.world, col.nest
     if not (SPOIL_CLEAR <= x0 < C.GRID_W - SPOIL_CLEAR):
         return None
@@ -85,11 +88,11 @@ def trace(col, x0, angle, d):
     y0 = n.ground[x0]
     ux = d * math.cos(math.radians(angle))
     uy = math.sin(math.radians(angle))
-    seen, cells = set(), []
+    seen, cells, at = set(), [], []
     room = None
     for k in range(C.BURROW_LEN[1] + 1):
         x, y = x0 + ux * k, y0 + uy * k
-        if not _cover(col, x, y, bad, seen, cells):
+        if not _cover(col, x, y, bad, seen, cells, at, float(k)):
             return None
         cx, cy = int(round(x)), int(round(y))
         for dx, dy in _DISC:
@@ -107,10 +110,11 @@ def trace(col, x0, angle, d):
         return None
     points = [(float(x0), float(y0)), (x, y)]
     low = max(floor.values()) - ABOVE_FLOOR
+    run = float(k)
     while y < low:
         step = min(1.0, (low - y) / uy)
-        x, y = x + ux * step, y + uy * step
-        if not _cover(col, x, y, bad, seen, cells):
+        x, y, run = x + ux * step, y + uy * step, run + step
+        if not _cover(col, x, y, bad, seen, cells, at, run):
             return None
     points.append((x, y))
     end = max(floor) - FAR_GAP if d > 0 else min(floor) + FAR_GAP
@@ -119,12 +123,14 @@ def trace(col, x0, angle, d):
         return None
     while (end - cx) * d >= 1:
         cx += d
+        px, py = points[-1]
         want = floor.get(cx, int(round(cy)) + ABOVE_FLOOR) - ABOVE_FLOOR
         cy += max(-1.0, min(1.0, want - cy))
-        if not _cover(col, cx, cy, bad, seen, cells):
+        run += math.hypot(cx - px, cy - py)
+        if not _cover(col, cx, cy, bad, seen, cells, at, run):
             return None
         points.append((float(cx), float(cy)))
-    return {"points": points, "cells": cells, "room": room}
+    return {"points": points, "cells": cells, "at": at, "room": room}
 
 
 def find(col, rng):
