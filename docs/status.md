@@ -2,27 +2,21 @@
 
 Read first. Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (phase 18 block 2 review round 2).
+Updated 2026-12-31 (phase 18 done; merge and live farm lines corrected).
 
 ## Where we are
 
-`main` (8a6e9bf) has phases 1 to 11 block 5. Phase 11 blocks 6 to 8 are reviewed on `dev`, not merged.
+`main` (3e53cba, 2026-12-31) has everything up to phase 18 block 1. Only phase 18 block 2 is reviewed on `dev`, not merged.
 
-Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 2026-12-25), see `docs/live-farm.md`.
+Live farm: on 3e53cba (2026-12-31, up to phase 18 block 1; world from 2026-12-25), see `docs/live-farm.md`.
 
 ## Next
 
-Phase 18 block 2 (earthworm): review round 2, no blocking findings. Phase 18 is done on `dev`; device check in `docs/owner-todo.md`, the merge waits for the owner. CI on 44fcbae: push run 52992009185 and soak 52993144487 passed, lifecycle 52993139535 fails only "levels off" (mean 33.9; 29 minutes). Next: `/plan-next` for phase 19.
+Phase 18 block 2 (earthworm): review round 2, no blocking findings. Phase 18 is done on `dev`; device check in `docs/owner-todo.md`, the merge of block 2 waits for the owner. CI on 44fcbae: push run 52992009185 and soak 52993144487 passed, lifecycle 52993139535 fails only "levels off" (mean 33.9; 29 minutes). Next: `/plan-next` for phase 19.
 
-Phase 17 is done on `dev`, reviews clean; device check as above. The live farm has the brood heap crash (fixed in 5cb59d7) until updated.
-
-Phase 15 is done on `dev`, reviews clean; the merge waits for the owner (soak on `dev` first).
-
-Phase 16 is done on `dev`, reviews clean.
+Phases 15, 16 and 17 are done and merged; device checks in `docs/owner-todo.md`.
 
 Known CI fails, both owner decisions: lifecycle "levels off" (mean 32.4, run 52868103477) and nests world 2 under 60 workers (run 52875746210).
-
-- Merge of phases 10, 11, 13 waits for the owner. No soak yet on phase 11 block 9.
 
 ## Open owner decisions
 
@@ -40,4 +34,4 @@ All provisional, in `docs/owner-review.md`:
 - Phase 16 blocks 1 to 4: plan, build, review and fix choices.
 - Phase 14 fix 2 and blocks 1 to 3; phase 13 block 1; phases 12 and 11, all blocks; phase 10 block 7 fix 1.
 
-Saved data: format 1, additive keys only (phase 18: world `hollows`, `worms`, cell value 9, spur `hollow`, task `explore`; older code cannot draw cell value 9), read with defaults; fields by block in `docs/decisions.md`; keys since phase 9 are not on `main` yet. Older code cannot load a big-prey body.
+Saved data: format 1, additive keys only (phase 18: world `hollows`, `worms`, cell value 9, spur `hollow`, task `explore`; older code cannot draw cell value 9), read with defaults; fields by block in `docs/decisions.md`; the `worms` keys (phase 18 block 2) are not on `main` yet. Older code cannot load a big-prey body.
