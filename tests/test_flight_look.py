@@ -71,3 +71,107 @@ def test_the_founding_queen_is_as_before(bank):
     assert bank.sprite_for(q) is bank.winged[0][0]
     q.winged = False
     assert bank.sprite_for(q) is bank.queen_side[0][((0, 1), 0)]
+
+
+# Drawing and camera
+
+from modules.antfarm import camera, config as C, flight as FL, palette  # noqa: E402
+from modules.antfarm.director import Director  # noqa: E402
+from modules.antfarm.render import Renderer, draw_rank  # noqa: E402
+from modules.antfarm.sky import Sky  # noqa: E402
+from modules.antfarm import sun  # noqa: E402
+from test_flight import SUMMER, make, run  # noqa: E402
+
+
+@pytest.fixture
+def drawn(monkeypatch):
+    monkeypatch.setattr(C, "SEASONS_ON", True)
+    pygame.init()
+    screen = pygame.display.set_mode((800, 480))
+    col = make()
+    now = [0.0]
+    clock = sun.SkyClock("2026-06-21T12:00:00", 1.0)
+    sky = Sky(1, (50.0, 14.0), clock)
+    r = Renderer(col.world, palette.WORLD, sky, col, mono=lambda: now[0])
+    yield col, r, screen, now
+    pygame.quit()
+
+
+def view_of(col, zoom=1):
+    w, h = camera.view_size(zoom)
+    x = 2 * col.nest.keep[0] - w // 2
+    y = 2 * int(col.world.surface[col.nest.keep[0]]) - h // 2
+    return x, y, w, h
+
+
+def in_the_air(col):
+    assert run(col, 900, until=lambda: any(f.state == "air" and f.own for f in col.flyers))
+    return next(f for f in col.flyers if f.state == "air" and f.own)
+
+
+def test_nothing_outside_the_view(drawn):
+    col, r, _, _ = drawn
+    in_the_air(col)
+    x, y, w, h = view_of(col)
+    assert r._flight_step((x, y, w, h)) and r.flight_blits
+    assert r._flight_step((x + 10000, y, w, h)) and not r.flight_blits
+    assert not r._flight_step((x + 10000, y, w, h))
+
+
+def test_the_picture_changes_with_time_and_place(drawn):
+    col, r, _, now = drawn
+    f = in_the_air(col)
+    rect = view_of(col)
+    r._flight_step(rect)
+    assert not r._flight_step(rect)
+    now[0] += 1.0 / C.FLIGHT_BEAT_FPS
+    assert r._flight_step(rect)
+    f.fx += 4
+    assert r._flight_step(rect)
+
+
+def test_one_in_the_air_builds_no_blits(drawn, monkeypatch):
+    col, r, screen, now = drawn
+    f = in_the_air(col)
+    view = view_of(col) + (1,)
+    r.draw(screen, view)
+    built = []
+    monkeypatch.setattr(r, "_build_blits", lambda: built.append(1))
+    f.fx += 4
+    now[0] += 0.1
+    assert r.draw(screen, view) and not built
+
+
+def test_those_on_foot_go_with_the_ants(drawn):
+    col, r, _, _ = drawn
+    r.cur_view = view_of(col)
+    r._build_blits()
+    before = len(r.blit_list)
+    FL.step(col, 0.1)
+    r._build_blits()
+    assert len(r.blit_list) == before + 1
+    assert draw_rank(col.workers[0]) < draw_rank(col.flyers[0]) < draw_rank(col.queen)
+
+
+def test_the_director_sees_the_swarm_and_follows_the_pair(drawn):
+    col = drawn[0]
+    col.events.t = 0.0
+    d = Director(1)
+    d.reset(col)
+
+    def alive(a):
+        return a in col.flyers
+
+    assert run(col, 900, until=lambda: any(e["kind"] == "swarm" for e in col.events.items))
+    d.step(SUMMER, col.events, alive, col)
+    col.events.t = SUMMER
+    for e in col.events.items:
+        e["t"] = SUMMER
+    d.step(SUMMER + 100, col.events, alive, col)
+    assert d.kind == "swarm" and d.ant is None
+    col.events.clear()
+    assert run(col, 900, until=lambda: any(f.state == "mate" for f in col.flyers))
+    for e in col.events.items:
+        e["t"] = SUMMER + 200
+    d.step(SUMMER + 200, col.events, alive, col)
+    assert d.kind == "pair" and d.ant.sex == "queen"

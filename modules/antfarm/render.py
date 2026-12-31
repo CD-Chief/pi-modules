@@ -27,7 +27,7 @@ from . import brood as BR
 from . import poses
 from .brood import pile_layout
 from .food import store_layout, store_view
-from .sprites import SpriteBank, carry_pos, dim, drop_pos, pellet_pos, place_fine
+from .sprites import FLYER_PAD, WINGED_KINDS, SpriteBank, carry_pos, dim, drop_pos, pellet_pos, place_fine
 
 
 def paint(lut, m, s, fac):
@@ -123,6 +123,7 @@ SPIDER_MARGIN = 48        # px past the view at which the spider is still steppe
 MEAL_PX = 10              # frame px from its middle to the ant in its jaws
 SPIDER_FOLLOW_S = 0.08    # real s in which the drawn body catches up with the simulation
 SPIDER_JUMP = 40          # px behind at which the gait starts again (fast-forward)
+FLIGHT_MARGIN = 40        # px past the view at which a flying ant is still drawn
 BEETLE_MARGIN = 48        # px past the view at which the beetle is still drawn
 BEETLE_STRIDE = 6.0       # px walked per leg frame
 BEETLE_DOWN = 2           # px its picture lies under its middle
@@ -201,6 +202,8 @@ FOOD_MARGIN = 200     # px of food blits built either side of the view (phase 8 
 def draw_rank(a):
     """Drawing order, back to front: resting and settling, walking, working, the queen."""
     if a.kind == "queen":
+        return 4
+    if a.kind in WINGED_KINDS:
         return 3
     if a.share_t > 0 or a.carrying is not None or a.task in ("feed", "prey", "court", "queen"):
         return 2
@@ -253,6 +256,8 @@ class Renderer:
         self.quarry_key = None
         self.beetle_blit = None      # (sprite, frame px corner) of the digging beetle
         self.beetle_key = None
+        self.flight_blits = []       # (sprite, frame px corner) of winged ants off foot
+        self.flight_key = []
         self.beetle_at = None        # (frame px x, y) of its last step, for the legs
         self.beetle_way = 0.0        # px walked
         self.aphid_key = None        # (light, wet) the aphid sprites were toned for
@@ -723,7 +728,7 @@ class Renderer:
         cr = col.creature
         if cr is not None and cr.kind == "ladybird" and cr.state in ("climb", "wait", "fly"):
             return True
-        if any(a.climb > 0 for a in col.workers):
+        if any(a.climb > 0 for a in col.workers) or any(f.climb > 0 for f in col.flyers):
             return True
         lo, hi = self.food_span
         return any(lo <= x < hi for _, _, x in self._cl_pos())
@@ -845,6 +850,8 @@ class Renderer:
             spidering = True
         if self._intruder_step(rect):
             spidering = True
+        if self._flight_step(rect):
+            spidering = True
         if self.card_dirty:
             self.card_dirty = False
             changed = True
@@ -891,6 +898,8 @@ class Renderer:
                     if x < ex and y < ey and x + sp.get_width() > vx and y + sp.get_height() > vy]
             if seen:
                 target.blits(seen, False)
+        if self.flight_blits:
+            target.blits([(sp, (x - vx, y - vy)) for sp, (x, y) in self.flight_blits], False)
         if self.gait is not None:
             self._draw_spider(target, vx, vy)
         if self.show_trails:
@@ -1327,6 +1336,47 @@ class Renderer:
                 if dr == j:
                     out.append((drop, (cx - 1, cy + 2)))
 
+    def _flight_step(self, rect):
+        """The winged ants beating, in the air or pairing, only near the view. True when the
+        picture changed."""
+        col = self.colony
+        flyers = col.flyers if col is not None else []
+        keys, blits = [], []
+        if flyers:
+            vx, vy, vw, vh = rect
+            now = self.mono()
+            queens_first = sorted((f for f in flyers
+                                   if f.state in ("beat", "air", "mate", "leave")),
+                                  key=lambda f: f.sex != "queen")
+            for f in queens_first:
+                x, y = f.fx, f.fy
+                on_stem = f.state == "beat" and f.perch >= 0 and f.climb > 0
+                if f.state == "beat":
+                    if on_stem:
+                        st = self.stems[f.perch]
+                        px, py = AP.point(st, f.climb)
+                        x = 2 * st["x"] + st["bx"] + px + self._stem_x(st, py)
+                        y = 2 * int(self.world.surface[st["x"]]) + 1 + py
+                    else:
+                        x, y = 2 * f.x + 1, 2 * int(self.world.surface[f.x])
+                if not (vx - FLIGHT_MARGIN <= x < vx + vw + FLIGHT_MARGIN
+                        and vy - FLIGHT_MARGIN <= y < vy + vh + FLIGHT_MARGIN):
+                    continue
+                if f.state != "beat":       # a pair bobs as one
+                    lead = f.mate if f.state == "mate" and f.sex == "male" else f
+                    y += 3 * math.sin(now * 6 + (lead or f).beat * 1.7)
+                key = (f.kind, f.dir == 4,
+                       (int(now * C.FLIGHT_BEAT_FPS) + f.beat) % 4)
+                sp = self.bank.flyer(*key)
+                pos = (round(x - sp.get_width() / 2),
+                       round(y - sp.get_height() + FLYER_PAD))
+                keys.append((key, pos))
+                blits.append((sp, pos))
+        if keys == self.flight_key:
+            return False
+        self.flight_key, self.flight_blits = keys, blits
+        return True
+
     def _build_blits(self):
         """Sprites at screen pixels (the world is drawn 2x)."""
         col, bank = self.colony, self.bank
@@ -1396,6 +1446,9 @@ class Renderer:
         if self.clusters:
             self._aphid_blits(out, lo, hi, col)
         ants = sorted(col.workers, key=draw_rank)    # a copy: the list order steers the sim
+        if col.flyers:              # the others are drawn by _flight_step
+            ants.extend(f for f in col.flyers if f.state in ("out", "go", "climb"))
+            ants.sort(key=draw_rank)
         if col.queen.phase != "dead":
             ants.append(col.queen)
         pose_act = self.poses.get("act") or {}

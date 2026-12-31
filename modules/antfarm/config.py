@@ -838,3 +838,4 @@ FLIGHT_MATE_S = (8.0, 14.0)
 FLIGHT_QUEEN_S = 150.0          # in the air without a mate: she leaves
 FLIGHT_MALE_S = (90.0, 180.0)
 FLIGHT_MAX_S = 900.0
+FLIGHT_BEAT_FPS = 12            # wing beat frames a second (drawing)
