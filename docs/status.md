@@ -14,7 +14,7 @@ Live farm: on 3e53cba (2026-12-31, up to phase 18 block 1; world from 2026-12-25
 
 Phase 18 block 2 (earthworm): review round 2, no blocking findings. Phase 18 is done on `dev`; device check in `docs/owner-todo.md`, the merge of block 2 waits for the owner. CI on 44fcbae: push run 52992009185 and soak 52993144487 passed, lifecycle 52993139535 fails only "levels off" (mean 33.9; 29 minutes).
 
-Phase 19 block 1 (crossing entrances): built 2026-12-31 (`docs/plans/phase-19-block-1.md`). On a copy of the farm's save 100 percent of the wandering arrivals crossed the founding mouth and 97 percent the exit; device check in `docs/owner-todo.md`. Next: `/review-block docs/plans/phase-19-block-1.md`. Blocks 2 (real food in the nest) and 3 (breaking food down) are not planned yet.
+Phase 19 block 1 (crossing entrances): built 2026-12-31 (`docs/plans/phase-19-block-1.md`). On a copy of the farm's save 100 percent of the wandering arrivals crossed the founding mouth and 97 percent the exit; CI push run 53006402104 passed (soak and lifecycle not run); device check in `docs/owner-todo.md`. Next: `/review-block docs/plans/phase-19-block-1.md`. Blocks 2 (real food in the nest) and 3 (breaking food down) are not planned yet.
 
 Phases 15, 16 and 17 are done and merged; device checks in `docs/owner-todo.md`.
 
