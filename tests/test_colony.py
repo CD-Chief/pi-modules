@@ -67,5 +67,5 @@ def test_stats():
                       "rest_stack", "forage_range", "pose_flips", "relaxed",
                       "scouts", "climbs", "milks", "climbing", "aphid_dew", "creatures", "creature", "spiders", "spider", "raids", "routs", "defenders", "alarms_n", "deaths_spider", "deaths_beetle", "big_n", "big_kills", "big_away", "biters", "beetles", "beetle", "burrow", "beetle_ate", "rescued", "flights", "flyers", "mated", "winged", "winged_brood", "winged_out", "winged_lost", "queens", "queens_back", "queens_lost", "heirs", "caught", "chased", "avoids", "far_loads", "reach_max", "forage_far", "out_n",
             "shares", "share_food", "share_others", "asks", "crop_food", "sharing",
-            "nurse_feeds", "sips", "drinking", "puddles", "dew", "queen_feeds", "nurse_food", "feed_cover", "prey_fed", "prey_food", "queen_walks", "court_n"}
+            "nurse_feeds", "flood", "floods", "flood_wet", "flood_carried", "sips", "drinking", "puddles", "dew", "queen_feeds", "nurse_food", "feed_cover", "prey_fed", "prey_food", "queen_walks", "court_n"}
     assert s["ants"] == 3 and s["queen"] == "flying" and s["items"] == 0

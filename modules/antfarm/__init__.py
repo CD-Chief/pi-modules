@@ -18,6 +18,7 @@ from . import traits as TR
 from . import workers as WK
 from . import spider as SP
 from . import bigprey as BP
+from . import flood as FO
 from . import intruder as IN
 from . import state
 from . import camera as camera_mod
@@ -124,6 +125,8 @@ class AntFarm(Module):
                     BP.demo(self.colony, self.settings["hunt"])
                 if self.settings.get("beetle"):
                     IN.demo(self.colony)
+                if self.settings.get("flood"):
+                    FO.demo(self.colony)
                 if self.settings.get("flight"):
                     FL.demo(self.colony)
                 if self.settings.get("winged"):
@@ -167,6 +170,8 @@ class AntFarm(Module):
             BP.demo(self.colony, self.settings["hunt"])
         if self.settings.get("beetle"):
             IN.demo(self.colony)
+        if self.settings.get("flood"):
+            FO.demo(self.colony)
         if self.settings.get("flight"):
             FL.demo(self.colony)
         if self.settings.get("winged"):
@@ -466,6 +471,10 @@ class AntFarm(Module):
             "burrow": c.get("burrow", 0),
             "beetle_ate": c.get("beetle_ate", 0),
             "rescued": c.get("rescued", 0),
+            "flood": c.get("flood", 0),
+            "floods": c.get("floods", 0),
+            "flood_wet": c.get("flood_wet", 0),
+            "flood_carried": c.get("flood_carried", 0),
             "cleaners": c.get("cleaners", 0),
             "refuse_in": c.get("refuse_in", 0),
             "midden": c.get("midden", 0),

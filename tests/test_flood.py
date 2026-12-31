@@ -1,9 +1,11 @@
 """Controlled flooding (phase 17 block 2): a hand made nest with a founding chamber, a room
 above and a small deep room on a passage."""
 import json
+import os
 
 import pytest
 
+from modules import load_module
 from modules.antfarm import captions, roles
 from modules.antfarm import config as C
 from modules.antfarm import winged as WG
@@ -408,3 +410,36 @@ def test_captions():
     assert captions.caption(a, col) == ("Nurse", "carrying the brood up")
     col.intruder = type("B", (), {"state": "in"})()
     assert captions.caption(a, col) == ("Nurse", "carrying the brood deeper")
+
+
+# Step 6: flag and tool
+
+def test_the_demo_needs_no_rain():
+    col = scene(workers=C.FLOOD_DEMO_WORKERS)
+    col.wx["rain"], col.flood_soak, col.flood_year = 0.0, 0.0, 1
+    FO.demo(col)
+    FO.step(col, 0.1)
+    assert col.flood is not None
+    run(col, C.FLOOD_ROW_S * 2 + 20)
+    assert col.flood["level"] == col.flood["rows"]
+    col.flood = None
+    assert not FO.allowed(col)                  # later ones come once a year
+
+
+def test_the_flag_sets_the_demo():
+    m = load_module("antfarm", {"seed": 42, "data_dir": "data", "flood": True,
+                                "weather_live": False, "weather_fixed": "clear",
+                                "location": {"lat": 51.5, "lon": 0.0}})
+    m.start()
+    assert m.colony.flood_demo
+
+
+def test_the_tool_on_the_test_save(tmp_path, monkeypatch):
+    path = os.path.join(os.path.dirname(__file__), "data", "save-400x240.json.gz")
+    monkeypatch.setattr(C, "SEASONS_ON", True)      # restore turns them off
+    monkeypatch.setattr(C, "FLOOD_SHARE", 0.3)      # its rooms are too small for a tenth
+    monkeypatch.syspath_prepend(os.path.join(os.path.dirname(__file__), "..", "tools"))
+    import floods
+    r = floods.run(path, home=True, limit=1.0)
+    assert r is not None and r["room"] > 0 and r["rows_possible"] >= C.FLOOD_MIN_ROWS
+    assert r["deaths_after"] == r["deaths_before"] and not r["over"]

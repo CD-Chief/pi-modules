@@ -45,6 +45,9 @@ def parse_args(argv=None):
                    help="a hunting spider walks past the nest at once (checks)")
     p.add_argument("--beetle", action="store_true",
                    help="a beetle digs into the nest at once, again and again (checks)")
+    p.add_argument("--flood", action="store_true",
+                   help="the lowest room floods at once, on a farm of 20 or more workers "
+                        "(checks, on a copy only)")
     p.add_argument("--flight", action="store_true",
                    help="winged ants fly from the nest at once, again and again; "
                         "some queens come back (checks, on a copy only)")
@@ -272,6 +275,7 @@ def main(argv=None):
     settings["spider"] = args.spider
     settings["hunt"] = args.hunt
     settings["beetle"] = args.beetle
+    settings["flood"] = args.flood
     settings["flight"] = args.flight
     settings["winged"] = args.winged
     settings["season"] = args.season

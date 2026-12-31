@@ -1640,6 +1640,8 @@ class Colony:
                 "beetles": self.beetles, "beetle": 0 if self.intruder is None else 1,
                 "burrow": 0 if self.nest is None or self.nest.burrow() is None else 1,
                 "beetle_ate": self.beetle_ate, "rescued": self.rescued,
+                "flood": 0 if self.flood is None else 1, "floods": self.floods,
+                "flood_wet": len(self.flood_cells), "flood_carried": self.flood_carried,
                 "flights": self.flights, "flyers": len(self.flyers), "mated": self.mated,
                 "winged": len(self.winged),
                 "winged_brood": sum(1 for b in self.brood if "caste" in b),

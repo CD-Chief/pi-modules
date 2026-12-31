@@ -23,6 +23,8 @@ python3 main.py --persist --beetle --data-dir /tmp/dig                 # a beetl
 python3 main.py --persist --flight --data-dir /tmp/flight             # winged ants fly again and again, some queens return (check, on a copy)
 python3 main.py --persist --winged --data-dir /tmp/winged               # winged brood and waiting ants (check, on a copy)
 python3 main.py --persist --water --data-dir /tmp/water                 # puddles and dew at once (check, on a copy)
+python3 main.py --persist --flood --data-dir /tmp/flood                 # the lowest room floods at once (check, on a copy)
+python3 tools/floods.py data/antfarm/save.json --home                   # one flood on a copy of a save, never written
 ```
 
 From a desktop session on the Pi, fullscreen needs:

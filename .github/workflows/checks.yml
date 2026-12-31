@@ -24,6 +24,10 @@ on:
       ticks:
         description: "Ticks for the lifecycle run"
         default: "6000000"
+      flood:
+        description: "Add --flood to the lifecycle run"
+        type: boolean
+        default: false
       until_workers:
         description: "Workers the nests job grows each world to"
         default: "60"
@@ -104,7 +108,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Seed 42 at the real pace
-        run: python3 main.py --seed 42 --new-world --persist --ticks ${{ inputs.ticks }} --speed 1000 --data-dir life-data
+        run: python3 main.py --seed 42 --new-world --persist --ticks ${{ inputs.ticks }} --speed 1000 --data-dir life-data ${{ inputs.flood && '--flood' || '' }}
       - name: Stats summary
         run: python3 tools/stats.py life-data/antfarm/stats.jsonl
       - name: Lifecycle judge

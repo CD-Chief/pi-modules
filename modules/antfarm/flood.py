@@ -30,6 +30,12 @@ def init(col):
     col.flood_key = None        # what flood_cells was made from
 
 
+def demo(col):
+    """--flood: the first one at once, without rain or soak (checks)."""
+    col.flood_demo = True
+    col.flood_try = float(C.FLOOD_TRY_S)
+
+
 def soak(col, dt):
     """Count the rain that has soaked in, as seconds of full rain."""
     rain = col.wx["rain"]
