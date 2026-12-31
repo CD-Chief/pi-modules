@@ -24,17 +24,31 @@ def walkable(world, x, y):
     return 0 <= x < C.GRID_W and 0 <= y < C.GRID_H and world.walk[y * C.GRID_W + x] == 1
 
 
+# The directions of each set of them (bit d for direction d).
+MOVES = tuple(tuple(d for d in range(8) if m >> d & 1) for m in range(256))
+
+
 def moves(world, x, y):
-    """Directions whose target is walkable; a diagonal needs one open side cell."""
-    out = []
+    """Directions whose target is walkable; a diagonal needs one open side cell. (x, y) is
+    in the grid. Kept per cell in world.move_mask until a cell within 2 changes."""
+    i = y * C.GRID_W + x
+    m = world.move_mask[i]
+    if m < 0:
+        m = world.move_mask[i] = find_moves(world, x, y)
+    return MOVES[m]
+
+
+def find_moves(world, x, y):
+    """The set of moves at (x, y), worked out from the cells."""
+    m = 0
     for d in range(8):
         nx, ny = x + DX[d], y + DY[d]
         if not walkable(world, nx, ny):
             continue
         if DX[d] and DY[d] and not (_open(world, nx, y) or _open(world, x, ny)):
             continue
-        out.append(d)
-    return out
+        m |= 1 << d
+    return m
 
 
 def _low_step(world, x, y, sx):

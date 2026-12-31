@@ -3,6 +3,7 @@ import base64
 import math
 import random
 import zlib
+from array import array
 
 import numpy as np
 
@@ -17,6 +18,7 @@ VARIANTS = {AIR: 1, GRASS: 2, TOPSOIL: 2, DIRT: 3, CLAY: 2, STONE: 2, TUNNEL: 1,
 # Spoil keeps the shade of the layer it came from.
 SPOIL_SHADE = {GRASS: 0, TOPSOIL: 0, DIRT: 1, CLAY: 2}
 SPOIL_DIG = 100           # dig() returns SPOIL_DIG + shade for spoil
+UNKNOWN = array("h", [-1] * 5)     # see World.move_mask
 DIGGABLE = (GRASS, TOPSOIL, DIRT, CLAY, SPOIL, HOLLOW)
 
 
@@ -177,6 +179,7 @@ class World:
         tunnel = self.cells == TUNNEL
         walk = op & (below | left | right | above) | tunnel
         self.walk[:] = walk.astype(np.uint8).tobytes()
+        self.move_mask = array("h", [-1]) * (C.GRID_W * C.GRID_H)     # for ants.moves; -1 unknown
 
     # Construction
 
@@ -306,6 +309,9 @@ class World:
                     or (self.open[yy * w + xx]
                         and (self._solid_at(xx, yy + 1) or self._solid_at(xx - 1, yy)
                              or self._solid_at(xx + 1, yy) or self._solid_at(xx, yy - 1)))) else 0
+        x0, x1 = max(0, x - 2), min(w, x + 3)
+        for yy in range(max(0, y - 2), min(C.GRID_H, y + 3)):
+            self.move_mask[yy * w + x0:yy * w + x1] = UNKNOWN[:x1 - x0]
         self.dirty.add((x, y))
         self.version += 1
 
