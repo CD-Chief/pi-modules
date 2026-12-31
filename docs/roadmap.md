@@ -322,7 +322,7 @@ Done when: in seeded worlds some colonies break into a hollow and use it and oth
 
 ## Faster simulation (owner, 2026-12-31): right after phase 19 block 1
 
-Built 2026-12-31 (`docs/plans/faster-simulation.md`): path fields in C, mound tops, moves kept per cell, tests side by side. A digging colony runs 4.3 times faster, a quiet one 1.3 times. Still open for more: the many small ant functions (third step below) and repairing a field round a dug cell.
+Built 2026-12-31 (`docs/plans/faster-simulation.md`): path fields in C, mound tops, moves kept per cell, tests side by side. A digging colony runs 4.3 times faster, a quiet one 1.3 times. The ant functions followed on 2027-01-01 (`docs/plans/faster-ants.md`): another 1.4 to 2.3 times. Still open for more: repairing a field round a dug cell.
 
 Goal: test runs up to 10 times faster (the owner's engineering friend says that is possible; they did not say how, and the owner asked Claude to find the way). It also takes load off the Pi. Same behaviour: a seeded run gives the same result before and after.
 
@@ -340,7 +340,7 @@ Done when: equal seeded results, and the lifecycle and nests times on CI before 
 
 ## Phase 19: Crossing entrances and real food in the nest (owner, 2026-12-31)
 
-Next after phase 18. Three blocks, on the live farm too. Evidence from a copy of the farm's save (3e53cba, 60 workers, 2 entrances).
+Next after phase 18. Three blocks, on the live farm too; block 2 is planned without the honeypot ants, which become a block of their own (proposed, `docs/plans/phase-19-block-2.md`). Evidence from a copy of the farm's save (3e53cba, 60 workers, 2 entrances).
 
 - Block 1, crossing entrances (owner; built 2026-12-31): ants wandering on the surface walk over an entrance, down one wall and up the other, instead of stopping there. Measured over 1226 sim s: 1,176 arrivals at an entrance from outside, 0 crossed, 1,171 turned back, 5 went in. Likely causes to check: a searcher a cell below the ground switches to task `out`, whose field (`workers.out_field`) leads to the nearest ground, the side it came from, and `_run_forage` then turns its heading away from the mouth; an ant on a trail (`_run_trail`) turns back as well, perhaps because trails are only laid above ground. Ants going home or out to forage keep using the entrance as now. Check: the same count, with most wandering ants crossing at both entrances.
 - Block 2, real food in the nest (owner: what is picked up is what is brought and stored; pellets are too simplified). Today food is one number (`col.food`, at most `FOOD_MAX` 3.0, 0.02 a load, so a full store is 150 loads) and the heap is a fixed pattern of pellets that does not depend on what came in. On the live farm it draws 1 pellet, since `food._pantry_layout` needs a flat floor run (3 cells there). About two thirds of the food brought in is lost to the full store (`food_over` 302, `food_in` 145).

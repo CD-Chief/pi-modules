@@ -2,7 +2,7 @@
 
 Read first. Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (faster simulation built on the PC).
+Updated 2027-01-01 (faster ants built on the PC, phase 19 block 2 planned).
 
 ## Where we are
 
@@ -14,9 +14,13 @@ Live farm: on 3e53cba (2026-12-31, up to phase 18 block 1; world from 2026-12-25
 
 Faster simulation (`docs/plans/faster-simulation.md`): built and reviewed 2026-12-31 on the PC, round 1, no blocking findings, the one minor fixed. Same seeded results; times in `docs/decisions.md`. Nothing new is saved. Not measured on the Pi yet. The long CI runs on the code before and after the block give the same colonies, so its two fails are not from this block (`docs/decisions.md`). Long runs gain only about 1.2 to 1.3 times.
 
+Faster ants (`docs/plans/faster-ants.md`): built 2027-01-01 on the PC, not reviewed yet. Same seeded results on four saves, 1.4 to 2.3 times faster (`docs/decisions.md`). CI push run 53052626701 and soak 53052668121 passed; lifecycle 53052664523 and nests 53052660917 are compared with the runs of 3d17dbc.
+
 Phase 18 block 2 (earthworm): review round 2, no blocking findings. Phase 18 is done on `dev`; device check in `docs/owner-todo.md`, the merge of block 2 waits for the owner. CI on 44fcbae: push run 52992009185 and soak 52993144487 passed, lifecycle 52993139535 fails only "levels off" (mean 33.9; 29 minutes).
 
-Phase 19 block 1 (crossing entrances): built 2026-12-31 (`docs/plans/phase-19-block-1.md`). On a copy of the farm's save 100 percent of the wandering arrivals crossed the founding mouth and 97 percent the exit; CI push run 53007317048 passed (soak and lifecycle not run); device check in `docs/owner-todo.md`. Review round 1: no blocking findings; one minor can wait (an ant found past the middle of a narrow mouth is sent back). Next: `/plan-next phase 19`. Blocks 2 (real food in the nest) and 3 (breaking food down) are not planned yet.
+Phase 19 block 1 (crossing entrances): built 2026-12-31 (`docs/plans/phase-19-block-1.md`). On a copy of the farm's save 100 percent of the wandering arrivals crossed the founding mouth and 97 percent the exit; CI push run 53007317048 passed (soak and lifecycle not run); device check in `docs/owner-todo.md`. Review round 1: no blocking findings; one minor can wait (an ant found past the middle of a narrow mouth is sent back). 
+
+Phase 19 block 2 (real food in the nest): planned 2027-01-01 (`docs/plans/phase-19-block-2.md`), waits for the owner on three proposed choices (second food room, honeypot ants as a block of their own, what happens to food that no longer fits). Then block 3 (honeypot ants) and block 4 (breaking food down).
 
 Phases 15, 16 and 17 are done and merged; device checks in `docs/owner-todo.md`.
 
