@@ -66,6 +66,20 @@ def choose(col):
     return True
 
 
+def demo(col):
+    """--winged (checks, on a copy only): with an open nest every second larva and pupa gets a
+    caste and WINGED_DEMO ants wait."""
+    if col.nest is None or not col.nest.opened:
+        return
+    young = [b for b in col.brood if b["stage"] != "egg" and "caste" not in b]
+    for k, b in enumerate(young[::2]):
+        b["caste"] = ("queen", "male", "male")[k % 3]
+    col.brood_rev += 1
+    queens, males = C.WINGED_DEMO
+    for caste in ["queen"] * queens + ["male"] * males:
+        emerge(col, {"caste": caste, "pile": 0})
+
+
 def fed(col):
     """Whether winged ants are fed: in spring and summer while a born worker lives."""
     return SE.at(col.t)[0] in ("spring", "summer") and _born(col) > 0

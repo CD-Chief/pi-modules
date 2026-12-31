@@ -237,3 +237,7 @@ Things the owner does by hand.
 ## Phase 15 block 1: device check
 
 - After the first spring days (nobody goes out in winter), on a copy of the farm: `cp -a /home/pi/farm-data /tmp/flight && python3 main.py --persist --flight --data-dir /tmp/flight`. Watch: winged ants walk out, queens climb blades, beat their wings and take off, males fly in from the edges, pairs fly together, all leave. Are the size, the pace and the number right? Does the farm stay smooth?
+
+## Phase 15 block 2: device check
+
+- On a copy of the farm: `cp -a /home/pi/farm-data /tmp/winged && python3 main.py --persist --winged --data-dir /tmp/winged` (never `--winged` on `/home/pi/farm-data`). Zoom into the rooms: queens' larvae and cocoons are clearly bigger than workers', winged ants wait in the rooms, move now and then and are fed. Are they easy to spot?

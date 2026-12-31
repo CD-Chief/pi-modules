@@ -139,6 +139,7 @@ Provisional (overnight), in `docs/owner-review.md`:
 - No winged ants, no flight; made-up ones only with `--flight`.
 - Those kept in by rain fly on another day of the same summer; those left in autumn are no longer fed and die.
 - The queen may lay extra eggs to make up for the larvae used.
+- Build: a pile may use the floor under the food store when its widest item no longer fits beside it.
 
 ## Next blocks
 
@@ -151,20 +152,8 @@ Provisional (overnight), in `docs/owner-review.md`:
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/build docs/plans/phase-15-block-2.md
-```
-
-Or in the terminal (build, review and fixes run by themselves):
-
-```
-pwsh scripts/run-block.ps1 -Phase "phase 15" -MaxBlocks 1 -OpusEffort medium
-```
-
-Detached (no questions):
-
-```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 15" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-15-block-2.log 2>&1 &
+/review-block docs/plans/phase-15-block-2.md
 ```

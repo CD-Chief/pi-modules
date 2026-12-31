@@ -280,3 +280,13 @@ def test_only_waiting_ants_is_not_the_end():
     assert not col.ended()
     step(col, C.STARVE_D * C.LIFE_DAY_BASE + 300, 100.0)
     assert col.ended()
+
+
+def test_the_demo():
+    col = make(workers=5, larvae=8)
+    WG.demo(col)
+    assert [b.get("caste") for b in col.brood][::2] == ["queen", "male", "male", "queen"]
+    assert [b.get("caste") for b in col.brood][1::2] == [None] * 4
+    assert sorted(a.sex for a in col.winged) == ["male"] * 5 + ["queen"] * 3
+    s = col.stats()
+    assert s["winged"] == 8 and s["winged_brood"] == 4 and s["winged_out"] == 8

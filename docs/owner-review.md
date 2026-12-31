@@ -1215,3 +1215,7 @@ Demo: `docs/design/phase-15-block-2.png`, three looks for the winged brood side 
 3. **A year without winged brood.** Options: no flight, or the made-up ants of block 1 as a stand-in. Chose no flight, so what you see is what the colony raised. If the farm is updated after its spring, the first flight comes a colony year later (up to 3.7 real days). `--flight` still shows one on a copy. Depends: `FL.allowed`. Change later: small.
 4. **Rain on the flight day, and leftovers.** Options: those kept in are lost, or fly later. Chose: they fly on another day of the same summer; from autumn on nobody feeds them and they die. This changes "once a year" from block 1. Depends: `flight.py`, `winged.py`. Change later: small.
 5. **Making up for the workers lost.** Options: winged brood takes the place of worker brood, or the queen may lay extra. Chose extra eggs, still under the limit of 120. Depends: `brood_ok`. Change later: one line.
+
+## Build phase 15 block 2, docs/plans/phase-15-block-2.md, 2026-12-31
+
+1. **A queen's cocoon beside the food store.** In a short founding chamber the 14 px cocoon did not fit on the floor left clear of the store, and laying out the pile crashed. Options: let the pile use the floor under the store when its widest item no longer fits beside it, or make the queen's cocoon 10 px like a worker's widest. Chose the first: the approved size stays, and nothing moves for worker brood. Depends: `_layout_one` in `modules/antfarm/brood.py`. Change later: small. Demo: `docs/design/phase-15-block-2.png`.
