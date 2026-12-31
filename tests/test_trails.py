@@ -436,6 +436,7 @@ def _far_trail(monkeypatch):
     a.reach, a.far, a.trail_wait = 0.0, 0.0, 1e9
     a.speed = C.WORKER_SPEED          # the fixture's speed jitter sets the trip time home
     col.rng = random.Random(SEED_FAR)
+    a.pause = 1.0                     # takes the food it stands on before it walks off
     trip(col, a, limit=4000.0)
     g = col.trails.grid
     x = cx + (20 if it["x"] > cx else -20)
@@ -445,10 +446,12 @@ def _far_trail(monkeypatch):
 def test_far_load_trail_reaches_home(monkeypatch):
     """A scout carrying from 500 cells out lays a trail that is still sensed 20 cells
     from the entrance when it gets home, stronger than at the near half-life."""
-    far = _far_trail(monkeypatch)
+    with monkeypatch.context() as m:        # each run builds the same colony
+        far = _far_trail(m)
     assert far >= C.PHER_SENSE
-    monkeypatch.setattr(C, "PHER_FAR_HALF_S", C.PHER_LAY_HALF_S)
-    assert _far_trail(monkeypatch) < far
+    with monkeypatch.context() as m:
+        m.setattr(C, "PHER_FAR_HALF_S", C.PHER_LAY_HALF_S)
+        assert _far_trail(m) < far
 
 
 def test_follower_far_load_lays_far_half_life(monkeypatch):
