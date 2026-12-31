@@ -322,7 +322,9 @@ Done when: in seeded worlds some colonies break into a hollow and use it and oth
 
 ## Faster simulation (owner, 2026-12-31): right after phase 19 block 1
 
-Goal: test runs up to 10 times faster (the owner's engineering friend says that is possible; their method is not known yet, ask first). It also takes load off the Pi. Same behaviour: a seeded run gives the same result before and after.
+Built 2026-12-31 (`docs/plans/faster-simulation.md`): path fields in C, mound tops, moves kept per cell, tests side by side. A digging colony runs 4.3 times faster, a quiet one 1.3 times. Still open for more: the many small ant functions (third step below) and repairing a field round a dug cell.
+
+Goal: test runs up to 10 times faster (the owner's engineering friend says that is possible; they did not say how, and the owner asked Claude to find the way). It also takes load off the Pi. Same behaviour: a seeded run gives the same result before and after.
 
 Measured on the Pi with 3e53cba, 4000 ticks each, other work running (so times are rough):
 - Colony digging (`tests/data/save-400x240.json.gz`): mean 12.1 ms a tick, 78 percent of it path fields (`nav.bfs`, 3206 builds at about 12 ms). Every dug cell makes every field in use stale.

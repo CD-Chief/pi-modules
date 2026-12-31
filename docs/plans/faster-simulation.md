@@ -39,3 +39,23 @@ None. Nothing new is saved.
 ## Out of scope
 
 - Repairing fields, and the many small ant functions (`workers.update`, `seek`), which are most of what is left.
+
+## Next steps
+
+Built 2026-12-31, not reviewed.
+
+```
+/clear
+```
+```
+/model sonnet
+```
+```
+/review-block docs/plans/faster-simulation.md
+```
+
+Or unattended, in the terminal:
+
+```
+pwsh scripts/run-block.ps1 docs/plans/faster-simulation.md -From review -OpusEffort medium
+```

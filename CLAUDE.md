@@ -22,6 +22,8 @@ Always-on display modules for a Raspberry Pi 4 (2 GB) with a 5 inch 800x480 DSI 
 - Typecheck: none (no type checker); `python3 -m py_compile <files>` for syntax
 - Lint: `python3 -m pyflakes <paths>`
 - Unit tests of given paths: `timeout 300 python3 -m pytest -q <paths>`. On the Pi a step runs only the one or two test files for the code it changed (a wide batch takes 5 to 6 minutes here); wider batches and the full suite run on CI after the push. Wait for a test run in the foreground or on its PID, never with `until ! pgrep -f <pattern>` (pgrep matches the waiting shell itself)
+- Full suite on the PC: `python3 tools/suite.py --jobs 12` in the Bookworm container (`docs/pc-setup.md`)
+- Path search: `modules/antfarm/bfs.c` and `nav.py_bfs` must give the same fields (`tests/test_native.py`); change both together. `ANTFARM_NATIVE=0` runs the Python one
 - CI result of the pushed `dev`: `gh run list --branch dev --limit 3`, then `gh run watch <id> --exit-status`; failed tests: `gh run view <id> --log-failed`
 - Live-save checks (a headless run on a copy of the farm's save): only for blocks that change balance (food, growth, lifecycle); on the Pi only, the farm's data never goes to GitHub
 - Long checks (test-runner only): `python3 -m pytest -q` (full suite), plus the headless soak: `SDL_VIDEODRIVER=dummy python3 main.py --seed 42 --new-world --persist --ticks 1000000 --speed 1000 --test-workers 50 --data-dir <scratch dir>` then `python3 tools/soak.py <scratch dir>/antfarm/stats.jsonl` (15 to 25 minutes)

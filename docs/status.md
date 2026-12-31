@@ -2,7 +2,7 @@
 
 Read first. Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (phase 19 block 1 reviewed).
+Updated 2026-12-31 (faster simulation built on the PC).
 
 ## Where we are
 
@@ -11,6 +11,8 @@ Updated 2026-12-31 (phase 19 block 1 reviewed).
 Live farm: on 3e53cba (2026-12-31, up to phase 18 block 1; world from 2026-12-25), see `docs/live-farm.md`.
 
 ## Next
+
+Faster simulation (`docs/plans/faster-simulation.md`): built 2026-12-31 on the PC, not reviewed. Same seeded results, full suite passed on the PC (1931 tests); times in `docs/decisions.md`. Nothing new is saved. Not measured on the Pi yet. Next: `/review-block docs/plans/faster-simulation.md`.
 
 Phase 18 block 2 (earthworm): review round 2, no blocking findings. Phase 18 is done on `dev`; device check in `docs/owner-todo.md`, the merge of block 2 waits for the owner. CI on 44fcbae: push run 52992009185 and soak 52993144487 passed, lifecycle 52993139535 fails only "levels off" (mean 33.9; 29 minutes).
 

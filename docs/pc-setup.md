@@ -20,5 +20,12 @@ For the Claude session on the PC (Windows, 16 GB, WSL2). Building, tests and sim
    - `phase-19-food/`: the approved food sheets. Copy to `.screenshots/phase-19-food/`; the scripts there hold Pi paths.
 4. Git: the owner logs in with `gh auth login`; name and email as in the last commits. No attribution lines in commits (CLAUDE.md).
 5. Install PowerShell in WSL for `scripts/run-block.ps1` when unattended runs are wanted.
-6. Prove it: the full suite passes on `dev`, and `tools/perf.py` runs. Write the PC's times here.
-7. Next work: "Faster simulation" in `docs/roadmap.md`, then phase 19 blocks 2 and 3. Ask the owner what method their engineering friend had in mind.
+6. Done 2026-12-31: the full suite passes on `dev` and `tools/perf.py` runs.
+7. Next work: the review of `docs/plans/faster-simulation.md`, then phase 19 blocks 2 and 3.
+
+## How it is set up (2026-12-31)
+
+- The clone is in the Linux home of the WSL Ubuntu (24.04). Python there is newer than the Pi's, so everything runs in a `debian:bookworm` container (Docker Desktop) with the packages of `.github/workflows/checks.yml`: Python 3.11.2, pygame 2.1.2, numpy 1.24.2.
+- Git in WSL logs in through the Windows `gh` (`credential.helper` in the clone's own config).
+- Full suite: `python3 tools/suite.py --jobs 12` (233 s for 126 files). One file: pytest as on the Pi.
+- Simulation times, before and after the faster simulation: `docs/decisions.md`, 2026-12-31.
