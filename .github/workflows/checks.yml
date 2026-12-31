@@ -54,7 +54,7 @@ jobs:
       - name: Install system packages
         run: |
           apt-get update -qq
-          apt-get install -y -qq --no-install-recommends git ca-certificates python3 python3-pygame python3-numpy python3-pytest python3-pyflakes > /dev/null
+          apt-get install -y -qq --no-install-recommends git ca-certificates gcc libc6-dev python3 python3-pygame python3-numpy python3-pytest python3-pyflakes > /dev/null
       - uses: actions/checkout@v4
       - name: Lint
         if: matrix.shard == 0
@@ -77,7 +77,7 @@ jobs:
       - name: Install system packages
         run: |
           apt-get update -qq
-          apt-get install -y -qq --no-install-recommends git ca-certificates python3 python3-pygame python3-numpy > /dev/null
+          apt-get install -y -qq --no-install-recommends git ca-certificates gcc libc6-dev python3 python3-pygame python3-numpy > /dev/null
       - uses: actions/checkout@v4
         with:
           # nightly and manual runs soak dev (the latest work); a push to main soaks main
@@ -103,7 +103,7 @@ jobs:
       - name: Install system packages
         run: |
           apt-get update -qq
-          apt-get install -y -qq --no-install-recommends git ca-certificates python3 python3-pygame python3-numpy > /dev/null
+          apt-get install -y -qq --no-install-recommends git ca-certificates gcc libc6-dev python3 python3-pygame python3-numpy > /dev/null
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
@@ -134,7 +134,7 @@ jobs:
       - name: Install system packages
         run: |
           apt-get update -qq
-          apt-get install -y -qq --no-install-recommends git ca-certificates python3 python3-pygame python3-numpy > /dev/null
+          apt-get install -y -qq --no-install-recommends git ca-certificates gcc libc6-dev python3 python3-pygame python3-numpy > /dev/null
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}

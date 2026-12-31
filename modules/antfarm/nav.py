@@ -1,9 +1,15 @@
 """Distance fields by breadth-first search over walkable cells."""
+import ctypes
 import time
 from array import array
 
 from . import config as C
+from . import native
 from .ants import DX, DY, moves
+
+
+_native = native.load()       # the search in C, or None
+_queue = array("i")           # its work space, kept between searches
 
 
 def bfs(world, sources, max_dist=C.NAV_MAX_DIST):
@@ -11,12 +17,42 @@ def bfs(world, sources, max_dist=C.NAV_MAX_DIST):
 
     sources: (x, y, start) tuples. A source joins the search at level `start`.
     """
+    if _native is not None:
+        return c_bfs(_native, world, sources, max_dist)
+    return py_bfs(world, sources, max_dist)
+
+
+def _usable(world, sources, max_dist):
+    """The sources on walkable cells, by level."""
+    w, h, walk = C.GRID_W, C.GRID_H, world.walk
+    return sorted((s for s in sources
+                   if 0 <= s[0] < w and 0 <= s[1] < h and s[2] <= max_dist
+                   and walk[s[1] * w + s[0]]), key=lambda s: s[2])
+
+
+def c_bfs(fn, world, sources, max_dist):
+    """bfs with the C function fn (bfs.c)."""
+    w, h = C.GRID_W, C.GRID_H
+    pending = _usable(world, sources, max_dist)
+    n = len(pending)
+    ints = ctypes.c_int32 * n
+    dist = array("h", [-1]) * (w * h)
+    if len(_queue) < w * h:
+        _queue.extend([0] * (w * h - len(_queue)))
+
+    def at(buf):
+        return ctypes.byref(ctypes.c_char.from_buffer(buf))
+    fn(at(world.walk), at(world.open), w, h, ints(*(s[1] * w + s[0] for s in pending)),
+       ints(*(s[2] for s in pending)), n, max_dist, at(dist), at(_queue))
+    return dist
+
+
+def py_bfs(world, sources, max_dist=C.NAV_MAX_DIST):
+    """bfs in plain Python, for machines without gcc."""
     w, h = C.GRID_W, C.GRID_H
     walk, op = world.walk, world.open
     dist = array("h", [-1]) * (w * h)
-    pending = sorted((s for s in sources
-                      if 0 <= s[0] < w and 0 <= s[1] < h and s[2] <= max_dist
-                      and walk[s[1] * w + s[0]]), key=lambda s: s[2])
+    pending = _usable(world, sources, max_dist)
     pi = 0
     front = []
     d = 0

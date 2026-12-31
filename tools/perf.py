@@ -132,6 +132,7 @@ def follow_part(args, module, screen):
 
 def run(args):
     from modules.antfarm import config as C
+    from modules.antfarm import nav
     pygame, screen, module = build(args)
     dt = 1.0 / TPS
     for _ in range(args.warm):
@@ -151,6 +152,7 @@ def run(args):
     out = {
         "grid": f"{C.GRID_W}x{C.GRID_H}",
         "weather": args.weather,
+        "native": nav._native is not None,
         "ticks_med": round(statistics.median(tick_ms), 3) if tick_ms else 0.0,
         "ticks_p95": round(pct(tick_ms, 0.95), 3),
         "draw1_med": round(statistics.median(d1), 3) if d1 else 0.0,
