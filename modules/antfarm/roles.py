@@ -11,6 +11,18 @@ def age_days(ant):
     return ant.age / C.LIFE_DAY_S
 
 
+def enough(workers, n):
+    """Whether there are at least n born workers (stops counting there)."""
+    if len(workers) < n:
+        return False
+    for a in workers:
+        if n <= 0:
+            break
+        if a.role != "test":
+            n -= 1
+    return n <= 0
+
+
 def plug_solid_share(colony):
     n = colony.nest
     if n is None or not n.plug:

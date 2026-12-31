@@ -15,6 +15,7 @@ from . import creatures as CR
 from . import workers as WK
 from . import world as W
 from .nav import arrived
+from .roles import enough
 from .seasons import indoors
 
 DEMO_GAP_S = 5.0
@@ -212,7 +213,7 @@ def allowed(col):
         return True
     return (not indoors(col) and not col.rain_plug and col.spider is None and col.quarry is None
             and col.flight is None
-            and sum(1 for a in col.workers if a.role != "test") >= C.BEETLE_MIN_WORKERS)
+            and enough(col.workers, C.BEETLE_MIN_WORKERS))
 
 
 def _place(s):

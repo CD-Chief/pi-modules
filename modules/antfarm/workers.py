@@ -98,20 +98,29 @@ def update(a, dt, col):
     if a.emerge > 0:
         a.emerge = max(0.0, a.emerge - dt)      # a new worker stands still while it comes out
         return False
-    before = _snap(a)
     a.role_t -= dt
     pace = getattr(col, "pace", 1.0)    # winter slows hunger and ageing
     if a.held is not None:
         a.held["age"] += dt * pace      # a carried pupa keeps ageing
-    hunger_step(a, dt * pace)
-    a.thirst = min(1.0, a.thirst + dt * pace / C.THIRST_S)
+    h = a.hunger + dt * pace / (C.STARVE_D * C.LIFE_DAY_BASE)       # hunger_step
+    a.hunger = h if h < 1.0 else 1.0
+    t = a.thirst + dt * pace / C.THIRST_S
+    a.thirst = t if t < 1.0 else 1.0
     if a.share_t > 0:
         # In a share or an ask: stand still, head to head, until it ends.
         a.share_t -= dt
         if a.share_t <= 0:
             a.share_t = 0.0
             a.share_food = False
-        return _snap(a) != before
+            return True
+        return False
+    if a.task == "rest" and a.timer > dt and a.sip <= 0 and col.nest is not None \
+            and (a.crop <= 0 or a.hunger < C.EAT_AT):
+        # At rest, and not over yet: nothing but its timers moves.
+        a.timer -= dt
+        a.stand = a.over = None
+        return False
+    before = _snap(a)
     if a.sip > 0:
         # Drinking: stand still; the trip timer waits.
         a.sip = max(0.0, a.sip - dt)

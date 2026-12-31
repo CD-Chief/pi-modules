@@ -877,15 +877,16 @@ class Colony:
         """Born workers past their life die; at hunger 1 they starve, above WORKER_HUNGRY
         by chance over dt sim s. True when any died."""
         dead = []
-        days = dt / C.LIFE_DAY_S
+        day, hungry = C.LIFE_DAY_S, C.WORKER_HUNGRY
+        days = dt / day
         for a in self.workers:
             if a.role == "test":
                 continue
-            if a.age / C.LIFE_DAY_S >= a.life_d:
+            if a.age / day >= a.life_d:
                 dead.append((a, "age"))
             elif a.hunger >= 1.0:
                 dead.append((a, "hunger"))
-            elif a.hunger > C.WORKER_HUNGRY:
+            elif a.hunger > hungry:
                 x = (a.hunger - C.WORKER_HUNGRY) / (1.0 - C.WORKER_HUNGRY)
                 if B.chance(self.rng, C.WORKER_DIE_D * x * x, days):
                     dead.append((a, "hunger"))
@@ -1544,9 +1545,9 @@ class Colony:
                 d = abs(a.x - far)
                 if d > self.reach_now:
                     self.reach_now = d
-            lv = B.callow_level(a.age)
-            a.age += dt * self.pace
-            if a.small and B.callow_level(a.age) != lv:
+            age = a.age
+            a.age = age + dt * self.pace
+            if a.small and B.callow_level(a.age) != B.callow_level(age):
                 changed = True
         if SR.step(self, dt):
             changed = True
@@ -1555,9 +1556,10 @@ class Colony:
         self.trails.step(dt, self.wx["rain"])
         if self.deaths(dt):
             changed = True
-        born = sum(1 for a in self.workers if a.role != "test")
-        if born > self.peak:
-            self.peak = born
+        if len(self.workers) > self.peak:
+            born = sum(1 for a in self.workers if a.role != "test")
+            if born > self.peak:
+                self.peak = born
         if self.refuse_step(dt):
             changed = True
         if FD.step(self, dt):

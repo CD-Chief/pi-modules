@@ -10,6 +10,7 @@ from . import config as C
 from . import creatures as CR
 from . import workers as WK
 from .nest import fall
+from .roles import enough
 from .seasons import indoors
 
 DEMO_BEHIND = 40     # --spider: it starts this far left of the entrance
@@ -76,7 +77,7 @@ def allowed(col):
     if getattr(col, "intruder", None) is not None or col.flight is not None:
         return False
     return (col.nest is not None and col.nest.opened and not indoors(col) and not col.rain_plug
-            and sum(1 for a in col.workers if a.role != "test") >= C.SPIDER_MIN_WORKERS)
+            and enough(col.workers, C.SPIDER_MIN_WORKERS))
 
 
 def _home(col):

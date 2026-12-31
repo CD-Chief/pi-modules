@@ -9,6 +9,7 @@ from . import config as C
 from . import food as FD
 from . import workers as WK
 from .ants import Ant, walkable
+from .roles import enough
 from .seasons import indoors
 
 PLACE_TRIES = 12
@@ -71,7 +72,7 @@ def allowed(col):
     if getattr(col, "intruder", None) is not None or col.flight is not None:
         return False
     return (col.nest.opened and not indoors(col) and not col.rain_plug and col.spider is None
-            and sum(1 for a in col.workers if a.role != "test") >= C.BIG_MIN_WORKERS)
+            and enough(col.workers, C.BIG_MIN_WORKERS))
 
 
 def _ground(col, x):
