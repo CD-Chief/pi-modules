@@ -100,3 +100,15 @@ def test_a_new_queen_rests_first_and_two_joins_count_once():
             break
     assert len(col.extra_queens) == 2 and QN.coming(col) == []
     assert all(q.next_lay == C.LAY_START_D for q in col.extra_queens)
+
+
+def test_a_joined_flyer_is_not_counted_while_still_in_the_list():
+    col = make()
+    fly(col, 1)
+    for _ in range(1200):
+        FL.step(col, 0.1)
+        if QN.coming(col):
+            break
+    f, = QN.coming(col)
+    QN.join(col, f)
+    assert f in col.flyers and QN.coming(col) == [] and len(col.extra_queens) == 1
