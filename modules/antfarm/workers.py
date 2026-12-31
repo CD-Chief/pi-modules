@@ -632,10 +632,16 @@ def _beetle(col):
     return s is not None and s.state in ("dig", "in")
 
 
+def _flooded_home(col):
+    """The queen's pile is still in a flooded room: nobody carries brood to it."""
+    f = getattr(col, "flood", None)
+    return f is not None and f["room"] == col.home()
+
+
 def _take_pupa(a, col):
     """After tending: carry the oldest pupa of a queen's pile to the nearest finished room with
     room in its pile (into a queen's room only from the home pile). False when there is none to move, or a beetle is about."""
-    if _beetle(col):
+    if _beetle(col) or _flooded_home(col):
         return False
     i = col.pupa_target()
     if i is None:
@@ -665,7 +671,7 @@ def _take_brood(a, col):
     goes up to it;
     (c) while not warm, pupae on the warm room go to a pupa room else home.
     False when there is nothing to move, or a beetle is about."""
-    if _beetle(col):
+    if _beetle(col) or _flooded_home(col):
         return False
     if sum(1 for w in col.workers if w.carrying == "brood") >= C.CARRY_MAX:
         return False

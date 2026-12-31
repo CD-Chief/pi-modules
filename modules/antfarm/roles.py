@@ -37,8 +37,10 @@ def refuse_inside(col):
     w, n = col.world, col.nest
     opened = n is not None and n.opened
     out = opened and outings(col)
+    wet = getattr(col, "flood_cells", ())
     return [it for it in col.items
             if it["kind"] in C.REFUSE and not it.get("queen", False)
+            and (it["x"], it["y"]) not in wet
             and ((it["y"] >= w.surface[it["x"]] and (opened or not it.get("dumped", False)))
                  or (out and it.get("fallen", False)))]
 

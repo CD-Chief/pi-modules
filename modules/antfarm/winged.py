@@ -100,7 +100,8 @@ def pick_room(col, ant=None):
     return best
 
 
-def _go(col, a):
+def go(col, a):
+    """Off to a room picked anew."""
     a.task = "home"
     a.room = pick_room(col, a)
 
@@ -115,7 +116,7 @@ def emerge(col, b):
     a.state = "wait"
     a.role = "winged"
     a.age = 0.0
-    _go(col, a)
+    go(col, a)
     col.winged.append(a)
     col.winged_out += 1
     if col.events.t - col.hatch_cam_t >= C.HATCH_CAM_S:
@@ -148,7 +149,7 @@ def _wait(col, a, dt, meals):
         WK.eat(a, col)
     if WK._go_rest(a, dt, col):
         if col.rng.random() < C.WINGED_ROAM_P:
-            _go(col, a)
+            go(col, a)
         else:
             a.timer = col.rng.uniform(*C.IDLE_S)
     return WK._snap(a) != before

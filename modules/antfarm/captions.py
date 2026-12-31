@@ -37,6 +37,10 @@ def trip(a):
     return None
 
 
+def col_flood(col):
+    return getattr(col, "flood", None) is not None
+
+
 def _step(a, col):
     task = a.task
     if task == "grip":
@@ -63,6 +67,8 @@ def _step(a, col):
     s = getattr(col, "intruder", None)
     if task in ("move", "rescue") and s is not None and s.state in ("dig", "in"):
         return "carrying the brood deeper"
+    if col_flood(col) and (task == "rescue" or (task == "move" and a.carrying == "brood")):
+        return "carrying the brood up"
     if task == "move":
         return MOVING.get(a.held["stage"]) if a.held else None
     if task == "dump" or (task == "out" and a.role == "clean"):

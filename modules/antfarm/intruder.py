@@ -141,13 +141,17 @@ def _may_carry(a):
 def _call_carriers(col):
     """Send the nearest nurses and idle ants for the brood in the threatened piles."""
     to = refuge(col)
-    if to is None:
-        return
+    if to is not None:
+        call(col, threatened(col, to), to, C.BEETLE_CARRIERS)
+
+
+def call(col, piles, to, most):
+    """Up to `most` ants carrying from the piles to `to`, the nearest first."""
     at = [a for a in col.workers
           if a.task == "rescue" or (a.task == "move" and a.carrying == "brood"
                                     and a.target and a.target[0] == to)]
-    left = C.BEETLE_CARRIERS - len(at)
-    for p in threatened(col, to):
+    left = most - len(at)
+    for p in piles:
         if left <= 0:
             return
         need = sum(1 for b in col.brood if B.pile_of(b, col.nest) == p) \
@@ -168,7 +172,8 @@ def _call_carriers(col):
 def run_rescue(a, dt, col):
     """Task rescue: to the threatened pile, take one item and carry it to the refuge."""
     p, to = a.target
-    pile = [b for b in col.brood if B.pile_of(b, col.nest) == p] if danger(col) else []
+    wet = col.flood is not None and col.flood["room"] == p
+    pile = [b for b in col.brood if B.pile_of(b, col.nest) == p] if danger(col) or wet else []
     if not pile:
         WK.go_home(a, col)
         return
@@ -185,7 +190,10 @@ def run_rescue(a, dt, col):
     a.role = "nurse"
     a.target = (to, -1)
     a.task = "move"
-    col.rescued += 1
+    if wet:
+        col.flood_carried += 1
+    else:
+        col.rescued += 1
 
 
 def demo(col):

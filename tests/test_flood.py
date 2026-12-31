@@ -4,7 +4,10 @@ import json
 
 import pytest
 
+from modules.antfarm import captions, roles
 from modules.antfarm import config as C
+from modules.antfarm import winged as WG
+from modules.antfarm import workers as WK
 from modules.antfarm import flood as FO
 from modules.antfarm import queens as QN
 from modules.antfarm import state
@@ -297,3 +300,111 @@ def test_an_old_save_has_no_flood():
         del d[k]
     got = state.colony_from_dict(d, col.world)
     assert got.flood is None and got.floods == got.flood_year == got.flood_carried == 0
+
+
+# Step 4: everyone out
+
+def occupied(brood=4):
+    """The deep room is the queen's, with brood and resting ants."""
+    col = scene()
+    col.nest.home = DEEP
+    q = col.queen
+    q.x, q.y, q.dir, q.task, q.timer = 236, G + 47, 0, "rest", 1e6
+    for _ in range(brood):
+        col.brood.append({"stage": "larva", "age": 0.0, "pile": DEEP, "fed": 0.0,
+                          "hunger": 0.0, "neglect": 0.0})
+    for i, a in enumerate(col.workers):
+        a.role = "idle"
+        if i < 10:
+            a.x, a.y, a.task, a.room, a.timer = 231 + i % 8, G + 47, "rest", DEEP, 1e6
+        else:
+            a.task, a.room, a.timer = "rest", UPPER, 1e6
+    col.food = 100.0
+    col.queen.reserve = 1.0
+    return col
+
+
+def test_queen_brood_and_resting_ants_are_out_in_time(monkeypatch):
+    monkeypatch.setattr(C, "WORKER_LIFE_D", (1e6, 1e6))
+    col = occupied()
+    for a in col.workers:
+        a.life_d = 1e6
+    col.queen.life_d = 1e9
+    brood, ants = len(col.brood), len(col.workers)
+    assert FO.start(col)
+    FO.step(col, 1.0)
+    assert col.flood["to"] == UPPER and col.nest.home_to == UPPER
+    assert any(a.task == "rescue" for a in col.workers)
+    for _ in range(1200):
+        col.wx["rain"] = 0.3
+        col.update(0.5)
+        if col.flood["level"] > C.FLOOD_WET:
+            break
+    assert col.flood["level"] == C.FLOOD_WET + 1
+    wet = col.flood_cells
+    assert col.home() == UPPER and col.nest.home_to is None
+    assert not [b for b in col.brood if b.get("pile", 0) == DEEP]
+    assert not [a for a in col.workers if a.held is not None and a.target[0] == DEEP]
+    assert not [a for a in col.workers if a.task in ("home", "settle", "rest") and a.room == DEEP]
+    assert (col.queen.x, col.queen.y) not in wet
+    assert col.flood_carried > 0 and col.rescued == 0
+    assert len(col.workers) == ants and len(col.brood) >= brood
+
+
+def test_no_new_task_leads_into_the_room():
+    col = occupied(brood=0)
+    col.nest.home = 0
+    col.queen.x, col.queen.y = 210, G + 25
+    assert FO.start(col)
+    assert DEEP not in col.finished() and col.pupa_target() != DEEP
+    assert col.summary()["rooms"] == col.room_stats()["rooms"] == 2
+    for a in col.workers:
+        WK.pick_room(a, col)
+        assert a.room != DEEP
+    assert WG.pick_room(col) != DEEP
+    FO.step(col, 1.0)
+    col.items.append({"kind": "husk", "x": next(iter(col.flood_cells))[0],
+                      "y": next(iter(col.flood_cells))[1]})
+    assert not roles.refuse_inside(col)
+
+
+def test_the_room_is_used_again():
+    col = occupied(brood=0)
+    col.wx["rain"] = 0.0
+    assert FO.start(col)
+    run(col, C.FLOOD_STAND_S[0] + C.FLOOD_SOAK_S + 100)
+    assert col.flood is None and DEEP in col.finished()
+
+
+def test_carriers_on_the_way_turn_round():
+    col = occupied(brood=0)
+    a = col.workers[20]
+    a.task, a.carrying, a.held, a.target = "move", "brood", {"stage": "egg", "age": 0.0}, (DEEP, -1)
+    col.nest.home = 0
+    col.queen.x, col.queen.y = 210, G + 25
+    assert FO.start(col)
+    FO.step(col, 1.0)
+    assert a.target == (0, -1)
+
+
+def test_a_winged_ant_leaves_too():
+    col = occupied(brood=0)
+    w = type("W", (), {"task": "rest", "room": DEEP, "x": 235, "y": G + 47})()
+    col.winged.append(w)
+    assert FO.start(col)
+    FO.step(col, 1.0)
+    assert w.task == "home" and w.room != DEEP
+    col.winged.clear()
+
+
+def test_captions():
+    col = occupied()
+    a = col.workers[0]
+    a.role, a.task, a.carrying, a.held = "nurse", "move", "brood", {"stage": "egg", "age": 0.0}
+    assert captions.caption(a, col) == ("Nurse", "moving an egg")
+    assert FO.start(col)
+    assert captions.caption(a, col) == ("Nurse", "carrying the brood up")
+    a.task, a.held, a.carrying = "rescue", None, None
+    assert captions.caption(a, col) == ("Nurse", "carrying the brood up")
+    col.intruder = type("B", (), {"state": "in"})()
+    assert captions.caption(a, col) == ("Nurse", "carrying the brood deeper")

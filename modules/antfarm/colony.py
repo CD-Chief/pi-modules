@@ -614,8 +614,9 @@ class Colony:
         return self.nav.field(("pile", i), lambda: self.pile_stand(i))
 
     def finished(self):
-        """Indices of finished new chambers (1-based, as piles)."""
-        return [i + 1 for i, r in enumerate(self.nest.rooms) if r["done"]] \
+        """Indices of finished new chambers (1-based, as piles), a flooded one left out."""
+        wet = self.flood["room"] if self.flood else 0
+        return [i + 1 for i, r in enumerate(self.nest.rooms) if r["done"] and i + 1 != wet] \
             if self.nest is not None else []
 
     def pantry(self):
@@ -926,7 +927,7 @@ class Colony:
             self.version += 1
             changed = True
         self.fill_check()
-        if n.work or RM.growing(n) is not None:
+        if n.work or RM.growing(n) is not None or self.flood is not None:
             return changed
         pantry = self.pantry_due()
         if not pantry and self.exit_due():
@@ -1489,7 +1490,8 @@ class Colony:
                 "end_t": round(self.start_t + self.t, 3), "queen_cause": q.cause,
                 "queen_life_y": round(q.age / C.LIFE_DAY_S / 365.0, 2),
                 "screen_days": round(self.t / 86400.0, 1), "born": self.born,
-                "peak": self.peak, "laid": self.laid(), "heirs": self.heirs, "rooms": len(self.finished()),
+                "peak": self.peak, "laid": self.laid(), "heirs": self.heirs,
+                "rooms": len(FO.done(self)) if self.nest is not None else 0,
                 "finds": self.finds, "deaths_age": self.deaths_age,
                 "deaths_hunger": self.deaths_hunger,
                 "deaths_spider": self.deaths_spider, "deaths_beetle": self.deaths_beetle,

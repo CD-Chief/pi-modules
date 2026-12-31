@@ -5,8 +5,11 @@ import math
 
 from . import brood as B
 from . import config as C
+from . import intruder as IN
 from . import queens as QN
 from . import seasons as SE
+from . import winged as WG
+from . import workers as WK
 from .rooms import chamber_cells
 
 _AROUND = ((1, 0), (-1, 0), (0, 1), (0, -1))
@@ -54,7 +57,7 @@ def allowed(col):
     return (col.flood_demo and col.flood_fresh) or col.flood_year != SE.at(col.t)[2]
 
 
-def _done(col):
+def done(col):
     """All finished rooms' indices, a flooded one included."""
     return [i + 1 for i, r in enumerate(col.nest.rooms) if r["done"]]
 
@@ -63,11 +66,11 @@ def lowest(col):
     """The finished room with the deepest floor cell, not the pantry or an extra queen's and
     never the founding chamber; None unless two other rooms stay dry."""
     skip = QN.rooms_taken(col) | {col.pantry()}
-    rooms = [i for i in _done(col) if i not in skip and col.nest.rooms[i - 1]["floor"]]
+    rooms = [i for i in done(col) if i not in skip and col.nest.rooms[i - 1]["floor"]]
     if not rooms:
         return None
     best = max(rooms, key=lambda i: (max(y for _, y in col.nest.rooms[i - 1]["floor"]), -i))
-    dry = 1 + sum(1 for i in _done(col) if i != best and i != col.pantry())
+    dry = 1 + sum(1 for i in done(col) if i != best and i != col.pantry())
     return best if dry >= 2 else None
 
 
@@ -88,7 +91,7 @@ def _rooms(col, room):
     own = _open_cells(col, room)
     if not own:
         return None
-    total = len(_open_cells(col, 0)) + sum(len(_open_cells(col, i)) for i in _done(col))
+    total = len(_open_cells(col, 0)) + sum(len(_open_cells(col, i)) for i in done(col))
     other = set()
     for i in range(len(col.nest.rooms) + 1):
         if i != room:
@@ -123,7 +126,7 @@ def _cuts(col, room, wet):
             if c not in seen and c not in wet and w.is_open(*c):
                 seen.add(c)
                 todo.append(c)
-    for i in [0] + _done(col):
+    for i in [0] + done(col):
         if i != room:
             cells = _open_cells(col, i)
             if cells and not cells & seen:
@@ -156,7 +159,7 @@ def refuge(col, room):
     if h != room:
         return h
     skip = QN.rooms_taken(col) | {col.pantry(), room}
-    rooms = [i for i in _done(col) if i not in skip and col.nest.rooms[i - 1]["floor"]]
+    rooms = [i for i in done(col) if i not in skip and col.nest.rooms[i - 1]["floor"]]
     if not rooms:
         return 0
     return max(rooms, key=lambda i: (max(y for _, y in col.nest.rooms[i - 1]["floor"]), -i))
@@ -263,6 +266,37 @@ def _course(col, dt):
     return True
 
 
+def _clear_out(col):
+    """Call everyone out of the flooded room: the resting and the winged ants, the queen and
+    the brood."""
+    f, n = col.flood, col.nest
+    room, wet = f["room"], col.flood_cells
+
+    def leaving(a, tasks):
+        return a.task in tasks and (a.room == room or (a.task != "home" and (a.x, a.y) in wet))
+
+    for a in col.workers:
+        if leaving(a, ("home", "settle", "rest")):
+            WK.go_home(a, col)
+    for a in col.winged:
+        if leaving(a, ("home", "settle", "rest")):
+            WG.go(col, a)
+    to = f["to"] = refuge(col, room)
+    q = col.queen
+    if col.home() == room and q.phase == "colony" and to != room:
+        if n.home_to is None:
+            n.home_to = to          # again if she gave up
+        if q.task == "rest":
+            q.timer = 0.0
+    if to == room:
+        return
+    for a in col.workers:
+        if a.task == "move" and a.held is not None and a.target and a.target[0] == room:
+            a.target = (to, -1)
+    if any(B.pile_of(b, n) == room for b in col.brood):
+        IN.call(col, [room], to, C.FLOOD_CARRIERS)
+
+
 def step(col, dt):
     """One update: count the rain, try to start, or run the flood once a sim second."""
     soak(col, dt)
@@ -272,6 +306,7 @@ def step(col, dt):
             col.flood_try = 0.0
             if allowed(col) and start(col):
                 _cells(col)
+                _clear_out(col)
         return
     fresh = col.flood_key is None          # a loaded save: the cells are made at once
     col.flood_acc += dt
@@ -282,3 +317,5 @@ def step(col, dt):
     if not (0 < r <= len(col.nest.rooms) and col.nest.rooms[r - 1]["done"]) \
             or not _course(col, passed) or not _cells(col):
         _end(col)
+    else:
+        _clear_out(col)
