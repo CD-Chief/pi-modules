@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 15 block 3 (queens that come back) is built on `dev` (2026-12-31), review next: `/review-block docs/plans/phase-15-block-3.md`. Check on a copy of the farm as expected (`docs/decisions.md`). Then block 4 (they lay and can take over; the live farm's queen dies before its next flight).
+Phase 15 block 3 (queens that come back) is built on `dev`, review next: `/review-block docs/plans/phase-15-block-3.md`. Check on a copy of the farm as expected (`docs/decisions.md`). Then block 4 (they lay and can take over; the live farm's queen dies before its next flight).
 
 Phase 15 block 2 (winged brood) is done on `dev`, review round 1 clean (3 minor, `docs/plans/phase-15-block-2-review.md`); lifecycle run as the one before.
 
@@ -23,7 +23,6 @@ Phase 16 is done on `dev`, reviews clean. To judge (device check): big prey hunt
 Known CI fails, both owner decisions: lifecycle "levels off" (mean 32.4, run 52868103477) and nests world 2 under 60 workers (run 52875746210).
 
 - Merge of phases 10, 11 and 13 waits for the owner; device checks in `docs/owner-todo.md`. No soak yet on phase 11 block 9.
-- Open minors: see the review files.
 
 ## Open owner decisions
 
