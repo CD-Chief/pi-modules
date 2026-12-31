@@ -314,7 +314,7 @@ Done when: ants drink at dew and puddles; a flood fills at most its share, brood
 Goal: things to find underground.
 
 - Block 1, hollows: a new world gets 0 to 5 sealed holes in the soil (old root channels, an empty burrow, a small cave). The colony does not know of them; diggers break in by chance, explore, and may use one as a room. Some hold a find, such as seeds or an old husk. Planned and built 2026-12-31: `docs/plans/phase-18-block-1.md`.
-- Block 2, a burrower: now and then an earthworm or mole cricket digs through the soil and leaves a tunnel that slowly falls in, or that the ants take over when it crosses the nest. Never through the queen's room.
+- Block 2, a burrower: now and then an earthworm or mole cricket digs through the soil and leaves a tunnel that slowly falls in, or that the ants take over when it crosses the nest. Never through the queen's room. Planned 2026-12-31: `docs/plans/phase-18-block-2.md`.
 - New worlds only; the live farm gets no hollows (owner, 2026-12-30).
 
 Done when: in seeded worlds some colonies break into a hollow and use it and others never find one; lifecycle and soak pass.

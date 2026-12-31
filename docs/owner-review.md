@@ -1371,3 +1371,13 @@ Demo: `docs/design/phase-18-block-1.png` (three looks as rows, the fourth row af
 ## Review phase 18 block 1, docs/plans/phase-18-block-1-review.md, 2026-12-31
 
 1. **Nests run 52967192151 fails on world 3 (29 workers); the known fail was world 2.** Options: A, treat it as the same known fail (early colonies starve at founding), not blocking; B, block this phase until founding starvation is fixed. Chose A: with hollows off seed 3 runs the same (833 stats rows), and the same starvation is in run 52879322907 from before this block. Worth a look of its own: in this run 3 of the 6 colonies of the three worlds starved at founding (world 2's first, world 3's first two), and the outcome depends on the time of day the run starts. Depends: no code. Change later: a fix of its own. Demo: none.
+
+## Plan phase 18 block 2, docs/plans/phase-18-block-2.md, 2026-12-31
+
+Demo: `docs/design/phase-18-block-2.png` (three animals as rows; half way, breaking in, later), drawn by `docs/design/phase-18-block-2-sheet.py`. Built: A.
+
+1. **Which animal.** Options: A, an earthworm, pink-brown with a pale band; B, a small pale worm; C, a mole cricket. Chose A: it fits its tunnel, harms nobody and is easy to recognise. C would need a wider tunnel and probably a fight. Depends: `earthworm.py`, the worm in `render.py`. Change later: B is colours and a size, C is a block of its own.
+2. **How it meets the nest.** Options: right through the nest, or in from the side and back out. Chose from the side: a way right through never fitted without cutting a floor or a closed room (0 of 400 tries on the live farm's nest, 0 of 200 on an older one). About half of the visits aim at the nest, the others only pass by. Depends: `WORM_VISIT_P`, `route`. Change later: the share is one number.
+3. **What stays.** Options: the whole tunnel, nothing, or a stump. Chose a stump of 30 cells along the way, at most three in a nest; it never becomes a room. Room planning is as easy with it as without. Depends: `WORM_KEEP`, `WORM_KEPT`. Change later: constants.
+4. **How often.** Chose one per half to whole day of running, not in winter. Depends: `WORM_GAP_S`. Change later: one number.
+5. **Your farm.** You said new worlds only about the hollows; I read it as also for the worm. So the farm that runs now gets none. Depends: the saved key `worms` of the world. Change later: small, if you do want it there.

@@ -2,7 +2,7 @@
 
 Read first (500 words at most). Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (phase 18 block 1 review clean).
+Updated 2026-12-31 (phase 18 block 2 planned).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 18 block 1 (old hollows) is done, review clean; device check in `docs/owner-todo.md`. Nests world 3 failed (not hollows). Next: block 2, `/plan-next phase 18`.
+Phase 18 block 1 (old hollows) is done, review clean. Next: block 2 (an earthworm, last of the phase), planned: `/build docs/plans/phase-18-block-2.md`.
 
 Phase 17 is done on `dev`, reviews clean; device check in `docs/owner-todo.md`. The live farm has the brood heap crash (fixed in 5cb59d7) until updated.
 
@@ -28,6 +28,7 @@ Known CI fails, both owner decisions: lifecycle "levels off" (mean 32.4, run 528
 
 All provisional, in `docs/owner-review.md`:
 
+- Phase 18 block 2 plan.
 - Phase 18 block 1 review (nests world 3 fail not blocking).
 - Phase 18 block 1 plan (look A, hollows near the landing place, burrows and caves become rooms, seeds or a husk inside).
 - Phase 17 block 2 build (`--flood` also in winter) and plan (look B, always the lowest room, 10 percent of the room cells, nobody dies).
