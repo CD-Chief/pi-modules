@@ -1,6 +1,7 @@
 """Queens that come back (phase 15 block 3): after a flight a few mated queens come down near
 the entrance, shed their wings and walk into a free room each, where the ants feed and tend
-them. They do not lay (block 4). No pygame. Cells are x, y."""
+them. They lay there, sharing one laying pace with the founding queen (block 4). No pygame.
+Cells are x, y."""
 from . import config as C
 from .nav import arrived
 from .nest import fall
@@ -13,11 +14,18 @@ def init(col):
     col.extra_queens = []
     col.queens_back = 0         # totals: came back, died
     col.queens_lost = 0
+    col.laid_gone = 0           # eggs of queens who are gone
 
 
 def coming(col):
-    """Flyers on their way down or shedding."""
-    return [f for f in col.flyers if f.state in LANDING]
+    """Flyers on their way down or shedding (one who has joined has no room left)."""
+    return [f for f in col.flyers if f.state in LANDING and f.room]
+
+
+def layers(col):
+    """Queens who share the laying pace: the living ones in the nest, at least 1."""
+    queens = [col.queen] + list(getattr(col, "extra_queens", ()))
+    return max(1, sum(1 for q in queens if q.phase == "colony"))
 
 
 def rooms_taken(col):
@@ -68,6 +76,7 @@ def join(col, f):
     q = Queen("queen", f.x, f.y, f.dir, C.QUEEN_SPEED, rng, col.world)
     q.phase = "enter"
     q.room = f.room
+    f.room = 0              # she is counted once, among the queens
     q.fx, q.fy = float(q.x), float(q.y)
     q.sx, q.sy = q.x, float(q.y)
     q.lx, q.ly = q.x, q.y
@@ -75,6 +84,7 @@ def join(col, f):
     q.winged = False
     q.wing_frame = 0
     q.extra = q.delay = q.t = q.sealed_t = q.age = q.alone_t = q.walk_at = q.next_lay = 0.0
+    q.next_lay = C.LAY_START_D  # she rests two days first
     q.site = q.shed_at = None
     q.dx = 0
     q.task_speed = C.QUEEN_TASK_SPEED * q.speed / C.QUEEN_SPEED
@@ -98,11 +108,16 @@ def step(col, dt):
     changed = False
     for q in list(col.extra_queens):
         before = q._snap()
+        laid = q.laid
         if q.phase == "enter":
             _enter(col, q, dt)
         else:
-            _live(col, q, dt)
+            q._sealed(dt, col.world, col.rng, col)   # rest, walk and laying, as hers
         if q._snap() != before:
+            changed = True
+        if q.laid > laid:
+            col.brood_rev += 1
+            col.events.emit("lay", q.x, q.y, q)
             changed = True
         cause = col.queen_toll(q, dt)
         if cause:
@@ -120,24 +135,10 @@ def _enter(col, q, dt):
         q.seek(dt, col.world, col.rng, f.dist, q.speed)
 
 
-def _live(col, q, dt):
-    """Never Queen.update: its rest lays eggs."""
-    w, rng = col.world, col.rng
-    q.sealed_t += dt
-    q.timer -= dt
-    if q.task == "walk":
-        tx, ty = q.target
-        if q.timer <= 0 or q.walk_to(dt, w, rng, tx, ty, C.QUEEN_WALK_SPEED) is None:
-            q._rest(rng)
-    elif q.timer <= 0 and not q._start_walk(w, rng, col, col.room_floor(q.room)):
-        q.dir = 4 if q.dir == 0 else 0
-        q.heading = q.dir
-        q.timer = rng.uniform(*C.SEALED_REST_S)
-
-
 def _die(col, q, cause):
     """An extra queen dies and leaves a queen's body; it fades, since the colony goes on."""
     col.extra_queens.remove(q)
+    col.laid_gone += q.laid
     q.phase, q.cause = "dead", cause
     x, y = fall(col.world, q.x, q.y)
     col.add_refuse("body", x, y, False, dir=0 if q.hface > 0 else 4, queen=True, extra=True)

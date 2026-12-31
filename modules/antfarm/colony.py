@@ -283,13 +283,14 @@ class Queen(Ant):
             if self.timer > 0:
                 return
             if self.phase == "colony":
-                if col.nest.home_to is not None:
+                if self is col.queen and col.nest.home_to is not None:
                     self.task = "relocate"
                     self.timer = C.HOME_MOVE_MAX_S
                 elif not col.hold and B.want_lay_open(self, col.brood, *col.lay_counts(),
                                                        *col.lay_food()):
                     self._visit("lay")
-                elif self._start_walk(world, rng, col):
+                elif self._start_walk(world, rng, col,
+                                      col.room_floor(col.queen_pile(self))):
                     pass
                 else:
                     self.dir = 4 if self.dir == 0 else 0
@@ -325,11 +326,12 @@ class Queen(Ant):
             if self.timer <= 0 or self.walk_to(dt, world, rng, tx, ty, C.QUEEN_WALK_SPEED) is None:
                 self._rest(rng)
         elif self.timer < 0:
-            f = col.pile_field()
+            pile = col.queen_pile(self)
+            f = col.pile_field(pile)
             if arrived(world, f.dist, self.x, self.y):
                 self.frame = 0
                 self.pause = 0
-                self.dir = 0 if col.pile_anchor()[0] >= self.x else 4
+                self.dir = 0 if col.pile_anchor(pile)[0] >= self.x else 4
                 self.heading = self.dir
                 self.timer = rng.uniform(*(C.LAY_S if task == "lay" else C.TEND_S))
             else:
@@ -339,11 +341,11 @@ class Queen(Ant):
             if self.timer > 0:
                 return
             if task == "lay":
-                col.brood.append(B.new_egg(self.phase == "sealed", col.home()))
+                col.brood.append(B.new_egg(self.phase == "sealed", col.queen_pile(self)))
                 self.reserve = max(0.0, self.reserve - C.EGG_COST)
                 self.laid += 1
                 if self.phase == "colony":
-                    gap = rng.uniform(*C.LAY_OPEN_D) * col.traits["lay_pace"]
+                    gap = rng.uniform(*C.LAY_OPEN_D) * col.traits["lay_pace"] * QN.layers(col)
                 else:
                     gap = rng.uniform(*C.LAY_EVERY_D)
                 self.next_lay = B.day(self) + gap
@@ -573,6 +575,14 @@ class Colony:
         if n is not None and 0 < i <= len(n.rooms) and n.rooms[i - 1]["done"]:
             return i
         return 0
+
+    def queen_pile(self, q):
+        """The pile queen q lays at: the home pile for col.queen, else her room's."""
+        return self.home() if q is self.queen else q.room
+
+    def laid(self):
+        """Eggs of all queens, those gone included."""
+        return self.laid_gone + self.queen.laid + sum(q.laid for q in self.extra_queens)
 
     def room_floor(self, i=None):
         return B.pile_floor(self.nest, self.home() if i is None else i)[0]
@@ -1467,7 +1477,7 @@ class Colony:
                 "end_t": round(self.start_t + self.t, 3), "queen_cause": q.cause,
                 "queen_life_y": round(q.age / C.LIFE_DAY_S / 365.0, 2),
                 "screen_days": round(self.t / 86400.0, 1), "born": self.born,
-                "peak": self.peak, "laid": q.laid, "rooms": len(self.finished()),
+                "peak": self.peak, "laid": self.laid(), "rooms": len(self.finished()),
                 "finds": self.finds, "deaths_age": self.deaths_age,
                 "deaths_hunger": self.deaths_hunger,
                 "deaths_spider": self.deaths_spider, "deaths_beetle": self.deaths_beetle,
@@ -1583,7 +1593,7 @@ class Colony:
                 "nav_ms": round(self.nav.ms, 1),
                 **B.counts(self.brood),
                 "nanitics": sum(1 for a in self.workers if a.small),
-                "reserve": round(q.reserve, 2), "laid": q.laid, "eaten": q.eaten,
+                "reserve": round(q.reserve, 2), "laid": self.laid(), "eaten": q.eaten,
                 **self.role_counts(),
                 "food": round(self.food, 2), "finds": self.finds,
                 "food_items": len(self.foods),
