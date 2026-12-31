@@ -52,6 +52,8 @@ def parse_args(argv=None):
                    help="winged brood and waiting ants at once (checks, on a copy only)")
     p.add_argument("--hunt", default=None, choices=("caterpillar", "grub", "worm"),
                    help="a big prey of this kind comes at once, again and again (checks)")
+    p.add_argument("--water", action="store_true",
+                   help="hold puddles and dew, both at once (screenshots, checks)")
     p.add_argument("--trails", action="store_true",
                    help="draw the trail pheromone over the farm (checks)")
     p.add_argument("--camera", default=None,
@@ -266,6 +268,7 @@ def main(argv=None):
     settings["brood_speed"] = args.brood_speed
     settings["camera_at"] = args.camera_at
     settings["trails"] = args.trails
+    settings["water"] = args.water
     settings["spider"] = args.spider
     settings["hunt"] = args.hunt
     settings["beetle"] = args.beetle

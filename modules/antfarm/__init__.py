@@ -86,8 +86,10 @@ class AntFarm(Module):
         if self.weather is None:      # a new world keeps the weather and the sky
             self.fetcher = self._live_source(loc, clock)
             self.weather = Weather(self.seed, self.settings.get("weather_fixed"),
-                                   live=self.fetcher, lat=location[0])
-        self.sky = Sky(self.seed, location, clock, weather=self.weather)
+                                   live=self.fetcher, lat=location[0],
+                                   water=self.settings.get("water", False))
+        self.sky = Sky(self.seed, location, clock, weather=self.weather,
+                       water=self.settings.get("water", False))
         self.renderer = Renderer(self.world, palette.WORLD, self.sky, self.colony,
                                      trails=self.settings.get("trails", False),
                                      season=self.settings.get("season"))
@@ -252,7 +254,8 @@ class AntFarm(Module):
             if self.sky is not None:
                 day = daylight(self.sky.elev)
                 sun = day * (1 - w.cover)
-            self.colony.set_weather(w.state, w.strength, w.rain, w.wind, w.temp, sun, day)
+            self.colony.set_weather(w.state, w.strength, w.rain, w.wind, w.temp, sun, day,
+                                    w.wet, self.sky.dew if self.sky is not None else 0.0)
         if w is not None and self.fetcher is not None and w.src != self.wx_src:
             log = logging.getLogger("farm")
             if w.src == "live":

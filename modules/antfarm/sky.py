@@ -74,8 +74,11 @@ class Cloud:
 
 
 class Sky:
-    def __init__(self, seed, location, clock, mono=time.monotonic, weather=None):
+    def __init__(self, seed, location, clock, mono=time.monotonic, weather=None, water=False):
         self.weather = weather
+        self.water = water           # --water: hold the dew at 1.0
+        self.dew = 0.0               # 0 to 1, forms before a calm dry sunrise
+        self._dew_when = None
         self.wind = 0.0
         self.season = "summer"
         self.lat, self.lon = location
@@ -116,6 +119,9 @@ class Sky:
             self.weather.update(when)
             w = self.weather
             self._apply(w.cover, round(w.gloom / C.GLOOM_STEP) * C.GLOOM_STEP, w.wind)
+            self._step_dew(when)
+        if self.water:
+            self.dew = 1.0
         top, low = sky_colors(self.elev, self.morning, SEASON_DAY.get(self.season))
         stars = round(star_amount(self.elev), 3)
         key = (top, low, stars, self.gloom, self.cloud_count)
@@ -124,6 +130,23 @@ class Sky:
         self._key = key
         self._build(top, low, stars)
         return True
+
+    def _step_dew(self, when):
+        """Move the dew toward its target on the sky clock; the first step jumps there."""
+        w = self.weather
+        target = 1.0 if (self.morning and self.elev < C.DEW_DRY_ELEV and w.cover <= C.DEW_COVER
+                         and w.rain <= 0.05 and w.wind < C.SWAY_MIN) else 0.0
+        if self._dew_when is None:
+            self.dew = target
+        else:
+            dt = _clamp((when - self._dew_when).total_seconds(), 0.0, 3600.0)
+            if target > self.dew:
+                self.dew = min(target, self.dew + dt / C.DEW_FORM_S)
+            else:
+                self.dew = max(target, self.dew - dt / C.DEW_DRY_S)
+        self._dew_when = when
+        if w.wind >= C.SWAY_MIN:
+            self.dew = 0.0
 
     def _build(self, top, low, stars):
         if self.gloom:

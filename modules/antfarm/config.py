@@ -694,6 +694,10 @@ SPIDER_FLEE_SPEED = 16.0            # cells per sim s
 SPIDER_STRIKE_P = 0.25
 
 # Wind (phase 11 block 4); every number provisional (overnight, owner review)
+DEW_DRY_ELEV = 12.0          # phase 17 block 1: the dew is gone once the sun is this high
+DEW_COVER = 0.6              # more cloud than this and no dew forms
+DEW_FORM_S = 7200.0          # sim s from dry to full dew
+DEW_DRY_S = 7200.0           # sim s from full dew to dry
 SWAY_MIN = 0.3                      # wind from which plants sway; under it they draw as today
 SWAY_WIND_STEP = 0.25               # the wind is rounded to this for the sway frames
 SWAY_FRAMES = 4                     # cached flora frames in a sway cycle

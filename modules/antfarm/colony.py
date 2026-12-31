@@ -518,17 +518,20 @@ class Colony:
 
     def weather_init(self):
         """In-memory weather state (not saved)."""
-        self.wx = {"state": "clear", "strength": 0.0, "rain": 0.0, "wind": 0.0}
+        self.wx = {"state": "clear", "strength": 0.0, "rain": 0.0, "wind": 0.0,
+                   "wet": 0.0, "dew": 0.0}
         self.wx_prev = {"rain": False, "storm": False, "wind": False}
         self.recruit_acc = 0.0
         self.unplug_said = False
         self.day = None           # daylight 0 to 1 (None counts as day)
 
-    def set_weather(self, state, strength, rain, wind, temp=None, sun=None, day=None):
+    def set_weather(self, state, strength, rain, wind, temp=None, sun=None, day=None,
+                    wet=0.0, dew=0.0):
         """The weather seen this update; called by the module before every update. temp (C)
         and sun (0 to 1) drive `warm`: on at WARM_C with sun, off when cool or dark."""
         wx = self.wx
         wx["state"], wx["strength"], wx["rain"], wx["wind"] = state, strength, rain, wind
+        wx["wet"], wx["dew"] = wet, dew
         self.day = day
         if temp is None or sun is None:
             self.warm = False
