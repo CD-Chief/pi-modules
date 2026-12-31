@@ -4,9 +4,10 @@ rounded. Drawing only; the simulation's cells are unchanged."""
 import numpy as np
 
 from . import config as C
-from .world import AIR, CLAY, DIRT, GRASS, SPOIL, STONE, TOPSOIL, TUNNEL
+from .world import AIR, CLAY, DIRT, GRASS, HOLLOW, SPOIL, STONE, TOPSOIL, TUNNEL
 
 LINE = 8                  # material value of wall line pixels; never stored in World.cells
+HLINE = 10                # wall line of a sealed hollow; never stored either (9 is HOLLOW)
 REACH = 3                 # cells around a changed cell whose quarters can change
 
 # Neighbour order for a flipped quarter at (dy, dx): own-side horizontal, vertical,
@@ -38,7 +39,7 @@ def build(cells, shade, x0=0, y0=0, x1=None, y1=None, fields=None):
     xs = np.clip(np.arange(x0 - P, x1 + P), 0, gw - 1)
     cel = cells[np.ix_(ys, xs)]
     sha = shade[np.ix_(ys, xs)]
-    openm = (cel == AIR) | (cel == TUNNEL)
+    openm = (cel == AIR) | (cel == TUNNEL) | (cel == HOLLOW)
     of = openm.astype(np.float32)
     h, w = of.shape
     sh = _shifter(of)
@@ -78,9 +79,10 @@ def build(cells, shade, x0=0, y0=0, x1=None, y1=None, fields=None):
     if C.EDGE_LINE:
         sq = _shifter(~open2)
         near = sq(-1, 0) | sq(1, 0) | sq(0, -1) | sq(0, 1)
-        line = open2 & (mat2 == TUNNEL) & near
-        mat2[line] = LINE
-        shade2[line] = 0
+        for inside, wall in ((TUNNEL, LINE), (HOLLOW, HLINE)):
+            line = open2 & (mat2 == inside) & near
+            mat2[line] = wall
+            shade2[line] = 0
     fac = None
     if fields is not None:
         fac = _blend(cells, shade, mat2, shade2, fields, x0 - P, y0 - P)
@@ -111,11 +113,12 @@ def build_strips(cells, shade, fields=None, rows=None, out=None):
 
 
 def _solid(m):
-    return (m != AIR) & (m != TUNNEL) & (m != LINE)
+    return ((m != AIR) & (m != TUNNEL) & (m != LINE)
+            & (m != HOLLOW) & (m != HLINE))
 
 
 # Hardness: stone is hardest, grass softest.
-_RANK = np.zeros(9, np.int8)
+_RANK = np.zeros(11, np.int8)
 for _m, _r in ((STONE, 5), (CLAY, 4), (DIRT, 3), (TOPSOIL, 2), (SPOIL, 1), (GRASS, 0)):
     _RANK[_m] = _r
 

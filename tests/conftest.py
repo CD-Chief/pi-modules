@@ -30,6 +30,13 @@ def traits_off(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def hollows_off(monkeypatch):
+    """Pinned tests keep their worlds; hollow tests place them themselves."""
+    from modules.antfarm import config as C
+    monkeypatch.setattr(C, "HOLLOWS_ON", False)
+
+
+@pytest.fixture(autouse=True)
 def seasons_off(monkeypatch):
     """Pinned tests run in an endless summer; season tests turn the clock on."""
     from modules.antfarm import config as C

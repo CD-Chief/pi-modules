@@ -20,6 +20,8 @@ WORLD = {
     "spoil": _rgbs("#4d3524", "#6e4b31", "#80603f"),   # from topsoil, dirt, clay
     "tunnel": _rgb("#b3916a"),
     "tunnel_edge": _rgb("#987552"),
+    # A sealed old hollow (phase 18 block 1, look A): dusty, darker than the nest.
+    "hollow": _rgb("#8f7459"), "hollow_edge": _rgb("#795d44"),
     # Food on the surface (phase 5 block 1, option B).
     "seed": _rgb("#c9a66b"), "seed_shade": _rgb("#8f6d3e"), "seed_hi": _rgb("#ecd6a2"),
     "grub": _rgb("#e6d7a8"), "grub_shade": _rgb("#bfae80"), "grub_dark": _rgb("#7a6a4a"),

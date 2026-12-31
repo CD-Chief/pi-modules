@@ -19,6 +19,7 @@ from . import workers as WK
 from . import spider as SP
 from . import bigprey as BP
 from . import flood as FO
+from . import hollows as HO
 from . import intruder as IN
 from . import state
 from . import camera as camera_mod
@@ -160,6 +161,9 @@ class AntFarm(Module):
         self.world = World(seed)
         rng = random.Random(seed ^ 0x5A17)
         self.colony = Colony(self.world, rng, self.settings.get("test_workers", 0))
+        if C.HOLLOWS_ON:
+            HO.place(self.world, self.colony.queen.lx)
+            self.world.dirty.clear()         # no renderer yet: the first one builds it all
         self.colony.traits = TR.roll(seed) if C.TRAITS_ON else TR.base()
         self.colony.traits_saved = None
         self.colony.number = number

@@ -41,7 +41,7 @@ def paint(lut, m, s, fac):
 
 
 def build_lut(palette, light=1.0, wet=0.0):
-    lut = np.zeros((9, 3, 3), dtype=np.uint8)
+    lut = np.zeros((11, 3, 3), dtype=np.uint8)
     lut[:] = COLORKEY
     for mat, key in ((W.GRASS, "grass"), (W.TOPSOIL, "topsoil"),
                      (W.DIRT, "dirt"), (W.CLAY, "clay"), (W.STONE, "stone"),
@@ -54,6 +54,8 @@ def build_lut(palette, light=1.0, wet=0.0):
             lut[mat] = np.rint(lut[mat] * (1 - k)).astype(np.uint8)
     lut[W.TUNNEL, :] = palette["tunnel"]
     lut[E.LINE, :] = palette["tunnel_edge"]
+    lut[W.HOLLOW, :] = palette["hollow"]
+    lut[E.HLINE, :] = palette["hollow_edge"]
     if light != 1.0:
         keep = lut[W.AIR].copy()
         lut = np.rint(lut * light).astype(np.uint8)
@@ -1130,7 +1132,7 @@ class Renderer:
         cx0, cy0 = ox // 2, oy // 2
         cx1, cy1 = (ox + sw - 1) // 2, (oy + shh - 1) // 2
         cells = w.cells[max(0, cy0):cy1 + 1, max(0, cx0):cx1 + 1]
-        opn = (cells == W.AIR) | (cells == W.TUNNEL)
+        opn = (cells == W.AIR) | (cells == W.TUNNEL) | (cells == W.HOLLOW)
         big = np.repeat(np.repeat(opn, 2, axis=0), 2, axis=1)
         offx, offy = ox - 2 * max(0, cx0), oy - 2 * max(0, cy0)
         mask = big[offy:offy + shh, offx:offx + sw]
@@ -1511,6 +1513,18 @@ class Renderer:
         else:
             lo, hi = -10 ** 9, 10 ** 9
         self.food_span = (lo, hi)
+        for h in self.world.hollows:       # what lies in the old hollows, sealed or open
+            finds = [("seed", c) for c in h["seeds"]]
+            if h["husk"] is not None:
+                finds.append(("husk", h["husk"]))
+            for kind, (x, y) in finds:
+                if not lo <= 2 * x < hi:
+                    continue
+                if kind == "seed":
+                    s = bank.food_sprite({"kind": "seed"}, self.light)
+                else:
+                    s = bank.refuse_sprite({"kind": "husk"}, self.light)
+                out.append((s, place_fine(s.get_width(), s.get_height(), x, y, (0, -1))))
         for it in col.foods:
             if not lo <= 2 * it["x"] < hi:
                 continue
