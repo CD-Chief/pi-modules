@@ -121,23 +121,23 @@ def basin(world, src, row, most=None):
 
 
 def _cuts(col, room, wet):
-    """Whether the water cuts another finished room off from the shaft."""
+    """Whether the water cuts another finished room off from the shaft. The search walks the
+    ground but leaves the sky out, and stops once every room is reached."""
     w = col.world
+    surface = [int(v) - 1 for v in w.surface]
+    left = [c for c in (_open_cells(col, i) for i in [0] + done(col) if i != room) if c]
     seen = {tuple(c) for c in col.nest.shaft if w.is_open(*c) and tuple(c) not in wet}
+    left = [cells for cells in left if not cells & seen]
     todo = list(seen)
-    while todo:
+    while todo and left:
         x, y = todo.pop()
         for dx, dy in _AROUND:
             c = (x + dx, y + dy)
-            if c not in seen and c not in wet and w.is_open(*c):
+            if c not in seen and c not in wet and w.is_open(*c) and c[1] >= surface[c[0]]:
                 seen.add(c)
                 todo.append(c)
-    for i in [0] + done(col):
-        if i != room:
-            cells = _open_cells(col, i)
-            if cells and not cells & seen:
-                return True
-    return False
+                left = [cells for cells in left if c not in cells]
+    return bool(left)
 
 
 def levels(col, room):
