@@ -4,10 +4,12 @@ import json
 import random
 
 import pytest
+from types import SimpleNamespace
 
 from modules.antfarm import brood as B
 from modules.antfarm import burrow as BR
 from modules.antfarm import captions
+from modules.antfarm import intruder as IN
 from modules.antfarm import config as C
 from modules.antfarm import state
 from modules.antfarm import workers as WK
@@ -363,6 +365,52 @@ def test_a_cut_up_or_small_one_is_left_alone():
     assert not HO.adopt(col) and h["room"] and len(n.rooms) == count
 
 
+def test_one_cut_along_its_floor_is_left_alone():
+    col, h, cells = broken_into()
+    n = col.nest
+    cut = [c for c in cells if c[0] < 238 and c[1] >= G + 24]   # floor left in 8 columns
+    n.spurs.append({"cells": cut, "room": 0, "done": True})
+    count = len(n.rooms)
+    assert not HO.adopt(col) and h["room"] and len(n.rooms) == count
+
+
+@pytest.mark.parametrize("by", (223, 246))
+def test_the_heap_lies_away_from_where_it_was_broken_into(by):
+    col = scene()
+    w = col.world
+    cells = block(w, 224, G + 18, 22, 8, "burrow")
+    w.hollows[0]["tunnel"] = 4                  # a stump at its left top
+    w.dig(by, G + 25)
+    assert HO.adopt(col)
+    r = col.nest.rooms[-1]
+    assert set(r["cells"]) <= set(cells)
+    assert r["side"] == (1 if by < 224 else -1)
+    assert (r["far"] - r["near"]) * r["side"] > 0
+
+
+def test_no_later_room_digs_under_it():
+    w = flat()
+    block(w, 200, G + 40, 20, 8)
+    w.dig(199, G + 40)
+    site = {"cells": []}
+    for y in range(G + 48, G + 48 + C.ROOM_GAP):
+        assert not RM.grow_ok(w, site, 210, y)
+    assert RM.grow_ok(w, site, 210, G + 48 + C.ROOM_GAP)
+    assert RM.grow_ok(w, site, 198, G + 44)     # beside it is free
+
+
+def test_the_beetle_stops_at_a_hollow_laid_over_its_line():
+    w = flat()
+    block(w, 220, G + 20, 10, 6)
+    spur = {"cells": [], "keep": (224, 224)}
+    col = SimpleNamespace(world=w, nest=SimpleNamespace(
+        burrow=lambda: spur, ground=w.surface, chamber=[], shaft=[], plug=[], rooms=[], spurs=[],
+        exits=[], home_to=None), home=lambda: 0, pantry=lambda: None)
+    s = SimpleNamespace(track=SimpleNamespace(cells=[((224, G + 20), G + 20)]), reached=0)
+    assert not IN._dig_to(col, s, G + 30)
+    assert not w.hollows[0]["open"]
+
+
 def test_it_does_not_count_towards_room_max():
     col, _, _, _ = adopted()
     assert col.dug_rooms() == len(col.nest.rooms) - 1
@@ -374,6 +422,13 @@ def test_an_extra_queen_in_it_has_her_heap_on_its_floor():
     x, y = col.pile_anchor(i)
     assert (x, y) in r["floor"]
     assert all(c in r["floor"] for c in B.pile_floor(col.nest, i)[0])
+    brood = [dict(B.new_egg(pile=i), stage=s) for s in ("egg", "larva", "pupa") * 4]
+    laid = B.pile_layout(brood, col.nest)
+    assert len(laid) == len(brood)
+    xs = [fx for fx, _ in r["floor"]]
+    for _, left, top in laid:
+        assert min(xs) * C.SCALE <= left <= (max(xs) + 1) * C.SCALE
+        assert top < (y + 1) * C.SCALE
 
 
 def test_the_demo_breaks_into_a_burrow_beside_a_room():

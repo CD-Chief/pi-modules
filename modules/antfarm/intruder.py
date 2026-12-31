@@ -291,7 +291,7 @@ def _dig_to(col, s, head):
         if w.is_solid(*c):
             if bad is None:
                 bad = BR._forbidden(col)
-            if c in bad or w.material(*c) not in W.DIGGABLE:
+            if c in bad or w.material(*c) not in W.DIGGABLE or w.material(*c) == W.HOLLOW:
                 return False
             old = w.dig(*c)
             s.dug += 1

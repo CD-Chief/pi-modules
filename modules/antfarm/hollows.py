@@ -307,7 +307,8 @@ def _site(col, h):
     one = pieces(free)[0]
     tube = [c for c in h["cells"][:h["tunnel"]] if c in one]
     body = [c for c in h["cells"][h["tunnel"]:] if c in one]
-    if len(one) < C.HOLLOW_ROOM_CELLS or len({x for x, _ in body}) < C.HOLLOW_ROOM_COLS:
+    floor = {x for x, y in body if not col.world.is_open(x, y + 1)}     # cut along it: none
+    if len(one) < C.HOLLOW_ROOM_CELLS or len(floor) < C.HOLLOW_ROOM_COLS:
         return None
     bx, by = h["by"]
     if not tube:

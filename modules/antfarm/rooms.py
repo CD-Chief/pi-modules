@@ -362,6 +362,8 @@ def grow_ok(world, site, x, y, own=None):
     if own is None:
         own = set(site["cells"])
     g = C.ROOM_GAP
+    if any((x, yy) in world.hollow_open for yy in range(y - g, y)):
+        return False            # a hollow keeps the soil under its floor
     op = world.open
     for yy in range(max(0, y - g), min(C.GRID_H - 1, y + g) + 1):
         row = yy * C.GRID_W
@@ -461,6 +463,8 @@ def grow_finish(world, site):
     end_x = cells[n - 1][0] if n else cells[0][0]
     mean = sum(x for x, _ in chamber) / max(1, len(chamber))
     s = 1 if mean > end_x else -1 if mean < end_x else site["side"]
+    if site["kind"] == "hollow":
+        s = site["side"]        # away from where it was broken into, not from its stump
     lo, hi = xs[0], xs[-1]
     t_near, t_far = (lo + 3, hi - 3) if s > 0 else (hi - 3, lo + 3)
 
