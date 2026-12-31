@@ -130,6 +130,27 @@ FLIGHT_MARGIN = 40        # px past the view at which a flying ant is still draw
 BEETLE_MARGIN = 48        # px past the view at which the beetle is still drawn
 BEETLE_STRIDE = 6.0       # px walked per leg frame
 BEETLE_DOWN = 2           # px its picture lies under its middle
+WORM_MARGIN = 48          # px past the view at which the earthworm's head is still drawn
+WORM_R = 2.6              # px radius of its rings
+WORM_PAD = 6              # px round its points in its picture
+
+
+def draw_worm(surf, pts, phase, cols):
+    """pts from tail to head in px, two per cell of length. Rings that swell in a wave; the
+    band a third behind the head."""
+    n = len(pts)
+    for part, dy in (("under", 1), ("body", 0), ("top", -1)):
+        for i, (x, y) in enumerate(pts):
+            t = i / (n - 1)
+            q = WORM_R * min(1.0, 0.45 + 5 * t, 0.5 + 5 * (1 - t))
+            q += 0.45 * math.sin(i * 0.75 - phase)
+            c = cols[part]
+            if 0.66 < t < 0.76:
+                c = cols["mark"]
+            elif i % 3 == 0:
+                c = tuple(int(v * 0.88) for v in c)
+            k = max(1, int(round(q if part != "top" else q * 0.45)))
+            pygame.draw.circle(surf, c, (int(round(x)), int(round(y + dy))), k)
 
 
 def build_badge(zoom):
@@ -264,6 +285,9 @@ class Renderer:
         self.quarry_key = None
         self.beetle_blit = None      # (sprite, frame px corner) of the digging beetle
         self.beetle_key = None
+        self.worm_blit = None        # (picture, frame px corner) of the earthworm
+        self.worm_key = None
+        self.worm_builds = 0
         self.flight_blits = []       # (sprite, frame px corner) of winged ants off foot
         self.flight_key = []
         self.beetle_at = None        # (frame px x, y) of its last step, for the legs
@@ -871,6 +895,8 @@ class Renderer:
             spidering = True
         if self._intruder_step(rect):
             spidering = True
+        if self._worm_step(rect):
+            spidering = True
         if self._flight_step(rect):
             spidering = True
         if self.card_dirty:
@@ -918,6 +944,9 @@ class Renderer:
             self.drift.draw(target, rect, self.light)
         if self.quarry_blits:           # under the ants
             target.blits([(sp, (x - vx, y - vy)) for sp, (x, y) in self.quarry_blits], False)
+        if self.worm_blit is not None:      # under the ants
+            sp, (x, y) = self.worm_blit
+            target.blit(sp, (x - vx, y - vy))
         if self.beetle_blit is not None:    # under the ants
             sp, (x, y) = self.beetle_blit
             target.blit(sp, (x - vx, y - vy))
@@ -1304,6 +1333,45 @@ class Renderer:
             sp = self.bank.intruder(*key[:4])
             self.beetle_blit = (sp, (key[4] - sp.get_width() // 2,
                                      key[5] - sp.get_height() // 2 + BEETLE_DOWN))
+        return True
+
+    def _worm_step(self, rect):
+        """The earthworm's picture, only near the view; made again when it changed."""
+        s = self.colony.worm if self.colony is not None else None
+        key = None
+        if s is not None:
+            vx, vy, vw, vh = rect
+            at = s.s
+            if s.state == "dig":            # on from one bite to the next
+                at += s.timer * C.WORM_DIG
+                if s.route.visit:
+                    at = min(at, len(s.route.points) - 1.0)
+            half = round(at * 2)
+            hx, hy = s.route.point(half / 2)
+            x, y = C.SCALE * hx, C.SCALE * hy
+            reach = WORM_MARGIN + C.SCALE * C.WORM_LEN
+            if vx - reach <= x < vx + vw + reach and vy - reach <= y < vy + vh + reach:
+                key = (self.light, half, id(s))
+        if key == self.worm_key:
+            return False
+        self.worm_key = key
+        self.worm_blit = None
+        if key is not None:
+            half = key[1]
+            pts = []
+            for j in range(2 * C.WORM_LEN + 1):
+                px, py = s.route.point(half / 2 - C.WORM_LEN + j / 2)
+                pts.append((C.SCALE * px + 1, C.SCALE * py + 1))
+            x0 = int(min(p[0] for p in pts)) - WORM_PAD
+            y0 = int(min(p[1] for p in pts)) - WORM_PAD
+            sp = pygame.Surface((int(max(p[0] for p in pts)) + WORM_PAD - x0,
+                                 int(max(p[1] for p in pts)) + WORM_PAD - y0))
+            sp.fill(COLORKEY)
+            sp.set_colorkey(COLORKEY)
+            cols = {n: dim(c, self.light) for n, c in PAL.BIG_PREY["worm"].items()}
+            draw_worm(sp, [(px - x0, py - y0) for px, py in pts], half * 0.375, cols)
+            self.worm_blit = (sp, (x0, y0))
+            self.worm_builds += 1
         return True
 
     def _draw_spider(self, out, vx, vy):
