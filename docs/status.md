@@ -2,7 +2,7 @@
 
 Read first (500 words at most). Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (phase 15 block 3 built).
+Updated 2026-12-31 (phase 15 block 3 reviewed).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 15 block 3 (queens that come back) is built on `dev`, review next: `/review-block docs/plans/phase-15-block-3.md`. Check on a copy of the farm as expected (`docs/decisions.md`). Then block 4 (they lay and can take over; the live farm's queen dies before its next flight).
+Phase 15 block 3 (queens that come back) is done on `dev`, review round 1 clean (1 minor, `docs/plans/phase-15-block-3-review.md`). Plan block 4 next (they lay and can take over; the live farm's queen dies before its next flight).
 
 Phase 15 block 2 (winged brood) is done on `dev`, review round 1 clean (3 minor, `docs/plans/phase-15-block-2-review.md`); lifecycle run as the one before.
 

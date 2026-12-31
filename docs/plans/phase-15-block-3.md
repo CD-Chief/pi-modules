@@ -141,6 +141,8 @@ Provisional (overnight), in `docs/owner-review.md`:
 
 ## Next steps
 
+Review round 1: no blocking findings (1 minor can wait). Next is block 4.
+
 ```
 /clear
 ```
@@ -148,10 +150,10 @@ Provisional (overnight), in `docs/owner-review.md`:
 /model opus
 ```
 ```
-/review-block docs/plans/phase-15-block-3.md
+/plan-next phase 15
 ```
 
-Or in the terminal (review and fixes):
+Or in the terminal (plan, build, review and fixes):
 
 ```
 pwsh scripts/run-block.ps1 -Phase "phase 15" -MaxBlocks 1 -OpusEffort medium
@@ -160,5 +162,5 @@ pwsh scripts/run-block.ps1 -Phase "phase 15" -MaxBlocks 1 -OpusEffort medium
 Detached (no questions):
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 15" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-15-block-3.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 15" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-15-block-4.log 2>&1 &
 ```
