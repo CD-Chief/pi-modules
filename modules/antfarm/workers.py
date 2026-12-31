@@ -140,6 +140,9 @@ def update(a, dt, col):
     elif a.task == "rescue":
         from . import intruder as IN
         IN.run_rescue(a, dt, col)
+    elif a.task == "explore":
+        from . import hollows as HO
+        HO.run(a, dt, col)
     elif a.task in ("grip", "report"):
         from . import bigprey as BP
         (BP.run_grip if a.task == "grip" else BP.run_report)(a, dt, col)

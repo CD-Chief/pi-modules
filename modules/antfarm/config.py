@@ -422,6 +422,7 @@ CAM_EVENTS = {
     "aphids": (3.0, 60.0, 3),
     "drink": (3.0, 60.0, 3),      # phase 17 block 1
     "flood": (11.0, 120.0, 3),    # phase 17 block 2, provisional overnight
+    "hollow": (11.0, 120.0, 3),   # phase 18 block 1: a break-in, provisional overnight
     "spider": (8.0, 90.0, 3),     # phase 16 block 1, provisional overnight
     "creature": (5.0, 90.0, 3),   # phase 11 block 3, provisional overnight
     "chase": (5.0, 60.0, 3),
@@ -908,3 +909,7 @@ HOLLOW_GAP = 12                       # columns or rows between two hollows
 HOLLOW_TRIES = 40                     # places tried for one
 HOLLOW_SEEDS = (2, 4)
 HOLLOW_MIX = 0x401E
+HOLLOW_EXPLORERS = 4
+HOLLOW_EXPLORE_S = (40.0, 80.0)
+HOLLOW_LOOK_S = (1.5, 5.0)
+HOLLOW_AGAIN_S = 60.0                 # sim s before one more ant goes for the seeds

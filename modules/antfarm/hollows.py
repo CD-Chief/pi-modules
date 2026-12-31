@@ -9,9 +9,13 @@ import math
 import random
 
 from . import config as C
+from . import intruder as IN
+from . import workers as WK
 from . import world as W
+from .nav import arrived
 from .rooms import clay_row
 
+EXPLORERS = ("nurse", "idle", "dig")
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
 
@@ -158,3 +162,108 @@ def place(world, x0, count=None):
                     world.set_cell(*c, W.HOLLOW)
                 world.hollows.append(record(kind, tube, room, *_finds(rng, kind, room)))
                 break
+
+
+# The break-in
+
+def step(col, dt):
+    """After a break-in: tell the director, keep the passage to it open, fetch the husk and
+    send explorers; later one more ant now and then while seeds still lie there."""
+    w = col.world
+    if w.breaches:
+        for i in w.breaches:
+            _found(col, i)
+        w.breaches.clear()
+    i = next((i for i, h in enumerate(w.hollows) if h["open"] and h["seeds"]), None)
+    if i is None or col.nest is None:
+        col.hollow_acc = 0.0
+        return
+    col.hollow_acc += dt
+    if col.hollow_acc < C.HOLLOW_AGAIN_S:
+        return
+    col.hollow_acc = 0.0
+    if col.rain_plug or any(a.task in ("alarm", "attack", "explore") for a in col.workers):
+        return
+    call(col, i, 1)
+
+
+def _found(col, i):
+    h, nest = col.world.hollows[i], col.nest
+    x, y = h["by"]
+    col.events.emit("hollow", x, y)
+    if nest is None:
+        return
+    for sp in nest.spurs:
+        if h["by"] in sp["cells"]:
+            sp["hollow"] = True         # the way in is never packed
+    if h["husk"] is not None:           # cleaners fetch it
+        col.add_refuse("husk", h["husk"][0], h["husk"][1], False)
+        h["husk"] = None
+    col.version += 1
+    call(col, i, C.HOLLOW_EXPLORERS)
+
+
+def call(col, i, most):
+    """Up to `most` workers below ground go and look round hollow i, the nearest first."""
+    x, y = col.world.hollows[i]["by"]
+    surf = col.world.surface
+    free = sorted((a for a in col.workers if IN._may_carry(a, EXPLORERS) and a.y >= surf[a.x]),
+                  key=lambda a: abs(a.x - x) + abs(a.y - y))
+    for a in free[:most]:
+        a.task = "explore"
+        a.target = (i, -1, -1)          # hollow, the cell it goes to next (-1: none yet)
+        a.climb_t = col.rng.uniform(*C.HOLLOW_EXPLORE_S)     # sim s left
+        a.timer = 0.0                   # sim s left looking round
+        a.stand = None
+
+
+def _walkable(world, h):
+    return [c for c in h["cells"] if world.walk[c[1] * C.GRID_W + c[0]]]
+
+
+def run(a, dt, col):
+    """Task explore: to the hollow, then from cell to cell with a look round at each, taking
+    a seed it comes to."""
+    w = col.world
+    i, gx, gy = a.target
+    a.climb_t -= dt
+    cells = _walkable(w, w.hollows[i]) if i < len(w.hollows) else []
+    if a.climb_t <= 0 or not cells:
+        a.climb_t = 0.0
+        WK.done(a, col)
+        return
+    if gx < 0:
+        f = col.nav.field(("hollow", i), lambda: [(x, y, 0) for x, y in cells])
+        if arrived(w, f.dist, a.x, a.y):
+            _next(a, col, i, cells)
+        else:
+            a.seek(dt, w, col.rng, f.dist, a.speed)
+        return
+    if _take(a, col, w.hollows[i]):
+        return
+    if a.timer > 0:
+        a.timer -= dt
+        a.frame = 0
+        if a.timer <= 0:
+            _next(a, col, i, cells)
+    elif a.walk_to(dt, w, col.rng, gx, gy, a.speed) is None:
+        a.timer = col.rng.uniform(*C.HOLLOW_LOOK_S)
+
+
+def _next(a, col, i, cells):
+    a.target = (i, *col.rng.choice(cells))
+    a.timer = 0.0
+
+
+def _take(a, col, h):
+    """A seed within a cell of the ant goes home with it."""
+    for s in h["seeds"]:
+        if abs(s[0] - a.x) <= 1 and abs(s[1] - a.y) <= 1 and a.carrying is None:
+            h["seeds"].remove(s)
+            a.carrying = "seed"
+            a.role = "forage"
+            a.trail_t = 0.0
+            WK.go_home(a, col)
+            col.version += 1
+            return True
+    return False

@@ -6,13 +6,19 @@ import random
 import pytest
 
 from modules.antfarm import burrow as BR
+from modules.antfarm import captions
 from modules.antfarm import config as C
+from modules.antfarm import state
+from modules.antfarm import workers as WK
 from modules.antfarm import rooms as RM
 from modules.antfarm import hollows as HO
 from modules.antfarm import world as W
 from modules.antfarm.nav import bfs
 from modules.antfarm.nest import plan_nest
+from modules.antfarm.roles import on_midden
 from modules.antfarm.rooms import clay_row
+
+from test_flood import scene
 
 SEEDS = range(40)
 
@@ -171,3 +177,125 @@ def test_the_beetle_never_breaks_in():
     for x, y, ok in ((224, G + 10, True), (224, G + 17, False), (224, G + 15, True),
                      (225, G + 22, False)):
         assert BR._cover(col, x, y, set(), set(), [], [], 0.0) is ok, (x, y)
+
+
+def broken_into(seeds=3, husk=True):
+    """The hand made nest of test_flood with a sealed burrow right of its founding chamber,
+    broken into."""
+    col = scene()
+    w = col.world
+    for a in col.workers:
+        a.x, a.y, a.life_d, a.hunger = 210, G + 25, 1000.0, 0.0
+    cells = block(w, 224, G + 18, 22, 8, "burrow")
+    h = w.hollows[0]
+    h["seeds"] = [(228 + 6 * k, G + 25) for k in range(seeds)]
+    h["husk"] = (240, G + 25) if husk else None
+    col.food = 0.5
+    w.dig(223, G + 25)
+    return col, h, cells
+
+
+def run(col, sim_s, who, dt=0.1):
+    """Only the hollow step and the ants in who."""
+    for _ in range(int(sim_s / dt)):
+        col.nav.tick(dt)
+        HO.step(col, dt)
+        for a in who:
+            WK.update(a, dt, col)
+
+
+def explorers(col):
+    return [a for a in col.workers if a.task == "explore"]
+
+
+def test_who_is_called():
+    col, _, _ = broken_into()
+    for a, role in zip(col.workers, ("test", "forage", "clean", "dig", "nurse")):
+        a.role = role
+    col.workers[4].y = G - 1                # above ground
+    HO.step(col, 0.1)
+    got = explorers(col)
+    assert len(got) == C.HOLLOW_EXPLORERS
+    assert all(a.role in ("dig", "idle", "nurse") and a.y >= G for a in got)
+    assert [e["kind"] for e in col.events.items] == ["hollow"]
+    assert [it["kind"] for it in col.items] == ["husk"] and col.world.hollows[0]["husk"] is None
+    assert all(C.HOLLOW_EXPLORE_S[0] <= a.climb_t <= C.HOLLOW_EXPLORE_S[1] for a in got)
+
+
+def test_no_rng_draw_without_a_break_in():
+    col = scene()
+    state_ = col.rng.getstate()
+    HO.step(col, 500.0)
+    assert col.rng.getstate() == state_
+
+
+def test_it_looks_at_more_than_one_place():
+    col, _, cells = broken_into(seeds=0, husk=False)
+    HO.step(col, 0.1)
+    a = explorers(col)[0]
+    goals = set()
+    for _ in range(900):
+        run(col, 0.1, [a])
+        if a.task != "explore":
+            break
+        if a.target[1] >= 0:
+            goals.add(a.target[1:])
+    assert len(goals) > 2 and goals <= set(cells)
+    assert a.task != "explore"
+
+
+def test_every_seed_ends_in_the_store_and_the_husk_on_the_midden():
+    col, h, _ = broken_into()
+    before = col.food_in
+    HO.step(col, 0.1)
+    cleaner = next(a for a in col.workers if a.task != "explore")
+    cleaner.role = "clean"
+    cleaner.role_t = 1e9
+    who = explorers(col) + [cleaner]
+    for a in who:
+        a.role_t = 1e9
+    for _ in range(600):
+        run(col, 1.0, who)
+        who += [a for a in explorers(col) if a not in who]
+        if not h["seeds"] and col.food_in - before >= 3 * C.FOOD_LOAD - 1e-9 \
+                and any(on_midden(it, col.world.surface) for it in col.items
+                        if it["kind"] == "husk"):
+            break
+    assert not h["seeds"]
+    assert col.food_in - before == pytest.approx(3 * C.FOOD_LOAD)
+    assert any(it["kind"] == "husk" and on_midden(it, col.world.surface) for it in col.items)
+
+
+def test_an_alarm_in_the_middle_and_a_save():
+    col, h, _ = broken_into()
+    HO.step(col, 0.1)
+    a = explorers(col)[0]
+    run(col, 1.0, [a])
+    back = state.ant_from_dict(json.loads(json.dumps(state.ant_to_dict(a))))
+    assert back.task == "explore" and back.target == a.target and back.climb_t == a.climb_t
+    for b in col.workers:
+        b.task = "alarm"
+    col.hollow_acc = 0.0
+    HO.step(col, C.HOLLOW_AGAIN_S + 1)
+    assert not explorers(col)
+    for b in col.workers:
+        b.task = ""
+    HO.step(col, C.HOLLOW_AGAIN_S + 1)
+    assert len(explorers(col)) == 1
+
+
+def test_captions():
+    col, _, _ = broken_into()
+    HO.step(col, 0.1)
+    a = explorers(col)[0]
+    assert captions.caption(a, col)[1] == "exploring an old hollow"
+
+
+def test_the_way_in_is_never_packed():
+    col, _, _ = broken_into()
+    col.nest.spurs.append({"cells": [(223, G + 25)], "room": 0, "done": True, "used": -1e9})
+    HO.step(col, 0.1)
+    assert col.nest.spurs[0]["hollow"]
+    for _ in range(200):
+        col.fill_check()
+    assert not col.nest.spurs[0].get("fill")

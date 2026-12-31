@@ -19,6 +19,7 @@ PLAIN = {"eat": "going for a meal", "plug": "closing the entrance",
          "queen": "taking food to the queen", "court": "grooming the queen",
          "tend": "tending the brood", "trail": "following a trail", "milk": "milking aphids",
          "alarm": "running in alarm", "attack": "attacking the spider",
+         "explore": "exploring an old hollow",
          "report": "fetching help", "fetch": "fetching waste", "corner": "putting waste in a corner"}
 
 

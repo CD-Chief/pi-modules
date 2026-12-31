@@ -20,7 +20,7 @@ from .seasons import indoors
 DEMO_GAP_S = 5.0
 REFUGE_ROWS = 6         # a refuge's floor lies at least this far below the beetle's room
 RESCUE_EVERY_S = 1.0
-_BUSY = ("alarm", "attack", "plug", "unplug", "rescue")
+_BUSY = ("alarm", "attack", "plug", "unplug", "rescue", "explore")
 GRASS_UP = 3.0          # rows the middle of the body walks above the ground row
 
 
@@ -133,8 +133,8 @@ def threatened(col, to):
     return sorted(out, key=lambda p: (p != s.room, _depth(col, p), p))
 
 
-def _may_carry(a):
-    return (a.role in ("nurse", "idle") and a.emerge <= 0 and a.share_t <= 0 and a.held is None
+def _may_carry(a, roles=("nurse", "idle")):
+    return (a.role in roles and a.emerge <= 0 and a.share_t <= 0 and a.held is None
             and a.carrying is None and a.climb <= 0 and a.task not in _BUSY)
 
 

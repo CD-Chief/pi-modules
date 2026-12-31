@@ -8,6 +8,7 @@ from . import creatures as CR
 from . import spider as SP
 from . import bigprey as BP
 from . import burrow as BR
+from . import hollows as HO
 from . import intruder as IN
 from . import brood as B
 from . import config as C
@@ -526,6 +527,7 @@ class Colony:
                    "wet": 0.0, "dew": 0.0}
         self.wx_prev = {"rain": False, "storm": False, "wind": False}
         self.recruit_acc = 0.0
+        self.hollow_acc = 0.0     # sim s since a last ant was sent to an old hollow
         self.unplug_said = False
         self.day = None           # daylight 0 to 1 (None counts as day)
 
@@ -988,7 +990,7 @@ class Colony:
         idle = []
         filling = False
         for sp in n.spurs:
-            if not sp["done"] or sp.get("beetle"):
+            if not sp["done"] or sp.get("beetle") or sp.get("hollow"):
                 continue
             if sp.get("fill"):
                 filling = True
@@ -1560,6 +1562,7 @@ class Colony:
             changed = True
         AL.step(self, dt)
         BR.step(self, dt)
+        HO.step(self, dt)
         if self.fill_wait > 0.0:
             self.fill_wait = max(0.0, self.fill_wait - dt)
         if self.room_check(dt):
