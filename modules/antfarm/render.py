@@ -123,6 +123,9 @@ SPIDER_MARGIN = 48        # px past the view at which the spider is still steppe
 MEAL_PX = 10              # frame px from its middle to the ant in its jaws
 SPIDER_FOLLOW_S = 0.08    # real s in which the drawn body catches up with the simulation
 SPIDER_JUMP = 40          # px behind at which the gait starts again (fast-forward)
+BEETLE_MARGIN = 48        # px past the view at which the beetle is still drawn
+BEETLE_STRIDE = 6.0       # px walked per leg frame
+BEETLE_DOWN = 2           # px its picture lies under its middle
 
 
 def build_badge(zoom):
@@ -248,6 +251,10 @@ class Renderer:
         self.gait_leap = False       # the spider was in the air at the last step
         self.quarry_blits = []       # the living big prey's segments, frame px
         self.quarry_key = None
+        self.beetle_blit = None      # (sprite, frame px corner) of the digging beetle
+        self.beetle_key = None
+        self.beetle_at = None        # (frame px x, y) of its last step, for the legs
+        self.beetle_way = 0.0        # px walked
         self.aphid_key = None        # (light, wet) the aphid sprites were toned for
         self.aphid_spr = None        # (aphid 3 x 3, honeydew drop 2 x 2)
         self.cl_pos = None           # [(cluster, aphids, frame px x)]
@@ -836,6 +843,8 @@ class Renderer:
         spidering = self._spider_step(rect)
         if self._quarry_step(rect):
             spidering = True
+        if self._intruder_step(rect):
+            spidering = True
         if self.card_dirty:
             self.card_dirty = False
             changed = True
@@ -873,6 +882,9 @@ class Renderer:
             self.drift.draw(target, rect, self.light)
         if self.quarry_blits:           # under the ants
             target.blits([(sp, (x - vx, y - vy)) for sp, (x, y) in self.quarry_blits], False)
+        if self.beetle_blit is not None:    # under the ants
+            sp, (x, y) = self.beetle_blit
+            target.blit(sp, (x - vx, y - vy))
         if self.blit_list:
             ex, ey = vx + vw, vy + vh
             seen = [(sp, (x - vx, y - vy)) for sp, (x, y) in self.blit_list
@@ -1139,6 +1151,43 @@ class Renderer:
         self.quarry_key = key
         self.quarry_blits = [] if key is None else self._prey_blits(
             q.kind, q.x, q.dir, BPL.parts(q.kind, t, state, q.out), False)
+        return True
+
+    def _intruder_step(self, rect):
+        """The digging beetle's picture, only near the view. True when it changed."""
+        s = self.colony.intruder if self.colony is not None else None
+        key = None
+        if s is not None:
+            vx, vy, vw, vh = rect
+            at = s.s
+            if s.state == "dig":            # on from one bite to the next
+                c = max(0, min(C.GRID_W - 1, s.x)), max(0, min(C.GRID_H - 1, s.y))
+                at = min(s.track.at[1], s.s + s.timer * C.BEETLE_DIG / self.world.dig_mult(*c))
+            mx, my, _ = s.pose(at)
+            x, y = C.SCALE * mx, C.SCALE * my
+            if (vx - BEETLE_MARGIN <= x < vx + vw + BEETLE_MARGIN
+                    and vy - BEETLE_MARGIN <= y < vy + vh + BEETLE_MARGIN):
+                if self.beetle_at is not None:
+                    self.beetle_way += min(BEETLE_STRIDE, math.dist(self.beetle_at, (x, y)))
+                self.beetle_at = (x, y)
+                a, b = s.track.point(at), s.track.point(at - C.BEETLE_LEN)
+                nx, ny = a[0] - b[0], a[1] - b[1]
+                if s.state == "flee":       # it goes out nose first
+                    nx, ny = -nx, -ny
+                left = nx < 0
+                tilt = math.degrees(math.atan2(ny, -nx) if left else math.atan2(-ny, nx))
+                step = int(self.beetle_way / BEETLE_STRIDE) % 2
+                key = (self.light, left, step, round(tilt / 15) * 15, round(x), round(y))
+        if key is None:
+            self.beetle_at = None
+        if key == self.beetle_key:
+            return False
+        self.beetle_key = key
+        self.beetle_blit = None
+        if key is not None:
+            sp = self.bank.intruder(*key[:4])
+            self.beetle_blit = (sp, (key[4] - sp.get_width() // 2,
+                                     key[5] - sp.get_height() // 2 + BEETLE_DOWN))
         return True
 
     def _draw_spider(self, out, vx, vy):

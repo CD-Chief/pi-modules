@@ -161,6 +161,10 @@ SPIDER = {"b": _rgb("#6b5138"), "t": _rgb("#3a2a1c"), "h": _rgb("#5a4330"), "s":
           "u": _rgb("#46331f"), "k": _rgb("#0c0a08"), "e": _rgb("#d8d2b8"), "p": _rgb("#7a5e40"),
           "leg": _rgb("#6e5238"), "joint": _rgb("#3f2d1e"), "far": _rgb("#3b2c1f")}
 
+# The digging beetle (phase 16 block 4), look A: body, sheen, violet edge, head, jaws, belly, legs.
+INTRUDER = {"b": _rgb("#1b1a22"), "s": _rgb("#4b4a66"), "v": _rgb("#54407c"), "h": _rgb("#15141a"),
+            "j": _rgb("#7a4a2a"), "u": _rgb("#0e0d12"), "leg": _rgb("#2a2530")}
+
 # Big prey (phase 16 block 3): top, body, under, head, mark.
 BIG_PREY = {
     kind: dict(zip(("top", "body", "under", "head", "mark"), (_rgb(c) for c in cols)))

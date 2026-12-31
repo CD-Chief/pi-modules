@@ -77,10 +77,12 @@ class Intruder:
         self.way = 1                # which way along the floor it crawls
         self.reached = 0            # cells of track.cells it has passed
 
-    def pose(self):
-        """(x, y, angle) of the body's middle; angle in degrees, counter-clockwise, of the
-        line from the far end of the body (s - length) to the near one (s)."""
-        a, b = self.track.point(self.s), self.track.point(self.s - C.BEETLE_LEN)
+    def pose(self, s=None):
+        """(x, y, angle) of the body's middle with its near end at s (default where it is);
+        angle in degrees, counter-clockwise, of the line from the far end of the body
+        (s - length) to the near one."""
+        s = self.s if s is None else s
+        a, b = self.track.point(s), self.track.point(s - C.BEETLE_LEN)
         return ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2,
                 math.degrees(math.atan2(b[1] - a[1], a[0] - b[0])))
 

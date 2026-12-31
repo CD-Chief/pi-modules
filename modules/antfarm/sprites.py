@@ -821,6 +821,55 @@ def spider_body_sprite(light, left, tilt):
     return s, -(s.get_width() // 2), -(s.get_height() // 2)
 
 
+# The digging beetle (phase 16 block 4), look A, facing east; legs are drawn by code.
+BEETLE_TEXT = """
+..........vvvvvvvvvv................
+......vvvvssssssssssvvv.............
+...vvvbbssbbbbbbbbbbbbbvv.vvvv......
+.vvbbbbbbbbbbbbbbbbbbbbbbbvbbssv.hhh.
+vbbbbbbbbbbbbbbbbbbbbbbbbbvbbbbbhhhhj
+vbbbbbbbbbbbbbbbbbbbbbbbbbvbbbbbhhhh.
+.vvbbbbbbbbbbbbbbbbbbbbvv.vbbbv.hhhj
+...uuuuuuuuuuuuuuuuuuuu....uuu......
+"""
+BEETLE_HIPS = (13, 21, 29)
+BEETLE_PAD = 64          # side of the square the body is tilted in
+
+
+def beetle_sprite(light, left, step, tilt):
+    """The beetle on a square surface, its middle at the surface's middle. step picks the leg
+    frame; tilt is in degrees, anticlockwise, applied after mirroring."""
+    rows = BEETLE_TEXT.strip().splitlines()
+    w, h = max(map(len, rows)), len(rows)
+    x0, y0 = BEETLE_PAD // 2 - w // 2, BEETLE_PAD // 2 - h // 2 - 1
+    cols = {k: dim(v, light) for k, v in palette.INTRUDER.items()}
+    leg = cols["leg"]
+    s = pygame.Surface((BEETLE_PAD, BEETLE_PAD))
+    s.fill(COLORKEY)
+    for n, hx in enumerate(BEETLE_HIPS):
+        for side in (0, 1):                 # near and far legs, a tripod at a time
+            sw = 3 if (n + side + step) % 2 else -3
+            lean = (n - 1) * 3
+            hip = (x0 + hx + side, y0 + h - 2)
+            knee = (hip[0] + lean + sw // 2, hip[1] - 1 + side)
+            pygame.draw.line(s, leg, hip, knee)
+            pygame.draw.line(s, leg, knee, (knee[0] + lean // 3 + sw // 2, y0 + h + 3))
+    for j, r in enumerate(rows):
+        for i, c in enumerate(r):
+            if c != ".":
+                s.set_at((x0 + i, y0 + j), cols[c])
+    hx = x0 + w - 3
+    for i in range(6):                      # antenna
+        s.set_at((hx + i - 1, y0 + 2 - (i + step) // 3), leg)
+    if left:
+        s = pygame.transform.flip(s, True, False)
+    s.set_colorkey(COLORKEY)
+    if tilt:
+        s = pygame.transform.rotate(s, tilt)
+        s.set_colorkey(COLORKEY)
+    return s
+
+
 def _creature_base(kind, pad_top):
     g = parse(CREATURE_TEXT[kind])
     return [["."] * len(g[0]) for _ in range(pad_top)] + g
@@ -1148,6 +1197,17 @@ class SpriteBank:
         if key not in self._spider:
             self._spider[key] = spider_body_sprite(lv / C.LIGHT_LEVELS, left, tilt)
         return self._spider[key]
+
+    def intruder(self, light, left, step, tilt):
+        """The beetle (beetle_sprite), tilted in steps of 15 degrees, cached for the current
+        light level only."""
+        lv = round(light * C.LIGHT_LEVELS)
+        if lv != self.__dict__.get("_beetle_lv"):
+            self._beetle_lv, self._beetle = lv, {}
+        key = (left, step, round(tilt / 15) * 15)
+        if key not in self._beetle:
+            self._beetle[key] = beetle_sprite(lv / C.LIGHT_LEVELS, *key)
+        return self._beetle[key]
 
     def prey_part(self, kind, i, dead, light):
         """One segment of a big prey, cached for the current light level only."""
