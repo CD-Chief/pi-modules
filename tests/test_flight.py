@@ -34,6 +34,9 @@ def make(workers=60, seed=42):
         a.role = "idle"
         a.x, a.y = col.nest.floor[0]
     col.t = SUMMER
+    out = [{"stage": "pupa", "age": 0.0, "caste": c, "pile": 0}
+                for c in ["queen"] * 6 + ["male"] * 10]
+    col.hatch(out)
     col.flight_wait = 0.0
     return col
 
@@ -61,13 +64,14 @@ def test_starts_when_all_conditions_hold():
     lambda c: c.wx.update(rain=0.2),
     lambda c: setattr(c, "rain_plug", True),
     lambda c: setattr(c, "shelter", True),
-    lambda c: c.workers.__delitem__(slice(49, None)),
+    lambda c: c.winged.clear(),
+    lambda c: c.brood.append({"stage": "pupa", "caste": "male"}),
+    lambda c: setattr(c.workers[0], "held", {"stage": "pupa", "caste": "queen"}),
     lambda c: setattr(c, "spider", object()),
     lambda c: setattr(c, "quarry", object()),
     lambda c: setattr(c, "intruder", object()),
     lambda c: c.nest.spurs.append({"beetle": True, "keep": (0, 1), "cells": []}),
     lambda c: setattr(c.nest, "opened", False),
-    lambda c: setattr(c, "flight_year", 1),
 ])
 def test_one_condition_stops_it(spoil):
     col = make()
@@ -77,13 +81,53 @@ def test_one_condition_stops_it(spoil):
     assert col.flight is None
 
 
-def test_once_a_year_and_again_the_next():
+def test_no_second_flight_once_nobody_waits():
     col = make()
-    FL.step(col, 0.1)
-    col.flight, col.flyers = None, []
+    fly(col, 0.5)
+    assert col.winged == [] and not FL.allowed(col)
+
+
+def test_winged_brood_holds_it_back_until_late():
+    col = make()
+    col.brood.append({"stage": "pupa", "caste": "male"})
     assert not FL.allowed(col)
-    col.t += sum(n for _, n in C.SEASON_DAYS) * C.LIFE_DAY_S
+    col.t = (C.FLIGHT_LATE_D + 1) * C.LIFE_DAY_S
     assert FL.allowed(col)
+
+
+def test_every_ant_that_comes_out_was_waiting():
+    col = make()
+    waiting = set(map(id, col.winged))
+    FL.step(col, 0.1)
+    assert col.flight.queue and all(id(q) in waiting for q in col.flight.queue)
+    seen = set()
+    while col.flight is not None:
+        FL.step(col, 0.5)
+        seen |= {id(f) for f in col.flyers if f.own}
+    assert seen == waiting
+
+
+def test_rain_keeps_the_rest_at_home_and_they_fly_later():
+    col = make()
+    assert run(col, 100, until=lambda: any(f.state == "go" for f in col.flyers))
+    col.wx["rain"] = 0.5
+    FL.step(col, 0.1)
+    kept = len(col.winged)
+    assert kept > 0 and not any(f.state == "out" for f in col.flyers)
+    assert run(col, 600, until=lambda: col.flight is None)
+    assert len(col.winged) == kept
+    col.wx["rain"] = 0.0
+    assert run(col, C.FLIGHT_WAIT_S[1] + 10, 1.0, until=lambda: col.flight is not None)
+    assert col.flights == 2
+
+
+def test_the_demo_leaves_the_waiting_ants_alone():
+    col = make()
+    FL.demo(col)
+    FL.step(col, 0.1)
+    assert all(isinstance(q, str) for q in col.flight.queue)
+    fly(col, 0.5)
+    assert len(col.winged) == 16
 
 
 def test_round_trip_and_old_save():
@@ -139,6 +183,7 @@ def test_lost_in_the_nest(monkeypatch):
     col = make()
     FL.step(col, 0.1)
     assert col.flyers == []
+    assert len(col.winged) == 16 and col.winged[-1].task == "home"
 
 
 def fly(col, dt, limit=C.FLIGHT_MAX_S + 180):
@@ -192,7 +237,7 @@ def test_rain_at_each_state(state_name):
     assert run(col, 900, until=lambda: any(f.state == state_name for f in col.flyers))
     col.wx["rain"] = 0.5
     FL.step(col, 0.1)
-    assert col.flight.queue == [] and col.flight.guests == 0
+    assert col.flight is None or (col.flight.queue == [] and col.flight.guests == 0)
     assert not any(f.state in ("air", "mate") for f in col.flyers)
     n = len(col.flyers)
     assert run(col, 600, until=lambda: col.flight is None)

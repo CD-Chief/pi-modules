@@ -1,9 +1,9 @@
-"""The flight day (phase 15 block 1): once a colony year, on a dry light day in colony summer,
-winged queens and males walk out, take off, meet males from elsewhere in the air and fly away.
+"""The flight day (phase 15 blocks 1 and 2): on a dry light day in colony summer the winged
+queens and males waiting in the nest walk out, take off, meet males from elsewhere in the air
+and fly away. --flight flies made-up ones instead.
 
-The winged ants are not raised from brood: nothing here touches the colony's food, brood or
-numbers. No pygame. Only `flight_year` is saved, and every draw comes from col.flight_rng,
-never col.rng. Cells are x, y; fx, fy are frame px of a flyer's feet."""
+Nothing here touches the colony's food, brood or numbers (winged.py raises the ants). No
+pygame. Only `flight_year` is saved, and every draw comes from col.flight_rng, never col.rng. Cells are x, y; fx, fy are frame px of a flyer's feet."""
 import math
 import random
 
@@ -48,7 +48,8 @@ class Flight:
 
     def __init__(self, queue, guests, x, stems):
         self.t = 0.0
-        self.queue = queue          # own winged ants still to come: "queen" or "male"
+        self.queue = queue          # own winged ants still to come: the waiting ants, or
+        #                             (--flight) made-up "queen" and "male"
         self.next_t = 0.0
         self.guests = guests        # males from elsewhere still to come
         self.guest_t = None         # sim s to the next one, None before the first climb
@@ -85,12 +86,22 @@ def allowed(col):
         return False
     if col.flight_demo:
         return True
-    season, day, year = SE.at(col.t)
-    return (season == "summer" and day >= C.FLIGHT_FROM_D and year > col.flight_year
+    season, day, _ = SE.at(col.t)
+    return (season == "summer" and day >= C.FLIGHT_FROM_D and bool(col.winged)
+            and (day >= C.FLIGHT_LATE_D or not _winged_brood(col))
             and not col.rain_plug and (col.day is None or col.day >= C.FLIGHT_DAY)
-            and sum(1 for a in col.workers if a.role != "test") >= C.FLIGHT_MIN_WORKERS
             and col.spider is None and col.quarry is None and col.intruder is None
             and col.nest.burrow() is None)
+
+
+def _winged_brood(col):
+    """Winged brood still to come out, also in a carrier's jaws."""
+    return (any("caste" in b for b in col.brood)
+            or any(a.held is not None and "caste" in a.held for a in col.workers))
+
+
+def _sex(q):
+    return q if isinstance(q, str) else q.sex
 
 
 def stems_for(col, cx):
@@ -106,7 +117,11 @@ def stems_for(col, cx):
 def start(col):
     rng = col.flight_rng
     cx = WK.entrance_x(col.nest)
-    queue = ["queen"] * rng.randint(*C.FLIGHT_QUEENS) + ["male"] * rng.randint(*C.FLIGHT_MALES)
+    if col.flight_demo:
+        queue = (["queen"] * rng.randint(*C.FLIGHT_QUEENS)
+                 + ["male"] * rng.randint(*C.FLIGHT_MALES))
+    else:
+        queue = list(col.winged)
     rng.shuffle(queue)
     col.flight = Flight(queue, rng.randint(*C.FLIGHT_GUESTS), cx, stems_for(col, cx))
     col.flights += 1
@@ -148,12 +163,24 @@ def _target(col, f, fl):
 
 
 def _come_out(col, fl):
-    cells = room_cells(col)
-    if not cells:
-        return False
-    rng = col.flight_rng
-    x, y = rng.choice(cells)
-    f = Flyer(fl.queue.pop(0), x, y, rng, col.world)
+    """The next of the queue sets out: a waiting ant from where it stands, a made-up one
+    from the waiting room."""
+    q = fl.queue[0]
+    if isinstance(q, str):
+        cells = room_cells(col)
+        if not cells:
+            return False
+        rng = col.flight_rng
+        x, y = rng.choice(cells)
+        f = Flyer(fl.queue.pop(0), x, y, rng, col.world)
+    else:
+        f = fl.queue.pop(0)
+        if f not in col.winged:
+            return False
+        col.winged.remove(f)
+        f.state, f.task = "out", ""
+        f.air_t = f.share_t = f.timer = f.acc = 0.0
+        f.share_food = False
     _target(col, f, fl)
     if f.sex == "queen":
         fl.queens += 1
@@ -374,15 +401,26 @@ def _fly(col, f, dt):
         _leave(col, f)
 
 
+def _back(col, f):
+    """A raised ant still inside goes back to waiting (col.flyers is left to the caller)."""
+    f.state, f.task = "wait", "home"
+    f.air_t = f.acc = 0.0
+    f.perch, f.climb, f.climb_to = -1, 0.0, 0.0
+    col.winged.append(f)
+
+
 def _call_off(col):
     """Rain, winter or the time limit: nobody new, pairs part, everyone leaves."""
     fl = col.flight
     fl.over = True
     fl.queue = []
     fl.guests = 0
-    for f in col.flyers:
+    for f in list(col.flyers):
         if f.state in ("air", "mate"):
             _leave(col, f)
+        elif f.state == "out" and f.raised:
+            col.flyers.remove(f)
+            _back(col, f)
 
 
 def in_mouth(col, f):
@@ -412,7 +450,7 @@ def step(col, dt):
             fl.next_t = col.flight_rng.uniform(*C.FLIGHT_OUT_S)
             if _come_out(col, fl):
                 changed = True
-    queens = "queen" in fl.queue or any(f.sex == "queen" and f.state != "leave"
+    queens = any(_sex(q) == "queen" for q in fl.queue) or any(f.sex == "queen" and f.state != "leave"
                                         for f in col.flyers)
     if not queens:
         fl.guests = 0
@@ -435,6 +473,8 @@ def step(col, dt):
                 changed = True
             if f.state == "out" and f.air_t >= C.FLIGHT_LOST_S:
                 gone.append(f)
+                if f.raised:
+                    _back(col, f)
                 changed = True
         elif f.state == "go":
             if fl.over:
