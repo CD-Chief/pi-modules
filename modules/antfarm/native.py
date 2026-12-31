@@ -36,6 +36,8 @@ def _build(path):
         subprocess.run(["gcc", *FLAGS, "-o", tmp, SOURCE], check=True, timeout=60,
                        stdin=subprocess.DEVNULL, capture_output=True)
         with open(tmp, "rb+") as f:
+            f.write(hashlib.sha256(f.read()).digest())     # at the end, for _whole
+            f.flush()
             os.fsync(f.fileno())          # whole on disk before it gets its name
         os.replace(tmp, path)
     finally:
@@ -43,7 +45,16 @@ def _build(path):
             os.unlink(tmp)
 
 
+def _whole(path):
+    """The file still ends in the hash of the rest. Loading a damaged one kills the process."""
+    with open(path, "rb") as f:
+        data = f.read()
+    return len(data) > 32 and hashlib.sha256(data[:-32]).digest() == data[-32:]
+
+
 def _open(path):
+    if not _whole(path):
+        raise OSError(f"damaged: {path}")
     fn = ctypes.CDLL(path).antfarm_bfs
     p, i = ctypes.c_void_p, ctypes.c_int32
     fn.argtypes = [p, p, i, i, p, p, i, i, p, p]

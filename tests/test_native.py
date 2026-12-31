@@ -70,10 +70,19 @@ def test_no_gcc_falls_back(monkeypatch, tmp_path):
 
 
 @needs_gcc
-def test_a_broken_file_is_built_again(monkeypatch, tmp_path):
+@pytest.mark.parametrize("damage", [
+    lambda b: b"", lambda b: b[:len(b) // 4], lambda b: b[:len(b) // 2], lambda b: b[:-1],
+    lambda b: b[:len(b) // 2] + bytes(len(b) - len(b) // 2)])
+def test_a_broken_file_is_built_again(damage, monkeypatch, tmp_path):
     monkeypatch.delenv("ANTFARM_NATIVE", raising=False)
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    path = native.lib_path()
     os.makedirs(native.cache_dir())
-    open(native.lib_path(), "wb").close()
+    native._build(path)
+    with open(path, "rb") as f:
+        good = f.read()
+    with open(path, "wb") as f:
+        f.write(damage(good))
+    assert not native._whole(path)
     assert native.load() is not None
-    assert os.path.getsize(native.lib_path()) > 0
+    assert native._whole(path)
