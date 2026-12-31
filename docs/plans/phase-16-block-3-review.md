@@ -20,3 +20,17 @@ Verdict: fix the findings above
 
 1. Fixed (b72e668): each ant keeps the lowest free place it got when it grabbed on; test added.
 2. Fixed (b72e668): no prey comes behind an open mouth. When mouths on both sides leave less than `BIG_NEAR` of room, it comes closer to the entrance, between the two (provisional, `docs/owner-review.md`).
+
+## Round 2, 2026-12-31, against main...HEAD (4998621)
+
+No findings.
+
+Checked and fine:
+
+- CI push run 52903624600 (4998621, HEAD, with the fix commit b72e668) passed: lint and the full suite.
+- Round 1 finding 1: `q.places` gives each biter the lowest free slot among the current `foes` when it grabs on, and `run_grip` reads it, so a biter leaving moves nobody else. Only `touch` adds to `foes`. The new test covers it.
+- Round 1 finding 2: `_sides` keeps a new prey in front of every open mouth, the whole length included; `_crawl` already turns before a keep, so it cannot walk behind one. With mouths close on both sides it comes closer than `BIG_NEAR` (provisional, recorded in `docs/owner-review.md`); with no room at all it waits 60 s. The new test covers one and two mouths.
+- The rest of the block was checked in round 1; the fix touches only `bigprey.py` and its test.
+- `tools/hunts.py` was not rerun after the fix; the 80 percent loads rule stays an open owner decision.
+
+Verdict: No blocking findings

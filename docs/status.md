@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-31 (phase 16 block 3, fix 1).
+Updated 2026-12-31 (phase 16 block 3, review round 2).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 16 block 3 (big prey: caterpillar, grub, worm; swarmed and carried home) is built on `dev`. Review round 1 fixed (biters keep their places; no prey behind an open mouth). From the build: `tools/hunts.py` on the live-save copy killed 6 of 6, but the first hunt of each kind had only 3 to 4 loads taken in 900 s (rule: 80 percent; `BIG_BITE` 0.0045 was worse, 0.006 stays). The full test suite runs on CI only; lifecycle run 52901097419 fails only "levels off", as allowed; push runs 52900393760 and 52901139520 passed. Screenshots in `.screenshots/phase-16-block-3/` (green caterpillar is faint against green plants: device check). Block 2 is reviewed, one minor fixed in this block (`--spider` demo). Next: review round 2 of block 3; then 4 (digging beetle), then winged ants (15).
+Phase 16 block 3 (big prey: caterpillar, grub, worm; swarmed and carried home) is built on `dev` and done. Review round 2: no blocking findings (round 1 fixed: biters keep their places; no prey behind an open mouth). From the build: `tools/hunts.py` on the live-save copy killed 6 of 6, but the first hunt of each kind had only 3 to 4 loads taken in 900 s (rule: 80 percent; `BIG_BITE` 0.0045 was worse, 0.006 stays). The full test suite runs on CI only; lifecycle run 52901097419 fails only "levels off", as allowed; push runs 52900393760 and 52901139520 passed. Screenshots in `.screenshots/phase-16-block-3/` (green caterpillar is faint against green plants: device check). Block 2 is reviewed, one minor fixed in this block (`--spider` demo). Next: plan phase 16 block 4 (digging beetle), then winged ants (15).
 
 Known CI fails, both owner decisions: lifecycle "levels off" (mean 32.4, run 52868103477) and nests world 2 under 60 workers (run 52875746210).
 

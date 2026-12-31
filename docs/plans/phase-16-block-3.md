@@ -140,7 +140,7 @@ Provisional (overnight), in `docs/owner-review.md`:
 
 ## Next steps
 
-Review round 2:
+Block done (review round 2: no blocking findings). Next: plan phase 16 block 4, the ground beetle digging in.
 
 ```
 /clear
@@ -149,17 +149,17 @@ Review round 2:
 /model opus
 ```
 ```
-/review-block docs/plans/phase-16-block-3.md
+/plan-next phase 16
 ```
 
 Or in the terminal:
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-16-block-3.md -OpusEffort medium
+pwsh scripts/run-block.ps1 -Phase "phase 16" -MaxBlocks 1 -OpusEffort medium
 ```
 
 Detached (no questions):
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-16-block-3.md -OpusEffort medium -NoQuestions > .run-block/phase-16-block-3.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 16" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-16-block-4.log 2>&1 &
 ```
