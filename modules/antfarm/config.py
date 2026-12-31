@@ -431,6 +431,7 @@ CAM_EVENTS = {
     "felled": (7.0, 60.0, 3),     # it is dead
     "beetle": (9.0, 90.0, 3),     # phase 16 block 4: it starts to dig
     "breakin": (12.0, 60.0, 3),   # it reaches the room
+    "worm": (7.0, 90.0, 3),       # phase 18 block 2: a third of its way dug, provisional overnight
     "swarm": (11.0, 180.0, 2),    # phase 15 block 1: the flight day
     "pair": (10.0, 60.0, 3),
     "return": (10.5, 90.0, 3),     # phase 15 block 3: a queen joins the nest
@@ -914,3 +915,21 @@ HOLLOW_EXPLORE_S = (40.0, 80.0)
 HOLLOW_LOOK_S = (1.5, 5.0)
 HOLLOW_AGAIN_S = 60.0                 # sim s before one more ant goes for the seeds
 HOLLOW_ROOM_CELLS, HOLLOW_ROOM_COLS = 90, 14     # smaller opened hollows stay plain holes
+
+# The earthworm in the soil (phase 18 block 2), all provisional overnight
+WORMS_ON = True                       # new worlds get them
+WORM_MIX = 0x3041
+WORM_FIRST_S = (7200.0, 21600.0)      # sim s before the first after a start or load
+WORM_GAP_S = (43200.0, 86400.0)       # sim s between two visits
+WORM_TRIES, WORM_RETRY_S = 60, 1800.0  # routes tried, one a sim second
+WORM_NEAR = 90                        # columns from the entrance of the highest point of a route
+WORM_DEPTH = (35, 105)                # rows under the surface of that point
+WORM_SPAN = (50, 120)                 # columns from there to where it comes from and goes to
+WORM_LEVEL = 60                       # columns, at most, it goes level beside the nest
+WORM_TOP = 25                         # rows under the surface that stay whole
+WORM_TURN = 0.09                      # radians it can turn per cell
+WORM_VISIT_P, WORM_KEPT = 0.5, 3      # aims at the nest; most stumps it may leave
+WORM_LEN = 20                         # cells
+WORM_DIG, WORM_BITE_S, WORM_BACK = 0.4, 2.0, 1.0  # cells a sim s, bite, cells a sim s back
+WORM_STAND_S, WORM_FALL_S, WORM_KEEP = 3600.0, 4.0, 30
+WORM_DEMO_GAP_S, WORM_DEMO_STAND_S = 30.0, 60.0
