@@ -11,6 +11,7 @@ import pygame
 from . import camera
 from . import config as C
 from . import follow as FOL
+from . import gait as G
 from . import palette as PAL
 from . import seasons as SE
 from .palette import SKY, UI
@@ -25,7 +26,7 @@ from . import brood as BR
 from . import poses
 from .brood import pile_layout
 from .food import store_layout, store_view
-from .sprites import SpriteBank, carry_pos, drop_pos, pellet_pos, place_fine
+from .sprites import SpriteBank, carry_pos, dim, drop_pos, pellet_pos, place_fine
 
 
 def paint(lut, m, s, fac):
@@ -117,6 +118,9 @@ PANEL_ALPHA = 215
 BADGE_IN = 12             # the manual badge's margin from the top right
 CAPTION_IN = 10           # the follow caption's margin from the bottom left
 OUTLINES_MAX = 64         # cached outlines of the followed ant
+SPIDER_MARGIN = 48        # px past the view at which the spider is still stepped and drawn
+SPIDER_FOLLOW_S = 0.08    # real s in which the drawn body catches up with the simulation
+SPIDER_JUMP = 40          # px behind at which the gait starts again (fast-forward)
 
 
 def build_badge(zoom):
@@ -230,6 +234,10 @@ class Renderer:
         self.pose_sig = ()
         self.cr_ref = None           # the creature cr_t0 belongs to
         self.cr_t0 = 0.0             # its clock offset for the pose frames
+        self.gait = None             # the spider's feet (gait.Gait) while it is in view
+        self.gait_of = None          # the spider they belong to
+        self.gait_t = 0.0            # real time of its last step
+        self.gait_key = None
         self.aphid_key = None        # (light, wet) the aphid sprites were toned for
         self.aphid_spr = None        # (aphid 3 x 3, honeydew drop 2 x 2)
         self.cl_pos = None           # [(cluster, aphids, frame px x)]
@@ -815,6 +823,7 @@ class Renderer:
         if raining:
             ants_changed = True
         drifting = self.drift.step(w, wx.wind if wx is not None else 0.0, rect)
+        spidering = self._spider_step(rect)
         if self.card_dirty:
             self.card_dirty = False
             changed = True
@@ -824,7 +833,7 @@ class Renderer:
             self.drawn_badge = badge
             self.drawn_caption = caption
             changed = True
-        if not changed and not ants_changed and not drifting:
+        if not changed and not ants_changed and not drifting and not spidering:
             return False
         if changed:
             self._compose_big(rect)
@@ -856,6 +865,8 @@ class Renderer:
                     if x < ex and y < ey and x + sp.get_width() > vx and y + sp.get_height() > vy]
             if seen:
                 target.blits(seen, False)
+        if self.gait is not None:
+            self._draw_spider(target, vx, vy)
         if self.show_trails:
             self._draw_trails(target, rect)
         if z > 1:
@@ -1040,6 +1051,60 @@ class Renderer:
         s = bank.creature(cr.kind, self.light, left, False, self._creature_frame(cr))
         out.append((s, (round(fx) - s.get_width() // 2,
                         2 * cr.y + 2 - s.get_height() - round(cr.lift))))
+
+    def _spider_step(self, rect):
+        """Move the drawn spider and its feet towards the simulation's point, in real time.
+        True when its picture changed."""
+        s = self.colony.spider if self.colony is not None else None
+        x = 0.0
+        if s is not None:
+            vx, vy, vw, vh = rect
+            x, y = C.SCALE * s.fx, C.SCALE * s.y
+            if not (vx - SPIDER_MARGIN <= x < vx + vw + SPIDER_MARGIN
+                    and vy - SPIDER_MARGIN <= y < vy + vh + SPIDER_MARGIN):
+                s = None
+        if s is None:
+            was = self.gait is not None
+            self.gait = self.gait_of = self.gait_key = None
+            return was
+        now = self.mono()
+        dt = max(0.0, min(0.2, now - self.gait_t))
+        self.gait_t = now
+        g = self.gait
+        if g is None or self.gait_of is not s or abs(x - g.x) > SPIDER_JUMP:
+            g = self.gait = G.Gait(C.SPIDER_LOOK, G.surface_ground(self.world), x, s.dir)
+            self.gait_of = s
+        else:
+            to = x if abs(x - g.x) < 0.5 else g.x + (x - g.x) * min(1.0, dt / SPIDER_FOLLOW_S)
+            g.step(to, s.dir, dt)
+        key = g.key()
+        changed = key != self.gait_key
+        self.gait_key = key
+        return changed
+
+    def _draw_spider(self, out, vx, vy):
+        """Far legs, body, near legs, in view coordinates."""
+        g, k = self.gait, C.SPIDER_LOOK
+        col = {n: dim(PAL.SPIDER[n], self.light) for n in ("leg", "joint", "far")}
+        bx, by = g.x - vx, g.y - k["ride"] - vy
+        slope = math.tan(math.radians(g.tilt))
+
+        def leg(i, colour, joint):
+            hx = bx + g.dir * k["hips"][i % 4]
+            hy = by - (hx - bx) * slope
+            fx, fy = g.feet[i][0] - vx, g.feet[i][1] - vy
+            kx, ky = G.knee(hx, hy, fx, fy, k["thigh"], k["shin"])
+            h, n, f = ((round(px), round(py)) for px, py in ((hx, hy), (kx, ky), (fx, fy - 1)))
+            pygame.draw.line(out, colour, h, n, 2 if i < 4 else 1)
+            pygame.draw.line(out, colour, n, f)
+            out.set_at(n, joint)
+
+        for i in range(4, 8):
+            leg(i, col["far"], col["far"])
+        body, dx, dy = self.bank.spider_body(self.light, g.dir < 0, g.tilt_step())
+        out.blit(body, (round(bx) + dx, round(by) + dy))
+        for i in range(4):
+            leg(i, col["leg"], col["joint"])
 
     def _anim_update(self, rect):
         """Pick the brood items that wriggle or twitch (a few, in view). True when one

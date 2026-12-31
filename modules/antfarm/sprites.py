@@ -786,6 +786,40 @@ a a a a a a .
 }
 
 
+# The hunting spider's body facing east, one letter per frame px (phase 16 block 1).
+SPIDER_TEXT = """
+...bbbbb..............
+.bbbtbtbbb............
+bbtbbbbbtbb...hhhhh...
+bbbbtbtbbbbb.hhsssshh.
+bbtbbbbbtbbbhhhhhhhhek
+.bbbbbbbbbb.hhsssshhhh
+..uuuuuuuu...uuuuuuup.
+....uuuu...........pp.
+"""
+SPIDER_PAD = 64          # side of the square the body is tilted in, round the hip point
+
+
+def spider_body_sprite(light, left, tilt):
+    """(sprite, dx, dy): the body and where its corner lies from the hip point. tilt is in
+    degrees, anticlockwise."""
+    rows = SPIDER_TEXT.strip().splitlines()
+    w = max(map(len, rows))
+    g = [list(r.ljust(w, ".")) for r in rows]
+    if left:
+        g = flip_x(g)
+    cols = {k: dim(v, light) for k, v in palette.SPIDER.items()}
+    s = to_surface(g, cols)
+    cx = C.SPIDER_LOOK["centre"]
+    cx, cy = w - 1 - cx if left else cx, C.SPIDER_LOOK["hip_row"]
+    if not tilt:
+        return s, -cx, -cy
+    pad = pygame.Surface((SPIDER_PAD, SPIDER_PAD), pygame.SRCALPHA)
+    pad.blit(s, (SPIDER_PAD // 2 - cx, SPIDER_PAD // 2 - cy))
+    s = pygame.transform.rotate(pad, tilt)
+    return s, -(s.get_width() // 2), -(s.get_height() // 2)
+
+
 def _creature_base(kind, pad_top):
     g = parse(CREATURE_TEXT[kind])
     return [["."] * len(g[0]) for _ in range(pad_top)] + g
@@ -1080,6 +1114,16 @@ class SpriteBank:
         if key not in cache:
             cache[key] = creature_sprite(kind, key[1] / C.LIGHT_LEVELS, left, up, frame)
         return cache[key]
+
+    def spider_body(self, light, left, tilt):
+        """The spider's body (spider_body_sprite), cached for the current light level only."""
+        lv = round(light * C.LIGHT_LEVELS)
+        if lv != self.__dict__.get("_spider_lv"):
+            self._spider_lv, self._spider = lv, {}
+        key = (left, tilt)
+        if key not in self._spider:
+            self._spider[key] = spider_body_sprite(lv / C.LIGHT_LEVELS, left, tilt)
+        return self._spider[key]
 
     def climb_sprite(self, ant, up):
         """A climber on the left of its stem: the wall sprite with the solid on its right,

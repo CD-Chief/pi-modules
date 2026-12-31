@@ -84,3 +84,96 @@ def test_surface_ground():
     assert ground(2 * x) is None
     assert ground(-30) == 2 * int(w.surface[0])
     assert ground(2 * C.GRID_W + 30) == 2 * int(w.surface[C.GRID_W - 1])
+
+
+class Still:
+    """A still scene with a standing spider and a clock the test moves."""
+
+    def __init__(self, seed=42):
+        import random
+        from datetime import datetime, timezone
+
+        import pygame
+
+        from modules.antfarm import palette
+        from modules.antfarm import spider as SP
+        from modules.antfarm.colony import Colony
+        from modules.antfarm.render import Renderer
+        from modules.antfarm.sky import Sky
+        from runner.sun import SkyClock
+
+        pygame.init()
+        self.screen = pygame.display.set_mode((800, 480))
+        self.t = 0.0
+        w = W.World(seed)
+        self.col = Colony(w, random.Random(seed))
+        sky = Sky(1, (51.48, 0.0), SkyClock(at=datetime(2026, 6, 21, 12, tzinfo=timezone.utc),
+                                            speed=1e-9), mono=lambda: 0.0)
+        sky.set_weather(0)
+        self.r = Renderer(w, palette.WORLD, sky, self.col, mono=lambda: self.t)
+        x = C.GRID_W // 2
+        self.s = SP.Spider(float(x), 1)
+        self.s.x, self.s.y = x, int(w.surface[x]) - 1
+        self.view = (2 * x - 200, 2 * self.s.y - 120, 400, 240, 1)
+
+    def draw(self):
+        self.t += DT
+        return self.r.draw(self.screen, self.view)
+
+    def pixels(self):
+        """Screen places with the colour of a near or far leg."""
+        import pygame
+
+        from modules.antfarm import palette
+        from modules.antfarm.sprites import dim
+
+        a = pygame.surfarray.array3d(self.screen)
+        hit = False
+        for n in ("leg", "far", "b"):
+            hit = hit | (a == dim(palette.SPIDER[n], self.r.light)).all(axis=2)
+        return hit.nonzero()
+
+
+def test_drawn_without_rebuilding_blits():
+    st = Still()
+    st.draw()
+    assert not st.pixels()[0].size
+    calls = []
+    build = st.r._build_blits
+    st.r._build_blits = lambda: (calls.append(1), build())
+    st.col.spider = st.s
+    assert st.draw()
+    assert st.pixels()[0].size > 50 and not calls
+
+
+def test_out_of_view_draws_nothing():
+    st = Still()
+    st.draw()
+    st.col.spider = st.s
+    st.s.fx += 600
+    assert not st.draw()
+    assert not st.pixels()[0].size and st.r.gait is None
+
+
+def test_standing_stops_redrawing():
+    st = Still()
+    st.col.spider = st.s
+    for _ in range(90):
+        st.draw()
+    assert not st.draw()
+    st.col.spider = None
+    assert st.draw()          # one more frame to wipe it
+
+
+def test_drawn_spot_follows():
+    st = Still()
+    st.col.spider = st.s
+    st.draw()
+    x0 = st.pixels()[0].mean()
+    for _ in range(30):
+        st.s.fx += 1.0
+        st.draw()
+    for _ in range(30):
+        st.draw()
+    assert abs(st.r.gait.x - 2 * st.s.fx) < 1
+    assert 45 < st.pixels()[0].mean() - x0 < 75

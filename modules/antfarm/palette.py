@@ -155,4 +155,10 @@ CREATURE = {
                "a": _rgb("#2a2b30"), "l": _rgb("#26272c")},
 }
 
+# The hunting spider (phase 16 block 1), look A of docs/design/phase-16-spider-sheet.py: body
+# letters, then the near legs, their knees and the far legs.
+SPIDER = {"b": _rgb("#6b5138"), "t": _rgb("#3a2a1c"), "h": _rgb("#5a4330"), "s": _rgb("#a08660"),
+          "u": _rgb("#46331f"), "k": _rgb("#0c0a08"), "e": _rgb("#d8d2b8"), "p": _rgb("#7a5e40"),
+          "leg": _rgb("#6e5238"), "joint": _rgb("#3f2d1e"), "far": _rgb("#3b2c1f")}
+
 ACTIVE_SPECIES = "lasius_niger"

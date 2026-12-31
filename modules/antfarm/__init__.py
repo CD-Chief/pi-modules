@@ -14,6 +14,7 @@ from . import food as FD
 from . import palette
 from . import traits as TR
 from . import workers as WK
+from . import spider as SP
 from . import state
 from . import camera as camera_mod
 from .camera import Camera
@@ -111,6 +112,8 @@ class AntFarm(Module):
                 (self.world, self.colony, self.sim_time), (self.end_left, self.summary) = got
                 self.seed = self.world.seed
                 self.resumed = True
+                if self.settings.get("spider"):
+                    SP.demo(self.colony)
                 name = "save" if src == "save" else "save.prev"
                 print(f"resumed from {name}, sim time {self.sim_time:.0f} s")
                 self._realign_clock()
@@ -144,6 +147,8 @@ class AntFarm(Module):
         self.colony.traits_saved = None
         self.colony.number = number
         self.colony.start_t = self.sim_time
+        if self.settings.get("spider"):
+            SP.demo(self.colony)
         self.rng = self.colony.rng
         self.end_left = 0.0
         self.summary = None
