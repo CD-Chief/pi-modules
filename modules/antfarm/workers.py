@@ -8,6 +8,7 @@ from . import config as C
 from . import creatures as CR
 from . import food as FD
 from . import mouths as MO
+from . import queens as QN
 from . import seasons as SE
 from . import trails as TR
 from . import world as W
@@ -47,7 +48,9 @@ def pick_room(a, col):
         if b is not a and b.task in ("home", "settle", "rest") and b.room in there:
             there[b.room] += 1
     h = col.home()
-    weights = [len(rest_cells(col, i)) * (C.HOME_REST if i == h else 1.0) / (1 + there[i])
+    theirs = QN.piles(col)[1:]
+    weights = [len(rest_cells(col, i)) * (C.HOME_REST if i == h or i in theirs else 1.0)
+               / (1 + there[i])
                for i in rooms]
     if sum(weights) > 0:
         a.room = col.rng.choices(rooms, weights)[0]
@@ -621,14 +624,17 @@ def _beetle(col):
 
 
 def _take_pupa(a, col):
-    """After tending: carry the oldest pupa of the home pile to the nearest finished room with
-    room in its pile. False when there is none to move, or a beetle is about."""
+    """After tending: carry the oldest pupa of a queen's pile to the nearest finished room with
+    room in its pile (into a queen's room only from the home pile). False when there is none to move, or a beetle is about."""
     if _beetle(col):
         return False
     i = col.pupa_target()
     if i is None:
         return False
-    pupae = [b for b in col.brood if b["stage"] == "pupa" and B.pile_of(b, col.nest) == col.home()]
+    piles = QN.piles(col)
+    if i in piles:
+        piles = piles[:1]       # nothing goes back and forth between queens' rooms
+    pupae = [b for b in col.brood if b["stage"] == "pupa" and B.pile_of(b, col.nest) in piles]
     if not pupae:
         return False
     b = max(pupae, key=lambda b: b["age"])
@@ -643,8 +649,9 @@ def _take_pupa(a, col):
 
 def _take_brood(a, col):
     """After tending, carry one egg, larva or pupa (CARRY_MAX in flight at most):
-    (a) an egg off the home pile, or a larva off it that is not on the warm room while
-    warm, goes to the home pile (the queen moved, or the warmth ended);
+    (a) an egg off every queen's pile, or a larva off them that is not on the warm room
+    while warm, goes to the queen's pile with the fewest brood (a queen moved or died, or
+    the warmth ended);
     (b) while warm, with room on the warm room (WARM_CAP), the oldest pupa else larva
     goes up to it;
     (c) while not warm, pupae on the warm room go to a pupa room else home.
@@ -657,14 +664,18 @@ def _take_brood(a, col):
     up = col.warm and wr is not None
     dest = None
     pool = []
+    piles = QN.piles(col)
     for b in col.brood:
         st, p = b["stage"], B.pile_of(b, nest)
-        if st == "egg" and p != h:
+        if st == "egg" and p not in piles:
             pool.append(b)
-        elif st == "larva" and p != h and not (up and p == wr):
+        elif st == "larva" and p not in piles and not (up and p == wr):
             pool.append(b)
     if pool:
-        dest = h
+        n = [sum(1 for b in col.brood if B.pile_of(b, nest) == i)
+             + sum(1 for w in col.workers if w.held is not None and w.target
+                   and w.target[0] == i) for i in piles]
+        dest = piles[n.index(min(n))]
     elif up:
         n = sum(1 for b in col.brood if B.pile_of(b, nest) == wr)
         n += sum(1 for w in col.workers if w.held is not None and w.target and w.target[0] == wr)
@@ -699,12 +710,13 @@ def _take_brood(a, col):
 
 def feed_pile(a, col):
     """The pile a nurse walks to: with a crop and hungry larvae, the pile of the larva
-    first in feed_order; else the home pile."""
+    first in feed_order; else one of the queens' piles, by her liberty (fixed per ant)."""
     if a.crop >= C.SHARE_MIN:
         order = B.feed_order(col.brood)
         if order:
             return B.pile_of(order[0], col.nest)
-    return col.home()
+    piles = QN.piles(col)
+    return piles[min(len(piles) - 1, max(0, int(a.liberty / C.PHER_LIBERTY_MAX * len(piles))))]
 
 
 def _hold_feed(a, col, kind):

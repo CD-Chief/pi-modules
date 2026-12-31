@@ -22,6 +22,12 @@ def coming(col):
     return [f for f in col.flyers if f.state in LANDING and f.room]
 
 
+def piles(col):
+    """The piles of queens: the home pile, then the rooms of the extra queens in the nest."""
+    return [col.home()] + [q.room for q in getattr(col, "extra_queens", ())
+                           if q.phase == "colony"]
+
+
 def layers(col):
     """Queens who share the laying pace: the living ones in the nest, at least 1."""
     queens = [col.queen] + list(getattr(col, "extra_queens", ()))

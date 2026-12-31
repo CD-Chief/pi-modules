@@ -653,8 +653,9 @@ class Colony:
 
     def pupa_target(self):
         """The nearest finished room (by path) whose pile holds fewer than PILE_CAP
-        items, counting pupae on their way there, or None. Home is left out; the warm
-        room too while it is warm, and when another room has space."""
+        items, counting pupae on their way there, or None. Home is left out; a queen's
+        room is taken only when no other has space; the warm room not while it is warm,
+        and when another room has space."""
         n = self.nest
         if n is None:
             return None
@@ -667,6 +668,8 @@ class Colony:
         h = self.home()
         pan = self.pantry()
         ok = [i for i in self.finished() if i != h and i != pan and count.get(i, 0) < C.PILE_CAP]
+        theirs = QN.piles(self)[1:]
+        ok = [i for i in ok if i not in theirs] or ok
         wr = self.warm_room()
         if wr is not None:          # the warm room is warmth's, unless it is the only room
             rest = [i for i in ok if i != wr]
