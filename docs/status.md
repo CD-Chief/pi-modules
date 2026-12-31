@@ -12,7 +12,9 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Review phase 17 block 2 (controlled flooding), the last of the phase: `docs/plans/phase-17-block-2.md`. Review judges its lifecycle run.
+Review phase 17 block 2 (controlled flooding), the last of the phase: `docs/plans/phase-17-block-2.md`. Review judges lifecycle run 52956639304 (with floods).
+
+**Crash to fix:** nightly soak 52951889052 on `dev` before this block (4baa6d7): `KeyError` in `brood._mid_rest` (pile layout, from `rest_spot`). Not from block 2, not fixed; for the review.
 
 Phase 15 is done on `dev`, reviews clean (lifecycle run 52937119981 passes both season checks). The merge waits for the owner (run a soak on `dev` first).
 
