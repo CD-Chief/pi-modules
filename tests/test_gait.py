@@ -216,3 +216,71 @@ def test_drawn_spot_follows():
         st.draw()
     assert abs(st.r.gait.x - 2 * st.s.fx) < 1
     assert 45 < st.pixels()[0].mean() - x0 < 75
+
+
+def legs_ok(g):
+    k = C.SPIDER_LOOK
+    for i, f in enumerate(g.feet):
+        hip = g.x + g.dir * k["hips"][i % 4]
+        assert math.hypot(f[0] - hip, f[1] - (g.y - k["ride"])) <= 1.15 * (k["thigh"] + k["shin"])
+
+
+def hole24(x):
+    return None if 188 <= x < 212 else 100
+
+
+@pytest.mark.parametrize("ground", (flat, mound, hole24))
+@pytest.mark.parametrize("direction", (1, -1))
+@pytest.mark.parametrize("start", (170, 190, 200, 215))
+def test_leap_keeps_legs_and_lands(ground, direction, start):
+    x0, x1 = start - 8.0 * direction, start + 8.0 * direction
+    g = G.Gait(C.SPIDER_LOOK, ground, x0, direction)
+    for n in range(1, 6):
+        g.leap(x0 + (x1 - x0) * n / 5, direction, n / 5)
+        legs_ok(g)
+    assert all(ground(f[0]) is not None and f[1] == ground(f[0]) for f in g.feet)
+    assert not any(g.swing)
+
+
+@pytest.mark.parametrize("ground", (flat, mound, hole24))
+@pytest.mark.parametrize("direction", (1, -1))
+def test_turn_then_flight(ground, direction):
+    x = 200.0
+    g = G.Gait(C.SPIDER_LOOK, ground, x, direction)
+    for _ in range(int(C.SPIDER_TURN_S / DT)):
+        g.step(x, -direction, DT)
+        legs_ok(g)
+    for _ in range(40):
+        x -= direction * C.SPIDER_FLEE_SPEED * C.SCALE * DT
+        g.step(x, -direction, DT)
+        legs_ok(g)
+
+
+def test_leap_skipped_by_a_fast_clock_lands():
+    st = Still()
+    st.col.spider = st.s
+    st.draw()
+    st.s.state, st.s.frac = "leap", 0.5
+    st.draw()
+    st.s.state = "eat"
+    st.s.fx += 20
+    st.draw()
+    g = st.r.gait
+    assert abs(g.x - 2 * st.s.fx) < 1 and not any(g.swing)
+    ground = G.surface_ground(st.col.world)
+    assert all(f[1] == ground(f[0]) for f in g.feet)
+
+
+def test_meal_changes_the_picture():
+    st = Still()
+    st.col.spider = st.s
+    for _ in range(90):
+        st.draw()
+    import pygame
+    before = pygame.surfarray.array3d(st.screen)
+    calls = []
+    build = st.r._build_blits
+    st.r._build_blits = lambda: (calls.append(1), build())
+    st.s.meal = {"small": False}
+    assert st.draw() and not calls
+    assert (pygame.surfarray.array3d(st.screen) != before).any()

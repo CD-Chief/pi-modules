@@ -417,10 +417,11 @@ CAM_EVENTS = {
     "spider": (8.0, 90.0, 3),     # phase 16 block 1, provisional overnight
     "creature": (5.0, 90.0, 3),   # phase 11 block 3, provisional overnight
     "chase": (5.0, 60.0, 3),
+    "raid": (11.0, 60.0, 3),      # phase 16 block 2: the spider's first leap
 }
 CAM_EVENTS_MAX = 24
 CAM_MERGE_CELLS = 24     # same kind this close in cells, on both axes, is one event
-CAM_PREEMPT = ("end", "arrive", "drop", "storm", "hatch")   # cut in without waiting for the hold
+CAM_PREEMPT = ("end", "arrive", "drop", "storm", "hatch", "raid")   # cut in without waiting for the hold
 
 # The auto director (sim s unless noted)
 CAM_HOLD_S = 20.0        # a shot lasts at least this
@@ -592,6 +593,7 @@ GAIT_NEED = 0.45         # a group steps once a foot is this share of a step fro
 GAIT_EASE_S = 0.12       # body height and tilt follow the ground over this
 GAIT_TILT_MAX = 30.0     # degrees
 GAIT_TILT_STEP = 7.5
+GAIT_LEAP_PX = 7.0           # height of a leap
 
 # The hunting spider (phase 16 block 1: it only walks); every number provisional (overnight).
 SPIDER_ON = True

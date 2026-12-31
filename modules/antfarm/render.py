@@ -119,6 +119,7 @@ BADGE_IN = 12             # the manual badge's margin from the top right
 CAPTION_IN = 10           # the follow caption's margin from the bottom left
 OUTLINES_MAX = 64         # cached outlines of the followed ant
 SPIDER_MARGIN = 48        # px past the view at which the spider is still stepped and drawn
+MEAL_PX = 10              # frame px from its middle to the ant in its jaws
 SPIDER_FOLLOW_S = 0.08    # real s in which the drawn body catches up with the simulation
 SPIDER_JUMP = 40          # px behind at which the gait starts again (fast-forward)
 
@@ -155,6 +156,8 @@ def card_lines(summary, minutes):
             ("Died of old age", f"{s['deaths_age']:,}"),
             ("Died of hunger", f"{s['deaths_hunger']:,}"),
             ("Brood lost", f"{s.get('brood_lost', 0):,}")]
+    if s.get("deaths_spider", 0) > 0:
+        rows.insert(-1, ("Killed by a spider", f"{s['deaths_spider']:,}"))
     unit = "minute" if minutes == 1 else "minutes"
     return title, cause, rows, f"New world in {minutes} {unit}"
 
@@ -238,6 +241,7 @@ class Renderer:
         self.gait_of = None          # the spider they belong to
         self.gait_t = 0.0            # real time of its last step
         self.gait_key = None
+        self.gait_leap = False       # the spider was in the air at the last step
         self.aphid_key = None        # (light, wet) the aphid sprites were toned for
         self.aphid_spr = None        # (aphid 3 x 3, honeydew drop 2 x 2)
         self.cl_pos = None           # [(cluster, aphids, frame px x)]
@@ -1066,18 +1070,27 @@ class Renderer:
         if s is None:
             was = self.gait is not None
             self.gait = self.gait_of = self.gait_key = None
+            self.gait_leap = False
             return was
         now = self.mono()
         dt = max(0.0, min(0.2, now - self.gait_t))
         self.gait_t = now
         g = self.gait
-        if g is None or self.gait_of is not s or abs(x - g.x) > SPIDER_JUMP:
+        if g is None or self.gait_of is not s or (abs(x - g.x) > SPIDER_JUMP
+                                                   and not self.gait_leap):
             g = self.gait = G.Gait(C.SPIDER_LOOK, G.surface_ground(self.world), x, s.dir)
             self.gait_of = s
+            self.gait_leap = False
+        if s.state == "leap":
+            g.leap(x, s.dir, s.frac)
+            self.gait_leap = True
+        elif self.gait_leap:
+            g.leap(x, s.dir, 1.0)
+            self.gait_leap = False
         else:
             to = x if abs(x - g.x) < 0.5 else g.x + (x - g.x) * min(1.0, dt / SPIDER_FOLLOW_S)
             g.step(to, s.dir, dt)
-        key = g.key()
+        key = (g.key(), s.meal is not None)
         changed = key != self.gait_key
         self.gait_key = key
         return changed
@@ -1103,6 +1116,11 @@ class Renderer:
             leg(i, col["far"], col["far"])
         body, dx, dy = self.bank.spider_body(self.light, g.dir < 0, g.tilt_step())
         out.blit(body, (round(bx) + dx, round(by) + dy))
+        meal = self.gait_of.meal
+        if meal is not None:            # the ant in its jaws
+            ant = self.bank.body_fresh[(meal["small"], 0 if g.dir > 0 else 4)]
+            out.blit(ant, (round(bx) + g.dir * MEAL_PX - ant.get_width() // 2,
+                           round(by) - ant.get_height() // 2))
         for i in range(4):
             leg(i, col["leg"], col["joint"])
 

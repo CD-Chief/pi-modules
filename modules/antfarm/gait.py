@@ -7,6 +7,9 @@ import math
 from . import config as C
 
 
+MIRROR = (3, 2, 1, 0, 7, 6, 5, 4)      # the leg at the other end of the same side
+
+
 def knee(hx, hy, fx, fy, a, b):
     """The joint of a two-part leg (parts a, b long) from hip to foot, bent upwards."""
     dx, dy = fx - hx, fy - hy
@@ -95,9 +98,27 @@ class Gait:
                     return x, y
         return None
 
+    def leap(self, x, direction, frac):
+        """In the air, frac 0 to 1 of the leap: the feet go with the body in an arc, the
+        front ones a little higher. At 1 every foot stands on firm ground."""
+        self.x, self.dir = float(x), direction
+        up = C.GAIT_LEAP_PX * math.sin(math.pi * min(1.0, frac)) if frac < 1.0 else 0.0
+        got = footing(self.ground, self.x, 40)
+        base = got[1] if got else self.y
+        self.y = base - up
+        self.swing = [None] * 8
+        for i in range(8):
+            to = self.spot(i, 0.0) if frac >= 1.0 else None
+            fx = self.rest(i)
+            at = to or footing(self.ground, fx) or (fx, base)
+            self.feet[i] = (at[0], at[1] - up * (1.0 if i % 4 < 2 else 0.6))
+
     def step(self, x, direction, dt):
         """Move the body to x (frame px) in dt real seconds."""
         k = self.k
+        if direction != self.dir:       # a turn: front and rear legs exchange footholds
+            self.feet = [self.feet[i] for i in MIRROR]
+            self.swing = [self.swing[i] for i in MIRROR]
         moved, self.x, self.dir = abs(x - self.x), float(x), direction
         busy = False
         for i, s in enumerate(self.swing):
