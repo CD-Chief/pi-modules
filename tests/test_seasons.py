@@ -222,6 +222,7 @@ def test_a_hungry_worker_eats_in(monkeypatch):
     col.update(0.5)
     a = col.workers[0]
     a.role, a.task, a.role_t, a.hunger = "forage", "", 0.0, 0.9
+    a.carrying = None      # the shared colony may hold a load; a loaded ant keeps its role
     col.pick_role(a)
     assert a.role != "forage"
     seen = []
