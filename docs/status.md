@@ -2,7 +2,7 @@
 
 Read first (500 words at most). Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (phase 15 block 4 review 2).
+Updated 2026-12-31 (phase 17 block 1 planned).
 
 ## Where we are
 
@@ -12,9 +12,9 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 15 block 4 (the extra queens lay, one takes over): review round 2, no blocking findings; lifecycle run 52937119981 passes both season checks. Nothing left in the block; it was the last of phase 15. The merge waits for the owner (run a soak on `dev` first).
+Phase 17 block 1 (ants drink at dew and puddles): planned, `docs/plans/phase-17-block-1.md`. Build it next. Then block 2 (controlled flooding), the last of the phase.
 
-Phase 15 blocks 1 (the flight day), 2 (winged brood) and 3 (queens that come back) are done on `dev`, reviews clean (minor points in the review files).
+Phase 15 is done on `dev`, reviews clean (lifecycle run 52937119981 passes both season checks). The merge waits for the owner (run a soak on `dev` first).
 
 Phase 16 is done on `dev`, reviews clean. To judge (device check): big prey hunts, the faint caterpillar, the beetle's long packing, slow ticks and dark body.
 
@@ -26,6 +26,7 @@ Known CI fails, both owner decisions: lifecycle "levels off" (mean 32.4, run 528
 
 All provisional, in `docs/owner-review.md`:
 
+- Phase 17 block 1 plan (look A, ants wade, only passing foragers drink, dew by the real sun, puddles about 2 hours).
 - Phase 15 block 4 plan (one laying pace shared by all queens, brood in each queen's room, any number of takeovers, so a colony may never end).
 - Phase 15 block 3 build (no tenders for an extra queen below 12 workers) and plan (two queens back per flight, three at most, a room each, also after the founding queen's death, hungry on arrival; her life stays).
 - Phase 15 block 2 build (a pile may lie under the food store to fit a queen's cocoon) and plan (brood look A, one winged ant per five workers from 50, no flight without them, leftovers fly later or die in autumn, extra eggs).

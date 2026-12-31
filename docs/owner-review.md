@@ -1290,3 +1290,13 @@ Commits:
 - 5d9e541 Plan phase 15 block 1: the flight day
 
 Logs: `.run-block/logs/overnight-20261231-0601` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
+
+## Plan phase 17 block 1, docs/plans/phase-17-block-1.md, 2026-12-31
+
+Demo: `docs/design/phase-17-block-1.png` (three looks as rows; a full puddle, a drying one, dew at dawn), drawn by `docs/design/phase-17-block-1-sheet.py`.
+
+1. **Look of the water.** Options: A, clear blue water cut a little into the ground, small dew drops; B, the same but dark water; C, a thin clear film with bigger dew. Chose A: B looks like a hole in the soil, C hardly shows behind the ants. Depends: `palette.WATER`, `render.py`. Change later: small, colours and two numbers.
+2. **Ants and deep water.** Options: puddles one cell deep that ants wade through, or deeper ones they walk around. Chose wading: every world has about ten such dips, and walking needs no change. Depends: `water.pools`. Change later: deeper water is a block of its own.
+3. **Who drinks, and what thirst does.** Options: foragers that come past water; or ants that set out to look for it, or carry it home. Chose the first, with no effect of thirst at all. In a trial about 70 ants drank 160 to 180 times in 20 minutes, so there is enough to see. Depends: `WA.drink`, `THIRST_S`, `DRINK_AT`. Change later: small.
+4. **When there is dew.** Options: the real sunrise, or the colony's own day and season. Chose the real sun: calm, clear mornings, gone by about 07:30 in midsummer and noon in midwinter, none in the colony's winter. If you are never up that early in summer, a later end is one number. Depends: `DEW_DRY_ELEV`, `DEW_DRY_S`. Change later: constants.
+5. **How long puddles last.** Chose just under 2 hours after the rain, tied to the drying of the soil. Options: longer, with their own clock. Depends: `PUDDLE_FROM`, `PUDDLE_FULL`. Change later: constants.
