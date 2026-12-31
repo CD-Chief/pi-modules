@@ -522,11 +522,35 @@ def _climb_room(world, ground, x, y, own, parent):
     return False
 
 
-def _climb(col, tx, ty, room, rng):
-    """(cells bottom row first, why) of one climb from the room top (tx, ty), uncut."""
+def room_own(world, nest, i):
+    """The cells of room i (1 based, as in exit_tops) plus the open cells joined to them
+    through at most ROOM_FRINGE steps that are not in the founding chamber or shaft,
+    another room, a spur or an exit: loose edge cells left by growing."""
+    own = set(tuple(c) for c in nest.rooms[i - 1]["cells"])
+    other = set(nest.chamber) | set(nest.shaft)
+    for k, r in enumerate(nest.rooms):
+        if k != i - 1:
+            other.update(tuple(c) for c in r["cells"])
+    for s in nest.spurs + nest.exits:
+        other.update(tuple(c) for c in s["cells"])
+    front = list(own)
+    for _ in range(C.ROOM_FRINGE):
+        nxt = []
+        for x, y in front:
+            for dx, dy in N4:
+                c = (x + dx, y + dy)
+                if c not in own and c not in other and world.is_open(*c):
+                    own.add(c)
+                    nxt.append(c)
+        front = nxt
+    return own
+
+
+def _climb(col, tx, ty, parent, rng):
+    """(cells bottom row first, why) of one climb from the room top (tx, ty); parent is
+    the room's own cells (room_own)."""
     world, nest = col.world, col.nest
     tw, ground = C.TUNNEL_W, nest.ground
-    parent = set(room["cells"])
     keeps = [nest.keep] + [e["keep"] for e in nest.exits]
     cx = tx - rng.randrange(tw)
     lean = rng.choice((1, -1))
@@ -580,22 +604,17 @@ def _climb(col, tx, ty, room, rng):
         y -= 1
 
 
-def climb(col, tx, ty, room, rng):
+def climb(col, tx, ty, parent, rng):
     """One climb by the tunnel rules, upward from the room top (tx, ty): (cells bottom row
-    first, why). why is "open" when it broke the surface; a dead end ("stone", "clay",
-    "edge", "room", "long", "entrance", "heap") keeps CLIMB_ROOF rows under the old ground."""
-    cells, why = _climb(col, tx, ty, room, rng)
+    first, why). why is "open" when it broke the surface, else the dead end ("stone",
+    "clay", "edge", "room", "long", "entrance", "heap")."""
+    cells, why = _climb(col, tx, ty, parent, rng)
     nest = col.nest
     if why == "open":
         rec = MO.record(nest, cells)
         keeps = [nest.keep] + [e["keep"] for e in nest.exits]
         if rec is not None and _near_keep(keeps, *rec["keep"]):
             why = "entrance"            # it drifted toward another one near the top
-    if why != "open":
-        height = {}
-        for x, y in cells:
-            height[y] = min(height.get(y, C.GRID_H), y - nest.ground[x])
-        cells = [c for c in cells if height[c[1]] >= C.CLIMB_ROOF]
     return cells, why
 
 
@@ -623,8 +642,8 @@ def _clear_of_things(col, keep):
 
 
 def plan_climb(col):
-    """An extra entrance attempt from the top of a finished room: {"cells", "room", "why"},
-    cells bottom row first, or None."""
+    """An extra entrance from the top of a finished room: {"cells", "room"}, cells bottom
+    row first. Only climbs that reach the surface; None when EXIT_TRIES draws give none."""
     nest, rng = col.nest, col.rng
     keeps = [nest.keep] + [e["keep"] for e in nest.exits]
     tops = [t for t in exit_tops(col.world, nest) if t[0] <= C.EXIT_DEPTH]
@@ -635,19 +654,19 @@ def plan_climb(col):
         by_room.setdefault(ri, []).append((x, y))
     if not by_room:
         return None
+    own = {}
     for _ in range(C.EXIT_TRIES):
         ri = rng.choice(sorted(by_room))
         x, y = rng.choice(by_room[ri])
-        cells, why = climb(col, x, y, nest.rooms[ri - 1], rng)
-        if straight(cells):
+        if ri not in own:
+            own[ri] = room_own(col.world, nest, ri)
+        cells, why = climb(col, x, y, own[ri], rng)
+        if why != "open" or straight(cells):
             continue
-        if why == "open":
-            rec = MO.record(nest, cells)
-            if rec is None or not _clear_of_things(col, rec["keep"]):
-                continue
-        elif len({c[1] for c in cells}) < C.CLIMB_ROWS_MIN:
+        rec = MO.record(nest, cells)
+        if rec is None or not _clear_of_things(col, rec["keep"]):
             continue
-        return {"cells": cells, "room": ri, "why": why}
+        return {"cells": cells, "room": ri}
     return None
 
 

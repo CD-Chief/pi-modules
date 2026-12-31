@@ -473,6 +473,7 @@ class Colony:
         self.refuse_acc = 0.0
         self.room_fails = 0
         self.exit_fails = 0       # exit plans that found no shaft
+        self.exit_wait = 0.0      # sim s before the next exit plan after a failed one
         self.backfills = 0        # spurs packed solid
         self.fill_wait = 0.0      # sim s until the next spur cell is offered
         self.pupae_moved = 0
@@ -825,6 +826,7 @@ class Colony:
         if self.room_acc < C.ROOM_CHECK_S:
             return False
         self.room_acc = 0.0
+        self.exit_wait = max(0.0, self.exit_wait - C.ROOM_CHECK_S)
         n, w = self.nest, self.world
         if n is None or not n.opened:
             return False
@@ -861,6 +863,7 @@ class Colony:
             if self.climb_start():
                 return True
             self.exit_fails += 1
+            self.exit_wait = C.EXIT_RETRY_S
         if len(n.rooms) >= C.ROOM_MAX and not pantry:
             return self.spur_check() or changed
         small = False
@@ -883,19 +886,13 @@ class Colony:
         return True
 
     def climb_start(self):
-        """One extra entrance attempt: a climb that breaks the surface is planned as an
-        exit, any other as a dead-end side tunnel. False when no climb was found."""
+        """Plan an extra entrance: a climb that reaches the surface. False when none."""
         n = self.nest
         a = RM.plan_climb(self)
         if a is None:
             return False
-        if a["why"] == "open":
-            site = dict(MO.record(n, a["cells"]), room=a["room"], done=False)
-            n.exits.append(site)
-        else:
-            site = {"cells": a["cells"], "room": a["room"], "done": False, "climb": True,
-                    "why": a["why"]}
-            n.spurs.append(site)
+        site = dict(MO.record(n, a["cells"]), room=a["room"], done=False)
+        n.exits.append(site)
         n.work = [c for c in site["cells"] if diggable(self.world, *c)]
         if not n.work:
             site["done"] = True
@@ -903,9 +900,8 @@ class Colony:
         return True
 
     def climbs_tried(self):
-        """Extra entrance attempts so far: the exits and the dead-end climbs."""
-        n = self.nest
-        return len(n.exits) + sum(1 for sp in n.spurs if sp.get("climb"))
+        """Extra entrances started so far."""
+        return len(self.nest.exits)
 
     def fill_check(self):
         """Note when each done spur was last used; now and then start packing the oldest
@@ -1020,11 +1016,11 @@ class Colony:
         return None
 
     def exit_due(self):
-        """Open nest, room for another attempt, no exit or spur being dug, enough born
-        workers."""
+        """Open nest, room for another entrance, no exit or spur being dug, enough born
+        workers, and no wait left after a failed plan."""
         n = self.nest
         at = self.traits["exit_at"]
-        if n is None or not n.opened or self.exit_digging() is not None \
+        if n is None or not n.opened or self.exit_wait > 0.0 or self.exit_digging() is not None \
                 or self.spur_digging() is not None:
             return False
         tried = self.climbs_tried()

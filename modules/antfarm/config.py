@@ -325,15 +325,16 @@ EXIT_DEPTH = 46             # rows from the surface to the room top, at most
 EXIT_GAP = 22               # columns between an exit's keep and any other entrance's keep
 EXIT_KEEP = 1               # keep columns each side of an exit
 EXIT_TRIES = 40             # room tops tried per plan
+EXIT_RETRY_S = 600.0        # sim s before the next plan after a failed one
+ROOM_FRINGE = 3             # steps of loose open cells counted as part of a room
 EXIT_MOUND_DIST = (1, 2)    # spoil columns beyond the keep
 EXIT_MOUND_H = 3            # cone height above the old ground, rows
-# Climbs (phase 11 block 9, provisional): extra entrances and dead ends.
+# Climbs (phase 11 block 9, provisional): extra entrances.
 CLIMB_SEG = (3, 6)          # rows between two lean draws
 CLIMB_LEAN = (0.6, 0.2, 0.2)  # weights: the main way, straight up, the other way
 CLIMB_EVERY = (1, 4)        # rows per sideways step
 CLIMB_LEN = 48              # rows plus sideways columns, at most
-CLIMB_ROOF = 4              # rows of soil left above a dead end
-CLIMB_ROWS_MIN = 6          # a shorter dead end is drawn again
+CLIMB_ROOF = 4              # rows under the ground where the entrance and heap checks happen
 ROOM_PATH_MAX = 220         # estimated walk from the entrance to a far end (140 until 2026-12-23: wider chambers)
 DIG_ROOM_STIM = 0.6
 ROOM_STOP = 0.6             # a growing room is finished once crowding falls under this

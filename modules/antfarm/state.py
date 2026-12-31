@@ -188,7 +188,7 @@ def colony_to_dict(c):
             "shelter": c.shelter, "shelter_t": c.shelter_t, "brave": c.brave,
             "rain_plug": c.rain_plug, "plug_hold": c.plug_hold, "plugs": c.plugs,
             "shelters": c.shelters,
-            "room_fails": c.room_fails, "exit_fails": c.exit_fails, "backfills": c.backfills, "fill_wait": c.fill_wait, "pupae_moved": c.pupae_moved, "room_acc": c.room_acc,
+            "room_fails": c.room_fails, "exit_fails": c.exit_fails, "exit_wait": c.exit_wait, "backfills": c.backfills, "fill_wait": c.fill_wait, "pupae_moved": c.pupae_moved, "room_acc": c.room_acc,
             "warm": c.warm, "home_moves": c.home_moves, "brood_carried": c.brood_carried,
             "number": c.number, "peak": c.peak, "start_t": c.start_t, "t": c.t,
             "traits": dict(c.traits),
@@ -294,6 +294,7 @@ def colony_from_dict(d, world):
     c.refuse_rev = 0
     c.room_fails = d.get("room_fails", 0)
     c.exit_fails = d.get("exit_fails", 0)
+    c.exit_wait = d.get("exit_wait", 0.0)
     c.backfills = d.get("backfills", 0)
     c.fill_wait = d.get("fill_wait", 0.0)
     c.pupae_moved = d.get("pupae_moved", 0)
