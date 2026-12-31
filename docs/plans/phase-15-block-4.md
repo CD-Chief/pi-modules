@@ -134,24 +134,46 @@ None in phase 15. After the review: the merge waits for the owner.
 
 ## Next steps
 
+Review round 2: no blocking findings. Phase 15 is done. The merge into `main` is the owner's step; it also brings phases 10, 11 and 13, whose device checks are in `docs/owner-todo.md`.
+
+First a soak of `dev` with this block in it, then wait for it to pass:
+
+```
+gh workflow run checks.yml --ref dev -f ref=dev -f job=soak
+```
+```
+gh run list --workflow checks.yml --limit 3
+```
+
+Then merge:
+
+```
+git checkout main && git merge --no-ff dev -m "Merge dev into main"
+```
+```
+git push origin main && git checkout dev
+```
+
+After the merge, to plan the next phase:
+
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/review-block docs/plans/phase-15-block-4.md
+/plan-next phase 17
 ```
 
-Or in the terminal (review, and fix if needed):
+Or in the terminal (plan, build, review and fixes):
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-15-block-4.md -From review -OpusEffort medium
+pwsh scripts/run-block.ps1 -Phase "phase 17" -MaxBlocks 1 -OpusEffort medium
 ```
 
 Detached (no questions):
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-15-block-4.md -From review -OpusEffort medium -NoQuestions > .run-block/phase-15-block-4.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 17" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-17.log 2>&1 &
 ```

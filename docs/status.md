@@ -2,7 +2,7 @@
 
 Read first (500 words at most). Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2026-12-31 (phase 15 block 4 fix 1).
+Updated 2026-12-31 (phase 15 block 4 review 2).
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 15 block 4 (the extra queens lay, one takes over): round 1 findings fixed (a `--ticks` run keeps every stats row). CI push run green; next is review round 2, which reads lifecycle run 52937119981 (both season checks should pass). Last block of the phase.
+Phase 15 block 4 (the extra queens lay, one takes over): review round 2, no blocking findings; lifecycle run 52937119981 passes both season checks. Nothing left in the block; it was the last of phase 15. The merge waits for the owner (run a soak on `dev` first).
 
 Phase 15 blocks 1 (the flight day), 2 (winged brood) and 3 (queens that come back) are done on `dev`, reviews clean (minor points in the review files).
 

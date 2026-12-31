@@ -12,3 +12,11 @@ Verdict: fix the findings above
 
 1. Fixed, f245bbc: a `--ticks` run never rotates its stats (the running display keeps 3 older files), with a test. CI push run 52936298154 (11e00a3) passed. Lifecycle run 52937119981 is started, not waited on: the next review checks that "survives winter" and "yearly waves" pass.
 2. Fixed, 11e00a3: new test calls `QN.join` directly and checks `QN.coming` while the flyer is still in the list.
+
+## Round 2, 2026-12-31, against main...HEAD (0e95e43)
+
+No findings.
+
+Checked and fine: round 1 finding 1 is fixed (f245bbc): only a `--ticks` run keeps all stats rows, the running display still rotates, and `tests/test_recorder.py` covers both. Lifecycle run 52937119981 (11e00a3, the last code commit) judged the whole run: "survives winter" (28 of 28, 0 starved) and "yearly waves" (28 then 38) pass, as do the other checks but "levels off" (mean 32.1), the known owner decision, so the run itself is marked failed. Finding 2 is fixed (11e00a3): the new test calls `QN.join` while the flyer is still in the list. CI push runs 52936298154 (11e00a3) and 52937227308 (0e95e43) passed. No AI mention in the block's commits.
+
+Verdict: No blocking findings
