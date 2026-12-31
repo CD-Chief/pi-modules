@@ -1070,3 +1070,11 @@ Commits:
 - 695ad63 Plan phase 14 fix 2: entrances that open, packed dead ends, crumbled mouths
 
 Logs: `.run-block/logs/overnight-20261231-0035` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
+
+## Plan phase 16 block 1, docs/plans/phase-16-block-1.md, 2026-12-31
+
+Demo: `docs/design/phase-16-spider.gif` (three looks on one gait, with a worker for scale; still `phase-16-spider-still.png`).
+
+1. **Which spider.** Options: A, a wolf spider, brown and banded with long strong legs, about three ants wide with its legs; B, a jumping spider, stout, short legs, pale marks; C, an ant hunter (*Zodarion*), small, dark, thin legs. Chose A: its jointed legs show best at zoom 1 to 3, and a wolf spider hunts on the ground by running, which suits block 2. Depends: `SPIDER_LOOK` in `config.py`, `SPIDER_TEXT` in `sprites.py`, `SPIDER` in `palette.py`. Change later: small, B and C are ready in the demo script with their numbers.
+2. **What it does before hunting is built.** Options: only a demo, not in the farm; or a harmless visitor that crosses the surface while ants turn away. Chose the visitor: you can judge the walk on the real screen before it starts to kill. Depends: `modules/antfarm/spider.py`. Change later: `SPIDER_ON = False` turns it off.
+3. **When it comes.** Options: from 40 workers (proposed in the roadmap) or later; more or less often. Chose 40 workers and 1 to 2.5 hours between visits, none in winter or heavy rain. Depends: `SPIDER_MIN_WORKERS`, `SPIDER_GAP_S`. Change later: constants; block 2 looks at the gap again once visits cost ants.

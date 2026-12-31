@@ -2,7 +2,7 @@
 
 Read first; rewritten after every build or fix (500 words at most). Detail: decisions.md; review files in docs/plans/ win.
 
-Updated 2026-12-31 (phase 14 fix 2 reviewed).
+Updated 2026-12-31 (phase 16 block 1 planned).
 
 ## Where we are
 
@@ -12,11 +12,11 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 14 fix 1 is reviewed, no blocking findings (`docs/plans/phase-14-fix-1-review.md`). Its lifecycle run 52868103477 fails only "levels off" (mean 32.4), the open decision below.
+Phase 16 block 1 (the spider's body and gait, harmless for now) is planned: `docs/plans/phase-16-block-1.md`. Then blocks 2 (hunting, alarm, defence), 3 (big prey), 4 (digging beetle), then winged ants (15).
 
-Phase 14 fix 2 (entrances that open, old dead-end climbs packed, crumbled mouths) is reviewed, round 1, no blocking findings (`docs/plans/phase-14-fix-2-review.md`). Next: threats (16), then winged ants (15). Minors: the old climbs may stay open for long (ant visits, winter), a climb sharing room cells never counts as idle, the mouth tests clear all stone. Nests run 52875746210 fails on world 2 (under 60 workers), and so does the commit before the block (52879322907): an owner decision.
+Phase 14 fix 1 is reviewed (`docs/plans/phase-14-fix-1-review.md`). Its lifecycle run 52868103477 fails only "levels off" (mean 32.4), the open decision below.
 
-Fix 1 numbers: `docs/decisions.md`.
+Phase 14 fix 2 (entrances that open, old dead-end climbs packed, crumbled mouths) is reviewed (`docs/plans/phase-14-fix-2-review.md`). Minors: the old climbs may stay open for long (ant visits, winter), a climb sharing room cells never counts as idle, the mouth tests clear all stone. Nests run 52875746210 fails on world 2 (under 60 workers), and so does the commit before the block (52879322907): an owner decision.
 
 Phase 14 blocks 1 to 3 are reviewed (block 1: one minor, a digger may carry one load out as winter starts; its lifecycle run 52005365424 fails only "levels off", mean 27.6 workers, an owner decision). Merge waits for the owner.
 
@@ -27,6 +27,7 @@ Phase 14 blocks 1 to 3 are reviewed (block 1: one minor, a digger may carry one 
 
 All provisional (overnight or owner away), each in `docs/owner-review.md`:
 
+- Phase 16 block 1 plan (which spider, harmless visitor first, from 40 workers).
 - Phase 14 fix 2 plan (mouth look B, loose edge cells, retry time, where early soil goes) and review (pack old climbs without the idle wait? the nests job's 60 workers with seasons).
 - Phase 14 blocks 1 to 3 plans (seasons, season look, snow and leaves) and the block 1 review ("levels off" fails with seasons; constants unchanged).
 - Phase 13 block 1 (follow camera), phase 12 blocks 1 to 3 (poses, creature moves).
