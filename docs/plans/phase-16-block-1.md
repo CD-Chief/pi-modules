@@ -105,24 +105,26 @@ Built as planned, 2026-12-31. CI run 52885756481 on 3fd75f4 passes (the first pu
 
 ## Next steps
 
+Block 1 is done. Next: plan phase 16 block 2.
+
 ```
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/review-block docs/plans/phase-16-block-1.md
+/plan-next phase 16
 ```
 
-Or review (and fix) in one run, in the terminal:
+Or plan, build, review and fix in one run, in the terminal:
 
 ```
-pwsh scripts/run-block.ps1 docs/plans/phase-16-block-1.md -From review -OpusEffort medium
+pwsh scripts/run-block.ps1 -Phase "phase 16" -MaxBlocks 1 -OpusEffort medium
 ```
 
 Detached (no questions):
 
 ```
-mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 docs/plans/phase-16-block-1.md -From review -OpusEffort medium -NoQuestions > .run-block/phase-16-block-1.log 2>&1 &
+mkdir -p .run-block; setsid nohup pwsh scripts/run-block.ps1 -Phase "phase 16" -MaxBlocks 1 -OpusEffort medium -NoQuestions > .run-block/phase-16.log 2>&1 &
 ```

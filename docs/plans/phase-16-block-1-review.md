@@ -17,3 +17,11 @@ Verdict: fix the findings above
 2. Fixed, this docs commit. Roadmap phase 16 says block 1 is built and the demo note is updated.
 
 CI push run 52887683346 (code and docs of the fix) passed.
+
+## Round 2, 2026-12-31, against main...HEAD (7ffd419)
+
+No findings.
+
+Checked and fine: both round 1 findings are fixed. Finding 1: in a script comparing the old and new gait over mouths of 8 to 24 px with raised lips, and over two mouths close together, at 20 to 32 px/s, the new gait's longest leg is 1.11 times thigh plus shin (old 2.52), with at least 4 feet planted; across the saved world both ways it is 1.16, as before. A standing spider comes to rest at every stop tried (1602 on the saved world, 2050 at mouths with lips). `spot` now skips a step when no firm ground is in reach; that took a cliff of 20 px or a long 45 degree ramp in synthetic ground, steeper than new worlds (at most 10 rows over 20 columns, 60 seeds) and the saved world give. Finding 2: roadmap phase 16 says block 1 is built. The new constants are recorded in `docs/decisions.md`, the new tests cover the 24 px hole both ways, and the fix commits carry no attribution. CI push runs 52887683346 (75d7177, with the fix code) and 52888303516 (7ffd419, HEAD) passed.
+
+Verdict: No blocking findings
