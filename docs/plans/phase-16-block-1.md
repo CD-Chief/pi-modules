@@ -97,7 +97,7 @@ Provisional (overnight), in `docs/owner-review.md`:
 
 ## Build notes
 
-Built as planned, 2026-12-31. Perf: ticks 1.2, draw1 5.092, draw2 5.274, CPU 14.95, RSS 159.7 (draw up 0.6 to 0.9 ms, allowed 1). Screenshots match the demo's look; no unresolved difference. The `--spider` demo skips weather and season too (`docs/owner-review.md`).
+Built as planned, 2026-12-31. CI run 52885756481 on 3fd75f4 passes (the first push failed in an old test that depended on test order; fixed in the test). Perf: ticks 1.2, draw1 5.092, draw2 5.274, CPU 14.95, RSS 159.7 (draw up 0.6 to 0.9 ms, allowed 1). Screenshots match the demo's look; no unresolved difference. The `--spider` demo skips weather and season too (`docs/owner-review.md`).
 
 ## Next blocks
 
