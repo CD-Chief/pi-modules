@@ -49,7 +49,8 @@ def soak(col, dt):
 def allowed(col):
     """Whether a flood may start now."""
     n = col.nest
-    if n is None or not n.opened or col.ended() or getattr(col, "winter", False) \
+    if n is None or not n.opened or col.ended() \
+            or (getattr(col, "winter", False) and not col.flood_demo) \
             or col.flood is not None or col.intruder is not None or n.burrow() is not None \
             or n.home_to is not None or QN.coming(col) \
             or any(q.phase == "enter" for q in col.extra_queens):

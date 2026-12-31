@@ -417,6 +417,7 @@ def test_captions():
 def test_the_demo_needs_no_rain():
     col = scene(workers=C.FLOOD_DEMO_WORKERS)
     col.wx["rain"], col.flood_soak, col.flood_year = 0.0, 0.0, 1
+    col.winter = True                           # nor the season
     FO.demo(col)
     FO.step(col, 0.1)
     assert col.flood is not None
