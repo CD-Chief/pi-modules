@@ -423,6 +423,8 @@ CAM_EVENTS = {
     "creature": (5.0, 90.0, 3),   # phase 11 block 3, provisional overnight
     "chase": (5.0, 60.0, 3),
     "raid": (11.0, 60.0, 3),      # phase 16 block 2: the spider's first leap
+    "hunt": (9.0, 90.0, 3),       # phase 16 block 3: the third ant on a big prey
+    "felled": (7.0, 60.0, 3),     # it is dead
 }
 CAM_EVENTS_MAX = 24
 CAM_MERGE_CELLS = 24     # same kind this close in cells, on both axes, is one event
@@ -654,7 +656,19 @@ BIG_STAY_S = 1200.0                 # sim s after which it digs in, unless bitte
 BIG_DIG_S = 6.0                     # sim s to come up and to dig in
 BIG_WET_S = 3600.0                  # sim s after rain in which a worm may come
 BIG_MIX = 0xB169
+BIG_FOES = 10                       # ants biting at once
+BIG_GRIP_P = 0.7                    # an ant passing by grabs on, one roll per ant and prey
+BIG_GRIP_S = 180.0
+BIG_BITE = 0.006                    # life per biting ant and sim s
+BIG_HEAL = 0.012                    # life back per sim s
+BIG_HOLD_S = 45.0                   # sim s after the last bite before it crawls on
 BIG_THRASH_S = 4.0
+BIG_THRASH_P = 0.5                  # chance it throws one biter off
+BIG_SLOTS = (1.0, -1.0, 0.6, -0.6, 0.2, -0.2, 0.8, -0.8, 0.4, -0.4)    # shares of half
+BIG_THROW = (4, 9)                  # cells outside the body where a thrown ant lands
+BIG_ALONE_S = 3.0                   # biting this long with too few, an ant fetches help
+BIG_ENOUGH = 6
+BIG_REPORT_S = 6.0                  # sim s between two ants leaving for help
 
 # Defence against the spider (phase 16 block 2); every number provisional (overnight).
 ATTACK_P_OLD = 0.6                  # an ant of DIG_AGE_D or more attacks with this chance

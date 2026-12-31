@@ -6,8 +6,9 @@ import math
 import random
 
 from . import config as C
+from . import food as FD
 from . import workers as WK
-from .ants import walkable
+from .ants import Ant, walkable
 from .seasons import indoors
 
 PLACE_TRIES = 12
@@ -51,6 +52,7 @@ def init(col):
     col.big_wet = 0.0               # sim s the ground stays wet enough for a worm
     col.big_demo = None             # --hunt: the kind that comes again and again
     col.big_n = col.big_kills = col.big_away = 0
+    col.big_thrown = col.big_reports = 0
 
 
 def demo(col, kind):
@@ -139,13 +141,25 @@ def step(col, dt):
         if col.big_wait <= 0:
             spawn(col)
         return
+    q.foes = [a for a in q.foes if a.task == "grip" and a in col.workers]
+    if q.life <= 0:
+        _die(col, q)
+        return
     q.timer += dt
+    q.still += dt
+    q.pace = max(0.0, q.pace - dt)
+    q.life = min(1.0, q.life + C.BIG_HEAL * dt)
     if q.state != "leave" and not col.big_demo and (indoors(col) or col.rain_plug):
         q.state = "leave"
     if q.state == "rise":
         q.out = min(1.0, q.out + dt / C.BIG_DIG_S)
         if q.out >= 1.0:
             q.state = "crawl"
+    elif q.state == "fight":
+        if q.still >= C.BIG_HOLD_S:
+            q.state = "crawl"
+        else:
+            _thrash(col, q, dt)
     elif q.state == "crawl":
         if q.timer >= C.BIG_STAY_S:
             q.state = "leave"
@@ -158,3 +172,132 @@ def step(col, dt):
             _wait(col)
             return
     q.y = _ground(col, q.x)
+
+
+def _die(col, q):
+    """It is dead: a food item of its kind; its biters stay and take a load."""
+    FD.lay_prey(col, q.kind, q.x, q.dir)
+    col.big_kills += 1
+    for a in q.foes:
+        a.task = "search"
+        a.timer = max(a.timer, 60.0)
+        a.far = 0.0
+    col.events.emit("felled", q.x, q.y)
+    col.version += 1
+    _wait(col)
+
+
+def _at_body(col, q, a):
+    return abs(a.x - q.x) <= q.half + 1 and WK.above_ground(col.world, a)
+
+
+def _thrash(col, q, dt):
+    """Now and then it throws one biter off, to land beside the body."""
+    q.thrash -= dt
+    rng = col.big_rng
+    while q.thrash <= 0:
+        q.thrash += C.BIG_THRASH_S
+        near = [a for a in q.foes if _at_body(col, q, a)]
+        if not near or rng.random() >= C.BIG_THRASH_P:
+            continue
+        a = rng.choice(near)
+        side = 1 if a.x > q.x else -1 if a.x < q.x else rng.choice((1, -1))
+        x = q.x + side * (q.half + rng.randint(*C.BIG_THROW))
+        if _free(col, x):
+            a.x, a.y = x, _ground(col, x)
+            col.version += 1
+        a.pause = 1.0
+        col.big_thrown += 1
+        _fetch(col, q, a)
+
+
+def _fetch(col, q, a):
+    """Ant a leaves to fetch help, once a prey and not right after another."""
+    if a in q.sent or q.pace > 0:
+        return False
+    q.sent.add(a)
+    q.pace = C.BIG_REPORT_S
+    q.foes.remove(a)
+    a.task = "report"
+    a.trail_t = 0.0
+    col.big_reports += 1
+    return True
+
+
+def touch(a, col):
+    """A searching or following ant at a living prey grabs on. True when it did."""
+    q = col.quarry
+    if (q is None or q.state not in ("crawl", "fight") or a.carrying is not None
+            or len(q.foes) >= C.BIG_FOES or abs(a.x - q.x) > q.half + 1
+            or not WK.above_ground(col.world, a)
+            or abs(_ground(col, a.x) - a.y) > C.FOOD_TOUCH):
+        return False
+    if a.task != "trail" and a not in q.sent:
+        if a in q.tried:
+            return False
+        q.tried.add(a)
+        if col.big_rng.random() >= C.BIG_GRIP_P:
+            return False
+    a.task = "grip"
+    a.timer = C.BIG_GRIP_S
+    a.target = None
+    a.climb = 0.0
+    a.pause = 0
+    q.foes.append(a)
+    q.bitten[a] = 0.0
+    q.state = "fight"
+    q.still = 0.0
+    if len(q.foes) >= 3 and not q.told:
+        q.told = True
+        col.events.emit("hunt", q.x, q.y, q)
+    return True
+
+
+def run_grip(a, dt, col):
+    """Task grip: to its place on the body, then face the middle and bite."""
+    q, world = col.quarry, col.world
+    a.timer -= dt
+    if (q is None or q.state == "leave" or a.timer <= 0 or a not in q.foes
+            or WK._hungry_out(a, col)):
+        if q is not None and a in q.foes:
+            q.foes.remove(a)
+        WK.go_home(a, col)
+        return
+    share = C.BIG_SLOTS[q.foes.index(a) % len(C.BIG_SLOTS)]
+    tx = max(0, min(C.GRID_W - 1, round(q.x + share * q.half)))
+    ty = _ground(col, tx)
+    if (a.x, a.y) != (tx, ty):
+        if a.walk_to(dt, world, col.rng, tx, ty, a.speed) is None and (a.x, a.y) != (tx, ty):
+            Ant.update(a, dt, world, col.rng)
+        return
+    if a.pause > 0:
+        a.pause = max(0, a.pause - dt)
+        return
+    a.dir = a.heading = 0 if q.x >= a.x else 4
+    a.hface = 1 if a.dir == 0 else -1
+    q.life -= C.BIG_BITE * dt
+    q.still = 0.0
+    a.frame = int(col.t / C.BITE_FRAME_S) % 2
+    q.bitten[a] = q.bitten.get(a, 0.0) + dt
+    if q.bitten[a] >= C.BIG_ALONE_S and len(q.foes) < C.BIG_ENOUGH:
+        _fetch(col, q, a)
+
+
+def run_report(a, dt, col):
+    """Task report: home laying trail, then out again towards the prey."""
+    world = col.world
+    if not WK.above_ground(world, a):
+        if indoors(col) or col.rain_plug:
+            WK.go_home(a, col)
+            return
+        if col.quarry is not None:
+            a.side = 1 if col.quarry.x >= WK.entrance_x(col.nest) else -1
+        a.far = 0.0
+        a.timer = C.SEARCH_S[1]
+        a.task = "out"
+        return
+    a.trail_t += dt
+    x0, y0 = a.x, a.y
+    a.seek(dt, world, col.rng, WK.chamber_field(col).dist, a.speed)
+    if (a.x, a.y) != (x0, y0):
+        WK._lay_trail(col, a, x0, y0)

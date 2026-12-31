@@ -19,7 +19,11 @@ PLAIN = {"eat": "going for a meal", "plug": "closing the entrance",
          "queen": "taking food to the queen", "court": "grooming the queen",
          "tend": "tending the brood", "trail": "following a trail", "milk": "milking aphids",
          "alarm": "running in alarm", "attack": "attacking the spider",
-         "fetch": "fetching waste", "corner": "putting waste in a corner"}
+         "report": "fetching help", "fetch": "fetching waste", "corner": "putting waste in a corner"}
+
+
+BITING = {"caterpillar": "biting a caterpillar", "grub": "biting a beetle grub",
+          "worm": "biting an earthworm"}
 
 
 def trip(a):
@@ -35,6 +39,8 @@ def trip(a):
 
 def _step(a, col):
     task = a.task
+    if task == "grip":
+        return BITING[col.quarry.kind] if col.quarry is not None else None
     if a.share_t > 0:
         if task == "feed":
             return "feeding the larvae"

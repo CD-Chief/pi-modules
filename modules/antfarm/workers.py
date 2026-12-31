@@ -124,6 +124,9 @@ def update(a, dt, col):
     elif a.task == "attack":
         from . import alarm as AL
         AL.attack(a, dt, col)
+    elif a.task in ("grip", "report"):
+        from . import bigprey as BP
+        (BP.run_grip if a.task == "grip" else BP.run_report)(a, dt, col)
     else:
         if a.task == "":
             START[a.role](a, col)
@@ -1067,6 +1070,11 @@ def _run_climb(a, dt, col):
             a.perch = a.x               # still this visit: no second roll
 
 
+def _grab(a, col):
+    from . import bigprey as BP
+    return BP.touch(a, col)
+
+
 def _run_trail(a, dt, col):
     """Follow a trail up its strength, at the usual stop-start pace, until food is touched,
     the trail is lost, the ant drifts off or its time runs out."""
@@ -1078,6 +1086,8 @@ def _run_trail(a, dt, col):
         _lost(a, col)
         return
     a.reach = max(a.reach, float(abs(a.x - entrance_x(col.nest))))
+    if col.quarry is not None and _grab(a, col):
+        return
     item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
     if item is not None:
         a.carrying = FD.take(col, item)
@@ -1171,6 +1181,8 @@ def _run_forage(a, dt, col):
                     go_home(a, col)
                 return
             a.far = 0.0
+        if col.quarry is not None and _grab(a, col):
+            return
         item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
         if item is not None:
             a.carrying = FD.take(col, item)

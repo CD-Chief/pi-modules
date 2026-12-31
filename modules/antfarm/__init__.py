@@ -251,7 +251,7 @@ class AntFarm(Module):
         col = self.colony
         target = self.director.step(self.sim_time, col.events,
                                     lambda a: a is col.queen or a in col.workers or a is col.creature
-                                    or a is col.spider, col)
+                                    or a is col.spider or a is col.quarry, col)
         if self.camera is not None:
             self.camera.set_target(*target)
 
