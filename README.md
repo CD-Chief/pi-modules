@@ -22,6 +22,7 @@ python3 tools/digins.py data/antfarm/save.json --visits 2              # beetle 
 python3 main.py --persist --beetle --data-dir /tmp/dig                 # a beetle digs in again and again (check, on a copy)
 python3 main.py --persist --flight --data-dir /tmp/flight             # winged ants fly again and again, some queens return (check, on a copy)
 python3 main.py --persist --winged --data-dir /tmp/winged               # winged brood and waiting ants (check, on a copy)
+python3 main.py --persist --water --data-dir /tmp/water                 # puddles and dew at once (check, on a copy)
 ```
 
 From a desktop session on the Pi, fullscreen needs:

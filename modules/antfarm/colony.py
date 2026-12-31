@@ -1623,6 +1623,8 @@ class Colony:
                 **self.level_stats(), "rest_stack": self.rest_stack(),
                 "pose_flips": self.pose_flips, "relaxed": self.relaxed,
                 "forage_range": WK.forage_range(self), **self.reach_stats(),
+                "sips": self.sips, "drinking": sum(1 for a in self.workers if a.sip > 0),
+                "puddles": len(self.puddles), "dew": round(self.wx["dew"], 2),
                 **self.share_stats(), **self.aphid_stats(), **self.creature_stats(),
                 "spiders": self.spiders, "spider": 0 if self.spider is None else 1,
                 "raids": self.raids, "routs": self.routs,
