@@ -1,10 +1,13 @@
 """Controlled flooding (phase 17 block 2): a hand made nest with a founding chamber, a room
 above and a small deep room on a passage."""
+import json
+
 import pytest
 
 from modules.antfarm import config as C
 from modules.antfarm import flood as FO
 from modules.antfarm import queens as QN
+from modules.antfarm import state
 from modules.antfarm import world as W
 
 from test_spider import make
@@ -168,3 +171,129 @@ def test_tried_once_a_minute():
     assert col.flood is None
     FO.step(col, 1)
     assert col.flood is not None
+
+
+# Step 3: the course
+
+def flooding(**kw):
+    col = scene(**kw)
+    assert FO.start(col)
+    FO.step(col, 1.0)
+    return col
+
+
+def run(col, seconds, each=None, dt=10.0):
+    for _ in range(int(seconds / dt)):
+        if col.flood is None:
+            break
+        FO.step(col, dt)
+        if each:
+            each(col)
+
+
+def test_whole_course_with_the_rain_ending_late():
+    col = flooding()
+    assert len(col.flood_cells) == 10 and col.flood["state"] == "rise"
+    run(col, C.FLOOD_ROW_S)
+    assert col.flood["level"] == 2 and len(col.flood_cells) == 20
+    rev = col.flood_rev
+    run(col, C.FLOOD_ROW_S)
+    assert col.flood["state"] == "stand" and col.flood["top"] == 3 and col.flood_rev > rev
+    run(col, C.FLOOD_STAND_S[0] + 100)
+    assert col.flood["state"] == "stand"           # it still rains
+    col.wx["rain"] = 0.0
+    run(col, 20)
+    assert col.flood["state"] == "drain"
+    seen = []
+    run(col, C.FLOOD_SOAK_S + 20, lambda c: seen.append(c.flood and c.flood["level"]))
+    assert col.flood is None and not col.flood_cells
+    levels = [v for v in seen if v]
+    assert levels == sorted(levels, reverse=True) and set(levels) == {3, 2, 1}
+    assert abs(levels.count(3) - levels.count(1)) <= 2
+
+
+def test_it_stands_no_longer_than_the_most():
+    col = flooding()
+    run(col, 2 * C.FLOOD_ROW_S)
+    run(col, C.FLOOD_STAND_S[1] - 20)
+    assert col.flood["state"] == "stand"
+    run(col, 40)
+    assert col.flood["state"] == "drain"
+
+
+def test_rain_that_ends_early_stops_the_rise():
+    col = flooding()
+    col.wx["rain"] = 0.0
+    run(col, 20)
+    assert col.flood["state"] == "stand" and col.flood["level"] == 1
+    run(col, C.FLOOD_STAND_S[0] + C.FLOOD_SOAK_S + 40)
+    assert col.flood is None
+
+
+@pytest.mark.parametrize("who", ["brood", "home", "queen"])
+def test_it_waits_and_gives_up(who):
+    col = flooding()
+    if who == "brood":
+        col.brood.append({"stage": "egg", "age": 0.0, "pile": DEEP})
+    elif who == "home":
+        col.nest.home = DEEP
+    else:
+        col.queen.x, col.queen.y = 235, G + 45
+    run(col, C.FLOOD_ROW_S * 3)
+    assert col.flood["level"] == C.FLOOD_WET and col.flood["state"] == "rise"
+    run(col, C.FLOOD_WAIT_S + 20)
+    assert col.flood["state"] == "drain"
+
+
+def test_it_goes_on_once_the_room_is_clear():
+    col = flooding()
+    col.brood.append({"stage": "egg", "age": 0.0, "pile": DEEP})
+    run(col, C.FLOOD_ROW_S * 3)
+    col.brood.clear()
+    run(col, 20)
+    assert col.flood["level"] == 3
+
+
+def test_digging_into_the_water_lowers_it():
+    col = flooding()
+    run(col, C.FLOOD_ROW_S * 2)
+    box(col, 240, G + 45, 4, 1)
+    room(col, 244, G + 43, 6, 3)                    # joined at the third row
+    run(col, 10)
+    assert col.flood["state"] == "drain" and col.flood["level"] == 2
+    assert len(col.flood_cells) <= 24
+
+
+def test_a_room_that_is_gone_ends_it():
+    col = flooding()
+    col.nest.rooms[DEEP - 1]["done"] = False
+    run(col, 10)
+    assert col.flood is None
+
+
+@pytest.mark.parametrize("state_", ["rise", "stand", "drain"])
+def test_round_trip(state_):
+    col = flooding()
+    col.flood_carried = 3
+    if state_ != "rise":
+        run(col, 2 * C.FLOOD_ROW_S)
+    if state_ == "drain":
+        col.wx["rain"] = 0.0
+        run(col, C.FLOOD_STAND_S[0] + 20)
+    assert col.flood["state"] == state_
+    d = state.colony_to_dict(col)
+    d = json.loads(json.dumps(d))
+    got = state.colony_from_dict(d, col.world)
+    assert got.flood == col.flood and (got.flood_year, got.floods, got.flood_carried) == (1, 1, 3)
+    got.wx["rain"] = col.wx["rain"]
+    FO.step(got, 0.1)
+    assert got.flood_cells == col.flood_cells
+
+
+def test_an_old_save_has_no_flood():
+    col = scene()
+    d = state.colony_to_dict(col)
+    for k in ("flood", "flood_year", "floods", "flood_carried"):
+        del d[k]
+    got = state.colony_from_dict(d, col.world)
+    assert got.flood is None and got.floods == got.flood_year == got.flood_carried == 0

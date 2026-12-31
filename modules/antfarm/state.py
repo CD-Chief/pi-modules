@@ -207,6 +207,8 @@ def colony_to_dict(c):
             "laid_gone": c.laid_gone, "heirs": c.heirs,
             "winged": WG.saved(c), "winged_year": c.winged_year, "winged_set": c.winged_set, "winged_t": c.winged_t,
             "winged_out": c.winged_out, "winged_lost": c.winged_lost,
+            "flood": dict(c.flood) if c.flood else None, "flood_year": c.flood_year,
+            "floods": c.floods, "flood_carried": c.flood_carried,
             "rain_plug": c.rain_plug, "plug_hold": c.plug_hold, "plugs": c.plugs,
             "shelters": c.shelters,
             "room_fails": c.room_fails, "exit_fails": c.exit_fails, "exit_wait": c.exit_wait, "backfills": c.backfills, "fill_wait": c.fill_wait, "pupae_moved": c.pupae_moved, "room_acc": c.room_acc,
@@ -251,6 +253,9 @@ def colony_from_dict(d, world):
     CR.init(c)
     WA.init(c)
     FO.init(c)
+    c.flood = dict(d["flood"]) if d.get("flood") else None
+    for k in ("flood_year", "floods", "flood_carried"):
+        setattr(c, k, d.get(k, 0))
     SP.init(c)
     BP.init(c)
     IN.init(c)

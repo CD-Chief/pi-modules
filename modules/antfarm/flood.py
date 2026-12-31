@@ -1,6 +1,9 @@
 """Controlled flooding (phase 17 block 2): after a long heavy rain water stands in the lowest
 room for a few hours. The water is a set of cells beside the world, as the puddles are: it
 touches no other room and cuts no way to one. No pygame, no draw from col.rng. Cells are x, y."""
+import math
+
+from . import brood as B
 from . import config as C
 from . import queens as QN
 from . import seasons as SE
@@ -176,12 +179,106 @@ def start(col):
     return True
 
 
+def _set_cells(col, cells):
+    if cells != col.flood_cells:
+        col.flood_cells = cells
+        col.flood_rev += 1
+        col.refuse_rev += 1
+        col.version += 1
+
+
+def _end(col):
+    col.flood = None
+    col.flood_key = None
+    _set_cells(col, frozenset())
+
+
+def _drain(f, level):
+    f["state"], f["level"], f["top"], f["t"] = "drain", level, level, 0.0
+
+
+def _cells(col):
+    """Make the wet cells again when the level or the world changed. Something dug into the
+    water, or too much of it: one row less and it soaks away. False when no water is left."""
+    f = col.flood
+    key = (f["room"], f["level"], col.world.version)
+    if key == col.flood_key:
+        return True
+    got = _rooms(col, f["room"])
+    while got is not None and f["level"] > 0:
+        src, other, most = got
+        wet = basin(col.world, src, src[1] - f["level"] + 1, most)
+        if len(wet) <= most and not wet & other:
+            col.flood_key = (f["room"], f["level"], col.world.version)
+            _set_cells(col, frozenset(wet))
+            return True
+        _drain(f, f["level"] - 1)
+    return False
+
+
+def _may_rise(col, level):
+    """Above FLOOD_WET rows the water waits until no brood lies in the room, it is not the
+    queen's home and she stands clear of it."""
+    f = col.flood
+    room, q = f["room"], col.queen
+    if level <= C.FLOOD_WET:
+        return True
+    if any(B.pile_of(b, col.nest) == room for b in col.brood):
+        return False
+    if q.phase == "dead":
+        return True
+    if col.home() == room:
+        return False
+    got = _rooms(col, room)
+    return got is None or (q.x, q.y) not in basin(col.world, got[0], got[0][1] - level + 1)
+
+
+def _course(col, dt):
+    """The flood's state over dt sim s. False when it is over."""
+    f = col.flood
+    rain_over = col.wx["rain"] < C.SHELTER_END_RAIN
+    f["t"] += dt
+    if f["state"] == "rise":
+        if f["level"] >= f["rows"] or (rain_over and not col.flood_demo):
+            f["state"], f["t"] = "stand", 0.0
+        elif f["t"] >= C.FLOOD_ROW_S:
+            if _may_rise(col, f["level"] + 1):
+                f["level"] += 1
+                f["top"], f["t"], f["wait"] = f["level"], 0.0, 0.0
+                if f["level"] >= f["rows"]:
+                    f["state"] = "stand"
+            else:
+                f["wait"] += dt
+                if f["wait"] >= C.FLOOD_WAIT_S:
+                    _drain(f, f["level"])
+    elif f["state"] == "stand":
+        least, most = C.FLOOD_STAND_S
+        if f["t"] >= most or (f["t"] >= least and rain_over):
+            _drain(f, f["level"])
+    else:
+        left = 1.0 - f["t"] / C.FLOOD_SOAK_S
+        f["level"] = max(0, min(f["level"], math.ceil(f["top"] * left - 1e-9)))
+        if f["level"] <= 0:
+            return False
+    return True
+
+
 def step(col, dt):
-    """One update: count the rain, try to start."""
+    """One update: count the rain, try to start, or run the flood once a sim second."""
     soak(col, dt)
     if col.flood is None:
         col.flood_try += dt
         if col.flood_try >= C.FLOOD_TRY_S:
             col.flood_try = 0.0
-            if allowed(col):
-                start(col)
+            if allowed(col) and start(col):
+                _cells(col)
+        return
+    fresh = col.flood_key is None          # a loaded save: the cells are made at once
+    col.flood_acc += dt
+    if col.flood_acc < 1.0 and not fresh:
+        return
+    passed, col.flood_acc = col.flood_acc, 0.0
+    r = col.flood["room"]
+    if not (0 < r <= len(col.nest.rooms) and col.nest.rooms[r - 1]["done"]) \
+            or not _course(col, passed) or not _cells(col):
+        _end(col)

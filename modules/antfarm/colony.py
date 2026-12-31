@@ -1549,6 +1549,7 @@ class Colony:
             changed = True
         AP.step(self, dt)
         WA.step(self, dt)
+        FO.step(self, dt)
         CR.step(self, dt)
         SP.step(self, dt)
         BP.step(self, dt)
