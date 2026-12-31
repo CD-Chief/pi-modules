@@ -12,13 +12,13 @@ Live farm: on 4bd470b (2026-12-26, phase 14; autumn of year 1, new world from 20
 
 ## Next
 
-Phase 16 block 1 (the spider's body and gait, harmless for now) is built, waiting for review: `docs/plans/phase-16-block-1.md` (perf: draw up 0.6 to 0.9 ms with a spider in view; screenshots in `.screenshots/phase-16-block-1/`). Then blocks 2 (hunting, alarm, defence), 3 (big prey), 4 (digging beetle), then winged ants (15).
+Phase 16 block 1 (the spider's body and gait, harmless for now) is built, waiting for review: `docs/plans/phase-16-block-1.md` (draw up 0.6 to 0.9 ms with a spider in view). Then blocks 2 (hunting, alarm, defence), 3 (big prey), 4 (digging beetle), then winged ants (15).
 
 Phase 14 fix 1 is reviewed (`docs/plans/phase-14-fix-1-review.md`). Its lifecycle run 52868103477 fails only "levels off" (mean 32.4), the open decision below.
 
-Phase 14 fix 2 (entrances that open, old dead-end climbs packed, crumbled mouths) is reviewed (`docs/plans/phase-14-fix-2-review.md`). Minors: the old climbs may stay open for long (ant visits, winter), a climb sharing room cells never counts as idle, the mouth tests clear all stone. Nests run 52875746210 fails on world 2 (under 60 workers), and so does the commit before the block (52879322907): an owner decision.
+Phase 14 fix 2 (entrances that open, old dead-end climbs packed, crumbled mouths) is reviewed (`docs/plans/phase-14-fix-2-review.md`). Minors in the review file. Nests run 52875746210 fails on world 2 (under 60 workers), and so does the commit before the block (52879322907): an owner decision.
 
-Phase 14 blocks 1 to 3 are reviewed (block 1: one minor, a digger may carry one load out as winter starts; its lifecycle run 52005365424 fails only "levels off", mean 27.6 workers, an owner decision). Merge waits for the owner.
+Phase 14 blocks 1 to 3 are reviewed (block 1 lifecycle run 52005365424 fails only "levels off", mean 27.6 workers, an owner decision). Merge waits for the owner.
 
 - Merge of phases 10, 11 (blocks 1 to 9) and 13 waits for the owner; device checks in `docs/owner-todo.md`. No soak yet on phase 11 block 9. Phase order: `docs/roadmap.md`.
 - Open minors: a full store leaves about 10 px for brood in the founding chamber, draw2 noise, beetle turns same-way ants, a phase 12 keen test passes on the timeout, the phase 12 block 3 screenshot lacks the aphid cluster.
