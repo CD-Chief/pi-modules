@@ -1394,3 +1394,47 @@ Demo: `docs/design/phase-18-block-2.png` (A built).
 Demo: none.
 
 1. **How an opened tunnel falls in.** Options: one cell every 4 s as planned, or several at once, less often. Chose 4 cells every 16 s (same pace): each fall makes the ants' routes be worked out again, about 55 ms each on the Pi. A sealed tunnel still falls cell by cell. Depends: `WORM_FALL_N`. Change later: one number (1 gives the old way).
+
+## Overnight run summary, 2026-12-31 12:14 to 16:36 (262 min)
+
+Phases up to 18 done (the -EndPhase limit); later phases not started. This run: docs/plans/phase-18-block-1.md (review round 2 clean); docs/plans/phase-18-block-2.md (review round 2 clean); phase 18 done (run the long tests, then merge dev into main).
+
+Commits:
+
+- 4ad1faa Status: phase 18 done, merge and live farm lines corrected
+- 6c00303 Review phase 18 block 2 round 2: no blocking findings
+- 2bc4d78 Roadmap: phase 20, guards, aphid herding, sunbathing brood, graveyard
+- ff11dfd Roadmap: honeydew kept in living ants
+- a728078 Roadmap: phase 19, real food pieces and breaking food down
+- e5a85b6 Roadmap: phase 19, crossing entrances and a visible food pile
+- 44fcbae Phase 18 block 2 review round 1 fixes recorded
+- 4c76f6e Earthworm: opened tunnels are not walked every tick and fall four cells at once; more tests
+- c100871 Review phase 18 block 2 round 1: worm tunnels are walked on every tick
+- 03a76d1 Status: shorter
+- 9abc191 Status: soak and lifecycle runs started
+- f66b1b5 Phase 18 block 2: earthworm built, checks recorded
+- 98119c9 Earthworm: stats keys in the colony test
+- f826ae2 Earthworm: --worm flag, stats and tools/worms.py
+- 29a4c23 Earthworm: drawn under the ants
+- ee07e5e Live farm: updated to main 3e53cba
+- 515039a Earthworm: the visit
+- a1ad5b2 Earthworm: its tunnel in the world
+- 8aaba85 Earthworm: routes through the soil
+- c72a069 Plan phase 18 block 2: an earthworm digs through the soil
+- dcb4e1d Review phase 18 block 1 round 2: no blocking findings
+- 2dbea7c Phase 18 block 1: review round 1 fixes recorded
+- fee4884 Old hollows: floor columns, room direction, soil under a hollow, beetle stops
+- 29e5b86 Review phase 18 block 1: cut hollows can become rooms without a floor
+- 9888fc6 Status: shorter
+- 7127af5 Status: CI runs of phase 18 block 1
+- a7458bf Phase 18 block 1 built: status, decisions, device checks
+- 88550e1 Old hollows: --hollow flag, stats and a check tool
+- c2bd1bc Old hollows: a burrow or cave becomes a room
+- 0b60ac3 Old hollows: ants explore one and carry home what lies there
+- 658a990 Old hollows: drawn, and placed in new worlds
+- 314c583 Old hollows: the break-in opens one whole
+- 8dec3c2 Old hollows: shapes, places and save
+- 0e6b62f Status: shorter
+- fc9d90c Plan phase 18 block 1: old hollows
+
+Logs: `.run-block/logs/overnight-20261231-1214` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
