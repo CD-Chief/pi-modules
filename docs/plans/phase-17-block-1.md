@@ -76,7 +76,7 @@ All numbers provisional (overnight):
 | Drinking | `THIRST_S` 864, `DRINK_AT` 0.4, `SIP_S` (4, 10), `SIP_GAP` 4 columns, `SIP_EVENT_S` 60 |
 | Camera | `CAM_EVENTS["drink"]` (3.0, 60.0, 3) |
 
-The soil dries from 1 to 0 in 3 hours, so a full puddle lasts about 1 hour 48 minutes after the rain. In midsummer the dew is gone by about 07:30, in midwinter by noon or a little later.
+The soil dries from 1 to 0 in 3 hours, so a full puddle lasts about 1 hour 48 minutes after the rain. At 52 degrees north (summer time where it applies) the dew is gone by about 09:00 in midsummer and 13:00 in midwinter.
 
 ## Effects on other areas
 
