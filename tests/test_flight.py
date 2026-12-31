@@ -1,0 +1,141 @@
+"""The flight day in the simulation (phase 15 block 1)."""
+import json
+import random
+
+import pytest
+
+from modules.antfarm import config as C
+from modules.antfarm import flight as FL
+from modules.antfarm import shelter as SH
+from modules.antfarm import state
+from modules.antfarm import world as W
+from modules.antfarm.colony import Colony
+from modules.antfarm.nest import plan_nest
+
+SUMMER = 50 * C.LIFE_DAY_S      # colony day 50 of the first summer
+
+
+@pytest.fixture(autouse=True)
+def seasons_on(monkeypatch, seasons_off):
+    monkeypatch.setattr(C, "SEASONS_ON", True)
+
+
+def make(workers=60, seed=42):
+    """A colony with a hand-made open nest, every worker below ground, on a summer day."""
+    w = W.World(seed)
+    col = Colony(w, random.Random(seed), test_workers=workers)
+    x = C.GRID_W // 2
+    col.nest = plan_nest(w, (x, int(w.surface[x]) - 1), random.Random(seed))
+    col.nest.opened = True
+    for c in col.nest.shaft + col.nest.chamber + col.nest.plug:
+        w.dig(*c)
+    col.queen.phase = "sealed"
+    for a in col.workers:
+        a.role = "idle"
+        a.x, a.y = col.nest.floor[0]
+    col.t = SUMMER
+    col.flight_wait = 0.0
+    return col
+
+
+def run(col, seconds, dt=0.1, until=None):
+    for _ in range(int(seconds / dt)):
+        FL.step(col, dt)
+        if until is not None and until():
+            return True
+    return until is None
+
+
+def test_starts_when_all_conditions_hold():
+    col = make()
+    assert FL.allowed(col)
+    FL.step(col, 0.1)
+    assert col.flight is not None and col.flights == 1 and col.flight_year == 1
+    assert 5 + 10 <= len(col.flight.queue) + len(col.flyers) <= 8 + 16
+
+
+@pytest.mark.parametrize("spoil", [
+    lambda c: setattr(c, "t", 10 * C.LIFE_DAY_S),            # early summer
+    lambda c: setattr(c, "t", 160 * C.LIFE_DAY_S),           # autumn
+    lambda c: setattr(c, "day", 0.5),                        # dusk
+    lambda c: c.wx.update(rain=0.2),
+    lambda c: setattr(c, "rain_plug", True),
+    lambda c: setattr(c, "shelter", True),
+    lambda c: c.workers.__delitem__(slice(49, None)),
+    lambda c: setattr(c, "spider", object()),
+    lambda c: setattr(c, "quarry", object()),
+    lambda c: setattr(c, "intruder", object()),
+    lambda c: c.nest.spurs.append({"beetle": True, "keep": (0, 1), "cells": []}),
+    lambda c: setattr(c.nest, "opened", False),
+    lambda c: setattr(c, "flight_year", 1),
+])
+def test_one_condition_stops_it(spoil):
+    col = make()
+    spoil(col)
+    assert not FL.allowed(col)
+    FL.step(col, 0.1)
+    assert col.flight is None
+
+
+def test_once_a_year_and_again_the_next():
+    col = make()
+    FL.step(col, 0.1)
+    col.flight, col.flyers = None, []
+    assert not FL.allowed(col)
+    col.t += sum(n for _, n in C.SEASON_DAYS) * C.LIFE_DAY_S
+    assert FL.allowed(col)
+
+
+def test_round_trip_and_old_save():
+    col = make()
+    col.flight_year = 3
+    d = json.loads(json.dumps(state.colony_to_dict(col)))
+    assert state.colony_from_dict(d, col.world).flight_year == 3
+    del d["flight_year"]
+    old = state.colony_from_dict(d, col.world)
+    assert old.flight_year == 0 and old.flyers == [] and old.flight is None
+
+
+def test_the_way_out_to_the_ground():
+    col = make()
+    state_before = col.rng.getstate()
+    assert run(col, 200, until=lambda: any(f.state == "go" and f.x == f.side_x
+                                           for f in col.flyers))
+    f = next(f for f in col.flyers if f.state == "go" and f.x == f.side_x)
+    assert f.y == int(col.world.surface[f.x]) - 1 and f not in col.workers
+    assert f.kind in ("gyne", "male")
+    assert col.rng.getstate() == state_before
+
+
+def test_no_stem_near(monkeypatch):
+    monkeypatch.setattr(C, "FLIGHT_NEAR", 0)
+    col = make()
+    FL.step(col, 0.1)
+    assert col.flight.stems == []
+    assert run(col, 300, until=lambda: any(f.sex == "queen" for f in col.flyers))
+    lo, hi = col.nest.keep
+    f = next(f for f in col.flyers if f.sex == "queen")
+    assert 6 <= max(lo - f.side_x, f.side_x - hi) <= 30
+
+
+def test_the_plug_waits_for_those_on_the_way_out():
+    col = make()
+    for a in col.workers:
+        a.x, a.y = col.nest.floor[0]
+    col.queen.x, col.queen.y = col.nest.floor[0]
+    assert SH.everyone_in(col)
+    FL.step(col, 0.1)
+    assert col.flyers[0].state == "out"
+    assert not SH.everyone_in(col)
+    f = col.flyers[0]
+    f.state, f.x = "go", col.nest.x0
+    assert not SH.everyone_in(col)
+    f.x = col.nest.keep[1] + 20
+    assert SH.everyone_in(col)
+
+
+def test_lost_in_the_nest(monkeypatch):
+    monkeypatch.setattr(C, "FLIGHT_LOST_S", 0.0)
+    col = make()
+    FL.step(col, 0.1)
+    assert col.flyers == []

@@ -68,7 +68,7 @@ def allowed(col):
         return False
     if col.big_demo:
         return True
-    if getattr(col, "intruder", None) is not None:
+    if getattr(col, "intruder", None) is not None or col.flight is not None:
         return False
     return (col.nest.opened and not indoors(col) and not col.rain_plug and col.spider is None
             and sum(1 for a in col.workers if a.role != "test") >= C.BIG_MIN_WORKERS)

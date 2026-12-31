@@ -11,6 +11,7 @@ from . import burrow as BR
 from . import intruder as IN
 from . import brood as B
 from . import config as C
+from . import flight as FL
 from . import food as FD
 from . import mouths as MO
 from . import roles as R
@@ -409,6 +410,7 @@ class Colony:
         SP.init(self)
         BP.init(self)
         IN.init(self)
+        FL.init(self)
         AL.init(self)
         self.aphid_dew = [float(C.APHID_DEW_MAX)] * len(self.clusters)
         self.climbs = 0             # climbs started (phase 11 block 2)
@@ -514,12 +516,14 @@ class Colony:
         self.wx_prev = {"rain": False, "storm": False, "wind": False}
         self.recruit_acc = 0.0
         self.unplug_said = False
+        self.day = None           # daylight 0 to 1 (None counts as day)
 
-    def set_weather(self, state, strength, rain, wind, temp=None, sun=None):
+    def set_weather(self, state, strength, rain, wind, temp=None, sun=None, day=None):
         """The weather seen this update; called by the module before every update. temp (C)
         and sun (0 to 1) drive `warm`: on at WARM_C with sun, off when cool or dark."""
         wx = self.wx
         wx["state"], wx["strength"], wx["rain"], wx["wind"] = state, strength, rain, wind
+        self.day = day
         if temp is None or sun is None:
             self.warm = False
         elif temp >= C.WARM_C and sun >= C.WARM_SUN:
@@ -1411,7 +1415,7 @@ class Colony:
         """Move ants and items out of solid cells, one row up at a time."""
         w = self.world
         changed = False
-        for a in [self.queen] + self.workers:
+        for a in [self.queen] + self.workers + [f for f in self.flyers if f.state in FL.ON_FOOT]:
             if w.is_solid(a.x, a.y):
                 while a.y > 0 and w.is_solid(a.x, a.y):
                     a.y -= 1
@@ -1503,6 +1507,8 @@ class Colony:
         SP.step(self, dt)
         BP.step(self, dt)
         IN.step(self, dt)
+        if FL.step(self, dt):
+            changed = True
         AL.step(self, dt)
         BR.step(self, dt)
         if self.fill_wait > 0.0:

@@ -10,6 +10,7 @@ from . import creatures as CR
 from . import alarm as AL
 from . import spider as SP
 from . import bigprey as BP
+from . import flight as FL
 from . import intruder as IN
 from . import food as FD
 from . import mouths as MO
@@ -195,6 +196,7 @@ def colony_to_dict(c):
             "food_in_d": c.food_in_d, "food_use_d": c.food_use_d,
             "food_dropped": c.food_dropped,
             "shelter": c.shelter, "shelter_t": c.shelter_t, "brave": c.brave,
+            "flight_year": c.flight_year,
             "rain_plug": c.rain_plug, "plug_hold": c.plug_hold, "plugs": c.plugs,
             "shelters": c.shelters,
             "room_fails": c.room_fails, "exit_fails": c.exit_fails, "exit_wait": c.exit_wait, "backfills": c.backfills, "fill_wait": c.fill_wait, "pupae_moved": c.pupae_moved, "room_acc": c.room_acc,
@@ -240,6 +242,8 @@ def colony_from_dict(d, world):
     SP.init(c)
     BP.init(c)
     IN.init(c)
+    FL.init(c)
+    c.flight_year = d.get("flight_year", 0)
     if c.nest is not None and c.nest.burrow() is not None:
         c.nest.burrow()["fill"] = True      # its beetle is gone
     AL.init(c)

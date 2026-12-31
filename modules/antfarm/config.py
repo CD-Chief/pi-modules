@@ -807,3 +807,20 @@ BEETLE_BITE_NERVE = 0.01             # per biting ant and sim s
 BEETLE_FIGHT_S = 60.0                # an ant gives up after this
 BEETLE_FEAR = 40                     # rows below its room in which brood is carried off
 BEETLE_CARRIERS = 8
+
+# The flight day (phase 15 block 1); every number provisional (overnight). Times are sim s.
+FLIGHT_ON = True
+FLIGHT_FROM_D = 40              # colony day of summer from which the flight may start
+FLIGHT_DAY = 0.8                # daylight needed (0 to 1, clouds not counted)
+FLIGHT_MIN_WORKERS = 50
+FLIGHT_WAIT_S = (600.0, 5400.0)     # of allowed time before it starts
+FLIGHT_MIX = 0xF1E5
+FLIGHT_QUEENS = (5, 8)
+FLIGHT_MALES = (10, 16)
+FLIGHT_GUESTS = (12, 18)        # males from elsewhere
+FLIGHT_OUT_S = (4.0, 9.0)       # between two coming out
+FLIGHT_LOST_S = 240.0           # still in the nest after this: taken away
+FLIGHT_DEMO_GAP_S = 10.0        # --flight: from one flight to the next
+FLIGHT_STEMS = 3
+FLIGHT_STEM_MIN = 100           # px long a stem must be
+FLIGHT_NEAR = 75                # columns from the entrance a stem may stand

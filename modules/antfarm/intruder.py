@@ -203,6 +203,7 @@ def allowed(col):
     if col.beetle_demo:
         return True
     return (not indoors(col) and not col.rain_plug and col.spider is None and col.quarry is None
+            and col.flight is None
             and sum(1 for a in col.workers if a.role != "test") >= C.BEETLE_MIN_WORKERS)
 
 

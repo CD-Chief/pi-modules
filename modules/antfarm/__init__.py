@@ -238,10 +238,11 @@ class AntFarm(Module):
         """The colony sees the weather (it moves only when the sky refreshes, on draw)."""
         w = self.weather
         if w is not None and self.colony is not None:
-            sun = None
+            sun = day = None
             if self.sky is not None:
-                sun = daylight(self.sky.elev) * (1 - w.cover)
-            self.colony.set_weather(w.state, w.strength, w.rain, w.wind, w.temp, sun)
+                day = daylight(self.sky.elev)
+                sun = day * (1 - w.cover)
+            self.colony.set_weather(w.state, w.strength, w.rain, w.wind, w.temp, sun, day)
         if w is not None and self.fetcher is not None and w.src != self.wx_src:
             log = logging.getLogger("farm")
             if w.src == "live":

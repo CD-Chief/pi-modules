@@ -5,6 +5,7 @@ storm a few workers fill the top plug cell of every shaft column once everyone i
 and dig it open again PLUG_HOLD_S sim s after the shelter ends.
 """
 from . import config as C
+from . import flight as FL
 from . import world as W
 from . import workers as WK
 from .nest import next_plug, plug_open_column, stand_cells
@@ -53,6 +54,9 @@ def everyone_in(col):
     for a in [col.queen] + _born(col):
         if (a.y < w.surface[a.x] or (a.x, a.y) in tops
                 or (a.task == "carry" and a.carrying is not None)):
+            return False
+    for f in col.flyers:        # winged ants still in the nest or over a mouth
+        if f.state == "out" or FL.in_mouth(col, f):
             return False
     return True
 
