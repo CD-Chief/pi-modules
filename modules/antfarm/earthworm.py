@@ -4,6 +4,7 @@ It comes up from under the picture along a route, and either goes down again or,
 aims at the nest, breaks in through a side wall and draws back. Its tunnel is a record of
 world.hollows of kind "worm"."""
 import math
+import random
 
 from . import brood as B
 from . import config as C
@@ -11,6 +12,7 @@ from . import hollows as HO
 from . import queens as QN
 from . import workers as WK
 from . import world as W
+from .seasons import indoors
 
 DISC = [(dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1)]
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
@@ -311,3 +313,182 @@ def fall(col, h):
 def new_tunnel():
     """An empty record of kind "worm" for world.hollows."""
     return dict(HO.record("worm", [], []), at=[], t=0.0)
+
+
+# The visit
+
+class Worm:
+    __slots__ = ("route", "s", "state", "hole", "x", "y", "timer", "told")
+
+    def __init__(self, route, hole):
+        self.route, self.hole = route, hole
+        self.s = 0.0                # how far along the route its head is, cells
+        self.state = "dig"          # or "back"
+        self.x = self.y = 0
+        self.timer = 0.0            # sim s since the last bite
+        self.told = False
+
+
+def init(col):
+    """Runtime state of a colony (the worm itself is not saved)."""
+    seed = getattr(col.world, "seed", 0) or 0
+    col.worm = None
+    col.worm_rng = random.Random(seed ^ C.WORM_MIX)
+    col.worm_wait = col.worm_rng.uniform(*C.WORM_FIRST_S)
+    col.worm_tries = 0
+    col.worm_acc = 1.0              # sim s since the last try for a route
+    col.worm_kind = None            # True a visit, False past, None not chosen
+    col.worm_demo = False
+    col.worms = 0
+
+
+def demo(col):
+    """--worm: one comes at once, again and again (checks)."""
+    col.worm_demo = True
+    col.worm_wait = 0.0
+
+
+def tunnels(col):
+    return [h for h in col.world.hollows if h["kind"] == "worm"]
+
+
+def allowed(col):
+    """Whether a worm may come."""
+    if not (col.world.worms or col.worm_demo) or col.ended() or col.nest is None \
+            or not col.nest.opened:
+        return False
+    if indoors(col) or col.rain_plug or col.intruder is not None or col.nest.burrow() is not None \
+            or col.flood is not None or col.flight is not None or col.worm is not None:
+        return False
+    return not any(falling(col, h) for h in tunnels(col))
+
+
+def _come(col, dt):
+    if not allowed(col):
+        return
+    if col.worm_wait > 0.0:
+        col.worm_wait -= dt
+        return
+    col.worm_acc += dt
+    if col.worm_acc < 1.0:
+        return
+    col.worm_acc = 0.0
+    rng = col.worm_rng
+    if col.worm_kind is None:
+        kept = sum(1 for h in tunnels(col) if h["open"])
+        col.worm_kind = (bool(walls(col)) and kept < C.WORM_KEPT
+                         and (col.worm_demo or rng.random() < C.WORM_VISIT_P))
+    route = find(col, rng, col.worm_kind)
+    if route is not None:
+        spawn(col, route)
+        return
+    col.worm_tries += 1
+    if col.worm_tries >= C.WORM_TRIES:
+        col.worm_tries = 0
+        col.worm_kind = None
+        col.worm_wait = C.WORM_DEMO_GAP_S if col.worm_demo else C.WORM_RETRY_S
+        col.worm_acc = 1.0
+
+
+def spawn(col, route):
+    hole = new_tunnel()
+    col.world.hollows.append(hole)
+    col.worm = Worm(route, hole)
+    col.worms += 1
+    col.worm_tries = 0
+    col.worm_kind = None
+    col.worm_acc = 1.0
+    _place(col.worm)
+    return col.worm
+
+
+def _place(s):
+    x, y = s.route.point(s.s)
+    s.x = max(0, min(C.GRID_W - 1, int(round(x))))
+    s.y = max(0, min(C.GRID_H - 1, int(round(y))))
+
+
+def _bite(col, s):
+    """Dig on by one bite; turns it back when a cell may not be dug."""
+    w, end = col.world, len(s.route.points) - 1
+    head = s.s + C.WORM_BITE_S * C.WORM_DIG
+    own = set(s.hole["cells"])
+    new = [(c, k) for c, k in s.route.cells
+           if s.s < k <= head and c not in own and w.is_solid(*c)]
+    if new:
+        zones = forbidden(col, skip=s.hole)
+        if any(refused(w, c, zones) or w.material(*c) not in W.DIGGABLE
+               or w.material(*c) == W.HOLLOW for c, _ in new):
+            s.state, s.timer = "back", 0.0
+            return
+        extend(w, s.hole, new)
+        if s.hole["open"]:
+            mark(col, s.hole)
+    s.s = head
+    if not s.told and head >= end / 3:
+        s.told = True
+        _place(s)
+        col.events.emit("worm", s.x, s.y, s)
+    if s.route.visit and head >= end:
+        s.s, s.state, s.timer = float(end), "back", 0.0
+
+
+def _gone(col):
+    col.worm = None
+    col.worm_wait = (C.WORM_DEMO_GAP_S if col.worm_demo
+                     else col.worm_rng.uniform(*C.WORM_GAP_S))
+
+
+def _move(col, dt):
+    s = col.worm
+    if s.state == "dig":
+        s.timer += dt
+        while s.state == "dig" and s.timer >= C.WORM_BITE_S:
+            s.timer -= C.WORM_BITE_S
+            _bite(col, s)
+        if not s.route.visit and s.s >= len(s.route.points) - 1 + C.WORM_LEN:
+            _gone(col)
+            return
+    else:
+        s.s -= C.WORM_BACK * dt
+        if s.s <= 0.0:
+            _gone(col)
+            return
+    _place(s)
+
+
+def _age(col, dt):
+    """The tunnels the worm has left fall in; an empty record goes."""
+    w = col.world
+    live = None if col.worm is None else col.worm.hole
+    stand = C.WORM_DEMO_STAND_S if col.worm_demo else C.WORM_STAND_S
+    empty = False
+    for h in w.hollows:
+        if h["kind"] != "worm" or h is live:
+            continue
+        was = h["t"]
+        h["t"] = was + dt
+        if h["t"] >= stand and (was < stand
+                                or int((h["t"] - stand) / C.WORM_FALL_S)
+                                > int((was - stand) / C.WORM_FALL_S)):
+            if col.nest is not None:
+                fall(col, h)
+        empty = empty or not h["cells"]
+    if empty and not w.breaches and not any(a.task == "explore" for a in col.workers):
+        for i in range(len(w.hollows)):
+            col.nav.cache.pop(("hollow", i), None)
+        w.hollows[:] = [h for h in w.hollows if h["cells"] or h["kind"] != "worm" or h is live]
+
+
+def step(col, dt):
+    """Before hollows.step, which clears world.breaches."""
+    w = col.world
+    if col.nest is not None:
+        for i in w.breaches:
+            if w.hollows[i]["kind"] == "worm":
+                mark(col, w.hollows[i])     # a digger may have opened it
+    _age(col, dt)
+    if col.worm is None:
+        _come(col, dt)
+    else:
+        _move(col, dt)

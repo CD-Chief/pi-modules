@@ -2,9 +2,13 @@
 import json
 import random
 
+import pytest
+
+from modules.antfarm import captions
 from modules.antfarm import config as C
 from modules.antfarm import earthworm as EW
 from modules.antfarm import hollows as HO
+from modules.antfarm import state
 from modules.antfarm import world as W
 from modules.antfarm.nav import bfs
 
@@ -173,3 +177,112 @@ def test_round_trip_and_an_old_world():
     assert back.worms and back.hollows == col.world.hollows and back.hollow_open == set(h["cells"])
     del d["worms"]
     assert W.World.from_state(d).worms is False
+
+
+def run(col, sim_s, dt=0.5):
+    """Only the worm's step."""
+    for _ in range(int(sim_s / dt)):
+        col.nav.tick(dt)
+        EW.step(col, dt)
+        col.world.breaches.clear()
+
+
+def visit_of(kind):
+    col = nest()
+    col.world.worms = True
+    col.worm_wait = 0.0
+    col.worm_rng = random.Random(5)
+    col.worm_kind = kind
+    for _ in range(200):
+        EW.step(col, 1.0)
+        if col.worm is not None:
+            return col
+    raise AssertionError("no worm")
+
+
+@pytest.mark.parametrize("kind", (False, True))
+def test_a_whole_visit(kind):
+    col = visit_of(kind)
+    h = col.worm.hole
+    run(col, 1200)
+    assert col.worm is None and col.worms == 1 and h["cells"]
+    assert h["open"] is kind
+    assert [e["kind"] for e in col.events.items] == ["worm"]
+    before = len(h["cells"])
+    run(col, C.WORM_STAND_S + before * C.WORM_FALL_S + 100, 1.0)
+    assert not EW.falling(col, h)
+    assert bool(h["cells"]) is kind and (h in col.world.hollows) is kind
+
+
+def test_it_turns_back_half_way():
+    col = visit_of(False)
+    run(col, 60)
+    s = col.worm
+    n = len(s.hole["cells"])
+    rest = {c for c, k in s.route.cells if k > s.s}
+    col.nest.work = list(rest)
+    run(col, 10)
+    assert s.state == "back" and len(s.hole["cells"]) == n
+    run(col, 600)
+    assert col.worm is None
+
+
+def test_each_reason_against():
+    col = nest()
+    col.world.worms = True
+    assert EW.allowed(col)
+    for name, value in (("rain_plug", True), ("intruder", object()), ("flood", {}),
+                        ("flight", object()), ("worm", object())):
+        was = getattr(col, name)
+        setattr(col, name, value)
+        assert not EW.allowed(col), name
+        setattr(col, name, was)
+    col.nest.opened = False
+    assert not EW.allowed(col)
+    col.nest.opened = True
+    col.world.worms = False
+    assert not EW.allowed(col)
+    EW.demo(col)
+    assert EW.allowed(col)
+    col.world.hollows.append(dict(EW.new_tunnel(), cells=[(1, 1)], at=[0]))
+    assert not EW.allowed(col)
+
+
+def test_the_present_farm_never_gets_one():
+    col = nest()
+    state_ = col.rng.getstate()
+    col.worm_wait = 0.0
+    run(col, 100)
+    assert col.worm is None and col.worms == 0 and col.rng.getstate() == state_
+
+
+def test_a_save_in_the_middle():
+    col = visit_of(False)
+    run(col, 120)
+    n = len(col.worm.hole["cells"])
+    assert n
+    back = state.restore(json.loads(json.dumps(state.snapshot(col.world, col, 0.0, 0.0, None))))[1]
+    assert back.worm is None and len(back.world.hollows[-1]["cells"]) == n
+    run(back, C.WORM_STAND_S + n * C.WORM_FALL_S + 100, 1.0)
+    assert not back.world.hollows
+
+
+def test_the_record_waits_for_explorers():
+    col = nest()
+    w = col.world
+    w.hollows.append(EW.new_tunnel())
+    a = col.workers[0]
+    a.task = "explore"
+    run(col, 2)
+    assert len(w.hollows) == 1
+    a.task = ""
+    run(col, 2)
+    assert not w.hollows
+
+
+def test_captions():
+    col = nest()
+    r, h = open_tunnel(col)
+    HO.step(col, 0.1)
+    a = next(a for a in col.workers if a.task == "explore")
+    assert captions.caption(a, col)[1] == "exploring a worm's tunnel"

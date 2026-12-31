@@ -5,6 +5,7 @@ import random
 from . import alarm as AL
 from . import aphids as AP
 from . import creatures as CR
+from . import earthworm as EW
 from . import spider as SP
 from . import bigprey as BP
 from . import burrow as BR
@@ -419,6 +420,7 @@ class Colony:
         SP.init(self)
         BP.init(self)
         IN.init(self)
+        EW.init(self)
         FL.init(self)
         WG.init(self)
         QN.init(self)
@@ -1569,6 +1571,7 @@ class Colony:
             changed = True
         AL.step(self, dt)
         BR.step(self, dt)
+        EW.step(self, dt)
         HO.step(self, dt)
         if self.fill_wait > 0.0:
             self.fill_wait = max(0.0, self.fill_wait - dt)

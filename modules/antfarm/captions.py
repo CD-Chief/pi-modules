@@ -87,6 +87,10 @@ def _step(a, col):
         return "feeding prey to the larvae" if a.share_food else "taking prey to the larvae"
     if task == "attack" and col.spider is None and col.intruder is not None:
         return "attacking the beetle"
+    if task == "explore":
+        holes, i = col.world.hollows, a.target[0]
+        if i < len(holes) and holes[i]["kind"] == "worm":
+            return "exploring a worm's tunnel"
     return PLAIN.get(task)
 
 

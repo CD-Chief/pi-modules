@@ -242,6 +242,9 @@ def run(a, dt, col):
         else:
             a.seek(dt, w, col.rng, f.dist, a.speed)
         return
+    if (gx, gy) not in cells:           # it has fallen in (a worm's tunnel)
+        _next(a, col, i, cells)
+        return
     if _take(a, col, w.hollows[i]):
         return
     if a.timer > 0:

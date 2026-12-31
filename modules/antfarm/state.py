@@ -7,6 +7,7 @@ from .colony import Colony, Queen
 from .events import Events
 from . import aphids as AP
 from . import creatures as CR
+from . import earthworm as EW
 from . import alarm as AL
 from . import spider as SP
 from . import bigprey as BP
@@ -259,6 +260,7 @@ def colony_from_dict(d, world):
     SP.init(c)
     BP.init(c)
     IN.init(c)
+    EW.init(c)
     FL.init(c)
     c.flight_year = d.get("flight_year", 0)
     WG.init(c)

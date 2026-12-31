@@ -166,6 +166,7 @@ class AntFarm(Module):
         if C.HOLLOWS_ON:
             HO.place(self.world, self.colony.queen.lx)
             self.world.dirty.clear()         # no renderer yet: the first one builds it all
+        self.world.worms = C.WORMS_ON
         self.colony.traits = TR.roll(seed) if C.TRAITS_ON else TR.base()
         self.colony.traits_saved = None
         self.colony.number = number
@@ -284,7 +285,7 @@ class AntFarm(Module):
         target = self.director.step(self.sim_time, col.events,
                                     lambda a: a is col.queen or a in col.workers or a is col.creature
                                     or a is col.spider or a is col.quarry
-                                    or a is col.intruder or a in col.flyers
+                                    or a is col.intruder or a is col.worm or a in col.flyers
                                     or a in col.winged or a in col.extra_queens, col)
         if self.camera is not None:
             self.camera.set_target(*target)
