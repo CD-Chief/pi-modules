@@ -7,6 +7,7 @@ import random
 
 from . import aphids as AP
 from . import config as C
+from . import store as ST
 from .seasons import indoors
 from . import food as FD
 
@@ -232,6 +233,7 @@ def catch(a, col):
     if col.creature_rng.random() >= C.SPRINGTAIL_CATCH_P:
         return False
     a.carrying = "prey"
+    a.load = ST.found(col.world.seed, {"kind": "insect", "x": a.x, "y": a.y, "left": 1, "t": a.age})
     a.trail_t = 0.0
     col.caught += 1
     col.version += 1

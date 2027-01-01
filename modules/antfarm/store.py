@@ -7,6 +7,7 @@ row is worked out: the pieces of a room are dropped in list order, like sand.
 import functools
 import math
 import random
+import zlib
 
 from . import config as C
 from . import rooms as RM
@@ -54,6 +55,25 @@ def shape(kind, look):
         for x in range(0, w - 1, 2):
             rows[-1][x] = "k"
     return tuple("".join(row) for row in rows)
+
+
+def found(seed, item):
+    """The piece taken off a food item. Its look comes from where and when it was taken, so no
+    random stream is drawn from, and a loaded save goes on the same way. Honeydew goes into the
+    crop and is no piece: None."""
+    if item["kind"] not in KINDS:
+        return None
+    key = (seed, item["kind"], item["x"], item["y"], item["left"], item["t"])
+    return {"kind": item["kind"], "look": zlib.crc32(repr(key).encode()) % LOOKS,
+            "left": C.FOOD_LOAD}
+
+
+def carried(a):
+    """The piece an ant carries as a seed or prey, a plain one when it has none (old saves)."""
+    if a.load is None and a.carrying in ("seed", "prey"):
+        a.load = {"kind": "seed" if a.carrying == "seed" else "insect", "look": 0,
+                  "left": a.prey_left if a.prey_left > 0 else C.FOOD_LOAD}
+    return a.load
 
 
 def columns(piece):

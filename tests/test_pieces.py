@@ -4,8 +4,12 @@ from types import SimpleNamespace
 import pytest
 
 from modules.antfarm import config as C
+from modules.antfarm import food as FD
+from modules.antfarm import state as S
 from modules.antfarm import store as ST
+from modules.antfarm import workers as WK
 from modules.antfarm import world as W
+from modules.antfarm.ants import Ant
 
 from test_opening import fast, opened_colony
 from test_pantry import finish_pantry
@@ -109,3 +113,37 @@ def test_a_dig_elsewhere_keeps_the_pile(monkeypatch):
     first = ST.settle(st, i)
     w.version += 1
     assert ST.settle(st, i) is first
+
+
+@pytest.mark.parametrize("kind", ["seed", "insect", "caterpillar", "grub", "worm", "honeydew"])
+def test_the_piece_taken_is_the_piece_carried(monkeypatch, kind):
+    fast(monkeypatch)
+    w, col = opened_colony(1)
+    a = next(a for a in col.workers if a.role != "test")
+    a.role, a.task, a.timer, a.carrying = "forage", "trail", 50.0, None
+    x = col.nest.x1 + 20
+    a.x, a.y = x, w.surface[x] - 1
+    item = {"kind": kind, "x": x, "y": a.y, "left": 2, "t": 3.5, "dir": 1}
+    monkeypatch.setattr(FD, "touching", lambda c, x, y: item)
+    col.foods.append(item)
+    FD.reindex(col)
+    want = None if kind == "honeydew" else ST.found(w.seed, item)
+    WK._run_forage(a, 0.1, col)
+    for _ in range(50):
+        if a.carrying is not None:
+            break
+        WK._run_trail(a, 0.1, col) if a.task == "trail" else WK._run_forage(a, 0.1, col)
+    assert a.carrying == {"seed": "seed", "honeydew": "crop"}.get(kind, "prey")
+    assert a.load == want
+    b = S.ant_from_dict(S.ant_to_dict(a))
+    assert b.load == a.load and (b.load is None or b.load is not a.load)
+
+
+def test_an_old_save_gets_a_plain_piece():
+    a = Ant("worker", 5, 5, 0, 1.0, random.Random(1))
+    a.carrying, a.prey_left = "prey", 0.012
+    d = S.ant_to_dict(a)
+    del d["load"]
+    assert S.ant_from_dict(d).load == {"kind": "insect", "look": 0, "left": 0.012}
+    d["carrying"] = 2
+    assert S.ant_from_dict(d).load is None

@@ -5,6 +5,7 @@ from . import aphids as AP
 from . import brood as B
 from . import burrow as BR
 from . import config as C
+from . import store as ST
 from . import water as WA
 from . import creatures as CR
 from . import crossing as CX
@@ -1218,6 +1219,7 @@ def _run_trail(a, dt, col):
         return
     item = FD.touching(col, a.x, a.y) if above_ground(world, a) else None
     if item is not None:
+        a.load = ST.found(world.seed, item)
         a.carrying = FD.take(col, item)
         if a.carrying == "crop":
             fill_crop(a, col)
@@ -1277,7 +1279,7 @@ def _run_prey(a, dt, col):
         col.food = min(C.FOOD_MAX, col.food + crumb)
         col.finds += 1
         col.add_husk()
-        a.carrying = None
+        a.carrying = a.load = None
         a.prey_left = 0.0
         a.share_food = False
         go_home(a, col)
@@ -1333,6 +1335,7 @@ def _run_forage(a, dt, col):
         above = above_ground(world, a)      # the ant stands still from here on
         item = FD.touching(col, a.x, a.y) if above else None
         if item is not None:
+            a.load = ST.found(world.seed, item)
             a.carrying = FD.take(col, item)
             if a.carrying == "crop":
                 fill_crop(a, col)
@@ -1396,7 +1399,7 @@ def _run_forage(a, dt, col):
                 col.finds += 1
                 if a.carrying == "prey":
                     col.add_husk()
-                a.carrying = None
+                a.carrying = a.load = None
                 if a.hunger >= C.EAT_AT and can_eat(col):
                     eat(a, col)
             else:

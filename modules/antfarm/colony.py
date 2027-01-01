@@ -771,7 +771,7 @@ class Colony:
         x, y = fall(w, a.x, a.y)
         outside = y < w.surface[x]
         c = a.carrying
-        a.carrying = None
+        a.carrying = a.load = None
         if a.held is not None:          # a carried pupa goes back to its pile
             B.undress(a.held)
             self.brood.append(a.held)

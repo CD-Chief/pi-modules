@@ -19,6 +19,7 @@ from . import winged as WG
 from . import food as FD
 from . import mouths as MO
 from . import queens as QN
+from . import store as ST
 from . import traits as TR
 from . import workers as WK
 from .nav import Nav
@@ -41,7 +42,7 @@ ANT_DEFAULTS = {"age": 0.0, "small": False, "reserve": 1.0, "laid": 0, "eaten": 
                 "far": 0.0, "prey_left": 0.0, "walk_at": 0.0, "keen": False,
                 "climb": 0.0, "perch": -1, "climb_to": 0.0, "climb_t": 0.0,
                 "emerge": 0.0, "stand": None, "whom": 0,
-                "thirst": 0.0, "sip": 0.0, "over": None}
+                "thirst": 0.0, "sip": 0.0, "over": None, "load": None}
 
 
 def _slots(cls):
@@ -74,11 +75,12 @@ def ant_from_dict(d):
             v = tuple(v)
         elif name == "hist":
             v = list(v)
-        elif name == "held" and v is not None:
+        elif name in ("held", "load") and v is not None:
             v = dict(v)
         setattr(a, name, v)
     if a.prev_n is None:                           # a save from before pose_flips
         a.prev_n = a.normal
+    ST.carried(a)                                  # a load from before pieces
     if cls is Ant and a.role is None:
         a.role = "idle" if a.small else "test"     # a block 1 nanitic, or a test worker
     if cls is Ant and a.life_d is None:            # a save from before lifespans
@@ -422,7 +424,8 @@ NOT_COORD = {
             "hist", "hface", "vface", "age", "small", "task", "timer", "carrying", "role",
             "role_t", "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait",
             "reach", "side", "keen", "prev_n", "crop", "share_t", "share_food", "asks", "far", "prey_left",
-            "climb", "perch", "climb_to", "climb_t", "emerge", "whom", "thirst", "sip"),
+            "climb", "perch", "climb_to", "climb_t", "emerge", "whom", "thirst", "sip",
+            "load"),
     "queen": ("phase", "side", "winged", "wing_frame", "extra", "delay", "t", "task_speed",
               "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause",
               "walk_at"),
