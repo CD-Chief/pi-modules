@@ -15,3 +15,10 @@ Verdict: fix the findings above
 2. Fixed (86ab7e1): the hollow's seed gets its `load`; test in `tests/test_hollows.py`.
 3. Fixed (d6ab55f): `tools/pantry.py` prints found, carried, put down, fed, eaten and lost by kind; test in `tests/test_pantry_tool.py`.
 4. Skipped: nothing to change in code, the missed peak is written in `docs/status.md` and the owner weighs it before the merge.
+
+## Round 2, 2027-01-02, against main...HEAD (321412c)
+No findings.
+
+Checked and fine: CI push run 53217703893 on 321412c passed. Round 1 finding 1: only a failed search for a food room restarts the wait (`colony.py` `room_check`), and the new test covers both kinds of search. Finding 2: a seed from a hollow gets its `load`, with a test; every place that sets `carrying` to "seed" or "prey" now sets `load`. Finding 3: `tools/pantry.py` counts found, carried, put down, fed, eaten and lost by kind and puts the patched functions back. Finding 4: nothing to change in code; the missed lifecycle peak (46, the plan asked for at least 50) stays for the owner. `store.py` and the module diff read again: a founding nest with no open chamber cell draws and settles without an error. Lifecycle and nests were not run again after the fix, so their numbers are from aa4f0c7.
+
+Verdict: No blocking findings
