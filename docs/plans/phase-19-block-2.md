@@ -7,7 +7,7 @@
   - 2,600 sim s brought 369 loads: 244 honeydew, 85 insect or prey, 40 seeds. More than half of the food (4.3 of 7.8) was lost to a full store.
   - The food room (84 cells, ragged floor) draws 1 pellet. Pieces of the approved sizes, dropped like sand, fit 12 to 15 times at half its height, 14 to 25 at three quarters. That is about 0.3 food.
   - One winter (49 days, nobody forages) eats 2.6 food. With 3.0 in store 0.4 is left; 1.5 is gone on day 25, 0.8 on day 17, 0.4 on day 9 (1 ant starved, 78 lived).
-- So pieces alone in today's room would cut the store to a tenth. Two things keep the winter safe: a second, bigger food room (a hall of 336 cells fits 45 to 51 pieces at half height), and honeydew, two thirds of what comes in, kept beside the pieces.
+- So pieces alone in today's room would cut the store to a tenth. Two things keep the winter safe: more and bigger food rooms, as the colony needs them (a hall of 336 cells fits 45 to 51 pieces at half height), and honeydew, two thirds of what comes in, kept beside the pieces.
 - Alternative: one drawn piece stands for ten loads. Rejected: the owner wants the piece that was carried in.
 - Risk: a smaller store means fewer eggs, and colonies are already smaller than in earlier runs (`docs/status.md`, Open). So step 7 compares with the runs of 7d29571, and the block does not merge on a clear drop.
 
@@ -20,7 +20,7 @@ A seed or a bit of prey that an ant carries home is put down in the food room as
 - A piece can be followed: the kind picked up is the kind carried, and the kind put down (test).
 - `col.food` is always the sum of the pieces and the honeydew (test, over a run).
 - A save with pieces loads the same; a save from before this block loads with about the same food.
-- On the copy of the farm: a second food room is dug, and a winter kills at most 2 more ants of hunger than today's code in the same run.
+- On the copy of the farm: the colony digs the food rooms it needs, and a winter kills at most 2 more ants of hunger than today's code in the same run.
 - CI lifecycle and nests are not clearly worse than on 7d29571 (mean workers at least 90 percent, peaks at least 50).
 
 ## Steps
@@ -40,9 +40,11 @@ One commit each. Each step: `python3 -m pyflakes modules/antfarm tools tests/<fi
    - `eat` takes from honeydew first for grown ants (`first="honey"`), from prey first for a nurse's crop when larvae are hungry (`first="prey"`), then from whatever is there: nobody starves beside food. Of the pieces the topmost goes first, so the pile never loses one from underneath.
    - `store.cap(col)`: `HONEY_MAX` plus `FOOD_LOAD` for every `PIECE_CELLS` cells of the food rooms. It replaces `FOOD_MAX` in `roles.decide`, `brood.food_ok`, `brood._eat_starved` and the unload. Before there is a food room it counts the founding chamber.
    - Old saves: `food` becomes honeydew up to `HONEY_MAX`, the rest pieces (seeds and insects by turns) as far as they fit; what does not fit is kept as honeydew above the limit until it is eaten.
-4. **Full, and the second food room.** `colony.py`, `rooms.py`, `workers.py`, `flood.py`, `intruder.py`, `winged.py`, `tests/test_pantry.py`.
+4. **Full, and more food rooms.** `colony.py`, `rooms.py`, `workers.py`, `flood.py`, `intruder.py`, `winged.py`, `tests/test_pantry.py`.
    - `col.pantries()`: every finished food room. All places that leave out `col.pantry()` leave out all of them.
-   - `pantry_due` also when no piece has fitted for `PANTRY_FULL_S` and there are fewer than `PANTRY_MAX` food rooms. The second one uses `PANTRY2_HALF`, may go one over `ROOM_MAX` as the first does, and counts for `store.cap` once finished.
+   - `store.need(col)`: `FOOD_ANT` for every born ant, times `NEED_SPARE`.
+   - `pantry_due` also when no piece has fitted for `PANTRY_FULL_S`, `store.cap` is below the need and no food room is being dug. There is no limit on how many.
+   - The new room's target is the shortfall in cells (`PIECE_CELLS` for every `FOOD_LOAD`), at least the first food room's. Its half width and half height follow from the target in the proportions of `PANTRY_HALF`. If no site takes that size, the target shrinks by a quarter at a time down to the first room's; if that fails too, it is tried again at the next room check. Like the first, it may go over `ROOM_MAX`, and it counts for `store.cap` once finished.
    - No room for a piece: a searcher walks past seeds and insects (honeydew and hunts go on). An ant already on its way home with one feeds it to the nestmates in the room; it counts in `food_over`.
    - Pieces under a new wall or in a filled cell are settled again, never lost.
 5. **Drawing.** `sprites.py`, `render.py`, `palette.py`, `tests/test_render.py`, `tests/test_store.py`.
@@ -78,12 +80,12 @@ Constants (`config.py`), all provisional:
 | `STORE_HEIGHT` | 0.5 | share of the room's height the pile may reach (0.75 next to the wall) |
 | `STORE_TRIES` | 12 | columns tried for a piece |
 | `PIECE_CELLS` | 7 | room cells a piece takes, for the store's limit |
-| `PANTRY2_HALF` | (18, 5) | half size of the second food room, about 250 cells or 35 pieces |
-| `PANTRY_MAX` | 2 | food rooms |
+| `FOOD_ANT` | 0.034 | food an ant eats in a winter (2.64 for 78 ants) |
+| `NEED_SPARE` | 1.2 | the store the colony wants, as a multiple of that |
 | `PANTRY_FULL_S` | 600 | sim s without a place before the next one is planned |
 | `PIECE_SPRITES` | 256 | drawn pieces kept |
 
-With both rooms the store holds about 1.5 + 0.2 + 0.7 = 2.4, a little under the 2.6 a winter eats now. Step 7 shows whether that is enough; if not, raise `HONEY_MAX` first, since it changes nothing else.
+For the farm's 78 ants the need is about 3.2: 1.5 honeydew, 0.2 in today's room, and 1.5 or about 520 cells in new ones. Step 7 shows whether the winter holds.
 
 ## Looks
 
@@ -119,11 +121,9 @@ With both rooms the store holds about 1.5 + 0.2 + 0.7 = 2.4, a little under the 
 ## Decisions
 
 - Owner, 2026-12-31: pile A; uneven pieces; honeydew in living ants, hanging from the ceiling (block 3).
-- Proposed, waiting for the owner: a second food room of about 250 cells; honeypots as a block of their own; what no longer fits is left on the ground or fed to nestmates.
+- Owner, 2027-01-01: the colony builds as many food rooms as it wants or needs, of any size; honeypots are a block of their own, right after this one, and until then honeydew shows as golden drops; what no longer fits is left on the ground or fed to nestmates.
 
 ## Next steps
-
-After the owner's answer on the proposed decisions:
 
 ```
 /clear

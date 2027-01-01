@@ -20,7 +20,7 @@ Phase 18 block 2 (earthworm): review round 2, no blocking findings. Phase 18 is 
 
 Phase 19 block 1 (crossing entrances): built 2026-12-31 (`docs/plans/phase-19-block-1.md`). On a copy of the farm's save 100 percent of the wandering arrivals crossed the founding mouth and 97 percent the exit; CI push run 53007317048 passed (soak and lifecycle not run); device check in `docs/owner-todo.md`. Review round 1: no blocking findings; one minor can wait (an ant found past the middle of a narrow mouth is sent back). 
 
-Phase 19 block 2 (real food in the nest): planned 2027-01-01 (`docs/plans/phase-19-block-2.md`), waits for the owner on three proposed choices (second food room, honeypot ants as a block of their own, what happens to food that no longer fits). Then block 3 (honeypot ants) and block 4 (breaking food down).
+Phase 19 block 2 (real food in the nest): planned 2027-01-01 (`docs/plans/phase-19-block-2.md`), the owner decided the open choices the same day (as many food rooms as the colony needs, of any size; honeypot ants as a block of their own; food that no longer fits stays outside or is fed to nestmates). Being built. Then block 3 (honeypot ants) and block 4 (breaking food down).
 
 Phases 15, 16 and 17 are done and merged; device checks in `docs/owner-todo.md`.
 
