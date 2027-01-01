@@ -973,7 +973,8 @@ class Colony(ST.Larder):
         site = RM.plan_room(w, n, self.rng, small, pantry, self.traits)
         if site is None:
             self.room_fails += 1
-            self.full_s = min(self.full_s, C.ROOM_CHECK_S)      # other digging gets its turn
+            if pantry:                              # other digging gets its turn
+                self.full_s = min(self.full_s, C.ROOM_CHECK_S)
             return changed
         n.rooms.append(site)
         self.grow_cache = RM.new_cache()

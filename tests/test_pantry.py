@@ -247,6 +247,21 @@ def test_another_food_room_when_full_and_short(monkeypatch):
     assert col.full_s == 0 and not col.pantry_due()
 
 
+def test_a_failed_search_for_another_room_keeps_the_wait(monkeypatch):
+    w, col, i = pantry_colony(monkeypatch)
+    crew(col, 60)
+    fill_up(col)
+    monkeypatch.setattr(RM, "crowd", lambda c: C.ROOM_FILL + 1.0)
+    monkeypatch.setattr(RM, "plan_room", lambda *a: None)
+    col.full_s, col.room_acc = C.PANTRY_FULL_S / 2, C.ROOM_CHECK_S
+    fails = col.room_fails
+    col.room_check(0.0)
+    assert col.room_fails == fails + 1 and col.full_s >= C.PANTRY_FULL_S / 2
+    col.full_s, col.room_acc = C.PANTRY_FULL_S, C.ROOM_CHECK_S
+    col.room_check(0.0)                     # the search for a food room: the wait starts over
+    assert col.room_fails == fails + 2 and col.full_s == C.ROOM_CHECK_S
+
+
 def test_it_is_as_big_as_what_is_missing(monkeypatch):
     w, col, i = pantry_colony(monkeypatch)
     first = col.nest.rooms[i - 1]["target"]
