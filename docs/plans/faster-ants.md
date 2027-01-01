@@ -48,5 +48,5 @@ None. Nothing new is saved.
 /model sonnet
 ```
 ```
-/review-block docs/plans/faster-ants.md
+/review-block docs/plans/phase-19-block-2.md
 ```
