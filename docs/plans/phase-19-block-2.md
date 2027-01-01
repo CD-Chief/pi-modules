@@ -132,5 +132,5 @@ For the farm's 78 ants the need is about 3.2: 1.5 honeydew, 0.2 in today's room,
 /model sonnet
 ```
 ```
-/build docs/plans/phase-19-block-2.md
+/fix docs/plans/phase-19-block-2-review.md
 ```
