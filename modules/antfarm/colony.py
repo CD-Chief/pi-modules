@@ -605,14 +605,19 @@ class Colony(ST.Larder):
         return B.pile_anchor(self.nest, self.home() if i is None else i)
 
     def pile_stand(self, i=None):
-        """Floor cells PILE_STAND cells in from pile i's anchor, as nav sources."""
+        """Floor cells PILE_STAND cells in from pile i's anchor, as nav sources. A ragged room
+        may have no floor there: then the floor nearest to that, or whoever carries brood to it
+        would never find the way."""
         if i is None:
             i = self.home()
         ax = self.pile_anchor(i)[0]
         lo, hi = C.PILE_STAND
         w = self.world
-        return [(x, y, 0) for x, y in self.room_floor(i)
-                if lo <= abs(x - ax) <= hi and w.walk[y * C.GRID_W + x]]
+        floor = [(x, y, 0) for x, y in self.room_floor(i) if w.walk[y * C.GRID_W + x]]
+        near = [c for c in floor if lo <= abs(c[0] - ax) <= hi]
+        if near or not floor:
+            return near
+        return sorted(floor, key=lambda c: (abs(abs(c[0] - ax) - hi), c))[:hi - lo + 1]
 
     def pile_field(self, i=None):
         if i is None:

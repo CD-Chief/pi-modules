@@ -334,3 +334,20 @@ def test_the_wait_and_the_rooms_are_saved(monkeypatch):
     d = S.colony_to_dict(col)
     del d["full_s"]
     assert S.colony_from_dict(d, w).full_s == 0.0
+
+
+def test_a_room_with_a_gap_in_its_floor_still_has_a_stand(monkeypatch):
+    """World 3 on CI: no floor 3 to 6 cells in from the anchor, so nurses with pupae for that
+    room got lost and starved."""
+    w, col, i = pantry_colony(monkeypatch)
+    r = col.nest.rooms[i - 1]
+    r["shape"] = "hall"
+    whole = col.pile_stand(i)
+    ax = col.pile_anchor(i)[0]
+    lo, hi = C.PILE_STAND
+    assert whole and all(lo <= abs(x - ax) <= hi for x, _, _ in whole)
+    r["floor"] = [c for c in r["floor"] if not 1 <= abs(c[0] - ax) <= hi + 2]
+    gap = col.pile_stand(i)
+    assert gap and {(x, y) for x, y, _ in gap} <= set(r["floor"])
+    f = col.pile_field(i).dist
+    assert any(f[y * C.GRID_W + x] >= 0 for x, y in col.nest.floor)
