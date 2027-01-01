@@ -269,6 +269,15 @@ def test_every_seed_ends_in_the_store_and_the_husk_on_the_midden():
     assert any(it["kind"] == "husk" and on_midden(it, col.world.surface) for it in col.items)
 
 
+def test_a_seed_from_a_hollow_is_carried_as_that_piece():
+    col, h, _ = broken_into()
+    a = col.workers[0]
+    a.carrying = a.load = None
+    a.x, a.y = h["seeds"][0]
+    assert HO._take(a, col, h)
+    assert a.carrying == "seed" and a.load["kind"] == "seed" and a.load["left"] == C.FOOD_LOAD
+
+
 def test_an_alarm_in_the_middle_and_a_save():
     col, h, _ = broken_into()
     HO.step(col, 0.1)

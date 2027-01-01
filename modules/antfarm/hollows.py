@@ -11,6 +11,7 @@ import random
 from . import config as C
 from . import intruder as IN
 from . import rooms as RM
+from . import store as ST
 from . import workers as WK
 from . import world as W
 from .nav import arrived
@@ -267,6 +268,8 @@ def _take(a, col, h):
         if abs(s[0] - a.x) <= 1 and abs(s[1] - a.y) <= 1 and a.carrying is None:
             h["seeds"].remove(s)
             a.carrying = "seed"
+            a.load = ST.found(col.world.seed, {"kind": "seed", "x": s[0], "y": s[1],
+                                               "left": 1, "t": col.t})
             a.role = "forage"
             a.trail_t = 0.0
             WK.go_home(a, col)
