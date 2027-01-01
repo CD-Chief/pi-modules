@@ -1,0 +1,196 @@
+"""The food store: pieces of seed and prey lying in the food rooms (no pygame here).
+
+A piece is {"kind", "look", "left", "room", "x"}: look seeds its shape, left is the food in
+it, room the pile index (0 the founding chamber) and x the px column it was dropped at. Its
+row is worked out: the pieces of a room are dropped in list order, like sand.
+"""
+import functools
+import math
+import random
+
+from . import config as C
+from . import rooms as RM
+
+LOOKS = 65536
+# Whole size in px of a bit of each prey, before it is torn unevenly.
+BITS = {"caterpillar": (7, 6), "worm": (7, 4), "grub": (6, 5), "insect": (5, 5)}
+KINDS = ("seed",) + tuple(BITS)
+SEED = (".hSS", "sSSs")
+
+
+@functools.lru_cache(maxsize=1024)
+def shape(kind, look):
+    """Px rows of a whole piece, a letter a pixel: t skin, b body, o dark last row, f the pale
+    cut, m a light spot, k a leg, "." empty. A seed has the letters of its own sprite."""
+    if kind == "seed":
+        return SEED
+    r = random.Random(look)
+    w0, h0 = BITS[kind]
+    w = max(2, round(w0 * r.uniform(0.5, 1.2)))
+    h = max(2, round(h0 * r.uniform(0.55, 1.05)))
+    both = r.random() < 1 / 7
+    slant = r.choice((-1, 0, 0, 1)) if w > 4 else 0
+    tops = [min(h - 2, {1: x, 0: 0, -1: w - 1 - x}[slant] // 3) for x in range(w)]
+    first = [r.choice((0, 0, 1)) if w > 3 else 0 for _ in range(h)]
+    last = [w - 1 - (r.choice((0, 0, 1, 1)) if w > 3 else 0) for _ in range(h)]
+    first[-1] = 0                      # the last row is whole: the piece lies on it
+    last[-1] = w - 1
+    rows = []
+    for y in range(h):
+        row = []
+        for x in range(w):
+            if y < tops[x] or not first[y] <= x <= last[y]:
+                row.append(".")
+            elif x == last[y] or (both and x == first[y]):
+                row.append("f")
+            elif y == tops[x]:
+                row.append("t")
+            else:
+                row.append("o" if y == h - 1 else "b")
+        rows.append(row)
+    if kind == "caterpillar" and w > 4 and h > 3:
+        rows[h // 2][w // 2] = "m"
+    if kind == "insect" and w > 2:
+        for x in range(0, w - 1, 2):
+            rows[-1][x] = "k"
+    return tuple("".join(row) for row in rows)
+
+
+def columns(piece):
+    """How many px columns of the piece are left."""
+    w = len(shape(piece["kind"], piece["look"])[0])
+    return max(1, min(w, math.ceil(w * piece["left"] / C.FOOD_LOAD - 1e-9)))
+
+
+def rows(kind, look, cols):
+    """The shape eaten down to cols columns from its cut end; half of the looks face left."""
+    out = [row[:cols] for row in shape(kind, look)]
+    return tuple(row[::-1] for row in out) if look & 1 else tuple(out)
+
+
+def size(piece):
+    """(w, h) in px of what is left of a piece."""
+    return columns(piece), len(shape(piece["kind"], piece["look"]))
+
+
+class Pile:
+    """A room's floor and what lies on it, in screen px (2 a cell)."""
+
+    def __init__(self, cells):
+        by = {}
+        for x, y in cells:
+            by.setdefault(x, set()).add(y)
+        self.floor, self.roof, self.limit = {}, {}, {}
+        ends = (min(by), max(by)) if by else ()
+        for x, ys in by.items():
+            low = top = max(ys)
+            while top - 1 in ys:
+                top -= 1
+            share = C.STORE_HEIGHT_WALL if x in ends or x - 1 not in by or x + 1 not in by \
+                else C.STORE_HEIGHT
+            for c in (2 * x, 2 * x + 1):
+                self.floor[c] = 2 * low + 2
+                self.roof[c] = 2 * top
+                self.limit[c] = 2 * low + 2 - share * 2 * (low - top + 1)
+        self.surf = dict(self.floor)
+        self.lo, self.hi = (min(self.floor), max(self.floor)) if by else (0, -1)
+
+    def _rest(self, x, w):
+        """The px row under which a w wide piece at x lies, or None where it leaves the room."""
+        surf = self.surf
+        best = None
+        for c in range(x, x + w):
+            s = surf.get(c)
+            if s is None:
+                return None
+            if best is None or s < best:
+                best = s
+        return best
+
+    def drop(self, x, w, h, limit=True):
+        """(left, top) where a piece dropped at column x comes to rest, or None: it slides
+        downhill, sinks 1 px into pieces, never into the floor. limit keeps the pile low."""
+        x = max(self.lo, min(self.hi - w + 1, x))
+        here = self._rest(x, w)
+        if here is None:
+            return None
+        for _ in range(C.STORE_SLIDE):
+            left, right = self._rest(x - 1, w), self._rest(x + 1, w)
+            left = -1 if left is None else left
+            right = -1 if right is None else right
+            if max(left, right) < here + 2:
+                break
+            x += -1 if left >= right else 1
+            here = max(left, right)
+        cols = range(x, x + w)
+        if all(self.floor[c] > here for c in cols):
+            here += 1
+        top = here - h
+        high = self.limit if limit else self.roof
+        return (x, top) if all(top >= high[c] for c in cols) else None
+
+    def put(self, left, top, w):
+        for c in range(left, left + w):
+            self.surf[c] = min(self.surf[c], top)
+
+
+def room_cells(col, i):
+    """Open cells of room i where food may lie: a room's chamber, or the founding chamber's
+    end near the shaft (the brood lies at the other end)."""
+    nest, world = col.nest, col.world
+    if i:
+        r = nest.rooms[i - 1]
+        if "seed" in r:
+            return RM.chamber_cells(world, r)
+        return [c for c in r["cells"][r.get("tunnel", 0):] if world.is_open(*c)]
+    near = min(nest.floor, key=lambda c: c[0] * nest.side)[0]
+    return [c for c in nest.chamber
+            if (c[0] - near) * nest.side < C.STORE_CELLS and world.is_open(*c)]
+
+
+def _pile(col, i):
+    """(pile, layout) of room i, worked out again only when its pieces or its cells changed.
+    layout is [(piece, left, top)] in the order put down."""
+    old = col.piles.get(i)
+    ver = col.world.version
+    if old is not None and old["ver"] == ver and old["n"] == col.pieces_n:
+        return old["pile"], old["layout"]
+    cells = old["cells"] if old is not None and old["ver"] == ver else room_cells(col, i)
+    mine = [(p, columns(p), p["x"]) for p in col.pieces if p["room"] == i]
+    sig = [(id(p), w, x) for p, w, x in mine]
+    if old is not None and old["cells"] == cells and old["sig"] == sig:
+        old["ver"], old["n"] = ver, col.pieces_n
+        return old["pile"], old["layout"]
+    pile, layout = Pile(cells), []
+    for p, w, x in mine:
+        h = size(p)[1]
+        at = pile.drop(x, w, h) or pile.drop(x, w, h, limit=False)
+        if at is not None:                # a room dug in again may hide one; it still counts
+            pile.put(*at, w)
+            layout.append((p, *at))
+    col.piles[i] = {"ver": ver, "n": col.pieces_n, "cells": cells, "sig": sig, "pile": pile,
+                    "layout": layout}
+    return pile, layout
+
+
+def settle(col, i):
+    """[(piece, left, top)] in screen px for the pieces of room i, in the order put down."""
+    return _pile(col, i)[1]
+
+
+def fits(col, piece, rooms):
+    """(room, x) of the first room and column that take the piece, or None. The columns come
+    from the piece's own look, near the middle first, so a heap grows there."""
+    w, h = size(piece)
+    for i in rooms:
+        pile = _pile(col, i)[0]
+        if pile.hi - pile.lo + 1 < w:
+            continue
+        r = random.Random(piece["look"])
+        mid, wide = (pile.lo + pile.hi + 1 - w) / 2, pile.hi - pile.lo + 1
+        for k in range(C.STORE_TRIES):
+            x = r.gauss(mid, wide / 6) if 2 * k < C.STORE_TRIES else r.uniform(pile.lo, pile.hi)
+            x = max(pile.lo, min(pile.hi - w + 1, round(x)))
+            if pile.drop(x, w, h) is not None:
+                return i, x
+    return None

@@ -247,6 +247,12 @@ PANTRY_PELLETS = 28         # pellets in the pantry heap
 PANTRY_ROWS = (7, 6, 5, 4, 3, 2, 1)     # a centred pyramid, bottom row first
 PANTRY_PATTERN = "SHSPSHSPSHSPSHSPSHSPSHSPSHSP"   # S seed, H honeydew drop, P prey bit
 STORE_IN = 2                # from the floor's near end to the first pellet
+# The store as pieces (phase 19 block 2).
+STORE_HEIGHT = 0.5          # share of the room's height the pile may reach
+STORE_HEIGHT_WALL = 0.75    # the same next to a wall
+STORE_TRIES = 12            # columns tried for a piece
+STORE_SLIDE = 16            # px a piece may slide downhill
+STORE_CELLS = 11            # columns of the founding chamber that take food, from the shaft
 
 # Trails (phase 5 block 2). Sim s, cells, or strength units.
 PHER_MAX = 4.0
