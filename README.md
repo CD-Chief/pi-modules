@@ -31,6 +31,7 @@ python3 tools/hollows.py data/antfarm/save.json                         # one br
 python3 main.py --persist --worm --data-dir /tmp/worm                   # an earthworm digs through the soil (check, on a copy)
 python3 tools/worms.py data/antfarm/save.json                           # one worm visit on a copy of a save, never written
 python3 tools/crossings.py data/antfarm/save.json                        # what ants do at the entrances, on a copy of a save, never written
+python3 tools/pantry.py data/antfarm/save.json --winter                  # what comes into the food rooms, then a winter, on a copy of a save, never written
 ```
 
 From a desktop session on the Pi, fullscreen needs:

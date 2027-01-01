@@ -2,13 +2,13 @@
 
 Read first. Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2027-01-01 (faster ants built on the PC, phase 19 block 2 planned).
+Updated 2027-01-01 (faster ants and phase 19 block 2 built on the PC).
 
 ## Where we are
 
 `main` (3e53cba, 2026-12-31) has everything up to phase 18 block 1. Phase 18 block 2 and phase 19 block 1 (both reviewed) are on `dev`, not merged.
 
-Live farm: on 3e53cba (2026-12-31, up to phase 18 block 1; world from 2026-12-25), see `docs/live-farm.md`.
+Live farm: on 9669349 (2026-12-31, up to phase 19 block 1; world from 2026-12-25), see `docs/live-farm.md`.
 
 ## Next
 
@@ -20,7 +20,7 @@ Phase 18 block 2 (earthworm): review round 2, no blocking findings. Phase 18 is 
 
 Phase 19 block 1 (crossing entrances): built 2026-12-31 (`docs/plans/phase-19-block-1.md`). On a copy of the farm's save 100 percent of the wandering arrivals crossed the founding mouth and 97 percent the exit; CI push run 53007317048 passed (soak and lifecycle not run); device check in `docs/owner-todo.md`. Review round 1: no blocking findings; one minor can wait (an ant found past the middle of a narrow mouth is sent back). 
 
-Phase 19 block 2 (real food in the nest): planned 2027-01-01 (`docs/plans/phase-19-block-2.md`), the owner decided the open choices the same day (as many food rooms as the colony needs, of any size; honeypot ants as a block of their own; food that no longer fits stays outside or is fed to nestmates). Being built. Then block 3 (honeypot ants) and block 4 (breaking food down).
+Phase 19 block 2 (real food in the nest): built 2027-01-01 on the PC (`docs/plans/phase-19-block-2.md`), not reviewed yet. The store is real pieces and honeydew, and the colony digs as many food rooms as it needs. On a copy of the farm it dug two more (852 and 88 cells) and came out of winter with 1.6 to 1.9 food, against 0.1 to 0.9 before. Not measured on the Pi. Next: the CI lifecycle and nests runs against 7d29571, then `/review-block docs/plans/phase-19-block-2.md`. Then block 3 (honeypot ants) and block 4 (breaking food down).
 
 Phases 15, 16 and 17 are done and merged; device checks in `docs/owner-todo.md`.
 

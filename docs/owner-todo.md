@@ -270,3 +270,7 @@ Things the owner does by hand.
 ## Phase 19 block 1: device check (crossing entrances)
 
 - On the farm, after the next update, watch both entrances for a few minutes: wandering ants should climb down one wall, cross and climb up the other; none should stand still in a mouth.
+
+## Phase 19 block 2: device check (real food)
+
+- On the farm, after the next update: follow one ant with a find from the ground to the food room; the piece in its jaws should be the one it puts down. Within a day or so a second, much bigger food room should be dug. Judge the heap and the golden drops on the real screen. Honeypot ants come in the next block.
