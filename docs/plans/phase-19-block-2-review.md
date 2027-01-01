@@ -9,3 +9,9 @@
 Checked and fine: CI push run 53166712538 on e0d1bc9 passed. Long runs on aa4f0c7: lifecycle 53164949353 fails only "levels off", nests 53164952808 fails the known size checks; its world 3 stopped in `tools/nests.py` (fixed in e0d1bc9, not run again). `col.food` is kept and reset on every change, and no other code in `modules` writes it. Every choice of a room that left out the first food room leaves out all of them. A new world gets a new colony, so pieces never point into an old nest. Old saves: `food` becomes honeydew and pieces with the same total. A large food room (852 cells) on the test save takes 82 to 91 pieces; adding and eating hid none and put none above the limit. Food room sites were found for targets up to 6,000 cells. Draw time within the plan's 5 percent or the spread between runs (`docs/decisions.md`). Screenshots show the heap on the ragged floor; they are at zoom 2 and 4. No attribution or em dashes in the block's commits and added lines.
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed (e1f125b): only a failed search for a food room restarts the wait; test in `tests/test_pantry.py`.
+2. Fixed (86ab7e1): the hollow's seed gets its `load`; test in `tests/test_hollows.py`.
+3. Fixed (d6ab55f): `tools/pantry.py` prints found, carried, put down, fed, eaten and lost by kind; test in `tests/test_pantry_tool.py`.
+4. Skipped: nothing to change in code, the missed peak is written in `docs/status.md` and the owner weighs it before the merge.
