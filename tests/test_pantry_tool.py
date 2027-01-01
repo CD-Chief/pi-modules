@@ -33,6 +33,25 @@ def test_it_reads_a_save_and_leaves_it_alone(monkeypatch, tmp_path):
     assert out["before"]["workers"] > 0 and {"pieces", "honey", "cap", "need"} <= set(out["after"])
 
 
+def test_it_counts_by_kind(monkeypatch):
+    import pantry
+    from modules.antfarm import store as ST
+    fast(monkeypatch)
+    w, col = opened_colony(1)
+    col.food = 0.0
+    real = (ST.add, ST.found, ST._bite)
+    with pantry.tally(col) as kinds:
+        load = ST.found(1, {"kind": "seed", "x": 1, "y": 1, "left": 1, "t": 0.0})
+        assert ST.add(col, load)
+        ST.eat(col, C.FOOD_LOAD)
+        a = col.workers[0]
+        a.load = dict(load, kind="grub")
+        col.kill(a, "age")
+    assert kinds["carried"] == kinds["put_down"] == kinds["eaten"] == {"seed": 1}
+    assert kinds["lost"] == {"grub": 1} and kinds["fed"] == {}
+    assert (ST.add, ST.found, ST._bite) == real and "kill" not in vars(col)
+
+
 def test_the_next_winter(monkeypatch):
     import pantry
     from modules.antfarm import seasons as SE

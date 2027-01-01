@@ -1,10 +1,12 @@
 """Headless check of the food store: restore a save (never written), run it and print what was
-found, put down, fed and eaten by kind, and the food rooms. Seasons are off and the weather dry;
+found, carried, put down, fed to nestmates or larvae, eaten and lost by kind (in loads and
+pieces), and the food rooms. Seasons are off and the weather dry;
 --winter then moves the copy to the first day of winter and runs to its end.
 
 Usage: SDL_VIDEODRIVER=dummy python3 tools/pantry.py SAVE [--limit 3000] [--winter] [--json PATH]
 """
 import argparse
+import contextlib
 import json
 import os
 import sys
@@ -17,6 +19,8 @@ from modules.antfarm import config as C  # noqa: E402
 from modules.antfarm import food as FD  # noqa: E402
 from modules.antfarm import rooms as RM  # noqa: E402
 from modules.antfarm import seasons as SE  # noqa: E402
+from modules.antfarm import store as ST  # noqa: E402
+from modules.antfarm import workers as WK  # noqa: E402
 from raids import restore  # noqa: E402
 
 DT = 0.25
@@ -32,10 +36,70 @@ def view(col):
            "digging": [[len(RM.chamber_cells(col.world, r)), r["target"]] for r in col.nest.rooms
                        if r.get("shape") == "pantry" and not r["done"]]}
     if hasattr(col, "pieces"):
-        from modules.antfarm import store as ST
         out.update(pieces=len(col.pieces), honey=round(col.honey, 3), cap=round(ST.cap(col), 2),
                    need=round(ST.need(col), 2))
     return out
+
+
+@contextlib.contextmanager
+def tally(col):
+    """Count by kind, while open: found (items taken off the ground), carried (pieces picked
+    up), put_down, fed, eaten (pieces gone from the store) and lost (dropped by a death or
+    given to nobody)."""
+    out = {k: {} for k in ("found", "carried", "put_down", "fed", "eaten", "lost")}
+
+    def count(key, kind):
+        out[key][kind] = out[key].get(kind, 0) + 1
+
+    take, found, add, feed, bite, prey, kill = (FD.take, ST.found, ST.add, ST.feed_near,
+                                                ST._bite, WK._run_prey, col.kill)
+
+    def _take(c, item):
+        count("found", item["kind"])
+        return take(c, item)
+
+    def _found(seed, item):
+        piece = found(seed, item)
+        if piece is not None:
+            count("carried", piece["kind"])
+        return piece
+
+    def _add(c, load, first=None):
+        got = add(c, load, first)
+        if got:
+            count("put_down", load["kind"])
+        return got
+
+    def _feed(a, c):
+        got = feed(a, c)
+        count("fed" if got > 0 else "lost", a.load["kind"])
+        return got
+
+    def _bite(c, p, want):
+        got = bite(c, p, want)
+        if p["left"] < 1e-9:
+            count("eaten", p["kind"])
+        return got
+
+    def _prey(a, dt, c):
+        load = a.load
+        prey(a, dt, c)
+        if load is not None and a.load is None:     # the larvae ate it
+            count("fed", load["kind"])
+
+    def _kill(a, *args, **kw):
+        if a.load is not None:
+            count("lost", a.load["kind"])
+        return kill(a, *args, **kw)
+
+    FD.take, ST.found, ST.add, ST.feed_near = _take, _found, _add, _feed
+    ST._bite, WK._run_prey, col.kill = _bite, _prey, _kill
+    try:
+        yield out
+    finally:
+        FD.take, ST.found, ST.add, ST.feed_near = take, found, add, feed
+        ST._bite, WK._run_prey = bite, prey
+        del col.kill
 
 
 def winter_t(t):
@@ -50,14 +114,7 @@ def winter_t(t):
 
 def run(path, limit=LIMIT_S, winter=False, say=print):
     col = restore(path)
-    found, take = {}, FD.take
-
-    def counted(c, item):
-        found[item["kind"]] = found.get(item["kind"], 0) + 1
-        return take(c, item)
-
-    FD.take = counted
-    try:
+    with tally(col) as kinds:
         start = {k: getattr(col, k) for k in ("food_in", "food_used", "food_over", "deaths_hunger")}
         out = {"before": view(col)}
         say("before", out["before"])
@@ -66,11 +123,12 @@ def run(path, limit=LIMIT_S, winter=False, say=print):
             col.update(DT)
             most = max(most, col.food)
         out["after"] = view(col)
-        out["found"] = dict(sorted(found.items()))
+        out.update({k: dict(sorted(v.items())) for k, v in kinds.items()})
         out["most_food"] = round(most, 3)
         out.update({k: round(getattr(col, k) - v, 3) for k, v in start.items()})
         say("after", out["after"])
-        say("loads found", out["found"])
+        for k in kinds:
+            say(k.replace("_", " "), out[k])
         say("food in", out["food_in"], "used", out["food_used"], "no place", out["food_over"],
             "most in store", out["most_food"], "starved", out["deaths_hunger"])
         if winter:
@@ -87,8 +145,8 @@ def run(path, limit=LIMIT_S, winter=False, say=print):
                                  "starved": col.deaths_hunger - died})
                     say("winter", rows[-1])
             out["winter"] = rows
-    finally:
-        FD.take = take
+            out["with_winter"] = {k: dict(sorted(v.items())) for k, v in kinds.items()}
+            say("with the winter", out["with_winter"])
     return out
 
 
