@@ -156,6 +156,9 @@ def load(data_dir, with_backfills=False):
     if got is None:
         raise SystemExit(f"no usable save in {base}")
     (world, colony, _t), _end = got
+    if colony.nest is None:             # the run ended while a new queen had not dug yet
+        from modules.antfarm.nest import Nest
+        colony.nest = Nest()
     rows = lifecycle.load(os.path.join(base, "stats.jsonl"))
     if with_backfills:
         return world, colony.nest, rows, colony.backfills

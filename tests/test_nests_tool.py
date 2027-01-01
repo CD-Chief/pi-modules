@@ -169,3 +169,19 @@ def test_straight_or_crowded_mouth_fails_exits():
     assert names([good(1), other])["exits"]           # older json without the keys
     assert not names([dict(good(1), straight=1), other])["exits"]
     assert not names([dict(good(1), mouth_n=6), other])["exits"]
+
+
+def test_a_save_without_a_nest_is_measured(tmp_path):
+    """A run may end just after a new queen landed."""
+    import random
+    from modules.antfarm import state
+    from modules.antfarm.colony import Colony
+    w = W.World(3)
+    col = Colony(w, random.Random(3))
+    assert col.nest is None
+    base = tmp_path / "antfarm"
+    base.mkdir()
+    (base / "save.json").write_text(json.dumps(state.snapshot(w, col, 0.0)))
+    (base / "stats.jsonl").write_text(json.dumps({"m_workers": 0}) + "\n")
+    m = nests.measure(str(tmp_path), str(tmp_path / "out"))
+    assert m["rooms"] == 0 and m["cells"] is not None
