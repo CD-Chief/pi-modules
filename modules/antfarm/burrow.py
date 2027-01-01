@@ -41,7 +41,7 @@ def _forbidden(col):
     for e in n.exits:
         out.update(e["cells"])
         out.update(e["plug"])
-    keep = {col.home(), col.pantry() or None, n.home_to}
+    keep = {col.home(), n.home_to, *col.pantries()}
     keep.discard(None)
     for i in keep:
         out.update(n.chamber if i == 0 else n.rooms[i - 1]["cells"])

@@ -86,9 +86,9 @@ def fed(col):
 
 
 def pick_room(col, ant=None):
-    """The finished room (not the queen's or the pantry) with the fewest winged ants for its
+    """The finished room (not the queen's or a food room) with the fewest winged ants for its
     floor, ties the lowest index; none: 0, the founding chamber."""
-    skip = (col.home(), col.pantry())
+    skip = [col.home()] + col.pantries()
     best, load = 0, None
     for i in sorted(col.finished()):
         if i in skip:

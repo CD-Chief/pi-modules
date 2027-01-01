@@ -46,7 +46,7 @@ def free_room(col):
     largest floor, ties the lowest index. None: 0."""
     if col.nest is None:
         return 0
-    skip = rooms_taken(col) | {col.home(), col.pantry(), col.nest.home_to}
+    skip = rooms_taken(col) | {col.home(), col.nest.home_to, *col.pantries()}
     free = [i for i in col.finished() if i not in skip]
     if not free:
         return 0

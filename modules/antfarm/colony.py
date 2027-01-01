@@ -627,12 +627,7 @@ class Colony(ST.Larder):
 
     def pantry(self):
         """Index of the first finished pantry room, else 0."""
-        if self.nest is None:
-            return 0
-        for i, r in enumerate(self.nest.rooms):
-            if r["done"] and r.get("shape") == "pantry":
-                return i + 1
-        return 0
+        return next(iter(self.pantries()), 0)
 
     def pantries(self):
         """Indices of all finished food rooms, the first one first."""
@@ -647,10 +642,16 @@ class Colony(ST.Larder):
         return len(RM.chamber_cells(self.world, self.nest.rooms[i - 1])) if i else 0
 
     def pantry_due(self):
-        """Open nest, no pantry room yet (finished or not), PANTRY_N born workers."""
+        """Open nest and PANTRY_N born workers for the first food room; another one whenever
+        they have been full for PANTRY_FULL_S and hold less than the colony needs. Never two
+        at once."""
         n = self.nest
-        if n is None or not n.opened or any(r.get("shape") == "pantry" for r in n.rooms):
+        if n is None or not n.opened:
             return False
+        pans = [r for r in n.rooms if r.get("shape") == "pantry"]
+        if pans:
+            return (all(r["done"] for r in pans) and self.full_s >= C.PANTRY_FULL_S
+                    and ST.cap(self) < ST.need(self))
         return sum(1 for a in self.workers if a.role != "test") >= C.PANTRY_N
 
     def warm_room(self):
@@ -687,8 +688,8 @@ class Colony(ST.Larder):
             if a.held is not None and a.target:
                 count[a.target[0]] = count.get(a.target[0], 0) + 1
         h = self.home()
-        pan = self.pantry()
-        ok = [i for i in self.finished() if i != h and i != pan and count.get(i, 0) < C.PILE_CAP]
+        pans = self.pantries()
+        ok = [i for i in self.finished() if i != h and i not in pans and count.get(i, 0) < C.PILE_CAP]
         theirs = QN.piles(self)[1:]
         ok = [i for i in ok if i not in theirs] or ok
         wr = self.warm_room()
@@ -915,6 +916,7 @@ class Colony(ST.Larder):
         n, w = self.nest, self.world
         if n is None or not n.opened:
             return False
+        ST.step(self, C.ROOM_CHECK_S)
         changed = False
         if n.work and not RM.work_left(w, n):
             n.work = []
@@ -961,9 +963,12 @@ class Colony(ST.Larder):
                     for b in self.brood):
                 return self.spur_check() or changed
             small = True
+        if pantry and self.pantries():           # as big as what is missing
+            pantry = (ST.need(self) - ST.cap(self)) / C.FOOD_LOAD * C.PIECE_CELLS
         site = RM.plan_room(w, n, self.rng, small, pantry, self.traits)
         if site is None:
             self.room_fails += 1
+            self.full_s = min(self.full_s, C.ROOM_CHECK_S)      # other digging gets its turn
             return changed
         n.rooms.append(site)
         self.grow_cache = RM.new_cache()
@@ -973,8 +978,10 @@ class Colony(ST.Larder):
         return True
 
     def dug_rooms(self):
-        """The rooms that count towards ROOM_MAX: an adopted hollow needed no digging."""
-        return sum(1 for r in self.nest.rooms if r.get("shape") != "hollow")
+        """The rooms that count towards ROOM_MAX: an adopted hollow needed no digging, and of
+        the food rooms only the first counts."""
+        rooms = self.nest.rooms
+        return sum(1 for r in rooms if r.get("shape") != "hollow") - RM.more_pantries(rooms)
 
     def climb_start(self):
         """Plan an extra entrance: a climb that reaches the surface. False when none."""
@@ -1203,7 +1210,7 @@ class Colony(ST.Larder):
         have = len(RM.chamber_cells(self.world, r))
         if have >= r["target"]:
             return True
-        if have >= C.ROOM_MIN_CELLS and RM.crowd(self) < C.ROOM_STOP:
+        if have >= C.ROOM_MIN_CELLS and not r.get("wanted") and RM.crowd(self) < C.ROOM_STOP:
             return True
         return not RM.grow_faces(self.world, r, self.grow_cache, self.rng, 1)
 

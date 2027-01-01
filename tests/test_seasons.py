@@ -247,7 +247,7 @@ def test_winter_rooms_are_the_deep_ones(monkeypatch):
     nest = types.SimpleNamespace(floor=[(0, floors[0])],
                                  rooms=[{"floor": [(0, floors[i])]} for i in (1, 2, 3)])
     col = types.SimpleNamespace(nest=nest, winter=True, rng=random.Random(1),
-                                pantry=lambda: 3, finished=lambda: [1, 2, 3],
+                                pantries=lambda: [3], finished=lambda: [1, 2, 3],
                                 workers=[], home=lambda: 0)
     monkeypatch.setattr(WK, "rest_cells", lambda c, i: [(0, floors[i])])
     a = types.SimpleNamespace()

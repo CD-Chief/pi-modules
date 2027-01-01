@@ -29,12 +29,18 @@ def room_cells(nest, world=None):
     """Open cells of the founding chamber plus finished new chambers (all when no world)."""
     cells = list(nest.chamber)
     for r in nest.rooms:
-        if r["done"]:
+        if r["done"] and not r.get("wanted"):        # nobody lives in a further food room
             cells.extend(r["cells"])
     if world is None:
         return len(cells)
     n = sum(1 for c in cells if world.is_open(*c))
-    return n + len(growing_chamber(world, nest))
+    r = growing(nest)
+    return n + (len(growing_chamber(world, nest)) if r and not r.get("wanted") else 0)
+
+
+def more_pantries(rooms):
+    """How many food rooms there are after the first."""
+    return max(0, sum(1 for r in rooms if r.get("shape") == "pantry") - 1)
 
 
 def growing(nest):
@@ -153,6 +159,9 @@ def _grown(world, kind, tun, edge, s, yl, rng, parent_path, tunnel_path, small, 
     if pantry:
         hw, hh = tr["pantry_hw"], C.PANTRY_HALF[1]
         target = int(0.9 * math.pi * hw * hh)
+        if pantry is not True and pantry > target:
+            k = math.sqrt(pantry / target)
+            hw, hh, target = hw * k, hh * k, int(pantry)
     elif small:
         hw, hh = C.SMALL_HALF
         target = C.PUPA_ROOM_CELLS
@@ -163,6 +172,8 @@ def _grown(world, kind, tun, edge, s, yl, rng, parent_path, tunnel_path, small, 
     site.update({"seed": (sx, sy), "shape": "pantry" if pantry else ("gallery" if gallery else "hall"),
                  "half": [hw, hh], "target": target, "exp": tr["grow_exp"],
                  "path": parent_path + tunnel_path + int(hw)})
+    if pantry and pantry is not True:
+        site["wanted"] = True             # dug to its target, however much room there is
     return site
 
 
@@ -283,7 +294,7 @@ def valid(world, nest, site):
 
 def plan_room(world, nest, rng, small=False, pantry=False, traits=None):
     """A random valid candidate (small: the pupa room; pantry: the one with the shortest
-    path, first on a tie), or None."""
+    path, first on a tie, a number its cells), or None."""
     ok = [s for s in candidates(world, nest, rng, small, pantry, traits) if valid(world, nest, s)]
     if pantry:
         return min(ok, key=lambda s: s["path"]) if ok else None

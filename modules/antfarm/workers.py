@@ -37,8 +37,8 @@ def pick_room(a, col):
     """A finished chamber, drawn by size over the ants already there or on the way (0, the
     founding one, included; the queen's room weighs HOME_REST). In winter one of the
     deepest half (and one more)."""
-    pan = col.pantry()
-    rooms = [0] + [i for i in col.finished() if i != pan]
+    pans = col.pantries()
+    rooms = [0] + [i for i in col.finished() if i not in pans]
     if getattr(col, "winter", False):
         nest = col.nest
         rooms.sort(key=lambda i: max(y for _, y in (nest.rooms[i - 1]["floor"] if i
@@ -87,6 +87,12 @@ def room_field(col, i):
 def store_field(col):
     """Nav field to the store: the pantry floor once it is finished, else the founding chamber."""
     return room_field(col, col.pantry())
+
+
+def unload_room(a, col):
+    """Where a goes with its load: a piece to the first food room with a place, honeydew and
+    what has no place to the first food room."""
+    return (ST.open_room(col) or col.pantry()) if a.carrying in ("seed", "prey") else col.pantry()
 
 
 def hunger_step(a, dt):
@@ -288,7 +294,7 @@ def heap(col, i):
     Copies of the brood with their own looks: the places never depend on whether the farm
     was drawn (the drawn looks are not the simulation's), so a loaded save runs the same."""
     nest = col.nest
-    key = (col.pantry(), tuple(
+    key = (bool(col.pantry()), tuple(
         (b["stage"], B.pile_of(b, nest), B.larva_size(b) if b["stage"] == "larva" else 0,
          b.get("caste"))
         for b in col.brood))
@@ -1374,7 +1380,8 @@ def _run_forage(a, dt, col):
         _run_prey(a, dt, col)
     else:
         if a.task == "home" and a.carrying is not None:
-            f = store_field(col)
+            room = unload_room(a, col)
+            f = room_field(col, room)
             if arrived(world, f.dist, a.x, a.y):
                 if a.carrying == "prey" and a.prey_left <= 0 \
                         and col.food >= ST.cap(col) * 0.25 and hungry_larvae(col):
@@ -1392,7 +1399,10 @@ def _run_forage(a, dt, col):
                     got = ST.add_honey(col, load)
                 elif ST.carried(a) is not None:
                     a.load["left"] = load
-                    got = ST.add(col, a.load)
+                    got = ST.add(col, a.load, room)
+                    if not got:                   # no place: nestmates eat it
+                        got = ST.feed_near(a, col)
+                        col.food_used += got
                 else:
                     load = got = 0.0              # no food
                 col.food_in += got

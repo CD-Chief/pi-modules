@@ -405,7 +405,7 @@ def test_the_beetle_stops_at_a_hollow_laid_over_its_line():
     spur = {"cells": [], "keep": (224, 224)}
     col = SimpleNamespace(world=w, nest=SimpleNamespace(
         burrow=lambda: spur, ground=w.surface, chamber=[], shaft=[], plug=[], rooms=[], spurs=[],
-        exits=[], home_to=None), home=lambda: 0, pantry=lambda: None)
+        exits=[], home_to=None), home=lambda: 0, pantry=lambda: None, pantries=lambda: [])
     s = SimpleNamespace(track=SimpleNamespace(cells=[((224, G + 20), G + 20)]), reached=0)
     assert not IN._dig_to(col, s, G + 30)
     assert not w.hollows[0]["open"]

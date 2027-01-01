@@ -253,7 +253,11 @@ STORE_HEIGHT_WALL = 0.75    # the same next to a wall
 STORE_TRIES = 12            # columns tried for a piece
 STORE_SLIDE = 16            # px a piece may slide downhill
 HONEY_MAX = 1.5             # honeydew the colony can keep (a winter eats about 0.034 food an ant)
-PIECE_CELLS = 7             # room cells a piece takes, for the store's limit
+PIECE_CELLS = 11            # room cells a piece takes, for the store's limit (measured: 9.9 to 12.1)
+FOOD_ANT = 0.034            # food an ant eats in a winter (2.64 for 78 ants)
+NEED_SPARE = 1.2            # the store the colony wants, as a multiple of that
+PANTRY_FULL_S = 600.0       # sim s without a place before another food room is planned
+FED_NEAR = (12, 8)          # columns and rows round a carrier whose load found no place: it feeds them
 STORE_CELLS = 11            # columns of the founding chamber that take food, from the shaft
 
 # Trails (phase 5 block 2). Sim s, cells, or strength units.

@@ -192,6 +192,7 @@ def colony_to_dict(c):
             "queen_walks": c.queen_walks, "prey_fed": c.prey_fed, "prey_food": c.prey_food,
             "brood": [dict(b) for b in c.brood], "born": c.born, "brood_acc": c.brood_acc,
             "food": c.food, "pieces": [dict(p) for p in c.pieces], "honey": c.honey,
+            "full_s": c.full_s,
             "finds": c.finds,
             "foods": [dict(f) for f in c.foods], "food_next": c.food_next,
             "food_spawned": c.food_spawned, "food_expired": c.food_expired,
@@ -313,6 +314,7 @@ def colony_from_dict(d, world):
     c.brood_acc = d.get("brood_acc", 0.0)
     c.brood_rev = 0
     c.larder()
+    c.full_s = d.get("full_s", 0.0)
     c.foods = [dict(f) for f in d.get("foods", [])]
     FD.reindex(c)
     c.food_next = d.get("food_next", C.FOOD_EVERY_S)
@@ -437,7 +439,8 @@ NOT_COORD = {
               "walk_at"),
     "nest": ("side", "shift", "dug", "opened", "rooms", "home", "home_to",
              "exits", "spurs"),   # 400x240 saves predate exits and spurs; their cells are never shifted
-    "room": ("kind", "side", "path", "done", "tunnel", "shape", "half", "target"),
+    "room": ("kind", "side", "path", "done", "tunnel", "shape", "half", "target",
+             "wanted"),
     "item": ("kind", "t", "dumped", "dir", "small", "queen", "fallen", "extra"),
     "food": ("kind", "left", "t", "dropped", "dir"),
     "brood": ("stage", "age", "fed", "pile", "small", "hunger", "neglect", "up",

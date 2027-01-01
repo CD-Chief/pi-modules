@@ -16,6 +16,7 @@ LOOKS = 65536
 # Whole size in px of a bit of each prey, before it is torn unevenly.
 BITS = {"caterpillar": (7, 6), "worm": (7, 4), "grub": (6, 5), "insect": (5, 5)}
 KINDS = ("seed",) + tuple(BITS)
+PROBE = (4, 3)
 SEED = (".hSS", "sSSs")
 
 
@@ -208,12 +209,31 @@ def fits(col, piece, rooms):
             continue
         r = random.Random(piece["look"])
         mid, wide = (pile.lo + pile.hi + 1 - w) / 2, pile.hi - pile.lo + 1
-        for k in range(C.STORE_TRIES):
+        for k in range(C.STORE_TRIES):       # then any column that takes it
             x = r.gauss(mid, wide / 6) if 2 * k < C.STORE_TRIES else r.uniform(pile.lo, pile.hi)
             x = max(pile.lo, min(pile.hi - w + 1, round(x)))
             if pile.drop(x, w, h) is not None:
                 return i, x
+        for x in range(pile.lo, pile.hi - w + 2):
+            if pile.drop(x, w, h) is not None:
+                return i, x
     return None
+
+
+def _space(col, i):
+    """A middling piece (PROBE) still fits in room i; kept until the room's pile changes."""
+    pile, layout = _pile(col, i)
+    hit = col.piles[i]
+    if hit.get("space", (None,))[0] is not layout:
+        w, h = PROBE
+        hit["space"] = (layout, any(pile.drop(x, w, h) is not None
+                                    for x in range(pile.lo, pile.hi - w + 2)))
+    return hit["space"][1]
+
+
+def open_room(col):
+    """The first food room with a place left, None when all are full."""
+    return next((i for i in rooms(col) if _space(col, i)), None)
 
 
 class Larder:
@@ -225,6 +245,7 @@ class Larder:
         self.pieces_n = 0         # bumped on every change of the pieces (not saved)
         self.piles = {}           # the settled rooms (see _pile, not saved)
         self._food = None
+        self.full_s = 0.0         # sim s since a piece last found a place
 
     @property
     def food(self):
@@ -258,9 +279,23 @@ def cap(col):
     return C.HONEY_MAX + n * C.FOOD_LOAD
 
 
-def add(col, load):
-    """Put a carried piece down in the store. Returns the food in it, 0.0 when no place fits."""
-    at = fits(col, load, rooms(col))
+def need(col):
+    """The food the colony wants in store for a winter."""
+    born = sum(1 for a in col.workers if a.role != "test")
+    return born * C.FOOD_ANT * C.NEED_SPARE
+
+
+def step(col, dt):
+    """Count how long the food rooms have been full."""
+    col.full_s = col.full_s + dt if open_room(col) is None else 0.0
+
+
+def add(col, load, first=None):
+    """Put a carried piece down in the store, in room first when it fits there. Returns the food in it, 0.0 when no place fits."""
+    order = rooms(col)
+    if first in order:
+        order.sort(key=lambda i: i != first)
+    at = fits(col, load, order)
     if at is None:
         return 0.0
     col.pieces.append({"kind": load["kind"], "look": load["look"], "left": load["left"],
@@ -321,6 +356,23 @@ def _bite(col, p, want):
         del col.pieces[next(k for k, q in enumerate(col.pieces) if q is p)]
     col.pieces_n += 1
     return got
+
+
+def feed_near(a, col):
+    """A piece without a place is fed to the hungriest nestmates close by, and a. Returns what
+    they ate."""
+    left = a.load["left"]
+    dx, dy = C.FED_NEAR
+    near = [b for b in col.workers
+            if b.role != "test" and abs(b.x - a.x) <= dx and abs(b.y - a.y) <= dy]
+    given = 0.0
+    for b in sorted(near, key=lambda b: -b.hunger):
+        got = min(left - given, C.MEAL_FOOD * b.hunger)
+        if got <= 0:
+            break
+        b.hunger = max(0.0, b.hunger - got / C.MEAL_FOOD)
+        given += got
+    return given
 
 
 def from_number(col, food):

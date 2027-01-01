@@ -183,8 +183,11 @@ def touching(col, x, y):
     if getattr(col, "food_key", None) != (id(col.foods), len(col.foods)):
         reindex(col)
     at = col.food_at
+    full = getattr(col, "full_s", 0.0) > 0
     for cx in range(x - C.FOOD_TOUCH, x + C.FOOD_TOUCH + 1):
         for it in at.get(cx, ()):
+            if full and it["kind"] in ("seed", "insect"):
+                continue                      # no place at home: left where it lies
             if it["kind"] in C.BIG_PREY:
                 lo, hi = span(it)
                 if (lo - C.FOOD_TOUCH <= x <= hi + C.FOOD_TOUCH and 0 <= x < C.GRID_W

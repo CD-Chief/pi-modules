@@ -44,7 +44,7 @@ One commit each. Each step: `python3 -m pyflakes modules/antfarm tools tests/<fi
    - `col.pantries()`: every finished food room. All places that leave out `col.pantry()` leave out all of them.
    - `store.need(col)`: `FOOD_ANT` for every born ant, times `NEED_SPARE`.
    - `pantry_due` also when no piece has fitted for `PANTRY_FULL_S`, `store.cap` is below the need and no food room is being dug. There is no limit on how many.
-   - The new room's target is the shortfall in cells (`PIECE_CELLS` for every `FOOD_LOAD`), at least the first food room's. Its half width and half height follow from the target in the proportions of `PANTRY_HALF`. If no site takes that size, the target shrinks by a quarter at a time down to the first room's; if that fails too, it is tried again at the next room check. Like the first, it may go over `ROOM_MAX`, and it counts for `store.cap` once finished.
+   - The new room's target is the shortfall in cells (`PIECE_CELLS` for every `FOOD_LOAD`), at least the first food room's. Its half width and half height follow from the target in the proportions of `PANTRY_HALF`. A site is only checked for the tunnel and the first few cells, so its size never rules it out; when no site is found it is tried again after `PANTRY_FULL_S`, and other digging gets its turn. Like the first, it may go over `ROOM_MAX`, and it counts for `store.cap` once finished.
    - No room for a piece: a searcher walks past seeds and insects (honeydew and hunts go on). An ant already on its way home with one feeds it to the nestmates in the room; it counts in `food_over`.
    - Pieces under a new wall or in a filled cell are settled again, never lost.
 5. **Drawing.** `sprites.py`, `render.py`, `palette.py`, `tests/test_render.py`, `tests/test_store.py`.
@@ -79,13 +79,13 @@ Constants (`config.py`), all provisional:
 | `HONEY_MAX` | 1.5 | honeydew the colony can keep; half of today's store |
 | `STORE_HEIGHT` | 0.5 | share of the room's height the pile may reach (0.75 next to the wall) |
 | `STORE_TRIES` | 12 | columns tried for a piece |
-| `PIECE_CELLS` | 7 | room cells a piece takes, for the store's limit |
+| `PIECE_CELLS` | 11 | room cells a piece takes, for the store's limit (planned 7; measured 9.9 to 12.1 in rooms of 101 to 700 cells) |
 | `FOOD_ANT` | 0.034 | food an ant eats in a winter (2.64 for 78 ants) |
 | `NEED_SPARE` | 1.2 | the store the colony wants, as a multiple of that |
 | `PANTRY_FULL_S` | 600 | sim s without a place before the next one is planned |
 | `PIECE_SPRITES` | 256 | drawn pieces kept |
 
-For the farm's 78 ants the need is about 3.2: 1.5 honeydew, 0.2 in today's room, and 1.5 or about 520 cells in new ones. Step 7 shows whether the winter holds.
+For the farm's 78 ants the need is about 3.2: 1.5 honeydew, 0.2 in today's room, and 1.5 or about 820 cells in new ones. Step 7 shows whether the winter holds.
 
 ## Looks
 

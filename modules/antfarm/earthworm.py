@@ -70,7 +70,7 @@ def forbidden(col, skip=None):
     for e in n.exits:
         shut.update(tuple(c) for c in e["cells"])
         shut.update(tuple(c) for c in e["plug"])
-    keep = {col.home(), n.home_to, col.pantry(), col.warm_room()} | QN.rooms_taken(col)
+    keep = {col.home(), n.home_to, col.warm_room(), *(col.pantries() or [0])} | QN.rooms_taken(col)
     keep |= {B.pile_of(b, n) for b in col.brood}
     keep.discard(None)
     if 0 in keep:

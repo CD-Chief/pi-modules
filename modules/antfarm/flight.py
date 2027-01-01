@@ -138,7 +138,7 @@ def room_cells(col):
     sides = [WK.out_field(col, s).dist for s in (1, -1)]    # the fields the walk uses
     best, near = None, None
     for i in col.finished():
-        if i == col.home() or i == col.pantry():
+        if i == col.home() or i in col.pantries():
             continue
         cells = [(x, y) for x, y in col.nest.rooms[i - 1]["floor"] if w.walk[y * C.GRID_W + x]]
         d = min((f[y * C.GRID_W + x] for f in sides for x, y in cells

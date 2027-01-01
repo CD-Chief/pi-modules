@@ -120,7 +120,7 @@ def refuge(col):
         return None
     least = _depth(col, s.room) + REFUGE_ROWS
     rooms = [i for i in [0] + col.finished()
-             if i != s.room and not (i and i == col.pantry()) and _depth(col, i) >= least]
+             if i != s.room and i not in col.pantries() and _depth(col, i) >= least]
     return max(rooms, key=lambda i: _depth(col, i)) if rooms else None
 
 

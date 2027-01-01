@@ -72,12 +72,12 @@ def done(col):
 def lowest(col):
     """The finished room with the deepest floor cell, not the pantry or an extra queen's and
     never the founding chamber; None unless two other rooms stay dry."""
-    skip = QN.rooms_taken(col) | {col.pantry()}
+    skip = QN.rooms_taken(col) | set(col.pantries())
     rooms = [i for i in done(col) if i not in skip and col.nest.rooms[i - 1]["floor"]]
     if not rooms:
         return None
     best = max(rooms, key=lambda i: (max(y for _, y in col.nest.rooms[i - 1]["floor"]), -i))
-    dry = 1 + sum(1 for i in done(col) if i != best and i != col.pantry())
+    dry = 1 + sum(1 for i in done(col) if i != best and i not in col.pantries())
     return best if dry >= 2 else None
 
 
@@ -165,7 +165,7 @@ def refuge(col, room):
     h = col.home()
     if h != room:
         return h
-    skip = QN.rooms_taken(col) | {col.pantry(), room}
+    skip = QN.rooms_taken(col) | {room, *col.pantries()}
     rooms = [i for i in done(col) if i not in skip and col.nest.rooms[i - 1]["floor"]]
     if not rooms:
         return 0
