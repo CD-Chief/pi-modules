@@ -602,22 +602,59 @@ def test_trail_overlay(screen):
     assert px(screen, x, y) == plain and off2.trail_surf is None
 
 
-def test_store_heap_drawn(screen):
-    from modules.antfarm.food import store_layout
+def _colours(screen, left, top, w, h):
+    return {tuple(screen.get_at((x, y)))[:3] for x in range(left, left + w)
+            for y in range(top, top + h)}
+
+
+def test_pieces_and_honeydew_are_drawn(screen):
+    from modules.antfarm import store as ST
     w, col = _sealed_with_brood()
     col.brood = []
     col.queen.x, col.queen.y = 2, 2
-    col.food = 1.0
+    col.food = 0.0
     col.version += 1
     r = make(w, colony=col)
     r.draw(screen)
-    kind, left, top = store_layout(col.nest, 12)[0]
-    assert kind == "S"
-    at = (left + 2, top)
-    assert tuple(screen.get_at(at))[:3] != palette.WORLD["tunnel"]
-    col.food = 0.0
-    assert r.draw(screen)                   # count changed: redrawn with no ant moving
-    assert tuple(screen.get_at(at))[:3] == palette.WORLD["tunnel"]
+    assert ST.add(col, {"kind": "caterpillar", "look": 6, "left": C.FOOD_LOAD})
+    p, left, top = ST.settle(col, 0)[0]
+    pw, ph = ST.size(p)
+    green = set(palette.PIECES["caterpillar"].values())
+    assert not green & _colours(screen, left, top, pw, ph)
+    assert r.draw(screen)                   # put down: redrawn with no ant moving
+    whole = bool(r.light == 1.0)
+    seen = _colours(screen, left, top, pw, ph)
+    assert not whole or len(green & seen) >= 3
+    ST.eat(col, C.FOOD_LOAD / 2)
+    assert r.draw(screen)                   # bitten: shorter
+    assert ST.settle(col, 0)[0][0] is p and ST.size(p)[0] < pw
+    ST.eat(col, 1.0)
+    assert r.draw(screen)
+    assert not green & _colours(screen, left, top, pw, ph)
+    assert r.store_blits == []
+    ST.add_honey(col, C.HONEY_MAX / 2)
+    assert r.draw(screen) and len(r.store_blits) == 1       # a whole heap is one blit
+    own, drops = set(ST.room_cells(col, 0)), ST.drawn(col)[1]
+    assert len(drops) == C.HONEY_DROPS // 2
+    for x, y in drops:
+        assert all((a // 2, b // 2) in own for a in range(x, x + 3) for b in range(y, y + 2))
+
+
+def test_the_piece_in_the_jaws_is_the_one_put_down(screen):
+    from modules.antfarm import store as ST
+    w, col, a = _forager("prey")
+    a.load = {"kind": "grub", "look": 11, "left": C.FOOD_LOAD}
+    r = make(w, colony=col)
+    r.draw(screen)
+    carried = r.bank.carried(a, r.light)
+    assert carried.get_size() == ST.size(a.load)
+    assert carried is r.bank.piece(dict(a.load, room=3, x=7), r.light)
+    assert any(s is carried for s, _ in r.blit_list)
+    for d in range(8):
+        from modules.antfarm.sprites import pellet_pos, piece_pos
+        x, y = piece_pos(11, 7, 50, 50, d, 6, 5)
+        px0, py0 = pellet_pos(11, 7, 50, 50, d)
+        assert y + 5 <= py0 + 5 and (d in (1, 2, 3) or y + 5 == py0 + 3)
 
 
 def make_wx(world, state, mono=lambda: 0.0):

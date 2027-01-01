@@ -2,10 +2,7 @@
 
 No pygame here. Items are dicts {"kind", "x", "y", "left", "t"} in colony.foods.
 """
-import math
-
 from . import config as C
-from .brood import chamber_top, pile_floor
 from .ants import walkable
 from .nest import fall
 
@@ -238,101 +235,3 @@ def lift(col):
         reindex(col)
     col.food_rest = (foods, len(foods), w.version)
     return changed
-
-
-STORE_W = {"S": 4, "H": 3, "P": 3}      # pellet widths in px (seed, honeydew drop, prey bit)
-STORE_H = 2
-STORE_HT = {"S": 2, "H": 2, "P": 3}     # pellet heights in px
-
-
-def store_count(food, cap=C.STORE_PELLETS):
-    """Pellets in the heap: ceil(cap * food / FOOD_MAX), 0 only at food 0."""
-    if food <= 0:
-        return 0
-    return max(0, min(cap, math.ceil(cap * food / C.FOOD_MAX)))
-
-
-def store_view(col):
-    """(pellet count, pantry index) of the store heap: the pantry heap once it is finished."""
-    i = col.pantry() if col.nest is not None else 0
-    b = col.traits["pantry_base"]
-    return store_count(col.food, b * (b + 1) // 2 if i else C.STORE_PELLETS), i
-
-
-def _pantry_layout(nest, n, i, pb=None):
-    """The pantry heap: a pyramid centred on the middle of the longest flat run of the
-    floor (nearest the floor's mean x on a tie). The rooms are ragged, so the base holds as
-    many pellets as the run fits (at most PANTRY_ROWS[0]) and each row above is one
-    narrower, capped by PANTRY_ROWS."""
-    floor = nest.rooms[i - 1]["floor"]
-    mx = sum(c[0] for c in floor) / len(floor)
-    by_row = {}
-    for x, y in floor:
-        by_row.setdefault(y, set()).add(x)
-    best = None
-    for y, xs in by_row.items():
-        for x in xs:
-            if x - 1 in xs:
-                continue
-            hi = x
-            while hi + 1 in xs:
-                hi += 1
-            key = (hi - x, -abs((x + hi) / 2 - mx), -y)
-            if best is None or key > best[0]:
-                best = (key, y, x, hi)
-    _, y, lo, hi = best
-    centre = lo + hi + 1                  # twice the run's middle, in px (2 px a cell)
-    base = max(1, min(pb or C.PANTRY_ROWS[0], (2 * (hi - lo + 1) - STORE_W["S"]) // C.STORE_STEP + 1))
-    limit = 2 * chamber_top(nest, i)
-    bottom = 2 * y + 2
-    out = []
-    k = 0
-    for r, cap in enumerate(C.PANTRY_ROWS):
-        per = min(cap, base - r)
-        top = bottom - STORE_H - STORE_H * r
-        if per < 1 or top < limit:
-            break
-        span = (per - 1) * C.STORE_STEP
-        for j in range(per):
-            if k >= n:
-                return out
-            kind = C.PANTRY_PATTERN[k % len(C.PANTRY_PATTERN)]
-            left = centre - span // 2 + j * C.STORE_STEP - STORE_W[kind] // 2
-            k += 1
-            if left < 2 * lo or left + STORE_W[kind] > 2 * hi + 2:
-                continue
-            out.append((kind, left, top - (STORE_HT[kind] - STORE_H)))
-    return out
-
-
-def store_layout(nest, n, i=0, pb=None):
-    """[(kind, left, top)] in screen pixels for n pellets: rows of STORE_ROWS from the near
-    end of the founding chamber floor (the end opposite the brood pile), bottom row first.
-    Rows that do not fit the floor or the chamber are cut, from the top. i a finished
-    pantry: its own pyramid heap instead."""
-    if i:
-        return _pantry_layout(nest, n, i, pb)
-    floor, side = pile_floor(nest, 0)
-    nx, ny = min(floor, key=lambda c: c[0] * side)
-    xs = [c[0] for c in floor]
-    max_w = 2 * (max(xs) - min(xs) + 1)
-    limit = 2 * chamber_top(nest, 0)
-    bottom = 2 * ny + 2
-    out = []
-    i = 0
-    for r, per in enumerate(C.STORE_ROWS):
-        top = bottom - STORE_H - 2 * r
-        if top < limit:
-            break
-        for j in range(per):
-            if i >= n:
-                return out
-            kind = C.STORE_PATTERN[i % len(C.STORE_PATTERN)]
-            w = STORE_W[kind]
-            off = C.STORE_IN + r * (C.STORE_STEP // 2) + j * C.STORE_STEP
-            if off + w > max_w:
-                break
-            left = 2 * nx + off if side > 0 else 2 * nx + 1 - (off + w - 1)
-            out.append((kind, left, top))
-            i += 1
-    return out

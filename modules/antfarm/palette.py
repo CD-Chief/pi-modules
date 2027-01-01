@@ -182,4 +182,14 @@ BIG_PREY = {
         ("grub", ("#f0e6c8", "#d9cba4", "#a89a76", "#8a4a1e", "#8b8474")),
         ("worm", ("#d79a8c", "#b06e62", "#7d4a42", "#a05c52", "#e0b09c")))}
 
+# Pieces of food in the nest (phase 19 block 2, pile A): skin, body, last row, cut, spot, leg.
+PIECES = {
+    kind: dict(zip("tbofmk", (_rgb(c) for c in cols)))
+    for kind, cols in (
+        ("caterpillar", ("#a9c25a", "#7f9c3c", "#566d29", "#e6e3a6", "#d9d58a", "#566d29")),
+        ("worm", ("#d79a8c", "#b06e62", "#7d4a42", "#f0c8b8", "#e0b09c", "#7d4a42")),
+        ("grub", ("#f0e6c8", "#d9cba4", "#a89a76", "#fffbe8", "#8b8474", "#a89a76")),
+        ("insect", ("#b8935a", "#8a6a3a", "#5a4326", "#e6d7a8", "#b8935a", "#3a2a18")))}
+PIECES["seed"] = {"h": WORLD["seed_hi"], "S": WORLD["seed"], "s": WORLD["seed_shade"]}
+
 ACTIVE_SPECIES = "lasius_niger"

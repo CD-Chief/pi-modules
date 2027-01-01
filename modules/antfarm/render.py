@@ -26,9 +26,9 @@ from .config import COLORKEY  # noqa: F401
 from . import brood as BR
 from . import poses
 from .brood import pile_layout
-from .food import store_layout, store_view
+from . import store as ST
 from . import water as WA
-from .sprites import FLYER_PAD, WINGED_KINDS, SpriteBank, carry_pos, dim, drop_pos, pellet_pos, place_fine
+from .sprites import FLYER_PAD, WINGED_KINDS, SpriteBank, carry_pos, dim, drop_pos, piece_pos, place_fine
 
 
 def paint(lut, m, s, fac):
@@ -239,6 +239,18 @@ def draw_rank(a):
     return 0 if a.task in ("rest", "settle") else 1
 
 
+def _one_picture(blits):
+    """(surface, (left, top)): many small sprites as one, so a heap costs one blit a frame."""
+    boxes = [s.get_rect(topleft=at) for s, at in blits]
+    box = boxes[0].unionall(boxes[1:])
+    out = pygame.Surface(box.size)
+    out.fill(COLORKEY)
+    for (s, _), b in zip(blits, boxes):
+        out.blit(s, b.move(-box.x, -box.y))
+    out.set_colorkey(COLORKEY, pygame.RLEACCEL)
+    return out, box.topleft
+
+
 class Renderer:
     def __init__(self, world, palette, sky, colony=None, trails=False, mono=time.monotonic,
                  season=None):
@@ -262,7 +274,7 @@ class Renderer:
         self.blits_light = None
         self.blits_season = None
         self.pile_key = None
-        self.store_key = None
+        self.store_key = None      # (what store.drawn gave, light)
         self.store_blits = []
         self.drawn_store = None
         self.pile_blits = []
@@ -873,7 +885,7 @@ class Renderer:
             ants_changed = True
         if col is not None and self._pose_update(rect):
             ants_changed = True
-        if col is not None and col.nest is not None and store_view(col) != self.drawn_store:
+        if col is not None and col.nest is not None and ST.drawn(col) is not self.drawn_store:
             ants_changed = True
         if self.show_trails and self._trail_key() != self.trail_key:
             ants_changed = True
@@ -984,7 +996,7 @@ class Renderer:
             screen.blit(badge, (screen.get_width() - BADGE_IN - badge.get_width(), BADGE_IN))
         if col is not None:
             self.drawn_version = col.version
-            self.drawn_store = store_view(col) if col.nest is not None else None
+            self.drawn_store = ST.drawn(col) if col.nest is not None else None
         self.frames += 1
         return True
 
@@ -1606,12 +1618,16 @@ class Renderer:
             if winter and it["y"] < surf[it["x"]]:
                 top -= self.snow[it["x"]]        # food stays in view, on top of the snow
             out.append((s, (left, top)))
-        n, pan = store_view(col) if col.nest is not None else (0, 0)
-        skey = (n, pan, self.light)
-        if skey != self.store_key:
-            self.store_key = skey
-            self.store_blits = [(bank.store_sprite(k, self.light), (left, top))
-                                for k, left, top in store_layout(col.nest, n, pan, col.traits["pantry_base"])] if n else []
+        view = ST.drawn(col) if col.nest is not None else None
+        if self.store_key is None or view is not self.store_key[0] or self.light != self.store_key[1]:
+            self.store_key = (view, self.light)
+            self.store_blits = []
+            if view is not None:
+                drop = bank.honey_drop(self.light)
+                heaps = [[(drop, at) for at in view[1]]] + [
+                    [(bank.piece(p, self.light), (left, top)) for p, left, top in layout]
+                    for layout in view[0]]
+                self.store_blits = [_one_picture(h) for h in heaps if h]
         out.extend(self.store_blits)
         key = (col.brood_rev, len(col.brood), self.light)
         if key != self.pile_key:
@@ -1702,8 +1718,8 @@ class Renderer:
                 continue
             p = bank.carried(a, self.light) if a.carrying is not None else None
             if p is not None:
-                out.append((p, pellet_pos(s.get_width(), s.get_height(), pos[0], pos[1],
-                                          bank.facing(a))))
+                out.append((p, piece_pos(s.get_width(), s.get_height(), pos[0], pos[1],
+                                         bank.facing(a), *p.get_size())))
         self.follow_parts = [] if mark is None else \
             out[mark[0]:len(out) if mark[1] is None else mark[1]]
         cr = col.creature

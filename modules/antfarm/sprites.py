@@ -5,6 +5,7 @@ from . import bigprey_look as BPL
 from . import palette
 from . import config as C
 from . import food as FD
+from . import store as ST
 from .ants import DX, DY
 from .brood import callow_level, larva_size
 from .config import COLORKEY
@@ -825,6 +826,14 @@ def pellet_pos(w, h, left, top, dir):
             top + h // 2 + DY[dir] * (h // 2 + 2) - 1)
 
 
+def piece_pos(w, h, left, top, dir, pw, ph):
+    """Top left of a carried piece (pw x ph): in the jaws, no lower than the 3x3 pellet."""
+    x, y = pellet_pos(w, h, left, top, dir)
+    dx, dy = DX[dir], DY[dir]
+    return (x if dx > 0 else x + 3 - pw if dx < 0 else x + (3 - pw) // 2,
+            y if dy > 0 else y + 3 - ph)
+
+
 def drop_pos(w, h, left, top, dir):
     """Top left of the 2x2 share drop (one cell), just in front of the head."""
     return (left + w // 2 + DX[dir] * (w // 2 + 1) - 1,
@@ -1201,6 +1210,7 @@ class SpriteBank:
             p.fill(dim(palette.WORLD["prey"], lv / C.LIGHT_LEVELS))
             self.prey.append(p)
 
+        self.pieces = {}            # drawn pieces of food, see piece()
         # Food on the surface and a carried seed, per light level.
         W_ = palette.WORLD
         fc = {"S": W_["seed"], "s": W_["seed_shade"], "h": W_["seed_hi"],
@@ -1274,12 +1284,22 @@ class SpriteBank:
         k = item["kind"]
         return self.food[lv][(k, 0 if k == "seed" else food_size(item))]
 
-    def store_sprite(self, kind, light=1.0):
-        """A store heap pellet: kind "S" the seed, "H" the honeydew drop, "P" the prey bit."""
+    def honey_drop(self, light=1.0):
+        """A drop of stored honeydew."""
+        return self.food[max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))][("drop", 0)]
+
+    def piece(self, piece, light=1.0):
+        """What is left of a piece of seed or prey (store.py), the same lying and carried."""
         lv = max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))
-        if kind == "P":
-            return self.prey[lv]
-        return self.food[lv][("seed", 0) if kind == "S" else ("drop", 0)]
+        kind, cols = piece["kind"], ST.columns(piece)
+        key = (kind, 0 if kind == "seed" else piece["look"], cols, lv)
+        s = self.pieces.get(key)
+        if s is None:
+            if len(self.pieces) >= C.PIECE_SPRITES:
+                del self.pieces[next(iter(self.pieces))]
+            colours = {k: dim(v, lv / C.LIGHT_LEVELS) for k, v in palette.PIECES[kind].items()}
+            s = self.pieces[key] = to_surface(ST.rows(kind, key[1], cols), colours)
+        return s
 
     @staticmethod
     def brood_key(item, up=False):
@@ -1308,6 +1328,10 @@ class SpriteBank:
         c = ant.carrying
         if c is None or c == "crop" or c in ("body", "body_s", "pupa", "brood"):
             return None
+        load = getattr(ant, "load", None)
+        if c in ("seed", "prey") and load is not None:
+            left = ant.prey_left if ant.prey_left > 0 else load["left"]
+            return self.piece(dict(load, left=left), light)
         if c == "prey":
             return self.prey_sprite(light)
         if c == "seed":

@@ -170,7 +170,6 @@ def test_nurse_drop_clears_place_keys(monkeypatch):
 # ---- step 3: low heap layout ----
 
 from test_brood import _nest, _room_nest  # noqa: E402
-from modules.antfarm import food as FD  # noqa: E402
 
 
 def _dressed(pile, n_egg=6, n_larva=8, n_pupa=10, seed=7):
@@ -255,8 +254,9 @@ def test_no_overlap_with_the_store_heap(side):
     n = _nest(side)
     n.rooms = []
     items = _dressed(0, 12, 12, 12)
-    store = [(FD.STORE_W[k], FD.STORE_HT[k], left, top) for k, left, top in FD.store_layout(n, C.STORE_PELLETS)]
-    boxes = [(left, top, left + w, top + h) for w, h, left, top in store]
+    near = min(n.floor, key=lambda c: c[0] * side)[0]
+    cells = [c for c in n.floor if (c[0] - near) * side < C.STORE_CELLS]     # store.room_cells
+    boxes = [(2 * x, 0, 2 * x + 2, 2 * y + 2) for x, y in cells]
     assert boxes
     for b, left, top in B.pile_layout(items, n):
         r = _rect(b, left, top)

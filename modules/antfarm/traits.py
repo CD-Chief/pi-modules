@@ -7,7 +7,7 @@ from . import config as C
 def base():
     """Today's constants: a world without rolled traits."""
     return {"exit_at": list(C.EXIT_AT), "climb_p": C.CLIMB_P, "follow_climb": 1.0,
-            "pantry_base": C.PANTRY_ROWS[0], "pantry_hw": C.PANTRY_HALF[0],
+            "pantry_base": 7, "pantry_hw": C.PANTRY_HALF[0],
             "gallery_depth": C.GALLERY_DEPTH, "grow_exp": float(C.GROW_EXP),
             "lay_pace": 1.0, "scout_p": C.SCOUT_P, "trip_len": 1.0, "keen_share": C.KEEN_SHARE}
 

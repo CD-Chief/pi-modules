@@ -78,8 +78,8 @@ Constants (`config.py`), all provisional:
 | --- | --- | --- |
 | `HONEY_MAX` | 1.5 | honeydew the colony can keep; half of today's store |
 | `STORE_HEIGHT` | 0.5 | share of the room's height the pile may reach (0.75 next to the wall) |
-| `STORE_TRIES` | 12 | columns tried for a piece |
-| `PIECE_CELLS` | 11 | room cells a piece takes, for the store's limit (planned 7; measured 9.9 to 12.1 in rooms of 101 to 700 cells) |
+| `STORE_TRIES` | 16 | columns tried for a piece (planned 12); `HEAP_WIDE` 18 px and `HEAP_SLOPE` 0.55 keep the heap in the middle |
+| `PIECE_CELLS` | 11 | room cells a piece takes, for the store's limit (planned 7; measured 8.8 to 12.1 in rooms of 101 to 700 cells) |
 | `FOOD_ANT` | 0.034 | food an ant eats in a winter (2.64 for 78 ants) |
 | `NEED_SPARE` | 1.2 | the store the colony wants, as a multiple of that |
 | `PANTRY_FULL_S` | 600 | sim s without a place before the next one is planned |

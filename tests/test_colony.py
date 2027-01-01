@@ -54,7 +54,7 @@ def test_stats():
     assert set(s) == {"season", "season_d", "year", "warm", "home", "home_moves", "brood_carried", "brood_up", "ants", "walking", "queen", "items", "dug", "spoil", "grains",
                       "nav_builds", "nav_ms", "eggs", "larvae", "pupae", "nanitics",
                       "reserve", "laid", "eaten", "nurses", "diggers", "foragers", "idle",
-                      "food", "finds", "opened", "deaths_age", "deaths_hunger", "cleaners",
+                      "food", "finds", "pieces", "honey", "food_rooms", "store_cap", "opened", "deaths_age", "deaths_hunger", "cleaners",
                       "refuse_in", "midden", "hunger", "rooms", "room_cells", "room_need",
                       "room_work", "room_fails", "pupae_moved", "crowd", "room_grow", "pantry", "pantry_cells", "exits", "exit_fails", "climb_ends", "mouth_n", "spurs", "backfills", "keen_dig", "colony_n", "queen_age_d",
                       "queen_life_d", "peak", "ended", "dead_eggs", "dead_larvae",

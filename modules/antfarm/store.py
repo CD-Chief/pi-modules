@@ -199,24 +199,64 @@ def settle(col, i):
     return _pile(col, i)[1]
 
 
+def drops(col, i):
+    """[(left, top)] of the honeydew drops (3 by 2 px) in room i: under the ceiling, from the
+    walls inward, one for every HONEY_MAX / HONEY_DROPS."""
+    n = min(2 * C.HONEY_DROPS, math.ceil(C.HONEY_DROPS * col.honey / C.HONEY_MAX - 1e-9))
+    pile, out = _pile(col, i)[0], []
+    for row in range(2):
+        lefts = range(pile.lo + 1 + 2 * row, pile.hi - 2, 4)
+        for x in sorted(lefts, key=lambda x: (min(x - pile.lo, pile.hi - x), x)):
+            cols = [c for c in range(x, x + 3) if c in pile.roof]
+            top = max(pile.roof[c] for c in cols) + 3 * row
+            if len(out) < n and len(cols) == 3 and top + 2 < min(pile.surf[c] for c in cols):
+                out.append((x, top))
+    return out
+
+
+def drawn(col):
+    """(layouts, drops): the pieces lying in every room, and the honeydew in the first food
+    room. The same object comes back while nothing drawn changed."""
+    first = rooms(col)[0]
+    hit = getattr(col, "_drawn", None)
+    quick = (col.pieces_n, col.world.version, col.honey, first)
+    if hit is not None and hit[3] == quick:
+        return hit[2]
+    use = sorted({p["room"] for p in col.pieces} | {first})
+    now = [settle(col, i) for i in use] + [_pile(col, first)[0]]
+    n = math.ceil(C.HONEY_DROPS * col.honey / C.HONEY_MAX - 1e-9)
+    if hit is None or hit[1] != n or len(hit[0]) != len(now) \
+            or any(a is not b for a, b in zip(hit[0], now)):
+        hit = (now, n, (now[:-1], drops(col, first)), quick)
+    col._drawn = (hit[0], n, hit[2], quick)
+    return hit[2]
+
+
 def fits(col, piece, rooms):
-    """(room, x) of the first room and column that take the piece, or None. The columns come
-    from the piece's own look, near the middle first, so a heap grows there."""
+    """(room, x) of a place for the piece in the first room that has one, or None. Of a few
+    columns drawn from its own look round the middle of the room it takes the lowest and most
+    central, so a heap grows there; when none of them has a place, the nearest that has."""
     w, h = size(piece)
     for i in rooms:
         pile = _pile(col, i)[0]
-        if pile.hi - pile.lo + 1 < w:
+        wide = pile.hi - pile.lo + 1
+        if wide < w:
             continue
         r = random.Random(piece["look"])
-        mid, wide = (pile.lo + pile.hi + 1 - w) / 2, pile.hi - pile.lo + 1
-        for k in range(C.STORE_TRIES):       # then any column that takes it
-            x = r.gauss(mid, wide / 6) if 2 * k < C.STORE_TRIES else r.uniform(pile.lo, pile.hi)
-            x = max(pile.lo, min(pile.hi - w + 1, round(x)))
-            if pile.drop(x, w, h) is not None:
-                return i, x
-        for x in range(pile.lo, pile.hi - w + 2):
-            if pile.drop(x, w, h) is not None:
-                return i, x
+        mid, best = (pile.lo + pile.hi + 1 - w) / 2, None
+        for _ in range(C.STORE_TRIES):
+            x = round(r.gauss(mid, min(C.HEAP_WIDE, wide / 5)))
+            at = pile.drop(max(pile.lo, min(pile.hi - w + 1, x)), w, h)
+            if at is not None:
+                score = at[1] + h - abs(at[0] - mid) * C.HEAP_SLOPE
+                if best is None or score > best[0]:
+                    best = (score, at[0])
+        if best is not None:
+            return i, best[1]
+        for x in sorted(range(pile.lo, pile.hi - w + 2), key=lambda x: (abs(x - mid), x)):
+            at = pile.drop(x, w, h)
+            if at is not None:
+                return i, at[0]
     return None
 
 
