@@ -20,6 +20,7 @@ from . import mouths as MO
 from . import queens as QN
 from . import roles as R
 from . import shelter as SH
+from . import store as ST
 from . import share as SR
 from . import rooms as RM
 from . import seasons as SE
@@ -397,7 +398,7 @@ class Queen(Ant):
         self.timer = -1.0
 
 
-class Colony:
+class Colony(ST.Larder):
     hatch_cam_t = float("-inf")     # sim s of the last hatch cut (runtime only, set on the instance)
     # Seasons (runtime only, from t; class attributes so a loaded colony has them)
     season = "summer"
@@ -471,7 +472,7 @@ class Colony:
         self.born = 0
         self.brood_acc = 0.0
         self.brood_rev = 0        # bumped on every drawn brood change (not saved)
-        self.food = 0.0
+        self.larder()
         self.foods = []
         self.food_at = {}         # {x: [items]}, runtime index of foods (food.reindex)
         self.food_key = (id(self.foods), 0)
@@ -633,6 +634,13 @@ class Colony:
                 return i + 1
         return 0
 
+    def pantries(self):
+        """Indices of all finished food rooms, the first one first."""
+        if self.nest is None:
+            return []
+        return [i + 1 for i, r in enumerate(self.nest.rooms)
+                if r["done"] and r.get("shape") == "pantry"]
+
     def pantry_cells(self):
         """Open chamber cells of the finished pantry, 0 without one."""
         i = self.pantry()
@@ -690,8 +698,8 @@ class Colony:
         return min(ok, key=lambda i: (n.rooms[i - 1]["path"], i)) if ok else None
 
     def lay_food(self):
-        """(store, food_in_d, food_use_d) for the laying gate."""
-        return self.food, self.food_in_d, self.food_use_d
+        """(store, food_in_d, food_use_d, the store's limit) for the laying gate."""
+        return self.food, self.food_in_d, self.food_use_d, ST.cap(self)
 
     def food_need_d(self):
         return B.food_need_d(len(self.brood), self.food_use_d)

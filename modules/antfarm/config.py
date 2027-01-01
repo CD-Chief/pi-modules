@@ -252,6 +252,8 @@ STORE_HEIGHT = 0.5          # share of the room's height the pile may reach
 STORE_HEIGHT_WALL = 0.75    # the same next to a wall
 STORE_TRIES = 12            # columns tried for a piece
 STORE_SLIDE = 16            # px a piece may slide downhill
+HONEY_MAX = 1.5             # honeydew the colony can keep (a winter eats about 0.034 food an ant)
+PIECE_CELLS = 7             # room cells a piece takes, for the store's limit
 STORE_CELLS = 11            # columns of the founding chamber that take food, from the shaft
 
 # Trails (phase 5 block 2). Sim s, cells, or strength units.

@@ -5,6 +5,7 @@ import pytest
 
 from modules.antfarm import config as C
 from modules.antfarm import state
+from modules.antfarm import store as ST
 from modules.antfarm import world as W
 from modules.antfarm.colony import Colony
 
@@ -80,3 +81,74 @@ def test_counters_saved(tmp_path):
     d.pop("food_in")
     c2 = state.colony_from_dict(d, w)
     assert c2.food_in == 0.0 and c2.food_used == 1.25 and c2.food_over == 0.125
+
+
+def total(col):
+    return col.honey + sum(p["left"] for p in col.pieces)
+
+
+def bit(kind, look=7):
+    return {"kind": kind, "look": look, "left": C.FOOD_LOAD}
+
+
+def test_food_is_always_the_sum(monkeypatch):
+    fast(monkeypatch)
+    w, col = opened_colony(1)
+    for k in range(4):
+        assert ST.add(col, bit(ST.KINDS[k], k)) == C.FOOD_LOAD
+    seen = set()
+    for _ in range(4000):
+        col.update(0.5)
+        assert col.food == pytest.approx(total(col), abs=1e-9)
+        assert 0 <= col.food <= ST.cap(col) + 1e-9
+        assert all(0 < p["left"] <= C.FOOD_LOAD for p in col.pieces)
+        seen.add(col.food)
+    assert len(seen) > 5
+
+
+def test_honey_goes_first_and_prey_first_for_larvae(monkeypatch):
+    fast(monkeypatch)
+    w, col = opened_colony(1)
+    col.food = 0.03
+    for k, kind in enumerate(("grub", "seed")):
+        assert ST.add(col, bit(kind, k))
+    assert ST.eat(col, 0.02) == pytest.approx(0.02)
+    assert col.honey == pytest.approx(0.01) and len(col.pieces) == 2
+    assert ST.eat(col, 0.02) == pytest.approx(0.02)          # the rest of it, then a bite
+    assert col.honey == 0 and len(col.pieces) == 2 and col.pieces[-1]["left"] == pytest.approx(0.01)
+    col.food = 1.0
+    for k, kind in enumerate(("seed", "grub")):
+        assert ST.add(col, bit(kind, k))
+    honey = col.honey
+    ST.eat(col, 0.01, "prey")
+    assert col.honey == honey and total(col) == pytest.approx(1.0 + 0.03)
+    assert ST.eat(col, 5.0, "prey") == pytest.approx(1.03)   # nobody starves beside food
+    assert col.food == 0 and col.pieces == []
+
+
+def test_a_full_store_takes_no_more(monkeypatch):
+    fast(monkeypatch)
+    w, col = opened_colony(1)
+    col.food = 0.0
+    assert ST.add_honey(col, 9.0) == C.HONEY_MAX and ST.add_honey(col, 1.0) == 0
+    n = sum(1 for k in range(80) if ST.add(col, bit("caterpillar", k)))
+    assert 0 < n < 80 and n == len(col.pieces) == len(ST.settle(col, 0))
+
+
+@pytest.mark.parametrize("food", [0.0, 0.37, 1.7, 3.0])
+def test_saves(monkeypatch, food):
+    fast(monkeypatch)
+    w, col = opened_colony(1)
+    col.food = 0.5
+    ST.add(col, bit("worm"))
+    ST.eat(col, 0.505)
+    d = state.colony_to_dict(col)
+    c2 = state.colony_from_dict(d, w)
+    assert c2.pieces == col.pieces and c2.pieces[0] is not col.pieces[0]
+    assert c2.honey == col.honey and c2.food == col.food == d["food"]
+    for k in ("pieces", "honey"):
+        del d[k]
+    d["food"] = food                                         # a save from before pieces
+    c3 = state.colony_from_dict(d, w)
+    assert c3.food == pytest.approx(food)
+    assert bool(c3.pieces) == (food > C.HONEY_MAX)

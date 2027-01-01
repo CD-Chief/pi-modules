@@ -191,7 +191,8 @@ def colony_to_dict(c):
             "nurse_food": c.nurse_food,
             "queen_walks": c.queen_walks, "prey_fed": c.prey_fed, "prey_food": c.prey_food,
             "brood": [dict(b) for b in c.brood], "born": c.born, "brood_acc": c.brood_acc,
-            "food": c.food, "finds": c.finds,
+            "food": c.food, "pieces": [dict(p) for p in c.pieces], "honey": c.honey,
+            "finds": c.finds,
             "foods": [dict(f) for f in c.foods], "food_next": c.food_next,
             "food_spawned": c.food_spawned, "food_expired": c.food_expired,
             "trail_follows": c.trail_follows, "trail_ignores": c.trail_ignores,
@@ -311,7 +312,7 @@ def colony_from_dict(d, world):
     c.born = d.get("born", 0)
     c.brood_acc = d.get("brood_acc", 0.0)
     c.brood_rev = 0
-    c.food = d.get("food", 0.0)
+    c.larder()
     c.foods = [dict(f) for f in d.get("foods", [])]
     FD.reindex(c)
     c.food_next = d.get("food_next", C.FOOD_EVERY_S)
@@ -370,6 +371,11 @@ def colony_from_dict(d, world):
     for a in c.workers:
         if a.reach <= 0 and a.task in ("search", "trail"):   # a save from before fix 5
             a.reach = float(rng_x)
+    if "pieces" in d:
+        c.pieces, c.honey = [dict(p) for p in d["pieces"]], d.get("honey", 0.0)
+        c._food = None
+    else:                 # a save from before pieces
+        ST.from_number(c, d.get("food", 0.0))
     MO.on_load(c)         # before relax_all: it lowers the heaps over the entrance mouths
     c.relax_all()
     return c

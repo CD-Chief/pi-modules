@@ -68,14 +68,14 @@ def test_grown_larva_with_hunger_draws_nurses():
 def test_forage_stimulus():
     assert R.decide(colony(food=0.0))["forage"] == 0
     assert R.decide(colony(opened=True, food=0.0))["forage"] == 1.0
-    assert R.decide(colony(opened=True, food=C.FOOD_MAX))["forage"] == C.FORAGE_BASE
-    assert R.decide(colony(opened=True, food=C.FOOD_MAX / 4))["forage"] == pytest.approx(0.75)
+    assert R.decide(colony(opened=True, food=C.HONEY_MAX))["forage"] == C.FORAGE_BASE
+    assert R.decide(colony(opened=True, food=C.HONEY_MAX / 4))["forage"] == pytest.approx(0.75)
 
 
 def test_forage_base_and_shelter():
-    full = colony(opened=True, food=C.FOOD_MAX)
+    full = colony(opened=True, food=C.HONEY_MAX)
     assert R.decide(full)["forage"] == C.FORAGE_BASE
-    low = colony(opened=True, food=C.FOOD_MAX * 0.1)
+    low = colony(opened=True, food=C.HONEY_MAX * 0.1)
     assert R.decide(low)["forage"] == pytest.approx(0.9)
     full.shelter = True
     low.shelter = True

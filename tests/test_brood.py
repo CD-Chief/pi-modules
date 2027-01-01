@@ -276,10 +276,7 @@ def test_queen_not_refilled_from_the_store():
 def test_food_bounds():
     col = open_colony(larvae(8), nurses=2, food=0.001, reserve=0.2)
     run(col, 5 * DAY)
-    assert col.food == 0.001
-    col = open_colony([], food=5.0)
-    run(col, 10)
-    assert col.food == C.FOOD_MAX
+    assert col.food == 0.001          # the limit is kept where food is put down (test_store.py)
 
 
 def test_want_lay_open():

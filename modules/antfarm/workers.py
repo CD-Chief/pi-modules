@@ -197,8 +197,7 @@ def eat(a, col):
     eat_crop(a, col)
     want = C.MEAL_FOOD * a.hunger
     if col.nest.opened:
-        got = min(col.food, want)
-        col.food = max(0.0, col.food - got)
+        got = ST.eat(col, want)
         col.food_used += got
     else:
         q = col.queen
@@ -646,8 +645,7 @@ def _fill(a, dt, col):
     keep = 0.0 if larvae else C.FOOD_SPARE
     take = min(C.NURSE_CROP - a.crop, col.food - keep)
     if take >= C.SHARE_MIN:
-        col.food -= take
-        a.crop += take
+        a.crop += ST.eat(col, take, "prey" if larvae else "honey")
     a.frame = 0
     a.task = "pile"
 
@@ -1273,10 +1271,9 @@ def _run_prey(a, dt, col):
     a.timer -= dt
     if a.prey_left < C.SHARE_MIN:
         crumb = a.prey_left
-        room = max(0.0, C.FOOD_MAX - col.food)
-        col.food_in += min(room, crumb)
-        col.food_over += max(0.0, crumb - room)
-        col.food = min(C.FOOD_MAX, col.food + crumb)
+        got = ST.add_honey(col, crumb)
+        col.food_in += got
+        col.food_over += crumb - got
         col.finds += 1
         col.add_husk()
         a.carrying = a.load = None
@@ -1380,7 +1377,7 @@ def _run_forage(a, dt, col):
             f = store_field(col)
             if arrived(world, f.dist, a.x, a.y):
                 if a.carrying == "prey" and a.prey_left <= 0 \
-                        and col.food >= C.FOOD_MAX * 0.25 and hungry_larvae(col):
+                        and col.food >= ST.cap(col) * 0.25 and hungry_larvae(col):
                     # Prey home while a larva wants food and the store is safe: carry it to
                     # the pile and feed. A low store takes the bit as a normal unload.
                     a.prey_left = C.FOOD_LOAD
@@ -1392,10 +1389,14 @@ def _run_forage(a, dt, col):
                 a.prey_left = 0.0
                 if a.carrying == "crop":
                     load, a.crop = a.crop, 0.0    # what is left after sharing on the way
-                room = max(0.0, C.FOOD_MAX - col.food)
-                col.food_in += min(room, load)
-                col.food_over += max(0.0, load - room)
-                col.food = min(C.FOOD_MAX, col.food + load)
+                    got = ST.add_honey(col, load)
+                elif ST.carried(a) is not None:
+                    a.load["left"] = load
+                    got = ST.add(col, a.load)
+                else:
+                    load = got = 0.0              # no food
+                col.food_in += got
+                col.food_over += load - got
                 col.finds += 1
                 if a.carrying == "prey":
                     col.add_husk()

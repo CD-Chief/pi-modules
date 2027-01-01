@@ -1,5 +1,6 @@
 """Worker roles by a response-threshold rule (no pygame). decide() is the one colony hook."""
 from . import config as C
+from . import store as ST
 from .brood import wants_now
 from .rooms import has_work
 from .seasons import indoors
@@ -85,7 +86,7 @@ def decide(colony):
                 nurse = max(nurse, (C.QUEEN_FEED_AT - x.reserve) / C.QUEEN_FEED_AT)
     forage = 0.0
     if n is not None and getattr(n, "opened", False):
-        forage = max(C.FORAGE_BASE, 1.0 - colony.food / C.FOOD_MAX)
+        forage = max(C.FORAGE_BASE, 1.0 - colony.food / ST.cap(colony))
         if indoors(colony):
             forage = 0.0
     clean = min(1.0, len(refuse_inside(colony)) / C.CLEAN_N) if n is not None else 0.0

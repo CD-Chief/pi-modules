@@ -6,6 +6,7 @@ import pytest
 
 from modules.antfarm import brood as B
 from modules.antfarm import config as C
+from modules.antfarm import store as ST
 
 
 @pytest.fixture(autouse=True)
@@ -18,11 +19,20 @@ def larva(age_d=0.0):
             "hunger": 0.0, "neglect": 0.0}
 
 
+class Bare(ST.Larder):
+    """A colony with only what brood.py reads, and a store."""
+
+    def __init__(self, food, **kw):
+        self.larder()
+        self.food = food
+        vars(self).update(kw)
+
+
 def colony(items, seed=1, phase="sealed", reserve=1.0, nurses=0, food=0.0, born=0):
     q = types.SimpleNamespace(phase=phase, reserve=reserve, x=0, y=0)
     workers = [types.SimpleNamespace(role="nurse", task="feed", crop=1.0) for _ in range(nurses)] + \
         [types.SimpleNamespace(role="forage", task="", crop=0.0) for _ in range(born)]
-    return types.SimpleNamespace(brood=items, brood_acc=0.0, queen=q, workers=workers,
+    return Bare(brood=items, brood_acc=0.0, queen=q, workers=workers,
                                  food=food, rng=random.Random(seed), nest=None,
                                  dead_eggs=0, dead_larvae=0, dead_pupae=0, food_back=0.0,
                                  food_used=0.0, nurse_food=0.0)

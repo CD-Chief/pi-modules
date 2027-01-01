@@ -166,21 +166,22 @@ def food_need_d(brood_n, food_use_d):
     return food_use_d + brood_n * worker_day_cost() + C.LAY_MARGIN_D
 
 
-def food_ok(brood_n, food, food_in_d, food_use_d):
+def food_ok(brood_n, food, food_in_d, food_use_d, cap=C.FOOD_MAX):
     """The food gate for laying in an open colony."""
     if food < C.LAY_FOOD_MIN:
         return False
     intake = food_in_d
-    if food >= C.FOOD_SURPLUS * C.FOOD_MAX:
+    if food >= C.FOOD_SURPLUS * cap:
         intake *= C.FULL_HEADROOM   # foragers rest at a full store: idle ones could bring a little more
     return intake >= food_need_d(brood_n, food_use_d)
 
 
-def want_lay_open(queen, brood, nurses, workers, food=None, food_in_d=0.0, food_use_d=0.0):
+def want_lay_open(queen, brood, nurses, workers, food=None, food_in_d=0.0, food_use_d=0.0,
+                  cap=C.FOOD_MAX):
     """After opening: lay while the reserve allows, on schedule, while the nurses can care
     for the brood, under the safety limit and (when food is given) while the food coming
     in covers use plus the brood on the way."""
-    if food is not None and not food_ok(len(brood), food, food_in_d, food_use_d):
+    if food is not None and not food_ok(len(brood), food, food_in_d, food_use_d, cap):
         return False
     return (queen.reserve > C.LAY_MIN_RESERVE and day(queen) >= queen.next_lay
             and brood_ok(brood, nurses, workers))
@@ -260,7 +261,6 @@ def feed_open(colony, dt):
     larvae (danger first, then oldest) at FEED_BOOST times the plain rate, from its crop.
     colony.food is not touched. Returns the number of feeders."""
     days = dt / C.LIFE_DAY_S
-    colony.food = min(C.FOOD_MAX, max(0.0, colony.food))
     winter = getattr(colony, "winter", False)
     colony._cover_need = C.FEED_COST_D * days * sum(
         appetite(b) for b in colony.brood if wants_now(b, winter))
@@ -307,8 +307,8 @@ def _eat_starved(colony, n):
     is_open = q.phase == "colony" or getattr(getattr(colony, "nest", None), "opened", False)
     g = C.LARVA_FOOD_BACK * n
     if is_open and _born(colony):
-        g = min(g, max(0.0, C.FOOD_MAX - colony.food))
-        colony.food += g
+        from . import store as ST       # store.py needs rooms.py, which needs this file
+        g = ST.add_honey(colony, g)
         colony.food_in = getattr(colony, "food_in", 0.0) + g
     elif q.phase not in ("flying", "dead"):
         g = min(g, max(0.0, 1.0 - q.reserve))

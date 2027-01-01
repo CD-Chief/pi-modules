@@ -214,3 +214,127 @@ def fits(col, piece, rooms):
             if pile.drop(x, w, h) is not None:
                 return i, x
     return None
+
+
+class Larder:
+    """What a colony has in store: pieces in the order put down, and honeydew."""
+
+    def larder(self):
+        self.pieces = []
+        self.honey = 0.0
+        self.pieces_n = 0         # bumped on every change of the pieces (not saved)
+        self.piles = {}           # the settled rooms (see _pile, not saved)
+        self._food = None
+
+    @property
+    def food(self):
+        """All food in store, kept until something changes it."""
+        if self._food is None:
+            self._food = self.honey + sum(p["left"] for p in self.pieces)
+        return self._food
+
+    @food.setter
+    def food(self, amount):
+        """Empty the store and fill it with honeydew, past its limit if need be (tests, tools)."""
+        self.pieces, self.honey = [], float(amount)
+        self.pieces_n += 1
+        self._food = None
+
+
+def rooms(col):
+    """The rooms food is put down in: the food rooms, before the first the founding chamber."""
+    return col.pantries() or [0]
+
+
+def cap(col):
+    """The food the colony has place for."""
+    nest = col.nest
+    if nest is None or not nest.floor:
+        return C.HONEY_MAX
+    n = 0
+    for i in rooms(col):
+        _pile(col, i)
+        n += len(col.piles[i]["cells"]) // C.PIECE_CELLS
+    return C.HONEY_MAX + n * C.FOOD_LOAD
+
+
+def add(col, load):
+    """Put a carried piece down in the store. Returns the food in it, 0.0 when no place fits."""
+    at = fits(col, load, rooms(col))
+    if at is None:
+        return 0.0
+    col.pieces.append({"kind": load["kind"], "look": load["look"], "left": load["left"],
+                       "room": at[0], "x": at[1]})
+    col.pieces_n += 1
+    col._food = None
+    return load["left"]
+
+
+def add_honey(col, amount):
+    """Honeydew into the store up to HONEY_MAX. Returns what went in."""
+    got = max(0.0, min(amount, C.HONEY_MAX - col.honey))
+    col.honey += got
+    col._food = None
+    return got
+
+
+def _top(col, prey):
+    """The piece eaten next: the last one put down, nothing lies on it. prey: the last bit of
+    prey with nothing on it, or None."""
+    if not prey:
+        left_over = [p for p in col.pieces if p["room"] == 0] if col.pantries() else None
+        return (left_over or col.pieces)[-1]
+    for i in sorted({p["room"] for p in col.pieces}):
+        over = set()
+        for p, left, _ in reversed(settle(col, i)):
+            cols = range(left, left + columns(p))
+            if p["kind"] != "seed" and over.isdisjoint(cols):
+                return p
+            over.update(cols)
+    return None
+
+
+def eat(col, want, first="honey"):
+    """Take up to want food out of the store: honeydew first, or for larvae first="prey".
+    Then whatever is there. Returns what was taken."""
+    need = want
+    if first == "prey":
+        while need > 1e-9 and col.pieces:
+            p = _top(col, True)
+            if p is None:
+                break
+            need -= _bite(col, p, need)
+    if need > 0 and col.honey > 0:
+        got = min(col.honey, need)
+        col.honey -= got
+        need -= got
+    while need > 1e-9 and col.pieces:
+        need -= _bite(col, _top(col, False), need)
+    col._food = None
+    return want - max(0.0, need)
+
+
+def _bite(col, p, want):
+    got = min(p["left"], want)
+    p["left"] -= got
+    if p["left"] < 1e-9:
+        del col.pieces[next(k for k, q in enumerate(col.pieces) if q is p)]
+    col.pieces_n += 1
+    return got
+
+
+def from_number(col, food):
+    """The store of a save from before pieces: honeydew up to its limit, the rest seeds and
+    insects by turns while they fit, and what is left honeydew again."""
+    col.food = min(food, C.HONEY_MAX)
+    rest = food - col.honey
+    k = 0
+    while rest >= C.FOOD_LOAD:
+        p = {"kind": ("seed", "insect")[k % 2], "look": zlib.crc32(b"%d" % k) % LOOKS,
+             "left": C.FOOD_LOAD}
+        if not add(col, p):
+            break
+        rest -= C.FOOD_LOAD
+        k += 1
+    col.honey += rest
+    col._food = None
