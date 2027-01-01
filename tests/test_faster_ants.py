@@ -78,9 +78,19 @@ def test_tables_match_the_functions():
 
 def test_surface_normal_at_the_edges():
     w = W.World(4)
-    for x, y in ((0, 0), (C.GRID_W - 1, C.GRID_H - 1), (-1, 5), (C.GRID_W, 5), (5, -1), (5, -9)):
-        below = 0 <= x < C.GRID_W and 0 <= y + 1 < C.GRID_H and w.is_solid(x, y + 1)
-        assert (A.surface_normal(w, x, y) == (0, -1)) or not below
+    right, last = C.GRID_W - 1, C.GRID_H - 1
+    for x, y in ((0, 5), (right, 5), (5, -1), (0, -1), (right, last - 1)):
+        for cx in range(x - 1, x + 2):
+            for cy in range(y - 1, y + 2):
+                if 0 <= cx <= right and 0 <= cy <= last:
+                    w.set_cell(cx, cy, W.AIR)
+        assert A.surface_normal(w, x, y) == (0, 0)
+        w.set_cell(x, y + 1, W.DIRT)
+        assert A.surface_normal(w, x, y) == (0, -1)
+    w.set_cell(right, last, W.AIR)
+    w.set_cell(0, 5, W.DIRT)
+    for x, y in ((right, last), (-1, 4), (5, -9)):     # nothing below inside the grid
+        assert A.surface_normal(w, x, y) == (0, 0)
 
 
 def test_a_rest_ends_on_the_same_tick(monkeypatch):
