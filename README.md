@@ -98,6 +98,12 @@ new chamber, where the workers come out; eggs and larvae stay with the queen who
 eating workers spread over all finished chambers; food is still brought to the first one.
 A pile too tall for its chamber widens so it stays below the chamber's ceiling.
 
+Honeydew is kept in honeypot ants when a food room is tall enough: up to 5 ants (one per 8
+born workers) hang still from its ceiling with a golden belly that swells and shrinks, and
+others fill them and drink from them mouth to mouth. From 25 ants the colony digs one tall
+food room if it has none. What the bellies do not hold hangs as golden drops, and so does a
+dead honeypot's honeydew.
+
 Everything lives or dies by its own state, by chance, so two neglected larvae do not die
 on the same tick. Each larva has its own hunger, rising over 6 colony days unfed; nurses
 (or the sealed queen) feed larvae in danger (hunger 0.5 and up) first, hungriest first,
