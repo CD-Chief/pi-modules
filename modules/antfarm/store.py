@@ -202,7 +202,7 @@ def settle(col, i):
 def drops(col, i):
     """[(left, top)] of the honeydew drops (3 by 2 px) in room i: under the ceiling, from the
     walls inward, one for every HONEY_MAX / HONEY_DROPS."""
-    n = min(2 * C.HONEY_DROPS, math.ceil(C.HONEY_DROPS * col.honey / C.HONEY_MAX - 1e-9))
+    n = min(2 * C.HONEY_DROPS, math.ceil(C.HONEY_DROPS * col.loose / C.HONEY_MAX - 1e-9))
     pile, out = _pile(col, i)[0], []
     for row in range(2):
         lefts = range(pile.lo + 1 + 2 * row, pile.hi - 2, 4)
@@ -215,16 +215,16 @@ def drops(col, i):
 
 
 def drawn(col):
-    """(layouts, drops): the pieces lying in every room, and the honeydew in the first food
-    room. The same object comes back while nothing drawn changed."""
+    """(layouts, drops): the pieces lying in every room, and the honeydew that hangs as drops
+    in the first food room. The same object comes back while nothing drawn changed."""
     first = rooms(col)[0]
     hit = getattr(col, "_drawn", None)
-    quick = (col.pieces_n, col.world.version, col.honey, first)
+    quick = (col.pieces_n, col.world.version, col.loose, first)
     if hit is not None and hit[3] == quick:
         return hit[2]
     use = sorted({p["room"] for p in col.pieces} | {first})
     now = [settle(col, i) for i in use] + [_pile(col, first)[0]]
-    n = math.ceil(C.HONEY_DROPS * col.honey / C.HONEY_MAX - 1e-9)
+    n = math.ceil(C.HONEY_DROPS * col.loose / C.HONEY_MAX - 1e-9)
     if hit is None or hit[1] != n or len(hit[0]) != len(now) \
             or any(a is not b for a, b in zip(hit[0], now)):
         hit = (now, n, (now[:-1], drops(col, first)), quick)
@@ -277,15 +277,28 @@ def open_room(col):
 
 
 class Larder:
-    """What a colony has in store: pieces in the order put down, and honeydew."""
+    """What a colony has in store: pieces in the order put down, and honeydew, hanging as
+    drops (loose) or held in the bellies of the honeypot ants (honeypot.py)."""
 
     def larder(self):
         self.pieces = []
-        self.honey = 0.0
+        self.loose = 0.0
+        self.pots = []            # the honeypot ants, in the order they started
         self.pieces_n = 0         # bumped on every change of the pieces (not saved)
         self.piles = {}           # the settled rooms (see _pile, not saved)
         self._food = None
         self.full_s = 0.0         # sim s since a piece last found a place
+        self.pot_fills = self.pot_drinks = 0
+        self._places = None       # honeypot.places, kept (the rest below is not saved either)
+        self.pot_acc = 0.0        # sim s since the last honeypot check
+        self.pot_want = None      # honeypots wanted at that check
+        self.pot_r = {}           # {honeypot: belly radius drawn}
+        self.pot_wait = 0.0       # sim s before a failed search for their room is tried again
+
+    @property
+    def honey(self):
+        """All honeydew in store: drops and bellies."""
+        return self.loose + sum(a.pot for a in self.pots)
 
     @property
     def food(self):
@@ -297,7 +310,9 @@ class Larder:
     @food.setter
     def food(self, amount):
         """Empty the store and fill it with honeydew, past its limit if need be (tests, tools)."""
-        self.pieces, self.honey = [], float(amount)
+        self.pieces, self.loose = [], float(amount)
+        for a in self.pots:
+            a.pot = 0.0
         self.pieces_n += 1
         self._food = None
 
@@ -348,7 +363,7 @@ def add(col, load, first=None):
 def add_honey(col, amount):
     """Honeydew into the store up to HONEY_MAX. Returns what went in."""
     got = max(0.0, min(amount, C.HONEY_MAX - col.honey))
-    col.honey += got
+    col.loose += got
     col._food = None
     return got
 
@@ -369,24 +384,41 @@ def _top(col, prey):
     return None
 
 
-def eat(col, want, first="honey"):
+def eat(col, want, first="honey", pot=None):
     """Take up to want food out of the store: honeydew first, or for larvae first="prey".
-    Then whatever is there. Returns what was taken."""
+    Then whatever is there. Honeydew comes from the drops, then the fullest belly; pot names
+    a honeypot whose belly goes before both. Returns what was taken."""
     need = want
+    if pot is not None:
+        need -= _drain(pot, need)
     if first == "prey":
         while need > 1e-9 and col.pieces:
             p = _top(col, True)
             if p is None:
                 break
             need -= _bite(col, p, need)
-    if need > 0 and col.honey > 0:
-        got = min(col.honey, need)
-        col.honey -= got
+    if need > 0 and col.loose > 0:
+        got = min(col.loose, need)
+        col.loose -= got
+        need -= got
+    while need > 1e-9 and col.pots:
+        got = _drain(max(col.pots, key=lambda a: a.pot), need)
+        if got <= 0:
+            break
         need -= got
     while need > 1e-9 and col.pieces:
         need -= _bite(col, _top(col, False), need)
     col._food = None
     return want - max(0.0, need)
+
+
+def _drain(a, want):
+    """Up to want honeydew out of a honeypot's belly."""
+    got = max(0.0, min(a.pot, want))
+    a.pot -= got
+    if a.pot < 1e-12:
+        a.pot = 0.0
+    return got
 
 
 def _bite(col, p, want):
@@ -428,5 +460,5 @@ def from_number(col, food):
             break
         rest -= C.FOOD_LOAD
         k += 1
-    col.honey += rest
+    col.loose += rest
     col._food = None

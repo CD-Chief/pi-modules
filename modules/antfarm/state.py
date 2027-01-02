@@ -42,7 +42,8 @@ ANT_DEFAULTS = {"age": 0.0, "small": False, "reserve": 1.0, "laid": 0, "eaten": 
                 "far": 0.0, "prey_left": 0.0, "walk_at": 0.0, "keen": False,
                 "climb": 0.0, "perch": -1, "climb_to": 0.0, "climb_t": 0.0,
                 "emerge": 0.0, "stand": None, "whom": 0,
-                "thirst": 0.0, "sip": 0.0, "over": None, "load": None}
+                "thirst": 0.0, "sip": 0.0, "over": None, "load": None,
+                "pot": None}
 
 
 def _slots(cls):
@@ -192,7 +193,7 @@ def colony_to_dict(c):
             "queen_walks": c.queen_walks, "prey_fed": c.prey_fed, "prey_food": c.prey_food,
             "brood": [dict(b) for b in c.brood], "born": c.born, "brood_acc": c.brood_acc,
             "food": c.food, "pieces": [dict(p) for p in c.pieces], "honey": c.honey,
-            "full_s": c.full_s,
+            "full_s": c.full_s, "pot_fills": c.pot_fills, "pot_drinks": c.pot_drinks,
             "finds": c.finds,
             "foods": [dict(f) for f in c.foods], "food_next": c.food_next,
             "food_spawned": c.food_spawned, "food_expired": c.food_expired,
@@ -315,6 +316,8 @@ def colony_from_dict(d, world):
     c.brood_rev = 0
     c.larder()
     c.full_s = d.get("full_s", 0.0)
+    c.pot_fills = d.get("pot_fills", 0)
+    c.pot_drinks = d.get("pot_drinks", 0)
     c.foods = [dict(f) for f in d.get("foods", [])]
     FD.reindex(c)
     c.food_next = d.get("food_next", C.FOOD_EVERY_S)
@@ -374,7 +377,9 @@ def colony_from_dict(d, world):
         if a.reach <= 0 and a.task in ("search", "trail"):   # a save from before fix 5
             a.reach = float(rng_x)
     if "pieces" in d:
-        c.pieces, c.honey = [dict(p) for p in d["pieces"]], d.get("honey", 0.0)
+        c.pieces = [dict(p) for p in d["pieces"]]
+        c.pots = [a for a in c.workers if a.pot is not None]
+        c.loose = max(0.0, d.get("honey", 0.0) - sum(a.pot for a in c.pots))
         c._food = None
     else:                 # a save from before pieces
         ST.from_number(c, d.get("food", 0.0))
@@ -439,7 +444,7 @@ NOT_COORD = {
             "role_t", "hunger", "life_d", "held", "room", "liberty", "trail_t", "trail_wait",
             "reach", "side", "keen", "prev_n", "crop", "share_t", "share_food", "asks", "far", "prey_left",
             "climb", "perch", "climb_to", "climb_t", "emerge", "whom", "thirst", "sip",
-            "load"),
+            "load", "pot"),
     "queen": ("phase", "side", "winged", "wing_frame", "extra", "delay", "t", "task_speed",
               "reserve", "laid", "eaten", "next_lay", "sealed_t", "alone_t", "cause",
               "walk_at"),
