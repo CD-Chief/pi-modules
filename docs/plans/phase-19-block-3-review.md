@@ -13,7 +13,7 @@ Checked and fine: CI push runs 53271565225 (f48f029) and 53272001346 (41f11da) p
 Verdict: fix the findings above
 
 ### Fixes
-1. Fixed (60b31b3): the update ends after `unhang` when the walk time runs out; test added. Lifecycle run started again after the push.
+1. Fixed (60b31b3): the update ends after `unhang` when the walk time runs out; test added. Push run 53275266825 passed; lifecycle run started again: 53275577562.
 2. Fixed (60b31b3): a place an ant did not reach in time is chosen again only when no other is free (kept in memory, not saved). Why the ant did not arrive is still not known.
 3. Fixed (60b31b3): what does not fit goes on to hung honeypots only.
 4. Fixed (60b31b3): an empty honeypot counts as gone for a visitor who takes from it.
