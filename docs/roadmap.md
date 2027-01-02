@@ -355,9 +355,9 @@ Next after phase 18. Four blocks, on the live farm too; the honeypot ants are a 
 
 Done when: ants cross both entrances of the live farm; a find can be followed from the ground to the food room and seen there until it is eaten; big finds are seen being cut up; the pile grows and shrinks with the seasons.
 
-## Event sign (owner, 2027-01-02; details proposed by Claude)
+## Event sign (owner, 2027-01-02; built 2027-01-02, not reviewed, `docs/plans/event-sign.md`)
 
-One block, before phase 19 block 3. Goal: the owner rarely sees an event unless right there; a small sign on the screen says what comes next.
+One block, before phase 19 block 3. Look B, the wooden board. Goal: the owner rarely sees an event unless right there; a small sign on the screen says what comes next.
 
 - A sign in a corner, in the turf style of the ant captions, for big events only. Two or three drawn versions first; the owner picks the look and the wording.
 - Threats, spider and beetle (owner): a vague hint, no time and no name, that does not keep the owner waiting long. Two steps: a quiet hint about 10 minutes before, a different and more noticeable one closer by (proposed: 3 minutes). The same hints for every threat. Only when the threat is really about to come; if something holds it back, the hint goes and comes back later.

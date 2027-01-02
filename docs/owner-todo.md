@@ -274,3 +274,9 @@ Things the owner does by hand.
 ## Phase 19 block 2: device check (real food)
 
 - On the farm, after the next update: follow one ant with a find from the ground to the food room; the piece in its jaws should be the one it puts down. Within a day or so a second, much bigger food room should be dug. Judge the heap and the golden drops on the real screen. Honeypot ants come in the next block.
+
+## Event sign: device checks
+
+- Is the board easy to read from where you usually stand, and not in the way?
+- Tap it: the list opens, a second tap closes it, no food drops.
+- When a spider or beetle comes: did the two hints help you to be there, and was the wait short enough?

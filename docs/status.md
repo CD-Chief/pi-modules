@@ -2,7 +2,7 @@
 
 Read first. Detail: decisions.md. Device checks: owner-todo.md.
 
-Updated 2027-01-02 (phase 19 block 2 review round 2, block done).
+Updated 2027-01-02 (event sign built).
 
 ## Where we are
 
@@ -20,7 +20,9 @@ Phase 18 block 2 (earthworm): review round 2, no blocking findings. Phase 18 is 
 
 Phase 19 block 1 (crossing entrances): built 2026-12-31 (`docs/plans/phase-19-block-1.md`). On a copy of the farm's save 100 percent of the wandering arrivals crossed the founding mouth and 97 percent the exit; CI push run 53007317048 passed (soak and lifecycle not run); device check in `docs/owner-todo.md`. Review round 1: no blocking findings; one minor can wait (an ant found past the middle of a narrow mouth is sent back). 
 
-Phase 19 block 2 (real food in the nest): built 2027-01-01 on the PC (`docs/plans/phase-19-block-2.md`), reviewed 2027-01-02: round 1 fixed, round 2 no blocking findings (`docs/plans/phase-19-block-2-review.md`). The store is real pieces and honeydew, and the colony digs as many food rooms as it needs. On a copy of the farm it dug two more (852 and 88 cells) and came out of winter with 1.6 to 1.9 food, against 0.1 to 0.9 before. CI on aa4f0c7: push run 53164946549 passed; lifecycle 53164949353 and nests 53164952808 fail on the same known size checks as 7d29571, with about the same colonies (`docs/decisions.md`). Peaks 46, 56, 52 and 58; the plan asked for at least 50, so lifecycle (52 before) misses it. Not measured on the Pi. CI push run 53217703893 on 321412c passed. Done on `dev`, not merged. The long runs repeated on 2597bb6 after the fixes (lifecycle 53218330283, nests 53218333606) give the same peaks, means and food rooms. Left: the missed peak, the owner's to weigh before a merge. Next: the event sign (roadmap, owner 2027-01-02), a design sheet first; then `/plan-next phase 19` for block 3 (honeypot ants) and block 4 (breaking food down).
+Phase 19 block 2 (real food in the nest): built 2027-01-01 on the PC (`docs/plans/phase-19-block-2.md`), reviewed 2027-01-02: round 1 fixed, round 2 no blocking findings (`docs/plans/phase-19-block-2-review.md`). The store is real pieces and honeydew, and the colony digs as many food rooms as it needs. On a copy of the farm it dug two more (852 and 88 cells) and came out of winter with 1.6 to 1.9 food, against 0.1 to 0.9 before. CI on aa4f0c7: push run 53164946549 passed; lifecycle 53164949353 and nests 53164952808 fail on the same known size checks as 7d29571, with about the same colonies (`docs/decisions.md`). Peaks 46, 56, 52 and 58; the plan asked for at least 50, so lifecycle (52 before) misses it. Not measured on the Pi. CI push run 53217703893 on 321412c passed. Done on `dev`, not merged. The long runs repeated on 2597bb6 after the fixes (lifecycle 53218330283, nests 53218333606) give the same peaks, means and food rooms. Left: the missed peak, the owner's to weigh before a merge. Next: the review of the event sign; then `/plan-next phase 19` for block 3 (honeypot ants) and block 4 (breaking food down).
+
+Event sign (`docs/plans/event-sign.md`): built 2027-01-02 on the PC, not reviewed. A wooden board at the top left: the next season or flight, two vague hints before a spider or beetle, what is going on, and on a tap the last six events (saved). The simulation is the same with it on or off. Not measured on the Pi; device check in `docs/owner-todo.md`.
 
 Phases 15, 16 and 17 are done and merged; device checks in `docs/owner-todo.md`.
 
