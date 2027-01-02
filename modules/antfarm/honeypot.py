@@ -71,9 +71,11 @@ def room_of(col, a):
 
 
 def free_place(col, a=None):
-    """(x, top) of the first place nobody but a has, or None."""
+    """(x, top) of the first place nobody but a has, one that an ant failed to reach only
+    when there is no other; None when all are taken."""
     taken = {b.target for b in col.pots if b is not a}
-    return next(((x, top) for _, x, top in places(col) if (x, top) not in taken), None)
+    free = [(x, top) for _, x, top in places(col) if (x, top) not in taken]
+    return next((p for p in free if p not in col.pot_bad), free[0] if free else None)
 
 
 def radius(food):
@@ -162,7 +164,9 @@ def run(a, dt, col):
     if (a.x, a.y) != (x, y):
         a.timer -= dt
         if a.timer <= 0:
+            col.pot_bad.add(a.target)         # the next one tries elsewhere
             unhang(col, a)
+            return
         elif (a.x, a.y) in WK.rest_cells(col, room):
             a.walk_to(dt, col.world, col.rng, x, y, a.speed)
         else:
@@ -214,7 +218,7 @@ def pour(col, first, amount):
     in all. Returns what went in."""
     got = max(0.0, min(amount, C.HONEY_MAX - col.honey))
     left = got
-    others = sorted((p for p in col.pots if p is not first), key=lambda p: -p.pot)
+    others = sorted((p for p in col.pots if p is not first and hung(p)), key=lambda p: -p.pot)
     for p in [first] + others:
         g = max(0.0, min(left, C.POT_MAX - p.pot))
         p.pot += g
@@ -246,7 +250,8 @@ def run_drink(a, dt, col):
     if not fills and not (_nurse_wants(col, a) if takes else a.hunger >= C.EAT_AT):
         a.task, a.target = "", None           # fed on the way, or nobody to take it to
         return
-    p = next((p for p in _open(col) if (p.x, p.y) == a.target), None)
+    p = next((p for p in _open(col)              # an empty one is gone for who takes
+              if (p.x, p.y) == a.target and (fills or p.pot > 1e-9)), None)
     if p is None:
         a.task, a.target = ("home" if fills else "fill" if takes else ""), None
         if fills:

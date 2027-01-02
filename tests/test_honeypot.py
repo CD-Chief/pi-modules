@@ -296,3 +296,75 @@ def test_a_honeypot_that_is_gone(monkeypatch):
     assert a.task == ""
     WK.update(a, 0.25, col)
     assert a.task in ("eat", "")
+
+
+def test_a_place_not_reached_in_time(monkeypatch):
+    w, col = calm(monkeypatch, loose=0.0)
+    x, y = col.nest.floor[0]
+    a = born(col, x, y - 1)
+    a.hunger = 0.0
+    first = HP.free_place(col)
+    col.pot_want = HP.want(col)
+    HP.hang(col, a, first)
+    for _ in range(int(C.POT_WALK_S) + 1):
+        a.x, a.y = x, y - 1                    # never gets any closer
+        HP.run(a, 1.0, col)
+        if a.pot is None:
+            break
+    assert a.pot is None and a.task == "" and a not in col.pots
+    assert HP.free_place(col) not in (None, first)
+    col.pot_bad = {(px, top) for _, px, top in HP.places(col)}
+    assert HP.free_place(col) == first          # no other: it is tried again
+
+
+def test_nothing_goes_to_a_honeypot_still_walking(monkeypatch):
+    w, col, a = full_room(monkeypatch, each=0.0)
+    walker = col.pots[1]
+    walker.x, walker.y = a.x, a.y
+    col.pots[0].pot = C.POT_MAX
+    col._food = None
+    HP.pour(col, col.pots[0], 0.02)
+    assert walker.pot == 0.0
+
+
+def test_an_emptied_honeypot_is_gone(monkeypatch):
+    w, col, a = full_room(monkeypatch)
+    col.loose = 0.2
+    a.role, a.task, a.hunger = "idle", "", 0.8
+    WK.update(a, 0.25, col)
+    assert a.task == "drink"
+    for p in col.pots:
+        p.pot = 0.0
+    col._food = None
+    WK.update(a, 0.25, col)
+    assert a.task == "" and col.pot_drinks == 0 and col.food == pytest.approx(0.2)
+
+
+def test_food_is_pieces_drops_and_bellies(monkeypatch):
+    w, col = calm(monkeypatch, loose=0.6)
+    hang_all(col)
+    col.pieces.append({"kind": "seed", "look": 1, "left": C.FOOD_LOAD,
+                       "room": col.pantry(), "x": 0})
+    col.pieces_n += 1
+    col._food = None
+
+    def books():
+        assert col.food == pytest.approx(
+            sum(p["left"] for p in col.pieces) + col.loose
+            + sum(b.pot for b in col.workers if b.pot is not None))
+
+    x, y = WK.room_floor(col, col.pantry())[0]
+    mine = [born(col, x, y) for _ in range(4)]     # of their own: the others are copies
+    for k in range(2400):
+        if k % 600 == 0:                       # two come home full, two get hungry
+            for b in mine[:2]:
+                b.role, b.task, b.carrying, b.crop = "forage", "home", "crop", C.FOOD_LOAD
+            for b in mine[2:]:
+                b.role, b.task, b.hunger = "idle", "", 0.8
+        if k == 1200:
+            col.kill(max(col.pots, key=lambda p: p.pot), "age")
+            books()
+        col.update(0.5)
+        books()
+    assert col.pot_fills > 0
+    assert col.pot_drinks > 0

@@ -293,6 +293,7 @@ class Larder:
         self.pot_acc = 0.0        # sim s since the last honeypot check
         self.pot_want = None      # honeypots wanted at that check
         self.pot_r = {}           # {honeypot: belly radius drawn}
+        self.pot_bad = set()      # places an ant did not reach in time
         self.pot_wait = 0.0       # sim s before a failed search for their room is tried again
 
     @property
