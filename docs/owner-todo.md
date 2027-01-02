@@ -275,6 +275,10 @@ Things the owner does by hand.
 
 - On the farm, after the next update: follow one ant with a find from the ground to the food room; the piece in its jaws should be the one it puts down. Within a day or so a second, much bigger food room should be dug. Judge the heap and the golden drops on the real screen. Honeypot ants come in the next block.
 
+## Phase 19 block 3: device check (honeypot ants)
+
+- On the farm, after the next update: once the second food room is there, a few ants hang from its ceiling with golden bellies. Follow one forager with honeydew and watch it fill one from beside the head; later an ant drinks from it. Is the size right on the real screen (look A, 11 px; B and C in `docs/design/phase-19-block-3.png`)?
+
 ## Event sign: device checks
 
 - Is the board easy to read from where you usually stand, and not in the way?

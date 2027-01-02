@@ -1449,3 +1449,10 @@ Demo: `docs/design/phase-19-block-3.png` (A chosen for the build). You already c
 4. **The first food room is too low.** Measured: an ant with a full belly fits in none of six. Options: smaller ants there, higher first rooms in new nests, or wait for a taller room. Chose to wait, with golden drops until then; from 25 ants the colony digs one tall food room if it has none. So a small colony still shows drops. Depends: `POT_FROM`, `POT_ROOM`, `pantry_due`. Change later: small for the numbers, half a step for higher first rooms.
 5. **Flood or beetle.** Options: they flee, or stay. Chose stay: floods and beetles already keep out of food rooms. Depends: nothing. Change later: about one step.
 6. **Captions.** "Honeypot" with "hanging full of honeydew", "waiting to be filled" or "going to hang in the food room"; visitors "filling a honeypot ant" and "drinking from a honeypot ant". Depends: `captions.py`. Change later: words only.
+
+## Build phase 19 block 3, docs/plans/phase-19-block-3.md, 2027-01-02
+
+- Question: details the plan left open. "No prey in store" for a nurse; "a honeypot holds a meal" for a hungry ant; a visitor that no longer needs anything on the way (fed by a nestmate).
+  Options: prey as any piece that is not a seed, or only some kinds; a meal as this ant's own hunger, or a full `MEAL_FOOD`; the visitor goes on, or turns round.
+  Chosen (provisional, overnight): any piece that is not a seed; this ant's own hunger; it turns round and is an ordinary ant again. These follow what the larvae and the meal do today.
+  Files: `modules/antfarm/workers.py` (`_fill`, `update`), `modules/antfarm/honeypot.py` (`run_drink`). Change later: a few lines. No demo.
