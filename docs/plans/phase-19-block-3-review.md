@@ -11,3 +11,11 @@
 Checked and fine: CI push runs 53271565225 (f48f029) and 53272001346 (41f11da) passed. Lifecycle run 53271941702 failed (finding 1). Nests run 53271944838: no crash; `nests-judge` fails `workers`, `irregular` and `grows` because each world's first queen had died of age or the run stopped at 60, and the block 2 run 53218333606 failed the same three, so this is not counted. Over the same sim time the mean workers are 100, 97 and 101 percent of block 2's (worlds 1 to 3), peaks 54, 50 and 60 against 56, 52 and 58; no more starved than before; 3 to 5 honeypots hang and are filled and drunk from. Every belly change clears the kept food number. A dead honeypot leaves the list and its honeydew stays. Saved `target` loads as a tuple, and a save from before loads with the same food. Alarm, carrying, exploring, plugging, shares, role changes and poses leave honeypots alone. Screenshots at zoom 2 and 4 match look A of the sheet. The farm copy and performance numbers are in `docs/decisions.md`. No attribution or em dashes in the block's added lines.
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed (60b31b3): the update ends after `unhang` when the walk time runs out; test added. Lifecycle run started again after the push.
+2. Fixed (60b31b3): a place an ant did not reach in time is chosen again only when no other is free (kept in memory, not saved). Why the ant did not arrive is still not known.
+3. Fixed (60b31b3): what does not fit goes on to hung honeypots only.
+4. Fixed (60b31b3): an empty honeypot counts as gone for a visitor who takes from it.
+5. Fixed (60b31b3): a test over a run with fills, drinks and a death checks the books at every step.
+6. Fixed (feb818c): README.

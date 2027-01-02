@@ -141,8 +141,8 @@ Constants (`config.py`), all provisional:
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/fix docs/plans/phase-19-block-3-review.md
+/review-block docs/plans/phase-19-block-3.md
 ```
