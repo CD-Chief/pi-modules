@@ -30,7 +30,8 @@ def test_it_reads_a_save_and_leaves_it_alone(monkeypatch, tmp_path):
     was = path.read_bytes()
     out = pantry.run(str(path), 60.0, say=lambda *a: None)
     assert path.read_bytes() == was
-    assert out["before"]["workers"] > 0 and {"pieces", "honey", "cap", "need"} <= set(out["after"])
+    assert out["before"]["workers"] > 0 and {"pieces", "honey", "cap", "need", "drops", "pots", "pot_honey", "pot_fills",
+                                               "pot_drinks"} <= set(out["after"])
 
 
 def test_it_counts_by_kind(monkeypatch):

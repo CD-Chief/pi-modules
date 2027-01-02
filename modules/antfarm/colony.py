@@ -1670,6 +1670,8 @@ class Colony(ST.Larder):
                 "food": round(self.food, 2), "finds": self.finds,
                 "pieces": len(self.pieces), "honey": round(self.honey, 2),
                 "food_rooms": len(self.pantries()), "store_cap": round(ST.cap(self), 2),
+                "pots": len(self.pots), "pot_honey": round(sum(a.pot for a in self.pots), 3),
+                "pot_fills": self.pot_fills, "pot_drinks": self.pot_drinks,
                 "food_items": len(self.foods),
                 "food_loads": sum(f["left"] for f in self.foods),
                 "food_spawned": self.food_spawned, "food_expired": self.food_expired,

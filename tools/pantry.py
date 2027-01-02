@@ -38,6 +38,10 @@ def view(col):
     if hasattr(col, "pieces"):
         out.update(pieces=len(col.pieces), honey=round(col.honey, 3), cap=round(ST.cap(col), 2),
                    need=round(ST.need(col), 2))
+    if hasattr(col, "pots"):
+        out.update(drops=round(col.loose, 3), pots=len(col.pots),
+                   pot_honey=round(sum(a.pot for a in col.pots), 3),
+                   pot_fills=col.pot_fills, pot_drinks=col.pot_drinks)
     return out
 
 
