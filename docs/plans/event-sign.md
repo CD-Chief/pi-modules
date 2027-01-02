@@ -38,8 +38,8 @@ Save, top level: `news`, a list of at most `NEWS_MAX` `{"t": wall seconds, "text
 /clear
 ```
 ```
-/model sonnet
+/model opus
 ```
 ```
-/fix docs/plans/event-sign-review.md
+/review-block docs/plans/event-sign.md
 ```

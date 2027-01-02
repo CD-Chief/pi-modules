@@ -9,3 +9,9 @@
 Checked and fine: CI push run 53222115826 on 4359e41 passed (4 test jobs; soak, lifecycle and nests not run on a push). The sign only reads the colony and draws no number from its streams; `news` is additive and read with a default; the list outlives a restart and a new colony; a tap on the board or on the open list drops no food and its second tap does not zoom; held-up spiders and beetles give no hint; queens coming back are counted before the flight ends; the board and list are redrawn over a freshly blitted view; screenshots of the board, its five states and the list match look B (dark warning board as decided in the plan); no em dashes, no attribution in the commits.
 
 Verdict: fix the findings above
+
+### Fixes
+1. Fixed (087f73f): a worm's tunnel does not count, with a test.
+2. Fixed (087f73f): the quiet hint now shows over a flood, big prey, earthworm or flight; test for the first three.
+3. Fixed (087f73f): the first look after a restart takes the entry already in the list, with a test.
+4. Skipped for now: the wording is the owner's to choose (asked 2027-01-02).
