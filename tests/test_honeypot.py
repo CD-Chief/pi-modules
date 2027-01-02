@@ -5,6 +5,7 @@ from modules.antfarm import config as C
 from modules.antfarm import honeypot as HP
 from modules.antfarm import state as S
 from modules.antfarm import store as ST
+from modules.antfarm import workers as WK
 from modules.antfarm import world as W
 
 from test_death import born
@@ -193,3 +194,105 @@ def test_stops_when_empty_and_too_many(monkeypatch):
     a, col.pot_want = col.pots[0], 0
     HP.run(a, 0.5, col)
     assert a.pot is None and a.task == "" and a not in col.pots
+
+
+def full_room(monkeypatch, each=0.1):
+    """Honeypots hanging, each holding `each`, and one ordinary ant on the room's floor."""
+    w, col = calm(monkeypatch, loose=0.0)
+    hang_all(col)
+    for p in col.pots:
+        p.pot = each
+    col._food = None
+    room = HP.room_of(col, col.pots[0])
+    x, y = WK.room_floor(col, room)[0]
+    a = born(col, x, y)
+    a.role_t = 1e9
+    return w, col, a
+
+
+def go(col, a, limit=400):
+    """Run a alone until it is no longer visiting; True when it passed food."""
+    for _ in range(limit * 4):
+        for p in col.pots:
+            p.share_t = max(0.0, p.share_t - 0.25)
+        WK.update(a, 0.25, col)
+        if a.task != "drink":
+            return a.share_t > 0
+    raise AssertionError("still visiting")
+
+
+def test_a_forager_fills_the_fullest(monkeypatch):
+    w, col, a = full_room(monkeypatch)
+    best = col.pots[-1]
+    best.pot = 0.2
+    a.role, a.task, a.carrying, a.crop = "forage", "home", "crop", C.FOOD_LOAD
+    assert WK.unload_room(a, col) == HP.room_of(col, best)
+    before, fed = col.food, col.food_in
+    WK.update(a, 0.25, col)
+    assert a.task == "drink" and a.target == (best.x, best.y)
+    assert go(col, a) and best.share_t > 0
+    assert best.pot == pytest.approx(0.2 + C.FOOD_LOAD) and col.loose == 0
+    assert col.food == pytest.approx(before + C.FOOD_LOAD)
+    assert col.food_in == pytest.approx(fed + C.FOOD_LOAD)
+    assert a.carrying is None and a.crop == 0 and col.pot_fills == 1
+    assert abs(a.x - best.x) == C.POT_MOUTH[0] and a.y - best.y == C.POT_MOUTH[1]
+
+
+def test_what_does_not_fit_goes_on(monkeypatch):
+    w, col, a = full_room(monkeypatch, each=C.POT_MAX)
+    col.pots[0].pot = C.POT_MAX - 0.005
+    col._food = None
+    n = len(col.pots)
+    assert HP.pour(col, col.pots[0], 0.02) == pytest.approx(min(0.02, C.HONEY_MAX - n * 0.3 + 0.005))
+    assert col.pots[0].pot == pytest.approx(C.POT_MAX)
+    assert col.honey <= C.HONEY_MAX + 1e-9
+
+
+def test_a_hungry_ant_drinks(monkeypatch):
+    w, col, a = full_room(monkeypatch)
+    a.role, a.task, a.hunger = "idle", "", 0.8
+    before, used = col.food, col.food_used
+    assert go(col, a)
+    meal = before - col.food
+    assert meal > 0 and col.food_used == pytest.approx(used + meal)
+    assert a.hunger < 0.8 and col.pot_drinks == 1
+
+
+def test_a_nurse_takes_its_crop(monkeypatch):
+    w, col, a = full_room(monkeypatch)
+    col.brood = [{"stage": "larva", "age": 100.0, "fed": 0.0, "pile": 0, "hunger": 0.0,
+                  "neglect": 0.0}]
+    a.role, a.task = "nurse", "fill"
+    before = col.food
+    assert go(col, a)
+    assert a.task == "pile" and a.crop == pytest.approx(min(C.NURSE_CROP, before))
+    assert col.food + a.crop == pytest.approx(before)
+
+
+def test_a_visitor_does_not_wait_for_ever(monkeypatch):
+    w, col, a = full_room(monkeypatch)
+    a.role, a.task, a.carrying, a.crop = "forage", "home", "crop", C.FOOD_LOAD
+    WK.update(a, 0.25, col)
+    assert a.task == "drink"
+    for p in col.pots:
+        p.share_t = 1e9
+    before = col.food
+    for _ in range(4 * 100):
+        WK.update(a, 0.25, col)
+        if a.task != "drink":
+            break
+    assert a.task != "drink" and a.carrying is None
+    assert col.food == pytest.approx(before + C.FOOD_LOAD) and col.pot_fills == 0
+
+
+def test_a_honeypot_that_is_gone(monkeypatch):
+    w, col, a = full_room(monkeypatch)
+    a.role, a.task, a.hunger = "idle", "", 0.8
+    WK.update(a, 0.25, col)
+    assert a.task == "drink"
+    for p in list(col.pots):
+        HP.unhang(col, p)
+    WK.update(a, 0.25, col)
+    assert a.task == ""
+    WK.update(a, 0.25, col)
+    assert a.task in ("eat", "")

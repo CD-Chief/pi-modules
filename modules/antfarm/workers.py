@@ -91,8 +91,12 @@ def store_field(col):
 
 
 def unload_room(a, col):
-    """Where a goes with its load: a piece to the first food room with a place, honeydew and
-    what has no place to the first food room."""
+    """Where a goes with its load: a piece to the first food room with a place, honeydew to a
+    honeypot with space, and what has no place to the first food room."""
+    if a.carrying == "crop" and col.pots:
+        p = HP.fill_target(col)
+        if p is not None:
+            return HP.room_of(col, p)
     return (ST.open_room(col) or col.pantry()) if a.carrying in ("seed", "prey") else col.pantry()
 
 
@@ -145,10 +149,16 @@ def update(a, dt, col):
         if a.task == "eat" and a.hunger < C.EAT_AT:
             a.task = ""
     if a.task == "" and a.hunger >= C.EAT_AT and can_eat(col):
-        a.task = "eat"
-        a.asks = C.ASK_MAX
-        pick_room(a, col)
-    if a.task == "eat":
+        p = HP.drink_target(col, C.MEAL_FOOD * a.hunger) if col.pots else None
+        if p is not None:
+            HP.visit(col, a, p)
+        else:
+            a.task = "eat"
+            a.asks = C.ASK_MAX
+            pick_room(a, col)
+    if a.task == "drink":
+        HP.run_drink(a, dt, col)
+    elif a.task == "eat":
         _run_eat(a, dt, col)
     elif a.task in ("plug", "unplug"):
         from . import shelter as SH
@@ -648,10 +658,20 @@ def _start_nurse(a, col):
 def _fill(a, dt, col):
     """At the store (the pantry once finished, else the founding chamber) take a crop of NURSE_CROP from colony.food. A
     crop for the queen alone leaves FOOD_SPARE behind for the larvae."""
+    if col.pots and (not hungry_larvae(col) or all(p["kind"] == "seed" for p in col.pieces)):
+        p = HP.drink_target(col, C.SHARE_MIN)
+        if p is not None:
+            HP.visit(col, a, p)
+            return
     f = store_field(col)
     if not arrived(col.world, f.dist, a.x, a.y):
         a.seek(dt, col.world, col.rng, f.dist, a.speed)
         return
+    take_crop(a, col)
+
+
+def take_crop(a, col):
+    """A nurse at the store takes its crop."""
     larvae = hungry_larvae(col)
     keep = 0.0 if larvae else C.FOOD_SPARE
     take = min(C.NURSE_CROP - a.crop, col.food - keep)
@@ -1296,6 +1316,31 @@ def _run_prey(a, dt, col):
         go_home(a, col)         # keeps carrying prey: the unload takes prey_left
 
 
+def unload(a, col, room):
+    """A forager's load goes into the store, and it eats when hungry."""
+    load = a.prey_left if a.prey_left > 0 else C.FOOD_LOAD
+    a.prey_left = 0.0
+    if a.carrying == "crop":
+        load, a.crop = a.crop, 0.0    # what is left after sharing on the way
+        got = ST.add_honey(col, load)
+    elif ST.carried(a) is not None:
+        a.load["left"] = load
+        got = ST.add(col, a.load, room)
+        if not got:                   # no place: nestmates eat it
+            got = ST.feed_near(a, col)
+            col.food_used += got
+    else:
+        load = got = 0.0              # no food
+    col.food_in += got
+    col.food_over += load - got
+    col.finds += 1
+    if a.carrying == "prey":
+        col.add_husk()
+    a.carrying = a.load = None
+    if a.hunger >= C.EAT_AT and can_eat(col):
+        eat(a, col)
+
+
 def _run_forage(a, dt, col):
     world, rng = col.world, col.rng
     if a.task == "out":
@@ -1388,6 +1433,11 @@ def _run_forage(a, dt, col):
             room = unload_room(a, col)
             f = room_field(col, room)
             if arrived(world, f.dist, a.x, a.y):
+                if a.carrying == "crop" and col.pots:
+                    p = HP.fill_target(col)
+                    if p is not None and HP.room_of(col, p) == room:
+                        HP.visit(col, a, p)
+                        return
                 if a.carrying == "prey" and a.prey_left <= 0 \
                         and col.food >= ST.cap(col) * 0.25 and hungry_larvae(col):
                     # Prey home while a larva wants food and the store is safe: carry it to
@@ -1397,27 +1447,7 @@ def _run_forage(a, dt, col):
                     a.timer = C.PREY_MAX_S
                     a.share_food = False
                     return
-                load = a.prey_left if a.prey_left > 0 else C.FOOD_LOAD
-                a.prey_left = 0.0
-                if a.carrying == "crop":
-                    load, a.crop = a.crop, 0.0    # what is left after sharing on the way
-                    got = ST.add_honey(col, load)
-                elif ST.carried(a) is not None:
-                    a.load["left"] = load
-                    got = ST.add(col, a.load, room)
-                    if not got:                   # no place: nestmates eat it
-                        got = ST.feed_near(a, col)
-                        col.food_used += got
-                else:
-                    load = got = 0.0              # no food
-                col.food_in += got
-                col.food_over += load - got
-                col.finds += 1
-                if a.carrying == "prey":
-                    col.add_husk()
-                a.carrying = a.load = None
-                if a.hunger >= C.EAT_AT and can_eat(col):
-                    eat(a, col)
+                unload(a, col, room)
             else:
                 # Food goes to the store first, then the ant walks on to its room.
                 # On the way it lays trail on the cells above ground it steps on.

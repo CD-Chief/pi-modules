@@ -8,6 +8,7 @@ import math
 
 from . import config as C
 from . import intruder as IN
+from . import share as SR
 from . import store as ST
 from . import workers as WK
 from . import world as W
@@ -168,3 +169,131 @@ def run(a, dt, col):
     if col.pot_r.get(a) != radius(a.pot):
         col.pot_r[a] = radius(a.pot)
         col.version += 1
+
+
+# Visitors: task "drink", target the honeypot's cell. With "crop" carried the visitor fills
+# it, a fed nurse takes a crop from it, anyone else eats a meal.
+
+def _open(col):
+    """The honeypots a visitor can go to: hanging at a place that is still there."""
+    return [p for p in col.pots if hung(p) and room_of(col, p) is not None]
+
+
+def fill_target(col):
+    """The fullest honeypot with space, None when there is none or the store is full."""
+    if col.honey >= C.HONEY_MAX - 1e-9:
+        return None
+    return max((p for p in _open(col) if p.pot < C.POT_MAX - 1e-9),
+               key=lambda p: p.pot, default=None)
+
+
+def drink_target(col, least):
+    """The fullest honeypot when it holds at least that much, else None."""
+    best = max(_open(col), key=lambda p: p.pot, default=None)
+    return best if best is not None and best.pot >= max(least, 1e-9) else None
+
+
+def visit(col, a, p):
+    """a is off to honeypot p."""
+    a.task, a.target = "drink", (p.x, p.y)
+    a.timer = C.POT_WAIT_S
+    a.stand = None
+
+
+def pour(col, first, amount):
+    """Honeydew into first, what does not fit into the next ones, then the drops; HONEY_MAX
+    in all. Returns what went in."""
+    got = max(0.0, min(amount, C.HONEY_MAX - col.honey))
+    left = got
+    others = sorted((p for p in col.pots if p is not first), key=lambda p: -p.pot)
+    for p in [first] + others:
+        g = max(0.0, min(left, C.POT_MAX - p.pot))
+        p.pot += g
+        left -= g
+    col.loose += left
+    col._food = None
+    return got
+
+
+def _mouths(col, p):
+    """The walkable cells beside the head of honeypot p."""
+    dx, dy = C.POT_MOUTH
+    walk = col.world.walk
+    return [(x, p.y + dy) for x in (p.x - dx, p.x + dx)
+            if 0 <= x < C.GRID_W and walk[(p.y + dy) * C.GRID_W + x]]
+
+
+def _nurse_wants(col, a):
+    if a.crop >= C.SHARE_MIN:
+        return False
+    return WK.hungry_larvae(col) or (WK.queen_hungry(col) and col.food > C.FOOD_SPARE)
+
+
+def run_drink(a, dt, col):
+    """To the honeypot's room, then beside its head, and the food passes. After POT_WAIT_S
+    in the room, or without the honeypot, the visitor does what it would do without one."""
+    fills = a.carrying == "crop"
+    takes = not fills and a.role == "nurse" and a.hunger < C.EAT_AT
+    if not fills and not (_nurse_wants(col, a) if takes else a.hunger >= C.EAT_AT):
+        a.task, a.target = "", None           # fed on the way, or nobody to take it to
+        return
+    p = next((p for p in _open(col) if (p.x, p.y) == a.target), None)
+    if p is None:
+        a.task, a.target = ("home" if fills else "fill" if takes else ""), None
+        if fills:
+            WK.pick_room(a, col)
+        return
+    room = room_of(col, p)
+    cells = _mouths(col, p)
+    at = (a.x, a.y)
+    if at not in cells and at not in WK.rest_cells(col, room):
+        a.seek(dt, col.world, col.rng, WK.room_field(col, room).dist, a.speed)
+        return
+    a.timer -= dt
+    if a.timer <= 0:
+        if fills:
+            WK.unload(a, col, room)
+            WK.go_home(a, col)
+        elif takes:
+            WK.take_crop(a, col)
+        else:
+            WK.eat(a, col)
+            a.task = ""
+        return
+    if at not in cells:
+        if cells:
+            taken = {(b.x, b.y) for b in col.workers if b is not a and b.task == "drink"}
+            x, y = min(cells, key=lambda c: (c in taken, abs(c[0] - a.x), c))
+            a.walk_to(dt, col.world, col.rng, x, y, a.speed)
+        return
+    a.frame = 0
+    if p.share_t > 0:
+        return
+    if fills:
+        load, a.crop = a.crop, 0.0
+        got = pour(col, p, load)
+        col.food_in += got
+        col.food_over += load - got
+        col.finds += 1
+        col.pot_fills += 1
+        a.carrying = a.load = None
+        if a.hunger >= C.EAT_AT and WK.can_eat(col):
+            WK.eat(a, col)
+        WK.go_home(a, col)
+    elif takes:
+        take = min(C.NURSE_CROP - a.crop,
+                   col.food - (0.0 if WK.hungry_larvae(col) else C.FOOD_SPARE))
+        a.task, a.target = "pile", None
+        if take < C.SHARE_MIN:
+            return
+        a.crop += ST.eat(col, take, pot=p)
+        col.pot_drinks += 1
+    else:
+        WK.eat_crop(a, col)
+        got = ST.eat(col, C.MEAL_FOOD * a.hunger, pot=p)
+        col.food_used += got
+        a.hunger = max(0.0, a.hunger - got / C.MEAL_FOOD)
+        col.pot_drinks += 1
+        a.task, a.target = "", None
+    a.normal = (0, 0)                         # on the back wall, facing the head
+    SR._hold(a, p, C.SHARE_S, True)
