@@ -651,16 +651,20 @@ class Colony(ST.Larder):
 
     def pantry_due(self):
         """Open nest and PANTRY_N born workers for the first food room; another one whenever
-        they have been full for PANTRY_FULL_S and hold less than the colony needs. Never two
-        at once."""
+        they have been full for PANTRY_FULL_S and hold less than the colony needs, or for the
+        honeypots when no room is tall enough (honeypot.room_due). Never two at once."""
         n = self.nest
         if n is None or not n.opened:
             return False
         pans = [r for r in n.rooms if r.get("shape") == "pantry"]
         if pans:
-            return (all(r["done"] for r in pans) and self.full_s >= C.PANTRY_FULL_S
-                    and ST.cap(self) < ST.need(self))
+            return self._pantry_full() or HP.room_due(self)
         return sum(1 for a in self.workers if a.role != "test") >= C.PANTRY_N
+
+    def _pantry_full(self):
+        """All food rooms done, full for PANTRY_FULL_S and holding less than is needed."""
+        return (all(r["done"] for r in self.nest.rooms if r.get("shape") == "pantry")
+                and self.full_s >= C.PANTRY_FULL_S and ST.cap(self) < ST.need(self))
 
     def warm_room(self):
         """The shallowest finished gallery that is not home and tops within WARM_ROWS of
@@ -957,6 +961,7 @@ class Colony(ST.Larder):
             changed = True
         if n.work or RM.growing(n) is not None or self.flood is not None:
             return changed
+        self.pot_wait = max(0.0, self.pot_wait - C.ROOM_CHECK_S)
         pantry = self.pantry_due()
         if not pantry and self.exit_due():
             if self.climb_start():
@@ -973,13 +978,19 @@ class Colony(ST.Larder):
                     for b in self.brood):
                 return self.spur_check() or changed
             small = True
+        pots = False
         if pantry and self.pantries():           # as big as what is missing
+            pots = HP.room_due(self)
             pantry = (ST.need(self) - ST.cap(self)) / C.FOOD_LOAD * C.PIECE_CELLS
+            if pots:
+                pantry = max(C.POT_ROOM, pantry)
         site = RM.plan_room(w, n, self.rng, small, pantry, self.traits)
         if site is None:
             self.room_fails += 1
             if pantry:                              # other digging gets its turn
                 self.full_s = min(self.full_s, C.ROOM_CHECK_S)
+                if pots:
+                    self.pot_wait = C.PANTRY_FULL_S
             return changed
         n.rooms.append(site)
         self.grow_cache = RM.new_cache()

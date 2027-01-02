@@ -92,6 +92,15 @@ def want(col):
     return min(C.POT_MOST, _born(col) // C.POT_PER, len(places(col)))
 
 
+def room_due(col):
+    """A tall food room is wanted for the honeypots: enough ants, a belly's worth of drops,
+    every food room done and none of them as big as one (so at most one is dug for this)."""
+    rooms = [r for r in col.nest.rooms if r.get("shape") == "pantry"]
+    return bool(rooms) and col.pot_wait <= 0 and col.loose >= C.POT_MAX \
+        and _born(col) >= C.POT_FROM \
+        and all(r["done"] and r.get("target", 0) < C.POT_ROOM for r in rooms)
+
+
 def hang(col, a, place):
     """a becomes a honeypot and goes to its place."""
     a.role, a.task, a.target = "idle", "hang", place

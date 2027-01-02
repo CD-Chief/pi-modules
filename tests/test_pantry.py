@@ -366,3 +366,42 @@ def test_a_room_with_a_gap_in_its_floor_still_has_a_stand(monkeypatch):
     assert gap and {(x, y) for x, y, _ in gap} <= set(r["floor"])
     f = col.pile_field(i).dist
     assert any(f[y * C.GRID_W + x] >= 0 for x, y in col.nest.floor)
+
+
+def pot_colony(monkeypatch):
+    w, col = colony(monkeypatch, workers=C.POT_FROM)
+    finish_pantry(w, col)
+    col.full_s, col.loose = 0.0, C.POT_MAX
+    col._food = None
+    return w, col
+
+
+def test_a_tall_room_is_dug_for_the_honeypots(monkeypatch):
+    w, col = pot_colony(monkeypatch)
+    assert col.pantry_due()
+    col.room_check(0.0)
+    r = col.nest.rooms[-1]
+    assert len(col.nest.rooms) == 2 and r["shape"] == "pantry" and r["target"] >= C.POT_ROOM
+    r["done"] = True
+    col.nest.work = []
+    assert not col.pantry_due()                 # one room for this, no more
+
+
+def test_no_tall_room_without_drops_or_ants(monkeypatch):
+    w, col = pot_colony(monkeypatch)
+    col.loose = C.POT_MAX - 0.01
+    assert not col.pantry_due()
+    col.loose = C.POT_MAX
+    born(col, C.POT_FROM - 1)
+    assert not col.pantry_due()
+
+
+def test_a_failed_search_waits(monkeypatch):
+    w, col = pot_colony(monkeypatch)
+    monkeypatch.setattr(RM, "plan_room", lambda *a, **k: None)
+    col.room_check(0.0)
+    assert col.pot_wait == C.PANTRY_FULL_S and not col.pantry_due()
+    col.room_acc = C.ROOM_CHECK_S
+    col.pot_wait = C.ROOM_CHECK_S
+    col.room_check(0.0)
+    assert col.room_fails == 2
