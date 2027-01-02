@@ -14,4 +14,4 @@ Verdict: fix the findings above
 1. Fixed (087f73f): a worm's tunnel does not count, with a test.
 2. Fixed (087f73f): the quiet hint now shows over a flood, big prey, earthworm or flight; test for the first three.
 3. Fixed (087f73f): the first look after a restart takes the entry already in the list, with a test.
-4. Skipped for now: the wording is the owner's to choose (asked 2027-01-02).
+4. Kept: "Spider is out hunting", since it often stalks far from the nest (planner, provisional; the owner was told and can change it).
