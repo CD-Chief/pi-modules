@@ -355,7 +355,7 @@ Next after phase 18. Four blocks, on the live farm too; the honeypot ants are a 
 
 Done when: ants cross both entrances of the live farm; a find can be followed from the ground to the food room and seen there until it is eaten; big finds are seen being cut up; the pile grows and shrinks with the seasons.
 
-## Event sign (owner, 2027-01-02; built 2027-01-02, not reviewed, `docs/plans/event-sign.md`)
+## Event sign (owner, 2027-01-02; built and reviewed 2027-01-02, on the live farm, `docs/plans/event-sign.md`)
 
 One block, before phase 19 block 3. Look B, the wooden board. Goal: the owner rarely sees an event unless right there; a small sign on the screen says what comes next.
 
