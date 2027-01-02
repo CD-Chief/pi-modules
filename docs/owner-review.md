@@ -1456,3 +1456,10 @@ Demo: `docs/design/phase-19-block-3.png` (A chosen for the build). You already c
   Options: prey as any piece that is not a seed, or only some kinds; a meal as this ant's own hunger, or a full `MEAL_FOOD`; the visitor goes on, or turns round.
   Chosen (provisional, overnight): any piece that is not a seed; this ant's own hunger; it turns round and is an ordinary ant again. These follow what the larvae and the meal do today.
   Files: `modules/antfarm/workers.py` (`_fill`, `update`), `modules/antfarm/honeypot.py` (`run_drink`). Change later: a few lines. No demo.
+
+## Review phase 19 block 3, docs/plans/phase-19-block-3.md, 2027-01-02
+
+- Question: does the failed nests judge of run 53271944838 count against the block?
+  Options: count it as blocking, or judge the block against block 2's run as "Done when" says.
+  Chosen (provisional, overnight): not counted. Block 2's run (53218333606) failed the same three checks (`workers`, `irregular`, `grows`: first queens die of age), and over the same sim time this block's mean workers are 97 to 101 percent of block 2's, peaks 54, 50 and 60 against 56, 52 and 58.
+  Files: `docs/plans/phase-19-block-3-review.md`. Change later: none, no code depends on it. No demo.

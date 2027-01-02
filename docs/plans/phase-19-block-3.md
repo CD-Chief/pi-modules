@@ -133,6 +133,7 @@ Constants (`config.py`), all provisional:
 - Owner, 2026-12-31: look C, hanging still; filled and drunk from mouth to mouth beside the head, over the back wall; no ceiling walking.
 - Owner, 2027-01-01: honeypots are their own block; drops until then.
 - Provisional (overnight), 2027-01-02, all in `docs/owner-review.md`: belly size A (11 px); up to 5 honeypots, one per 8 ants, 0.3 food each; the youngest free ant takes over and a dead one's honeydew hangs as drops until it is taken up; drops stay for what does not fit in bellies; from 25 ants one tall food room is dug when none is there; they stay put in a flood or raid; the captions.
+- Review round 1, 2027-01-02, provisional (overnight): the failed `nests-judge` of run 53271944838 is not a finding, since block 2's run failed the same three checks.
 
 ## Next steps
 
@@ -140,8 +141,8 @@ Constants (`config.py`), all provisional:
 /clear
 ```
 ```
-/model opus
+/model sonnet
 ```
 ```
-/review-block docs/plans/phase-19-block-3.md
+/fix docs/plans/phase-19-block-3-review.md
 ```
