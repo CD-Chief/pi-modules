@@ -5,7 +5,7 @@ For the Claude session on the PC (Windows, 16 GB, WSL2). Building, tests and sim
 ## Rules
 
 - One machine builds at a time. Before the first step on either: `git fetch`, `git status -sb`, and `gh run list --branch dev --limit 3`. Behind `origin/dev`: pull first.
-- The live farm is changed only from the Pi, on the owner's word.
+- The live farm is changed only on the owner's word: from the Pi, or from the PC over SSH (owner, 2027-01-02; `ssh raspberrypi` with the Windows OpenSSH, whose agent holds the key).
 - The farm's save never goes to GitHub. It comes straight from the Pi over the home network.
 - Speed numbers in the docs are Pi numbers. Never compare a PC number with them. Speed work: before and after on the same machine, then once on the Pi.
 - Limits in CLAUDE.md that exist for the Pi's 2 GB (one or two test files a step, no long checks) do not hold on the PC: run the full suite there, split over the cores. CI still judges, in Debian Bookworm.

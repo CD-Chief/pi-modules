@@ -8,7 +8,7 @@ Updated 2027-01-02 (event sign review round 2, no blocking findings).
 
 `main` (3e53cba, 2026-12-31) has everything up to phase 18 block 1. Phase 18 block 2 and phase 19 block 1 (both reviewed) are on `dev`, not merged.
 
-Live farm: on 9669349 (2026-12-31, up to phase 19 block 1; world from 2026-12-25), see `docs/live-farm.md`.
+Live farm: on 3ae471d (2027-01-02, up to the event sign; world from 2026-12-25), see `docs/live-farm.md`.
 
 ## Next
 
