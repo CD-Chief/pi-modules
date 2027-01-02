@@ -92,7 +92,9 @@ def _counts(col):
     return {"dead": col.queen.phase == "dead", "heirs": col.heirs, "lost": col.queens_lost,
             "back": col.queens_back, "spider": col.deaths_spider, "routs": col.routs,
             "beetle": col.deaths_beetle, "ate": col.beetle_ate, "kills": col.big_kills,
-            "season": SE.at(col.t)[0], "hollows": sum(1 for h in col.world.hollows if h["open"])}
+            "season": SE.at(col.t)[0],
+            "hollows": sum(1 for h in col.world.hollows
+                           if h["open"] and h["kind"] != "worm")}   # not a worm's tunnel
 
 
 def under_way(col, known=()):
@@ -187,7 +189,10 @@ class Sign:
         busy = under_way(col, self.open)
         for kind, (_, _, _, text) in busy.items():
             if kind not in self.open:
-                self.open[kind] = (self.note(text), self.was or now)
+                # the first look after a restart: what is going on may be in the list already
+                old = None if self.was else next(
+                    (n for n in reversed(self.news) if n["text"] == text), None)
+                self.open[kind] = (old or self.note(text), self.was or now)
         for kind in [k for k in self.open if k not in busy]:
             entry, was = self.open.pop(kind)
             entry["text"] = _outcome(kind, entry["text"], was, now)
@@ -205,9 +210,9 @@ class Sign:
             return CLOSE_LINE
         if self.flash is not None:
             return self.flash[0]
-        if busy:
-            return next(iter(busy.values()))[:3]
-        return QUIET_LINE if near == QUIET else coming(col)
+        if near == QUIET:          # a flood stands for hours: it must not hide the hint
+            return QUIET_LINE
+        return next(iter(busy.values()))[:3] if busy else coming(col)
 
     def rows(self):
         """[(when, text)] of the last news, oldest first."""

@@ -143,6 +143,39 @@ def test_news_of_the_queens_and_what_was_before_a_start():
     assert sign.line[1] == "Autumn"
 
 
+def test_a_worm_tunnel_is_no_old_hollow():
+    sign, col = SG.Sign(), colony()
+    look(sign, col)
+    col.world.hollows.append({"kind": "worm", "open": True})
+    assert look(sign, col)[1] != "Old hollow" and sign.news == []
+    col.world.hollows.append({"kind": "burrow", "open": True})
+    assert look(sign, col)[1] == "Old hollow"
+    assert [n["text"] for n in sign.news] == ["The ants broke into an old hollow"]
+
+
+@pytest.mark.parametrize("busy", [{"flood": NS()}, {"quarry": NS(kind="grub")}, {"worm": NS()}])
+def test_the_quiet_hint_shows_over_a_calm_event(busy):
+    sign, col = SG.Sign(), colony(spider_wait=C.SIGN_QUIET_S, **busy)
+    assert look(sign, col) == SG.QUIET_LINE
+    col.spider_wait = 9e9
+    assert look(sign, col)[1] in ("Flood", "Beetle grub", "Earthworm")
+
+
+def test_a_restart_does_not_note_a_flood_twice():
+    sign, col = SG.Sign(), colony()
+    look(sign, col)
+    col.flood = NS()
+    look(sign, col)
+    again = SG.Sign(sign.news)
+    look(again, col)
+    assert [n["text"] for n in again.news] == ["Flood in the lowest room"]
+    col.flood = None
+    look(again, col)
+    col.flood = NS()
+    look(again, col)
+    assert len(again.news) == 2                          # the next flood is news
+
+
 def test_looks_once_a_second(monkeypatch):
     sign, col, n = SG.Sign(), colony(), []
     monkeypatch.setattr(SG, "_counts", lambda c, real=SG._counts: n.append(1) or real(c))
