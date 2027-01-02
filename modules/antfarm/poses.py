@@ -38,7 +38,7 @@ KIND, START, UNTIL, ANT, X, Y, NORMAL, FACE, LIFT = range(9)
 
 def eligible(a):
     """Standing, born, free: may show a pose."""
-    return (a.kind == "worker" and a.role != "test" and not a.small and a.carrying is None and a.pot is None
+    return (a.kind == "worker" and a.role != "test" and not a.small and a.carrying is None and getattr(a, "pot", None) is None
             and a.climb == 0 and a.share_t <= 0 and a.sip <= 0 and a.normal != (0, 0)
             and (a.pause > 0 or a.task == "rest"))
 

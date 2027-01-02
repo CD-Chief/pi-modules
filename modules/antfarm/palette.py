@@ -27,6 +27,8 @@ WORLD = {
     "grub": _rgb("#e6d7a8"), "grub_shade": _rgb("#bfae80"), "grub_dark": _rgb("#7a6a4a"),
     "honeydew": _rgb("#e8c45a"), "honeydew_shade": _rgb("#b98f2a"),
     "honeydew_hi": _rgb("#fff3c0"),
+    # A honeypot ant's belly (phase 19 block 3, look A), dark rim to shine.
+    "pot": _rgbs("#8f6414", "#c98f1f", "#eab63a", "#ffd869", "#fff6cf"),
     "prey": _rgb("#8a3b22"),     # a forager's prey bit (phase 3 block 2, option B)
     # Plants on the back layer (phase 8 block 2, option D): blade shades dark to light.
     "blade": _rgbs("#3f7a2e", "#4f8f3a", "#5fa046", "#6fb052"),

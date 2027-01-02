@@ -1,4 +1,6 @@
 """Ant sprites: text grids, mirrors and quarter turns, baked once into surfaces."""
+import math
+
 import pygame
 
 from . import bigprey_look as BPL
@@ -1085,6 +1087,22 @@ def prey_part_sprite(kind, i, dead, light):
     return s
 
 
+def _belly(r, gold):
+    """A round belly of radius r, lit from the upper left. gold: rim to shine."""
+    s = pygame.Surface((2 * r + 1, 2 * r + 1), pygame.SRCALPHA)
+    for y in range(-r, r + 1):
+        for x in range(-r, r + 1):
+            d = math.hypot(x, y)
+            if d > r + .3:
+                continue
+            li = (-x * .5 - y * .8) / r
+            s.set_at((x + r, y + r), gold[0] if d > r - .8 else gold[1] if li < -.35
+                     else gold[2] if li < .3 else gold[3])
+    if r >= 4:
+        s.fill(gold[4], (r - r // 2, r - r // 2 - 1, 2, 1))
+    return s
+
+
 class SpriteBank:
     """Fine sprites (screen pixels) for the farm. The old 2x grids stay for the preview's --compare."""
 
@@ -1211,6 +1229,8 @@ class SpriteBank:
             self.prey.append(p)
 
         self.pieces = {}            # drawn pieces of food, see piece()
+        self.honeypots = {}         # {(belly radius, light level): (surface, middle column)}
+        self.pot_gold = palette.WORLD["pot"]
         # Food on the surface and a carried seed, per light level.
         W_ = palette.WORLD
         fc = {"S": W_["seed"], "s": W_["seed_shade"], "h": W_["seed_hi"],
@@ -1283,6 +1303,22 @@ class SpriteBank:
         lv = max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))
         k = item["kind"]
         return self.food[lv][(k, 0 if k == "seed" else food_size(item))]
+
+    def honeypot(self, r, light=1.0):
+        """(surface, middle column) of a hanging honeypot ant, head up, with a belly of
+        radius r: the wall sprite without its gaster, the belly dimmed by the light."""
+        lv = max(0, min(C.LIGHT_LEVELS, round(light * C.LIGHT_LEVELS)))
+        hit = self.honeypots.get((r, lv))
+        if hit is None:
+            ant = self.worker_side[0][((-1, 0), 6)]
+            w, h = ant.get_size()
+            s = pygame.Surface((max(w, 2 * r + 1) + 2, h - 5 + 2 * r + 1), pygame.SRCALPHA)
+            mid = s.get_width() // 2
+            s.blit(ant, (mid - 3, 0), (0, 0, w, h - 5))
+            s.blit(_belly(r, [dim(c, lv / C.LIGHT_LEVELS) for c in self.pot_gold]),
+                   (mid - r, h - 5))
+            hit = self.honeypots[(r, lv)] = (s, mid)
+        return hit
 
     def honey_drop(self, light=1.0):
         """A drop of stored honeydew."""

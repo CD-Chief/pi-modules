@@ -1,5 +1,6 @@
 """Words for the followed ant: its job and the step it is at. Read off the ant, no sim change."""
 from . import config as C
+from . import honeypot as HP
 from . import workers as WK
 
 ROLE_WORDS = {"nurse": "Nurse", "dig": "Digger", "forage": "Forager", "clean": "Cleaner",
@@ -44,6 +45,13 @@ def col_flood(col):
 
 def _step(a, col):
     task = a.task
+    pot = getattr(a, "pot", None)
+    if pot is not None:
+        if (a.x, a.y) != HP.cell(a.target):
+            return "going to hang in the food room"
+        return "hanging full of honeydew" if pot >= C.POT_MAX / 2 else "waiting to be filled"
+    if task == "drink":
+        return "filling a honeypot ant" if a.carrying == "crop" else "drinking from a honeypot ant"
     if task == "grip":
         return BITING[col.quarry.kind] if col.quarry is not None else None
     if a.sip > 0:
@@ -96,6 +104,6 @@ def _step(a, col):
 
 def caption(a, col):
     """(role, step), or None when the ant is between tasks."""
-    role = ROLE_WORDS.get(a.role)
+    role = "Honeypot" if getattr(a, "pot", None) is not None else ROLE_WORDS.get(a.role)
     step = _step(a, col) if a.task else None
     return (role, step) if role and step else None

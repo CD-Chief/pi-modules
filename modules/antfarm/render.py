@@ -11,6 +11,7 @@ import pygame
 from . import bigprey_look as BPL
 from . import camera
 from . import config as C
+from . import honeypot as HP
 from . import follow as FOL
 from . import gait as G
 from . import palette as PAL
@@ -1662,6 +1663,14 @@ class Renderer:
                                      (left, top - 1))
         if self.clusters:
             self._aphid_blits(out, lo, hi, col)
+        pot_parts, hanging = [], set()
+        for a in col.pots:          # hung honeypots: after the piles, under the other ants
+            if HP.hung(a):
+                s, mid = bank.honeypot(HP.radius(a.pot), self.light)
+                if a is self.follow:
+                    pot_parts = [(s, (a.target[0] - mid, a.target[1]))]
+                out.append((s, (a.target[0] - mid, a.target[1])))
+                hanging.add(a)
         # a copy: the list order steers the sim
         ants = sorted([*col.workers, *col.winged], key=draw_rank)
         if col.flyers:              # the others are drawn by _flight_step
@@ -1675,6 +1684,8 @@ class Renderer:
         sf = self.world.surface
         mark = None                  # [start, end] of the followed ant's blits
         for a in ants:
+            if a in hanging:
+                continue
             if mark is not None and mark[1] is None:
                 mark[1] = len(out)
             if a is self.follow:
@@ -1727,7 +1738,7 @@ class Renderer:
             if p is not None:
                 out.append((p, piece_pos(s.get_width(), s.get_height(), pos[0], pos[1],
                                          bank.facing(a), *p.get_size())))
-        self.follow_parts = [] if mark is None else \
+        self.follow_parts = pot_parts if mark is None else \
             out[mark[0]:len(out) if mark[1] is None else mark[1]]
         cr = col.creature
         if cr is not None and cr.state != "gone":

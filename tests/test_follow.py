@@ -353,3 +353,17 @@ def test_module_passes_the_follow(screen):
     assert ant_ is None and cap is None
     assert m.stats()["cam_follows"] == 1 and m.stats()["cam_follows"] == 0
     m.stop()
+
+
+@pytest.mark.parametrize("kw,role,step", [
+    (dict(task="hang", pot=0.2, target=(100, 140), x=50, y=70), "Honeypot",
+     "hanging full of honeydew"),
+    (dict(task="hang", pot=0.0, target=(100, 140), x=50, y=70), "Honeypot",
+     "waiting to be filled"),
+    (dict(task="hang", pot=0.0, target=(100, 140), x=10, y=90), "Honeypot",
+     "going to hang in the food room"),
+    (dict(task="drink", carrying="crop"), "Forager", "filling a honeypot ant"),
+    (dict(task="drink"), "Forager", "drinking from a honeypot ant"),
+])
+def test_honeypot_words(kw, role, step):
+    assert captions.caption(ant(**kw), colony()) == (role, step)
