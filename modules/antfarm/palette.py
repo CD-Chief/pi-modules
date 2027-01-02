@@ -95,6 +95,15 @@ FOLLOW = {
     "shadow": (12, 8, 5, 170), "ring": (236, 214, 162), "ring_dark": (28, 18, 10),
 }
 
+# The event sign: ink on wood, and light words on a dark board when a threat is close
+SIGN = {
+    "calm": {"wood": _rgb("#9a7046"), "edge": _rgb("#5c3e24"), "grain": _rgbs("#a37a4e", "#90683f"),
+             "name": _rgb("#241409"), "text": _rgb("#2e1c0e")},
+    "warn": {"wood": _rgb("#4a2818"), "edge": _rgb("#c8642a"), "grain": _rgbs("#532e1c", "#422214"),
+             "name": _rgb("#ffc46a"), "text": _rgb("#f6dcae")},
+    "nail": _rgb("#34302c"), "open_s": 30.0,
+}
+
 WIND = {
     "leaf": _rgbs("#8a9a3a", "#b08a3a", "#5fa046"),
     "settled": _rgb("#7a7a3a"),

@@ -383,10 +383,16 @@ def colony_from_dict(d, world):
     return c
 
 
-def snapshot(world, colony, sim_time, end_left=0.0, summary=None):
+def snapshot(world, colony, sim_time, end_left=0.0, summary=None, news=()):
     return {"format": FORMAT, "module": "antfarm", "sim_time": sim_time,
             "world": world.to_state(), "colony": colony_to_dict(colony),
-            "end_left": end_left, "summary": dict(summary) if summary else None}
+            "end_left": end_left, "summary": dict(summary) if summary else None,
+            "news": [dict(n) for n in news]}
+
+
+def news_of(d):
+    """The event sign's news in a save."""
+    return [{"t": n["t"], "text": str(n["text"])} for n in d.get("news") or []]
 
 
 def end_of(d):

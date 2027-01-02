@@ -449,7 +449,7 @@ CAM_EVENTS = {
 CAM_EVENTS_MAX = 24
 CAM_MERGE_CELLS = 24     # same kind this close in cells, on both axes, is one event
 CAM_PREEMPT = ("end", "arrive", "drop", "storm", "hatch", "raid", "breakin",
-               "swarm")   # cut in without waiting for the hold
+               "swarm", "spider", "beetle")   # cut in without waiting for the hold
 
 # The auto director (sim s unless noted)
 CAM_HOLD_S = 20.0        # a shot lasts at least this
@@ -467,7 +467,16 @@ CAM_FOLLOW_GAP_S = 600.0     # nor this soon after the last one ended
 CAM_FOLLOW_ANT_BOX = 0.2     # recentre when the followed ant leaves this middle part
 CAM_FOLLOW_REST_S = 12.0     # a resting ant ends the follow after this long
 CAM_FOLLOW_LOST_S = 4.0      # a dead ant's place is held this long
-CAM_FOLLOW_CUT = ("end", "arrive", "drop", "storm")   # the only cuts into a follow
+CAM_FOLLOW_CUT = ("end", "arrive", "drop", "storm", "spider", "raid", "beetle", "breakin",
+                  "swarm")   # the only cuts into a follow
+
+# The event sign (owner, 2027-01-02), sim s
+SIGN_QUIET_S = 600.0         # a threat this near: the first, quiet hint
+SIGN_CLOSE_S = 180.0         # ... and the clear one
+SIGN_LOOK_S = 1.0            # between two looks at the colony
+SIGN_FLASH_S = 180.0         # a sudden event stays on the board this long
+NEWS_MAX = 40                # news kept in the save
+NEWS_ROWS = 6                # ... and shown on the list
 CAPTION_MIN_S = 2.0          # a caption stays at least this long
 CAPTIONS_MAX = 32            # cached caption surfaces
 

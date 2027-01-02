@@ -337,7 +337,7 @@ def test_module_passes_the_follow(screen):
 
     def shown():
         m.draw(screen)
-        _, _, badge, ant_, cap = got[-1]
+        _, _, badge, ant_, cap, _ = got[-1]
         return badge, ant_, cap
 
     badge, ant_, cap = shown()

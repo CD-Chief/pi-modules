@@ -30,6 +30,8 @@ from .director import Director
 from .follow import build_caption
 from .sky import Sky, daylight
 from .render import Renderer, build_badge
+from .sign import Sign
+from .sign_look import Board
 from .weather import Weather
 from .world import World
 
@@ -50,6 +52,7 @@ class AntFarm(Module):
         self.colony = None
         self.rng = None
         self.last_tap = None
+        self.sign_tap = False    # the last tap was for the sign
         self.save_path = settings.get("save_path")
         self.saves = 0
         self.save_ms = 0.0
@@ -63,6 +66,8 @@ class AntFarm(Module):
         self.follows_seen = 0    # director follows at the last stats record
         self.cam_seen = (0, 0)   # camera touches and backs at the last stats record
         self.director = None     # in memory only; a restart starts on a wide shot
+        self.sign = Sign()       # what comes next, and the news (saved)
+        self.board = Board(mono)
         self.weather = None      # simulated or live weather, not saved
         self.fetcher = None      # live weather source (Open-Meteo), kept across new worlds
         self.wx_src = None       # weather source at the last source-change check
@@ -116,9 +121,11 @@ class AntFarm(Module):
     def _build_world(self):
         if self.save_path and not self.settings.get("new_world"):
             got, src = savefile.read(self.save_path,
-                                     lambda d: (state.restore(d), state.end_of(d)))
+                                     lambda d: (state.restore(d), state.end_of(d),
+                                                state.news_of(d)))
             if got is not None:
-                (self.world, self.colony, self.sim_time), (self.end_left, self.summary) = got
+                (self.world, self.colony, self.sim_time), (self.end_left, self.summary), news = got
+                self.sign.news = news
                 self.seed = self.world.seed
                 self.resumed = True
                 if self.settings.get("spider"):
@@ -191,6 +198,9 @@ class AntFarm(Module):
         if self.settings.get("winged"):
             WG.demo(self.colony)
         self.rng = self.colony.rng
+        self.sign.reset()
+        if number > 1:
+            self.sign.note("A new queen flew in")
         self.end_left = 0.0
         self.summary = None
         if self.camera is not None:
@@ -232,6 +242,7 @@ class AntFarm(Module):
         x = WK.entrance_x(nest) if nest is not None else C.GRID_W // 2
         self.colony.events.emit("end", x, self.world.surface[x])
         self.write_history(self.summary)
+        self.sign.note("The colony died out")
         self.end_left = C.END_S
 
     def save(self):
@@ -240,7 +251,8 @@ class AntFarm(Module):
         t0 = time.perf_counter()
         try:
             n = savefile.write(self.save_path, state.snapshot(
-                self.world, self.colony, self.sim_time, self.end_left, self.summary))
+                self.world, self.colony, self.sim_time, self.end_left, self.summary,
+                self.sign.news))
         except OSError as e:
             print(f"save failed ({type(e).__name__})", file=sys.stderr)
             return
@@ -261,6 +273,7 @@ class AntFarm(Module):
         if self.colony:
             self._feed_weather()
             self.colony.update(dt)
+            self.sign.step(self.colony)
             if self.colony.ended():
                 self.end_colony()
             self._direct()
@@ -313,7 +326,9 @@ class AntFarm(Module):
         if (cam.mode == "auto" and self.summary is None and d is not None
                 and d.kind == "follow" and d.ant is not None):
             ant, caption = d.ant, self._caption(d.caption)
-        return self.renderer.draw(surface, view, badge, ant, caption)
+        signs = self.board.blits(None if self.summary is not None else self.sign.line,
+                                 self.sign.rows)
+        return self.renderer.draw(surface, view, badge, ant, caption, signs)
 
     def _caption(self, text):
         if text is None:
@@ -349,6 +364,10 @@ class AntFarm(Module):
         return int(fx // C.SCALE), int(fy // C.SCALE)
 
     def handle_touch(self, x, y):
+        self.sign_tap = self.board.hit(x, y)
+        if self.sign_tap:
+            self.board.tap()
+            return
         self.last_tap = self.to_cell(x, y)
         if self.summary is not None:
             return
@@ -357,6 +376,8 @@ class AntFarm(Module):
 
     def handle_gesture(self, kind, *args):
         if kind == "double_tap":
+            if self.sign_tap:        # its first tap was for the sign: no zoom
+                return
             self.drop_at = None
         cam = self.camera
         if cam is None:
@@ -574,6 +595,8 @@ class AntFarm(Module):
             **(self.weather.stats() if self.weather else
                {"weather": "clear", "weather_src": "sim", "rain": 0.0, "wind": 0.0,
                 "cover": 0.0, "wet": 0.0, "temp_c": 0.0, "wx_ok": 0, "wx_fail": 0, "wx_age": -1}),
+            "sign": self.sign.line[0] if self.sign.line else 0,
+            "news_n": len(self.sign.news),
             "end_left": round(self.end_left, 1),
             "saves": self.saves,
             "save_ms": self.save_ms,

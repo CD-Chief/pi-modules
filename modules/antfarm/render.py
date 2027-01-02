@@ -385,6 +385,7 @@ class Renderer:
         self.food_span = (0, -1)     # frame px range the food blits were built for
         self.drawn_badge = None
         self.drawn_caption = None
+        self.drawn_signs = ()
         self.follow = None           # the followed ant
         self.follow_parts = []       # its blits, the ant first
         self.outlines = {}           # (zoom, sprites and offsets) -> (sprites, surface, offset)
@@ -820,11 +821,11 @@ class Renderer:
         k = self.sway_shown
         return 0.0 if k is None else WD.stem_dx(st, -py, self.sway_ws, k)
 
-    def draw(self, screen, view=None, badge=None, follow=None, caption=None):
+    def draw(self, screen, view=None, badge=None, follow=None, caption=None, signs=()):
         """view: (x, y, w, h, zoom) of the frame to show (frame pixels, 2 per cell), or None
         for the screen-sized view at zoom 1 on the frame centre; badge: a surface for the top
         right, or None; follow: the ant to outline, or None; caption: a surface for the bottom
-        left, or None. Only that view is composed. Returns False when nothing changed and the
+        left, or None; signs: [(surface, place)] of the event sign. Only that view is composed. Returns False when nothing changed and the
         screen was left alone."""
         if view is None:
             vw, vh = camera.SCREEN_W, camera.SCREEN_H
@@ -928,6 +929,10 @@ class Renderer:
             self.drawn_badge = badge
             self.drawn_caption = caption
             changed = True
+        signs = list(signs)
+        if signs != self.drawn_signs:       # on top of everything: nothing to compose again
+            self.drawn_signs = signs
+            spidering = True
         if not changed and not ants_changed and not drifting and not spidering:
             return False
         if changed:
@@ -990,6 +995,8 @@ class Renderer:
         if self.card is None and caption is not None:
             screen.blit(caption, (CAPTION_IN,
                                   screen.get_height() - CAPTION_IN - caption.get_height()))
+        if self.card is None and signs:
+            screen.blits(signs, False)
         if self.card is not None:
             screen.blit(self.card, (CARD_X, CARD_Y))
         elif badge is not None:
