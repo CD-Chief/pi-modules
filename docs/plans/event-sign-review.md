@@ -15,3 +15,9 @@ Verdict: fix the findings above
 2. Fixed (087f73f): the quiet hint now shows over a flood, big prey, earthworm or flight; test for the first three.
 3. Fixed (087f73f): the first look after a restart takes the entry already in the list, with a test.
 4. Kept: "Spider is out hunting", since it often stalks far from the nest (planner, provisional; the owner was told and can change it).
+
+## Round 2, 2027-01-02, against main...HEAD (057cd7a)
+
+Verdict: No blocking findings
+
+Checked and fine: CI push run 53223259662 on 057cd7a passed, and 53222856506 on 5dbd0d6 (the round 1 code fixes) passed (4 test jobs each; soak, lifecycle and nests not run on a push). Round 1 finding 1: a hollow of kind "worm" is no longer counted, other kinds still are, with a test. Finding 2: the quiet hint now stands above the calm events and under the threats, the close hint and the short flash; a flight already holds both threats up, so the hint cannot hide it; tests for flood, big prey and earthworm. Finding 3: the first look after a restart takes the matching entry in the saved list and the next flood is noted again, with a test; spiders and beetles are not saved, so no old count is lost by it. Finding 4: the wording is kept, provisional, the owner can change it. The fix touched only `sign.py` and its tests.

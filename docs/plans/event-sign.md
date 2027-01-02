@@ -41,5 +41,5 @@ Save, top level: `news`, a list of at most `NEWS_MAX` `{"t": wall seconds, "text
 /model opus
 ```
 ```
-/review-block docs/plans/event-sign.md
+/plan-next phase 19
 ```
