@@ -10,6 +10,7 @@ from . import water as WA
 from . import creatures as CR
 from . import crossing as CX
 from . import food as FD
+from . import honeypot as HP
 from . import mouths as MO
 from . import queens as QN
 from . import seasons as SE
@@ -121,6 +122,10 @@ def update(a, dt, col):
             a.share_food = False
             return True
         return False
+    if a.pot is not None and col.nest is not None:
+        before = _snap(a)
+        HP.run(a, dt, col)
+        return _snap(a) != before
     if a.task == "rest" and a.timer > dt and a.sip <= 0 and col.nest is not None \
             and (a.crop <= 0 or a.hunger < C.EAT_AT):
         # At rest, and not over yet: nothing but its timers moves.

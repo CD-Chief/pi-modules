@@ -136,7 +136,7 @@ def threatened(col, to):
 
 def _may_carry(a, roles=("nurse", "idle")):
     return (a.role in roles and a.emerge <= 0 and a.share_t <= 0 and a.held is None
-            and a.carrying is None and a.climb <= 0 and a.task not in _BUSY)
+            and a.pot is None and a.carrying is None and a.climb <= 0 and a.task not in _BUSY)
 
 
 def _call_carriers(col):

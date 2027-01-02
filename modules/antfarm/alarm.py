@@ -57,7 +57,7 @@ def opponent(col):
 
 def _can_react(col, a):
     if (a.role == "test" or a.emerge > 0 or a.share_t > 0 or a.held is not None
-            or a.carrying is not None or a.climb > 0
+            or a.carrying is not None or a.climb > 0 or a.pot is not None
             or a.task in ("plug", "unplug", "alarm", "attack")):
         return False
     s = getattr(col, "intruder", None)

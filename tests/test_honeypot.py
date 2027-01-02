@@ -110,3 +110,86 @@ def test_saved(monkeypatch):
     del d["pot_fills"], d["pot_drinks"]
     c3 = S.colony_from_dict(d, W.World.from_state(w.to_state()))
     assert c3.pots == [] and c3.loose == pytest.approx(0.3) and c3.pot_fills == 0
+
+
+def hang_all(col, limit=1500.0):
+    """Run until the wanted honeypots hang."""
+    t = 0.0
+    while t < limit:
+        col.update(0.5)
+        t += 0.5
+        if col.pots and len(col.pots) == HP.want(col) and all(map(HP.hung, col.pots)):
+            return
+    raise AssertionError("never hung")
+
+
+def calm(monkeypatch, loose=1.0):
+    """A tall food room, everyone free, nobody leaving or hungry."""
+    w, col = tall(monkeypatch)
+    for name in ("STARVE_D",):
+        monkeypatch.setattr(C, name, 1e9)
+    for a in col.workers:
+        a.role, a.task, a.crop, a.hunger, a.carrying, a.held = "idle", "", 0.0, 0.0, None, None
+        a.role_t, a.life_d, a.small = 1e9, 1e9, False
+    col.room_acc = -1e9
+    col.food = loose
+    return w, col
+
+
+def test_the_youngest_free_ants_hang(monkeypatch):
+    w, col = calm(monkeypatch)
+    born_n = HP._born(col)
+    assert HP.want(col) == min(C.POT_MOST, born_n // C.POT_PER, len(HP.places(col))) > 0
+    young = next(a for a in col.workers if a.role != "test")
+    young.age, young.y = -1.0, col.nest.floor[0][1] - 1
+    HP.step(col, C.POT_CHECK_S)
+    assert col.pots == [young] and young.task == "hang" and young.pot == 0.0
+    hang_all(col)
+    assert len({a.target for a in col.pots}) == len(col.pots) == HP.want(col)
+
+
+def test_the_drops_move_into_the_bellies(monkeypatch):
+    w, col = calm(monkeypatch)
+    hang_all(col)
+    before, loose = col.food, col.loose
+    for _ in range(200):
+        col.update(0.5)
+    assert col.loose < loose and any(a.pot > 0 for a in col.pots)
+    assert col.food == pytest.approx(before, abs=0.01)
+
+
+def test_a_dead_honeypot_leaves_its_honeydew(monkeypatch):
+    w, col = calm(monkeypatch, loose=0.0)
+    hang_all(col)
+    a = col.pots[0]
+    for b in col.pots:
+        b.pot = 0.1
+    a.pot = C.POT_MAX
+    col._food = None
+    before = col.food
+    col.kill(a, "age")
+    assert a not in col.pots and col.food == pytest.approx(before)
+    assert col.loose == pytest.approx(C.POT_MAX)
+    for _ in range(600):
+        col.update(0.5)
+    assert len(col.pots) == HP.want(col)
+    assert col.loose < 0.01 and col.food == pytest.approx(before, abs=0.01)
+
+
+def test_left_alone(monkeypatch):
+    from modules.antfarm import alarm, intruder, poses
+    w, col = calm(monkeypatch)
+    hang_all(col)
+    a = col.pots[0]
+    assert not alarm._can_react(col, a) and not intruder._may_carry(a) and not poses.eligible(a)
+    a.role_t = 0.0
+    col.pick_role(a)
+    assert (a.role, a.task) == ("idle", "hang")
+
+
+def test_stops_when_empty_and_too_many(monkeypatch):
+    w, col = calm(monkeypatch, loose=0.0)
+    hang_all(col)
+    a, col.pot_want = col.pots[0], 0
+    HP.run(a, 0.5, col)
+    assert a.pot is None and a.task == "" and a not in col.pots

@@ -63,6 +63,7 @@ def step(col, dt):
     waiting = col.winged if getattr(col, "winged", None) and WG.fed(col) else ()
     ants = [a for a in [*col.workers, *waiting]
             if a.role != "test" and a.share_t <= 0 and a.held is None and a.emerge <= 0
+            and a.pot is None
             and a.task not in ("plug", "unplug", "alarm", "attack",
                                "grip", "report", "rescue") and a.y >= surf[a.x]]
     if len(ants) < 2:

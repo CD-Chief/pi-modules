@@ -10,6 +10,7 @@ from . import spider as SP
 from . import bigprey as BP
 from . import burrow as BR
 from . import hollows as HO
+from . import honeypot as HP
 from . import intruder as IN
 from . import brood as B
 from . import config as C
@@ -569,6 +570,8 @@ class Colony(ST.Larder):
         return R.decide(self)
 
     def pick_role(self, a):
+        if a.pot is not None:
+            return   # a honeypot keeps its job
         if a.carrying in WK.FOOD_CARRIES:
             return   # the trip home finishes first; role_t stays due, so it picks after unloading
         stim = self.decide()
@@ -771,6 +774,8 @@ class Colony(ST.Larder):
         """A worker dies: it leaves a body below it and drops what it carried. body False:
         the spider has the body (phase 16)."""
         w = self.world
+        if a.pot is not None:
+            HP.unhang(self, a)              # its honeydew stays, as drops
         self.workers.remove(a)
         if a.crop > 0 and a.carrying != "crop":
             self.food_used += a.crop        # the crop is lost with the body (books balance)
@@ -1599,6 +1604,7 @@ class Colony(ST.Larder):
         BR.step(self, dt)
         EW.step(self, dt)
         HO.step(self, dt)
+        HP.step(self, dt)
         if self.fill_wait > 0.0:
             self.fill_wait = max(0.0, self.fill_wait - dt)
         if self.room_check(dt):
