@@ -1438,3 +1438,14 @@ Commits:
 - fc9d90c Plan phase 18 block 1: old hollows
 
 Logs: `.run-block/logs/overnight-20261231-1214` (git-ignored). Full suite: CI on the pushed dev (see the review file). Not run: soak. Nothing merged into main.
+
+## Plan phase 19 block 3, docs/plans/phase-19-block-3.md, 2027-01-02
+
+Demo: `docs/design/phase-19-block-3.png` (A chosen for the build). You already chose the look (C, hanging from the ceiling); these are the open points.
+
+1. **Size of a full belly.** Options, side by side in the demo: A 11 px, B 13 px, C 15 px. Chose A: in the room of the demo 5 fit, against 4 and 3. Depends: `POT_R`, `honeypot.py`, `sprites.py`. Change later: one number, but fewer then find a place.
+2. **How many, and how much each holds.** Options: a fixed few, or more as the colony grows. Chose one per 8 ants, at most 5, 0.3 food each (15 loads). Five full ones hold all the honeydew the colony keeps today, so the store does not get bigger or smaller. Depends: `POT_MOST`, `POT_PER`, `POT_MAX`. Change later: numbers.
+3. **When one dies.** Options: its honeydew is lost, passes to the next one unseen, or hangs as drops. Chose drops: they hang in the food room until the other honeypots take them up, and the youngest free ant takes its place. Depends: `honeypot.py`, `Colony.kill`. Change later: small.
+4. **The first food room is too low.** Measured: an ant with a full belly fits in none of six. Options: smaller ants there, higher first rooms in new nests, or wait for a taller room. Chose to wait, with golden drops until then; from 25 ants the colony digs one tall food room if it has none. So a small colony still shows drops. Depends: `POT_FROM`, `POT_ROOM`, `pantry_due`. Change later: small for the numbers, half a step for higher first rooms.
+5. **Flood or beetle.** Options: they flee, or stay. Chose stay: floods and beetles already keep out of food rooms. Depends: nothing. Change later: about one step.
+6. **Captions.** "Honeypot" with "hanging full of honeydew", "waiting to be filled" or "going to hang in the food room"; visitors "filling a honeypot ant" and "drinking from a honeypot ant". Depends: `captions.py`. Change later: words only.
